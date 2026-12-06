@@ -1,0 +1,44 @@
+"table","id","what","value","readme","found"
+"binary","versions","package versions","","sandwich 3.1.3, marginaleffects 1.0.0, fixest 0.14.2",TRUE
+"binary","n","rows","2000","2,000",TRUE
+"binary","coded12","glm(), outcome 1/2 and 0/1/2: error","y values must be 0 <= y <= 1","y values must be 0 <= y <= 1",TRUE
+"binary","factor3","glm(), three-level factor: no warning, coefficients identical to the collapsed outcome","0","the coefficients are identical to those of the collapsed outcome",TRUE
+"binary","factor2","glm(), ybin_f: event Yes, coefficients equal to ybin's","0","the coefficients equal those of `ybin` exactly",TRUE
+"binary","probit_vcov","probit vcov() SE / module model-based SE","0.9929 to 1.0001","SEs 0.9929 to 1.0001 times the module's model-based SEs",TRUE
+"binary","logit_vcov","logit vcov() SE rel. diff., and after a refit from its own estimate","2.64745669407707e-08 1.44406462682267e-12","the SEs agree within $2.6 \times 10^{-8}$, and within $1.4 \times 10^{-12}$ after refitting",TRUE
+"binary","hc3","vcovHC() default SE / module robust SE","1.0018 to 1.0033","SEs 1.0018 to 1.0033 times the module's robust SEs (logit)",TRUE
+"binary","hc1","vcovHC(HC1) SE / module robust SE","1.0010","1.0010 times",TRUE
+"binary","hc0","vcovHC(HC0) * n/(n-1) rel. diff. (logit)","1.89268249196484e-09","rel. diff. $1.9 \times 10^{-9}$ (logit)",TRUE
+"binary","hc0_probit","probit vcovHC(HC0) * n/(n-1) SE / module robust SE","0.9861 to 1.0005","0.9861 to 1.0005 times, so the bread",TRUE
+"binary","cl","vcovCL() default rel. diff. (logit)","6.0660719273060213e-09","Clustered SEs, rel. diff. $6.1 \times 10^{-9}$ (logit)",TRUE
+"binary","cl_probit","probit vcovCL() SE / module clustered SE","0.9859 to 1.0016","For probit, 0.9859 to 1.0016 times",TRUE
+"binary","fixest","feglm clustered V / module clustered V","1.0020","$\frac{n-1}{n-k}$ = 1.0020",TRUE
+"binary","w_warning","glm(weights = w): warning","non-integer #successes in a binomial glm!","non-integer #successes in a binomial glm!",TRUE
+"binary","w_est","weighted glm() estimates rel. diff.","3.1360688920959177e-15","rel. diff. $3.1 \times 10^{-15}$",TRUE
+"binary","w_vcov","weighted glm() vcov() SE / module weighted robust SE","0.545 to 0.624","SEs 0.545 to 0.624 times",TRUE
+"binary","w_sandwich","weighted HC0 * n/(n-1) and vcovCL rel. diff.","1.13282712677904e-09 1.31554192053255e-09","rel. diff. $1.1 \times 10^{-9}$ and $1.3 \times 10^{-9}$",TRUE
+"binary","aic_w","AIC() of the weighted glm(), and the pseudo-likelihood's","5407.79811493214 5443.50758203715","5407.80, with no warning; the pseudo-likelihood gives 5443.51",TRUE
+"binary","aic","unweighted AIC(), BIC() equal to the module's","2282.30306541304 2310.30757771075","(2282.303 and 2310.308)",TRUE
+"binary","perfect_level","glm(), a level whose 60 rows have y = 1: iterations, logit and probit coefficient and SE","15 17.9336959801249 302.632362157347 6.3733465163977 75.5657776457643","after 15 iterations, with the level's coefficient 17.93 (SE 302.6) for logit and 6.37 (SE 75.6) for probit",TRUE
+"binary","separation","glm(), complete separation: warning, coefficient, SE, iterations","glm.fit: algorithm did not converge 53.981336861637 18168.623946605 25","""glm.fit: algorithm did not converge"", and estimates anyway: 53.98 (SE 18,169) after 25 iterations",TRUE
+"binary","avg_slopes","avg_slopes() AMEs rel. diff. estimates, SEs","5.60386782641976e-10 2.73766774217729e-08","rel. diff. $5.6 \times 10^{-10}$ (estimates) and $2.7 \times 10^{-8}$ (SEs)",TRUE
+"binary","datagrid","datagrid() level of f1","Low income","its most frequent level, Low income",TRUE
+"ordered","versions","package versions","","MASS 7.3.65, ordinal 2026.7-26, sandwich 3.1.3, marginaleffects 1.0.0, brant 0.3-0",TRUE
+"ordered","numeric","polr() and clm(), numeric outcome: errors","response must be a factor | response in 'formula' needs to be a factor","""response must be a factor""; ""response in 'formula' needs to be a factor""",TRUE
+"ordered","polr","polr() rel. diff. estimates (logit, probit), SEs (logit, probit)","2.78667824578183e-05 4.98214677471424e-06 1.13043298565756e-05 1.40100339190471e-06","Estimates within $2.8 \times 10^{-5}$ (logit) and $5.0 \times 10^{-6}$ (probit) of the module's, SEs within $1.1 \times 10^{-5}$ and $1.4 \times 10^{-6}$",TRUE
+"ordered","polr_t","summary(polr) statistic column","t value","""t value""",TRUE
+"ordered","clm","clm() default rel. diff. estimates, SEs","4.12612820828351e-10 1.07400415192201e-10","Estimates within $4.1 \times 10^{-10}$ and SEs within $1.1 \times 10^{-10}$",TRUE
+"ordered","sandwich","sandwich(clm) SE / module robust SE","0.9997","SEs 0.9997 times the module's robust SEs",TRUE
+"ordered","sandwich_n","sandwich * n/(n-1) rel. diff.","1.0549404574443714e-15","rel. diff. $1.1 \times 10^{-15}$",TRUE
+"ordered","vcovCL","vcovCL(clm) default rel. diff.","2.8296003922017471e-15","Clustered SEs, rel. diff. $2.8 \times 10^{-15}$",TRUE
+"ordered","w_est","weighted clm() estimates rel. diff.","1.8560469458487773e-15","The estimates equal the module's ($1.9 \times 10^{-15}$)",TRUE
+"ordered","w_se","weighted clm() model-based SE of x1, and the module's weighted robust SE","0.0267221609547682 0.0484457225531922","the model-based SE of x1 is 0.0267 against the module's weighted robust 0.0484",TRUE
+"ordered","w_sandwich","weighted sandwich * n/(n-1) rel. diff.","1.3697921636160943e-15","on the weighted fit: rel. diff. $1.4 \times 10^{-15}$",TRUE
+"ordered","avg_slopes","avg_slopes(clm) default: estimates, SEs; richardson SEs","6.15101751891906e-09 4.63024774315396e-06 1.15371759592466e-08","The AMEs agree ($6.2 \times 10^{-9}$), but their SEs are up to $4.6 \times 10^{-6}$ from the module's",TRUE
+"ordered","avg_slopes_r","avg_slopes(clm, numderiv = ""richardson"") SEs","1.1537175959246577e-08","SEs within $1.2 \times 10^{-8}$",TRUE
+"ordered","nominal","clm(nominal = ~ x2): minus delta against the module's x2 coefficients","1.3792735967428129e-16","x2's coefficients are minus the module's (rel. diff. $1.4 \times 10^{-16}$)",TRUE
+"ordered","estfun","estfun() on the nominal fit: error","estimating functions for scale regression not implemented yet","""estimating functions for scale regression not implemented yet""",TRUE
+"ordered","brant","brant::brant() omnibus, module overall, rel. diffs","11.1741880127542 11.1640836799079 0.000905074982950305 0.000238566144767505","Omnibus 11.174 against the module's 11.164 (rel. diff. $9.1 \times 10^{-4}$), and the per-predictor statistics up to $2.4 \times 10^{-4}$ off",TRUE
+"ordered","two","polr(), two categories: error","response must have 3 or more levels","""response must have 3 or more levels""",TRUE
+"ordered","empty","clm() thresholds with an empty level","1|2, 2|4, 4|5","(thresholds 1\|2, 2\|4, 4\|5)",TRUE
+"ordered","extreme","polr() and clm(), a level whose 60 rows are in the lowest category: coefficients, polr SE","-16.5927188178662 4.27091688044429e-08 -25.5848344083394","`polr()`: −16.59 (SE $4 \times 10^{-8}$), with no warning. `clm()`: −25.58, with ""Hessian is numerically singular""",TRUE

@@ -1,0 +1,11 @@
+"data","case","quantity","kind","n","n_pass","stata","module","max_diff","where","pass"
+"u","re","thta_5","information",NA,NA,0.298512932061864,NA,NA,"",NA
+"u","re","thta_50","information",NA,NA,0.428743559095034,0.428743559095032,NA,"the module's median over units (quantile type 2)",NA
+"u","re","thta_95","information",NA,NA,0.50592540361085,NA,NA,"",NA
+"b","re_plain vs re","sigma_u","information",1,NA,2.2225288233717,NA,3.99625152376071e-16,"Stata's re sa: 2.22252882337; relative difference",NA
+"b","re_plain vs re","sigma_e","information",1,NA,3.44719856484465,NA,0,"Stata's re sa: 3.44719856484; relative difference",NA
+"b","re_plain vs re","theta","information",1,NA,0.46502624001682,NA,4.77488334673329e-16,"Stata's re sa: 0.465026240017; relative difference",NA
+"b","re_plain vs re","_cons","information",1,NA,0.14054162239318,NA,1.46537636011849e-12,"Stata's re sa: 0.140541622393; relative difference",NA
+"b","re_plain vs re","xb","information",900,NA,NA,NA,1.03028696685215e-13,"largest |plain re - re sa| per row, absolute, both Stata's",NA
+"b","re_plain vs re","e","information",900,NA,NA,NA,3.44169137633799e-14,"largest |plain re - re sa| per row, absolute, both Stata's",NA
+"b","re_plain vs re","u","information",900,NA,NA,NA,6.86117829218347e-14,"largest |plain re - re sa| per row, absolute, both Stata's",NA

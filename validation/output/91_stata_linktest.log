@@ -1,0 +1,1753 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/91_stata_linktest.log
+  log type:  text
+ opened on:  22 Nov 2026, 11:39:00
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run 22 Nov 2026 11:39:00
+
+. display "reference folder `refdir'"
+reference folder validation/reference
+
+. do validation/57a_stata_tobit_ml.do
+
+. * 57a_stata_tobit_ml.do
+. *
+. * The Stata ml evaluator for censored and truncated normal regression
+. * (TOBIT_SPEC.md, Section 4, "The evaluator limml"): it polishes every Stata
+. * reference of script 58, and is the judged Stata reference of script 57
+. * (COUNT_SPEC's cntml approach). It defines programs only and writes nothing;
+. * scripts 57 and 58 run it with
+. *   do validation/57a_stata_tobit_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * The model (TOBIT_SPEC.md, Section 1, "The general form"): y* = xb + e,
+. * e ~ N(0, sigma^2), s = ln sigma (equation 2, a constant). Row i has an
+. * observation interval [lo, hi] (lo = hi: a point; lo missing: -infinity;
+. * hi missing: +infinity) and a truncation interval (ta, tb) (missing:
+. * infinite). Its log likelihood:
+. *   point     lnnormalden(z) - s, z = (y - mu)/sigma
+. *   interval  ln{Phi(zh) - Phi(zl)}, [lo, hi] intersected with (ta, tb)
+. *   minus     ln{Phi(ztb) - Phi(zta)} (0 without truncation)
+. * ln{Phi(zh) - Phi(zl)} is computed as a difference of upper-tail
+. * probabilities when zl > 0 and of lower-tail ones otherwise. Derivatives in
+. * (mu, s), with r = phi(z)/P and the z-terms 0 at an infinite bound:
+. *   interval  g_mu = -(r_h - r_l)/sigma, g_s = -(z_h r_h - z_l r_l),
+. *             h_mumu = -(z_h r_h - z_l r_l)/sigma^2 - g_mu^2,
+. *             h_mus = (r_h - r_l)/sigma - (z_h^2 r_h - z_l^2 r_l)/sigma - g_mu g_s,
+. *             h_ss = (1 - z_h^2) z_h r_h - (1 - z_l^2) z_l r_l - g_s^2
+. *   point     g_mu = z/sigma, g_s = z^2 - 1, h_mumu = -1/sigma^2,
+. *             h_mus = -2z/sigma, h_ss = -2z^2
+. *
+. * limml y [xvars] [pweight] [if] [in], lo(varname) hi(varname) ta(varname)
+. *       tb(varname) [vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() (in limml's parameterization, ln sigma last) when given, otherwise
+. *   from OLS on the rows seen as points, ln sigma the log root mean square
+. *   residual; then, as cntml, up to five plain Newton steps b + g V from an
+. *   OIM evaluation (weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and the requested fit at the
+. *   final b with iterate(0). Equations: the outcome's (named after it) and
+. *   lnsigma. It posts e(cmd) "limml", e(max_gradient), e(std_gradient),
+. *   e(polish_steps), e(ml_rc) and e(ml_converged) (ml's own; r(430) is
+. *   accepted), and e(converged) = 1 only when the standardized gradient is
+. *   below 1e-10.
+. 
+. * log P(lo < y* < hi) and its derivatives, for variables lo and hi (missing:
+. * infinite), into the variables lp gm gs hmm hms hss
+. capture program drop limml_iv
+
+. program define limml_iv
+  1.     version 19
+  2.     args lo hi mu sig lp gm gs hmm hms hss
+  3.     tempvar zl zu rl ru zl0 zu0
+  4.     quietly {
+  5.         generate double `zl' = (`lo' - `mu') / `sig' if $ML_samp
+  6.         generate double `zu' = (`hi' - `mu') / `sig' if $ML_samp
+  7.         replace `lp' = cond(missing(`zl') & missing(`zu'), 0, ///
+>             cond(missing(`zl'), lnnormal(`zu'), ///
+>             cond(missing(`zu'), lnnormal(-`zl'), ///
+>             cond(`zl' > 0, lnnormal(-`zl') + ln1m(exp(lnnormal(-`zu') - lnnormal(-`zl'))), ///
+>                 lnnormal(`zu') + ln1m(exp(lnnormal(`zl') - lnnormal(`zu'))))))) if $ML_samp
+  8.         generate double `rl' = cond(missing(`zl'), 0, exp(lnnormalden(`zl') - `lp')) if $ML_samp
+  9.         generate double `ru' = cond(missing(`zu'), 0, exp(lnnormalden(`zu') - `lp')) if $ML_samp
+ 10.         generate double `zl0' = cond(missing(`zl'), 0, `zl') if $ML_samp
+ 11.         generate double `zu0' = cond(missing(`zu'), 0, `zu') if $ML_samp
+ 12.         replace `gm' = -(`ru' - `rl') / `sig' if $ML_samp
+ 13.         replace `gs' = -(`zu0' * `ru' - `zl0' * `rl') if $ML_samp
+ 14.         replace `hmm' = -(`zu0' * `ru' - `zl0' * `rl') / `sig'^2 - `gm'^2 if $ML_samp
+ 15.         replace `hms' = (`ru' - `rl') / `sig' - (`zu0'^2 * `ru' - `zl0'^2 * `rl') / `sig' - `gm' * `gs' if $ML_samp
+ 16.         replace `hss' = (1 - `zu0'^2) * `zu0' * `ru' - (1 - `zl0'^2) * `zl0' * `rl' - `gs'^2 if $ML_samp
+ 17.     }
+ 18. end
+
+. 
+. capture program drop limml_lf2
+
+. program define limml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar mu pt lo hi z lp gm gs hmm hms hss tlp tgm tgs thmm thms thss h11 h12 h22
+  4.     tempname s
+  5.     mleval `mu' = `b', eq(1)
+  6.     mleval `s' = `b', eq(2) scalar
+  7.     local sig = exp(scalar(`s'))
+  8.     quietly {
+  9.         generate byte `pt' = ($LIM_LO == $LIM_HI) & !missing($LIM_LO) if $ML_samp
+ 10.         * an interval row's bounds, intersected with the truncation interval;
+.         * max() and min() ignore a missing argument
+.         generate double `lo' = cond(`pt', ., max($LIM_LO, $LIM_TA)) if $ML_samp
+ 11.         generate double `hi' = cond(`pt', ., min($LIM_HI, $LIM_TB)) if $ML_samp
+ 12.         replace `lo' = . if `pt' == 0 & missing($LIM_LO) & missing($LIM_TA)
+ 13.         replace `hi' = . if `pt' == 0 & missing($LIM_HI) & missing($LIM_TB)
+ 14.         foreach v in lp gm gs hmm hms hss tlp tgm tgs thmm thms thss {
+ 15.             generate double ``v'' = 0 if $ML_samp
+ 16.         }
+ 17.         limml_iv `lo' `hi' `mu' `sig' `lp' `gm' `gs' `hmm' `hms' `hss'
+ 18.         limml_iv $LIM_TA $LIM_TB `mu' `sig' `tlp' `tgm' `tgs' `thmm' `thms' `thss'
+ 19.         generate double `z' = ($ML_y1 - `mu') / `sig' if $ML_samp
+ 20.         replace `lnfj' = cond(`pt', lnnormalden(`z') - scalar(`s'), `lp') - `tlp'
+ 21.         if (`todo' == 0) exit
+ 22.         replace `g1' = cond(`pt', `z' / `sig', `gm') - `tgm'
+ 23.         replace `g2' = cond(`pt', `z'^2 - 1, `gs') - `tgs'
+ 24.         if (`todo' == 1) exit
+ 25.         generate double `h11' = cond(`pt', -1 / `sig'^2, `hmm') - `thmm' if $ML_samp
+ 26.         generate double `h12' = cond(`pt', -2 * `z' / `sig', `hms') - `thms' if $ML_samp
+ 27.         generate double `h22' = cond(`pt', -2 * `z'^2, `hss') - `thss' if $ML_samp
+ 28.         tempname d11 d12 d22
+ 29.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 30.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 31.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 32.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 33.     }
+ 34. end
+
+. 
+. capture program drop limml
+
+. program define limml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], LO(varname) HI(varname) TA(varname) TB(varname) [VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     global LIM_LO `lo'
+  5.     global LIM_HI `hi'
+  6.     global LIM_TA `ta'
+  7.     global LIM_TB `tb'
+  8.     marksample touse
+  9.     local wexp ""
+ 10.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 11.     local eqs "(`y': `y' = `xs') /lnsigma"
+ 12.     local mlspec "lf2 limml_lf2 `eqs' `wexp' if `touse', `vce'"
+ 13.     ml model `mlspec'
+ 14.     if "`from'" != "" {
+ 15.         ml init `from', copy
+ 16.     }
+ 17.     else {
+ 18.         tempvar pt
+ 19.         quietly generate byte `pt' = (`lo' == `hi') & !missing(`lo') if `touse'
+ 20.         quietly regress `y' `xs' if `touse' & `pt'
+ 21.         tempname b0
+ 22.         matrix `b0' = (e(b), ln(sqrt(e(rss) / e(N))))
+ 23.         ml model `mlspec'
+ 24.         ml init `b0', copy
+ 25.     }
+ 26.     capture noisily ml maximize, `tolopts'
+ 27.     local mlrc = _rc
+ 28.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 29.     local conv0 = e(converged)
+ 30.     local ic0 = e(ic)
+ 31.     local polish_steps = 0
+ 32.     tempname b1 g1 V1
+ 33.     local hw ""
+ 34.     if "`weight'" != "" local hw "[iweight`exp']"
+ 35.     local hspec "lf2 limml_lf2 `eqs' `hw' if `touse'"
+ 36.     forvalues r = 0/5 {
+ 37.         matrix `b1' = e(b)
+ 38.         quietly ml model `hspec'
+ 39.         quietly ml init `b1', copy
+ 40.         quietly ml maximize, iterate(0)
+ 41.         matrix `g1' = e(gradient)
+ 42.         matrix `V1' = e(V)
+ 43.         mata: st_numscalar("LIM_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 44.         mata: st_numscalar("LIM_GMAX", max(abs(st_matrix("`g1'"))))
+ 45.         local sg = scalar(LIM_SG)
+ 46.         local gmax = scalar(LIM_GMAX)
+ 47.         if `sg' < 1e-10 | `r' == 5 {
+ 48.             quietly ml model `mlspec'
+ 49.             quietly ml init `b1', copy
+ 50.             quietly ml maximize, iterate(0)
+ 51.             continue, break
+ 52.         }
+ 53.         matrix `b1' = `b1' + `g1' * `V1'
+ 54.         quietly ml model `mlspec'
+ 55.         quietly ml init `b1', copy
+ 56.         quietly ml maximize, iterate(0)
+ 57.         local polish_steps = `r' + 1
+ 58.     }
+ 59.     ereturn scalar max_gradient = `gmax'
+ 60.     ereturn scalar std_gradient = `sg'
+ 61.     ereturn scalar converged = (`sg' < 1e-10)
+ 62.     ereturn scalar ml_rc = `mlrc'
+ 63.     ereturn scalar ml_converged = `conv0'
+ 64.     ereturn scalar ic = `ic0'
+ 65.     ereturn scalar polish_steps = `polish_steps'
+ 66.     ereturn local cmd "limml"
+ 67. end
+
+. 
+end of do-file
+
+. include validation/terms_stata_lib.do
+
+. * terms_stata_lib.do
+. *
+. * Shared programs for the Stata do-files of the 1.1.0 term pipelines, 75 to 85
+. * (INTERACTIONS_SPEC.md, Section 9.2). Each do-file reads it with -include-
+. * (not -do-), so its locals stay defined in the do-file. Not a pipeline step,
+. * so not numbered.
+. *
+. * It sets the default storage type to double: margins holds at() values
+. * (atmeans, at((mean) _all), at(x = #)) in temporary variables of the default
+. * type, and as float they are about 1e-8 off the means (X1 Stage A, probes
+. * x1_probe_mem*.do in the X1 work folder: margins, atmeans after regress
+. * agreed with lincom at the means to 1e-16 only under set type double).
+. *
+. * Every result goes to one frame, T, in the long form that the R scripts
+. * write too, so that each compare script joins the two on their keys:
+. *   family model case spec block eq term col quantity value
+. * family, model, case and spec come from the globals T_FAM, T_MODEL, T_CASE
+. * and T_SPEC, which the do-file sets before each fit. block names the table
+. * (coef, vcov, ame, mem, pm, cme_<..>, dif_<..>, tp, tterm, tvar, ratio,
+. * fit, ...); eq names an equation or a prediction scale or outcome where a
+. * model has several ("" otherwise); term and col are canonical names
+. * (tcanon below); quantity is b, se, stat, p, V, chi2, F, df, df_r, omitted,
+. * at, ...
+. *
+. * Canonical names (tcanon): the markers Stata adds to a factor level or a
+. * covariate are removed, "2bn.f1" -> "2.f1", "co.x2" -> "c.x2", "o.z" -> "z",
+. * "1bn._at" -> "at1", "r2vs1._at" -> "at2vs1", "r2vs1.f1" -> "2vs1.f1". A
+. * name with a base marker (b, not bn) on any component is Stata's base row
+. * and is skipped (kind "base"); a name with an omitted marker (o) and no base
+. * marker is an omitted column, or a margin margins reports as not estimable
+. * (kind "omit"), posted as quantity "omitted" with value 1.
+. 
+. capture frame drop T
+
+. frame create T str10 family str12 model str16 case str12 spec str32 block str16 eq str80 term str40 col str12 quantity double value
+
+. 
+. set type double
+
+. global T_MDF ""
+
+. 
+. capture program drop tp
+
+. program define tp
+  1.     args block eq term col quantity value
+  2.     frame post T ("$T_FAM") ("$T_MODEL") ("$T_CASE") ("$T_SPEC") ("`block'") ("`eq'") ("`term'") ("`col'") ("`quantity'") (`value')
+  3. end
+
+. 
+. * tcanon <name>: r(name), the canonical name, and r(kind): ok, base or omit
+. capture program drop tcanon
+
+. program define tcanon, rclass
+  1.     args nm
+  2.     local parts = subinstr("`nm'", "#", " ", .)
+  3.     local out ""
+  4.     local kind "ok"
+  5.     local isbase 0
+  6.     local isomit 0
+  7.     foreach p of local parts {
+  8.         local c "`p'"
+  9.         if ustrregexm("`p'", "^r([0-9]+)vs([0-9]+)(o?)\.(.+)$") {
+ 10.             local v = ustrregexs(4)
+ 11.             if ustrregexs(3) == "o" local isomit 1
+ 12.             local c = ustrregexs(1) + "vs" + ustrregexs(2) + "." + "`v'"
+ 13.             if "`v'" == "_at" local c = "at" + ustrregexs(1) + "vs" + ustrregexs(2)
+ 14.         }
+ 15.         else if ustrregexm("`p'", "^([0-9]+)(bno|bn|b|o|)\.(.+)$") {
+ 16.             local lv = ustrregexs(1)
+ 17.             local mk = ustrregexs(2)
+ 18.             local v = ustrregexs(3)
+ 19.             if inlist("`mk'", "b") local isbase 1
+ 20.             if inlist("`mk'", "o", "bno") local isomit 1
+ 21.             local c "`lv'.`v'"
+ 22.             if "`v'" == "_at" local c "at`lv'"
+ 23.         }
+ 24.         else if ustrregexm("`p'", "^(co|c|o)\.(.+)$") {
+ 25.             local mk = ustrregexs(1)
+ 26.             local v = ustrregexs(2)
+ 27.             if inlist("`mk'", "co", "o") local isomit 1
+ 28.             local c "c.`v'"
+ 29.             if "`mk'" == "o" local c "`v'"
+ 30.         }
+ 31.         local out = cond("`out'" == "", "`c'", "`out'#`c'")
+ 32.     }
+ 33.     * a main-effect covariate is written without c. (Stata's own convention)
+.     if !strpos("`out'", "#") & substr("`out'", 1, 2) == "c." local out = substr("`out'", 3, .)
+ 34.     if `isbase' local kind "base"
+ 35.     else if `isomit' local kind "omit"
+ 36.     return local name "`out'"
+ 37.     return local kind "`kind'"
+ 38. end
+
+. 
+. * tpcoef <block> <T> [<V>] [keepeq]: the rows of r(table) (or any table with
+. * rows b, se, z or t, pvalue) of a coefficient vector; with V, its elements.
+. * keepeq: the equation of each column goes to eq (multi-equation models);
+. * otherwise eq is "".
+. capture program drop tpcoef
+
+. program define tpcoef
+  1.     args block T V keepeq
+  2.     local cn : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     local ib = rownumb(`T', "b")
+  5.     local ise = rownumb(`T', "se")
+  6.     local iz = rownumb(`T', "z")
+  7.     if missing(`iz') local iz = rownumb(`T', "t")
+  8.     local ip = rownumb(`T', "pvalue")
+  9.     forvalues j = 1/`k' {
+ 10.         local f : word `j' of `cn'
+ 11.         local eq ""
+ 12.         local nm "`f'"
+ 13.         if strpos("`f'", ":") {
+ 14.             local eq = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 15.             local nm = substr("`f'", strpos("`f'", ":") + 1, .)
+ 16.         }
+ 17.         * the base equation of a multinomial model (T_SKIPEQ) holds zeros
+.         if "$T_SKIPEQ" != "" & "`eq'" == "$T_SKIPEQ" continue
+ 18.         if "`keepeq'" == "" local eq ""
+ 19.         tcanon `nm'
+ 20.         local cname "`r(name)'"
+ 21.         if "`r(kind)'" == "base" continue
+ 22.         if "`r(kind)'" == "omit" {
+ 23.             tp `block' "`eq'" "`cname'" "" omitted 1
+ 24.             continue
+ 25.         }
+ 26.         tp `block' "`eq'" "`cname'" "" b `T'[`ib',`j']
+ 27.         if !missing(`ise') tp `block' "`eq'" "`cname'" "" se `T'[`ise',`j']
+ 28.         * a statistic or p-value Stata leaves missing (nbreg, irr's alpha) is
+.         * not posted
+.         if !missing(`iz') {
+ 29.             if !missing(`T'[`iz',`j']) tp `block' "`eq'" "`cname'" "" stat `T'[`iz',`j']
+ 30.         }
+ 31.         if !missing(`ip') {
+ 32.             if !missing(`T'[`ip',`j']) tp `block' "`eq'" "`cname'" "" p `T'[`ip',`j']
+ 33.         }
+ 34.     }
+ 35.     if "`V'" != "" {
+ 36.         local cn : colfullnames `V'
+ 37.         local k = colsof(`V')
+ 38.         forvalues i = 1/`k' {
+ 39.             local fi : word `i' of `cn'
+ 40.             local eqi ""
+ 41.             local ni "`fi'"
+ 42.             if strpos("`fi'", ":") {
+ 43.                 local eqi = substr("`fi'", 1, strpos("`fi'", ":") - 1)
+ 44.                 local ni = substr("`fi'", strpos("`fi'", ":") + 1, .)
+ 45.             }
+ 46.             if "$T_SKIPEQ" != "" & "`eqi'" == "$T_SKIPEQ" continue
+ 47.             tcanon `ni'
+ 48.             if "`r(kind)'" != "ok" continue
+ 49.             local ci "`r(name)'"
+ 50.             if "`keepeq'" != "" local ci "`eqi':`ci'"
+ 51.             forvalues j = 1/`k' {
+ 52.                 local fj : word `j' of `cn'
+ 53.                 local eqj ""
+ 54.                 local nj "`fj'"
+ 55.                 if strpos("`fj'", ":") {
+ 56.                     local eqj = substr("`fj'", 1, strpos("`fj'", ":") - 1)
+ 57.                     local nj = substr("`fj'", strpos("`fj'", ":") + 1, .)
+ 58.                 }
+ 59.                 if "$T_SKIPEQ" != "" & "`eqj'" == "$T_SKIPEQ" continue
+ 60.                 tcanon `nj'
+ 61.                 if "`r(kind)'" != "ok" continue
+ 62.                 local cj "`r(name)'"
+ 63.                 if "`keepeq'" != "" local cj "`eqj':`cj'"
+ 64.                 tp `block' "" "`ci'" "`cj'" V `V'[`i',`j']
+ 65.             }
+ 66.         }
+ 67.     }
+ 68. end
+
+. 
+. * tpmarg <block> <eq> <T> [<V>]: the rows of a margins r(table). A column
+. * named "focal:at" gives term = canonical focal, col = canonical at part; a
+. * column without ":" (predictive margins) gives term = canonical name, col =
+. * "". eq names the prediction (scale or outcome) for models with several.
+. capture program drop tpmarg
+
+. program define tpmarg
+  1.     args block eq T V
+  2.     local cn : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     local ib = rownumb(`T', "b")
+  5.     local ise = rownumb(`T', "se")
+  6.     local iz = rownumb(`T', "z")
+  7.     if missing(`iz') local iz = rownumb(`T', "t")
+  8.     local ip = rownumb(`T', "pvalue")
+  9.     local keys ""
+ 10.     forvalues j = 1/`k' {
+ 11.         local f : word `j' of `cn'
+ 12.         local a ""
+ 13.         local nm "`f'"
+ 14.         if strpos("`f'", ":") {
+ 15.             local nm = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 16.             local a = substr("`f'", strpos("`f'", ":") + 1, .)
+ 17.         }
+ 18.         tcanon `nm'
+ 19.         local tn "`r(name)'"
+ 20.         local kd "`r(kind)'"
+ 21.         local cl ""
+ 22.         if "`a'" != "" {
+ 23.             tcanon `a'
+ 24.             local cl "`r(name)'"
+ 25.             if "`r(kind)'" == "omit" & "`kd'" == "ok" local kd "omit"
+ 26.         }
+ 27.         local keys "`keys' `kd'|`tn'|`cl'"
+ 28.         if "`kd'" == "base" continue
+ 29.         if "`kd'" == "omit" | missing(`T'[`ib',`j']) {
+ 30.             tp `block' "`eq'" "`tn'" "`cl'" omitted 1
+ 31.             continue
+ 32.         }
+ 33.         tp `block' "`eq'" "`tn'" "`cl'" b `T'[`ib',`j']
+ 34.         tp `block' "`eq'" "`tn'" "`cl'" se `T'[`ise',`j']
+ 35.         if !missing(`iz') tp `block' "`eq'" "`tn'" "`cl'" stat `T'[`iz',`j']
+ 36.         tp `block' "`eq'" "`tn'" "`cl'" p `T'[`ip',`j']
+ 37.     }
+ 38.     if "`V'" != "" {
+ 39.         forvalues i = 1/`k' {
+ 40.             local ki : word `i' of `keys'
+ 41.             tokenize "`ki'", parse("|")
+ 42.             if "`1'" != "ok" | missing(`T'[`ib',`i']) continue
+ 43.             local ti "`3'|`5'"
+ 44.             forvalues j = 1/`k' {
+ 45.                 local kj : word `j' of `keys'
+ 46.                 tokenize "`kj'", parse("|")
+ 47.                 if "`1'" != "ok" | missing(`T'[`ib',`j']) continue
+ 48.                 tp `block' "`eq'" "`ti'" "`3'|`5'" V `V'[`i',`j']
+ 49.             }
+ 50.         }
+ 51.     }
+ 52. end
+
+. 
+. * tmarg <block> <eq> <margins command and options>: runs it quietly and posts
+. * r(table) and r(V); a margins command that fails posts its return code
+. capture program drop tmarg
+
+. program define tmarg
+  1.     gettoken block 0 : 0
+  2.     gettoken eq 0 : 0
+  3.     * T_MDF: margins' df() option when set (t on the model's df where
+.     * margins would use z: after xtreg, fe and be)
+.     if `"$T_MDF"' != "" {
+  4.         if strpos(`"`0'"', ",") local 0 `"`0' $T_MDF"'
+  5.         else local 0 `"`0', $T_MDF"'
+  6.     }
+  7.     capture noisily `0'
+  8.     if _rc {
+  9.         tp `block' "`eq'" "" "" rc _rc
+ 10.         exit
+ 11.     }
+ 12.     tempname T V
+ 13.     matrix `T' = r(table)
+ 14.     matrix `V' = r(V)
+ 15.     tpmarg `block' "`eq'" `T' `V'
+ 16. end
+
+. 
+. * tmarg_both <block> <eq> <margins command and options>: as tmarg, with
+. * noestimcheck; and margins' own estimability flags, without it, posted to
+. * block est_<block> (quantity estimable, 1 or 0), as behavior only
+. capture program drop tmarg_both
+
+. program define tmarg_both
+  1.     gettoken block 0 : 0
+  2.     gettoken eq 0 : 0
+  3.     if `"$T_MDF"' != "" local 0 `"`0' $T_MDF"'
+  4.     capture noisily `0' noestimcheck
+  5.     if _rc {
+  6.         tp `block' "`eq'" "" "" rc _rc
+  7.         exit
+  8.     }
+  9.     tempname T V
+ 10.     matrix `T' = r(table)
+ 11.     matrix `V' = r(V)
+ 12.     tpmarg `block' "`eq'" `T' `V'
+ 13.     quietly `0'
+ 14.     matrix `T' = r(table)
+ 15.     local cn : colfullnames `T'
+ 16.     forvalues j = 1/`=colsof(`T')' {
+ 17.         local f : word `j' of `cn'
+ 18.         local a ""
+ 19.         local nm "`f'"
+ 20.         if strpos("`f'", ":") {
+ 21.             local nm = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 22.             local a = substr("`f'", strpos("`f'", ":") + 1, .)
+ 23.         }
+ 24.         tcanon `nm'
+ 25.         local tn "`r(name)'"
+ 26.         local kd "`r(kind)'"
+ 27.         local cl ""
+ 28.         if "`a'" != "" {
+ 29.             tcanon `a'
+ 30.             local cl "`r(name)'"
+ 31.             if "`r(kind)'" == "omit" & "`kd'" == "ok" local kd "omit"
+ 32.         }
+ 33.         if "`kd'" == "base" continue
+ 34.         tp est_`block' "`eq'" "`tn'" "`cl'" estimable `=("`kd'" == "ok" & !missing(`T'[1,`j']))'
+ 35.     }
+ 36. end
+
+. 
+. * tmoder <var> <wexp>: the default moderator values of Section 3.6 for a
+. * covariate, the weighted mean and one analytic-weight SD either side, over
+. * e(sample): r(m), r(s), r(lo), r(hi), and r(ndist), its distinct values
+. capture program drop tmoder
+
+. program define tmoder, rclass
+  1.     args v wexp
+  2.     quietly summarize `v' if e(sample) `wexp'
+  3.     return scalar m = r(mean)
+  4.     return scalar s = r(sd)
+  5.     return scalar lo = r(mean) - r(sd)
+  6.     return scalar hi = r(mean) + r(sd)
+  7. end
+
+. 
+. * ttest <block> <name> <stat> <df> <p> [<df_r>]: one row of a test table
+. capture program drop ttest
+
+. program define ttest
+  1.     args block name stat df p dfr
+  2.     tp `block' "" "`name'" "" stat `stat'
+  3.     tp `block' "" "`name'" "" df `df'
+  4.     tp `block' "" "`name'" "" p `p'
+  5.     if "`dfr'" != "" tp `block' "" "`name'" "" df_r `dfr'
+  6. end
+
+. 
+. * tsave <file>: the frame T, saved without replace (a reference file is
+. * never overwritten)
+. capture program drop tsave
+
+. program define tsave
+  1.     args file
+  2.     frame T {
+  3.         compress
+  4.         save "`file'"
+  5.         display as text "wrote `file': " _N " rows"
+  6.     }
+  7. end
+
+. 
+. * tturn <block> <term> <b1> <b2> [<fn>]: the turning point of a covariate
+. * entered with its square (Section 3.8), -b1 / (2 b2), by nlcom, with b1 and
+. * b2 the coefficients' names as _b[] takes them; stat b/se and p from t on
+. * e(df_r) when the model has it, otherwise z; kind 1 for a maximum (b2 < 0);
+. * with fn log or ihs, also bx = exp(tau) or sinh(tau) and sex = its SE
+. * (exp(tau) se, cosh(tau) se), each only when it is not missing (an
+. * overflow; INTERACTIONS_SPEC.md, Section 3.8, X1-K)
+. capture program drop tturn
+
+. program define tturn
+  1.     args block term b1 b2 fn
+  2.     quietly nlcom (tp: -_b[`b1'] / (2 * _b[`b2']))
+  3.     tempname B V tb ts tz tpv tk tx tsx
+  4.     matrix `B' = r(b)
+  5.     matrix `V' = r(V)
+  6.     scalar `tb' = `B'[1,1]
+  7.     scalar `ts' = sqrt(`V'[1,1])
+  8.     scalar `tz' = `tb' / `ts'
+  9.     if !missing(e(df_r)) scalar `tpv' = 2 * ttail(e(df_r), abs(`tz'))
+ 10.     else scalar `tpv' = 2 * normal(-abs(`tz'))
+ 11.     scalar `tk' = (_b[`b2'] < 0)
+ 12.     tp `block' "" "`term'" "" b `tb'
+ 13.     tp `block' "" "`term'" "" se `ts'
+ 14.     tp `block' "" "`term'" "" stat `tz'
+ 15.     tp `block' "" "`term'" "" p `tpv'
+ 16.     tp `block' "" "`term'" "" kind `tk'
+ 17.     if "`fn'" == "log" {
+ 18.         scalar `tx' = exp(`tb')
+ 19.         scalar `tsx' = exp(`tb') * `ts'
+ 20.     }
+ 21.     if "`fn'" == "ihs" {
+ 22.         scalar `tx' = sinh(`tb')
+ 23.         scalar `tsx' = cosh(`tb') * `ts'
+ 24.     }
+ 25.     if inlist("`fn'", "log", "ihs") {
+ 26.         if !missing(`tx') tp `block' "" "`term'" "" bx `tx'
+ 27.         if !missing(`tsx') tp `block' "" "`term'" "" sex `tsx'
+ 28.     }
+ 29. end
+
+. 
+. * tmain_margins <wsum> <eq> [<predict option>]: the main model's margins
+. * blocks for one prediction (eq names it; predopt as margins takes it, for
+. * example predict(outcome(#2)) or predict(e(0,.)); "" for the default):
+. * ame, mem, mem_at, pm_f1, pm_f2, mod_x2, cme_x1_x2, cmeu_x1_x2, cme_x1_treat,
+. * cme_x2_f1, cme_f1_f2, cme_f1_x2 and their dif_ blocks. Globals: T_DYDX,
+. * the variables of dydx() (default *); T_NOPM = 1 skips pm_f1 and pm_f2.
+. * wsum is "[aweight =
+. * w]" when weighted, so that the moderator's mean and SD are the weighted
+. * ones (Section 3.6). mem_at and mod_x2 are posted once, with eq "".
+. capture program drop tmain_margins
+
+. program define tmain_margins
+  1.     args wsum eq pr
+  2.     local dx "*"
+  3.     if "$T_DYDX" != "" local dx "$T_DYDX"
+  4.     tmarg ame "`eq'" margins, dydx(`dx') `pr'
+  5.     tmarg mem "`eq'" margins, dydx(`dx') atmeans `pr'
+  6.     tempname AT
+  7.     quietly margins, dydx(`dx') atmeans `pr'
+  8.     matrix `AT' = r(at)
+  9.     local an : colnames `AT'
+ 10.     forvalues j = 1/`=colsof(`AT')' {
+ 11.         local a : word `j' of `an'
+ 12.         tcanon `a'
+ 13.         local an1 "`r(name)'"
+ 14.         capture frame T: count if block == "mem_at" & term == "`an1'" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 15.         if r(N) == 0 tp mem_at "" "`an1'" "" at `AT'[1,`j']
+ 16.     }
+ 17.     if "$T_NOPM" != "1" {
+ 18.         tmarg pm_f1 "`eq'" margins f1, `pr'
+ 19.         tmarg pm_f2 "`eq'" margins f2, `pr'
+ 20.     }
+ 21.     tmoder x2 "`wsum'"
+ 22.     local lo : display %24.17g r(lo)
+ 23.     local m : display %24.17g r(m)
+ 24.     local hi : display %24.17g r(hi)
+ 25.     capture frame T: count if block == "mod_x2" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 26.     if r(N) == 0 {
+ 27.         tp mod_x2 "" x2 at1 value `lo'
+ 28.         tp mod_x2 "" x2 at2 value `m'
+ 29.         tp mod_x2 "" x2 at3 value `hi'
+ 30.     }
+ 31.     local dv "`lo' `m' `hi'"
+ 32.     tmarg cme_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`dv')) `pr'
+ 33.     tmarg dif_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`dv')) contrast(atcontrast(r)) `pr'
+ 34.     tmarg cmeu_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (-1 0.5 2 9)) `pr'
+ 35.     tmarg difu_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (-1 0.5 2 9)) contrast(atcontrast(r)) `pr'
+ 36.     tmarg cme_x1_treat "`eq'" margins, dydx(x1) at(treat = (0 1)) `pr'
+ 37.     tmarg dif_x1_treat "`eq'" margins, dydx(x1) at(treat = (0 1)) contrast(atcontrast(r)) `pr'
+ 38.     tmarg cme_x2_f1 "`eq'" margins f1, dydx(x2) `pr'
+ 39.     tmarg dif_x2_f1 "`eq'" margins r.f1, dydx(x2) `pr'
+ 40.     tmarg cme_f1_f2 "`eq'" margins f2, dydx(f1) `pr'
+ 41.     tmarg dif_f1_f2 "`eq'" margins r.f2, dydx(f1) `pr'
+ 42.     tmarg cme_f1_x2 "`eq'" margins, dydx(f1) at(x2 = (`dv')) `pr'
+ 43.     tmarg dif_f1_x2 "`eq'" margins, dydx(f1) at(x2 = (`dv')) contrast(atcontrast(r)) `pr'
+ 44. end
+
+. 
+. * tcols <terms> [<eq>]: r(cols), the columns of the terms that the current
+. * fit estimates (neither a base level nor omitted), as Stata names them, with
+. * "[eq]" in front when eq is given
+. capture program drop tcols
+
+. program define tcols, rclass
+  1.     args terms eq
+  2.     local bn : colnames e(b)
+  3.     local bq : coleq e(b)
+  4.     quietly fvexpand `terms'
+  5.     local ex "`r(varlist)'"
+  6.     local out ""
+  7.     foreach c of local ex {
+  8.         tcanon `c'
+  9.         if "`r(kind)'" != "ok" continue
+ 10.         local cn "`r(name)'"
+ 11.         * present and not omitted in e(b) (in the equation given)
+.         local j = 0
+ 12.         local found 0
+ 13.         foreach b of local bn {
+ 14.             local ++j
+ 15.             local q : word `j' of `bq'
+ 16.             if "`eq'" != "" & "`q'" != "`eq'" continue
+ 17.             tcanon `b'
+ 18.             if "`r(kind)'" == "ok" & "`r(name)'" == "`cn'" local found 1
+ 19.         }
+ 20.         if `found' local out = trim("`out' " + cond("`eq'" != "", "[`eq']", "") + "`c'")
+ 21.     }
+ 22.     return local cols "`out'"
+ 23. end
+
+. 
+. * tlr <block> <name> <terms> <fitcmd>: the likelihood-ratio test of the
+. * columns of terms (Section 3.9): the fit refitted with each column
+. * constrained to 0 (constraints(), so the other columns keep their coding),
+. * LR = 2 (ll - ll_r) on q df. fitcmd is the full command with its options
+. * (it must end with its options, comma included); the current estimates are
+. * the full fit and are restored afterwards. eqs: the equations to constrain
+. * (global T_LREQ, "" for a single-equation model); T_VARY, the canonical
+. * names of the columns with a coefficient per equation when the others share
+. * one (only the first equation's is constrained for those); T_CONSOPT, the
+. * fit's option for extra constraints (constraints by default).
+. capture program drop tlr
+
+. program define tlr
+  1.     args block name terms fitcmd
+  2.     tempname llf
+  3.     scalar `llf' = e(ll)
+  4.     estimates store TLR_FULL
+  5.     local clist ""
+  6.     local q 0
+  7.     local eqs "$T_LREQ"
+  8.     if "`eqs'" == "" local eqs "_none_"
+  9.     local first : word 1 of `eqs'
+ 10.     foreach eq of local eqs {
+ 11.         local e2 = cond("`eq'" == "_none_", "", "`eq'")
+ 12.         tcols "`terms'" "`e2'"
+ 13.         foreach c in `r(cols)' {
+ 14.             * a column with one coefficient across equations (the generalized
+.             * ordered model's parallel columns, T_VARY naming the others) is
+.             * constrained in the first equation only
+.             if "$T_VARY" != "" & "`eq'" != "`first'" {
+ 15.                 local cb "`c'"
+ 16.                 if substr("`c'", 1, 1) == "[" local cb = substr("`c'", strpos("`c'", "]") + 1, .)
+ 17.                 tcanon `cb'
+ 18.                 local vlist "$T_VARY"
+ 19.                 local cbn "`r(name)'"
+ 20.                 local isv : list posof "`cbn'" in vlist
+ 21.                 if `isv' == 0 continue
+ 22.             }
+ 23.             local ++q
+ 24.             constraint define `=1500 + `q'' `c' = 0
+ 25.             local clist "`clist' `=1500 + `q''"
+ 26.         }
+ 27.     }
+ 28.     local copt "constraints"
+ 29.     if "$T_CONSOPT" != "" local copt "$T_CONSOPT"
+ 30.     capture noisily `fitcmd' `copt'(`clist')
+ 31.     local rc = _rc
+ 32.     tempname llr
+ 33.     scalar `llr' = e(ll)
+ 34.     if `rc' == 0 & e(converged) == 1 {
+ 35.         tempname lr pv
+ 36.         scalar `lr' = 2 * (`llf' - `llr')
+ 37.         scalar `pv' = chi2tail(`q', `lr')
+ 38.         tp `block' "" "`name'" "" stat `lr'
+ 39.         tp `block' "" "`name'" "" df `q'
+ 40.         tp `block' "" "`name'" "" p `pv'
+ 41.     }
+ 42.     else tp `block' "" "`name'" "" rc `rc'
+ 43.     forvalues k = 1/`q' {
+ 44.         constraint drop `=1500 + `k''
+ 45.     }
+ 46.     estimates restore TLR_FULL
+ 47.     estimates drop TLR_FULL
+ 48. end
+
+. 
+. * twald <block> <name> <terms>: the Wald test of the columns of terms by
+. * testparm (every equation where they appear, or the equations of T_LREQ):
+. * chi2 on q df, or F on (q, df_r) after a model with e(df_r)
+. capture program drop twald
+
+. program define twald
+  1.     args block name terms
+  2.     local eqs "$T_LREQ"
+  3.     if "`eqs'" == "" {
+  4.         quietly testparm `terms'
+  5.         if !missing(r(F)) ttest `block' "`name'" r(F) r(df) r(p) r(df_r)
+  6.         else ttest `block' "`name'" r(chi2) r(df) r(p)
+  7.     }
+  8.     else {
+  9.         local cl ""
+ 10.         foreach eq of local eqs {
+ 11.             tcols "`terms'" "`eq'"
+ 12.             local cl "`cl' `r(cols)'"
+ 13.         }
+ 14.         quietly test `cl'
+ 15.         if !missing(r(F)) ttest `block' "`name'" r(F) r(df) r(p) r(df_r)
+ 16.         else ttest `block' "`name'" r(chi2) r(df) r(p)
+ 17.     }
+ 18. end
+
+. 
+. * tmain_tests <lr> <fitcmd>: tterm and tvar for the main model's terms and
+. * variables; LR (by tlr) when lr is "lr", otherwise Wald (twald)
+. capture program drop tmain_tests
+
+. program define tmain_tests
+  1.     args lr fitcmd
+  2.     local vx1 "x1 c.x1#c.x2 c.treat#c.x1"
+  3.     local vx2 "x2 c.x1#c.x2 i.f1#c.x2"
+  4.     local vtreat "treat c.treat#c.x1"
+  5.     local vf1 "i.f1 i.f1#c.x2 i.f1#i.f2"
+  6.     local vf2 "i.f2 i.f1#i.f2"
+  7.     local vx3 "x3 c.x3#c.x3"
+  8.     foreach t in x1 x2 treat i.f1 i.f2 x3 c.x1#c.x2 i.f1#c.x2 i.f1#i.f2 c.treat#c.x1 c.x3#c.x3 {
+  9.         if "`lr'" == "lr" tlr tterm "`t'" "`t'" `"`fitcmd'"'
+ 10.         else twald tterm "`t'" "`t'"
+ 11.     }
+ 12.     foreach v in x1 x2 treat f1 f2 x3 {
+ 13.         if "`lr'" == "lr" tlr tvar "`v'" "`v`v''" `"`fitcmd'"'
+ 14.         else twald tvar "`v'" "`v`v''"
+ 15.     }
+ 16. end
+
+. 
+. * tedge_margins <edge> <wsum> <eq> [<predict option>]: the margins of an
+. * edge case (Section 12): ame (margins, dydx(*)); for t03 (an empty cell)
+. * ame and pm_f1 with noestimcheck and margins' own estimability flags
+. * (tmarg_both); for t01 also cme_x1_x2 at x2's defaults
+. capture program drop tedge_margins
+
+. program define tedge_margins
+  1.     args e wsum eq pr
+  2.     if "`e'" == "t03" {
+  3.         tmarg_both ame "`eq'" margins, dydx(*) `pr'
+  4.         tmarg_both pm_f1 "`eq'" margins f1, `pr'
+  5.     }
+  6.     else tmarg ame "`eq'" margins, dydx(*) `pr'
+  7.     if "`e'" == "t01" {
+  8.         tmoder x2 "`wsum'"
+  9.         local lo : display %24.17g r(lo)
+ 10.         local m : display %24.17g r(m)
+ 11.         local hi : display %24.17g r(hi)
+ 12.         tmarg cme_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`lo' `m' `hi')) `pr'
+ 13.     }
+ 14. end
+
+. 
+. * The edge cases' term lists (Section 12), as locals e_<case> after
+. * -include-: every family uses them, with its own outcome
+. local e_t01 "x1 i.f1 c.x1#c.x2"
+
+. local e_t01f "x1 x2 i.f1#c.x2"
+
+. local e_t02 "x1 treat c.treat#c.treat"
+
+. local e_t03 "x1 i.f1 i.f3 i.f1#i.f3"
+
+. local e_t05 "x1 i.g50 i.g50#c.x1"
+
+. local e_t06 "x2 big1 c.big1#c.x2"
+
+. local e_t07 "x1 x2 x4 c.x1#c.x2 c.x4#c.x2 c.x5#c.x2"
+
+. local e_t08 "x1 w c.x1#c.w"
+
+. local e_t12 "x1 x2m c.x1#c.x2m"
+
+. local e_t24 "x1 x6 c.x6#c.x6"
+
+. local edges "t01 t01f t02 t03 t05 t06 t07 t08 t12 t24"
+
+. local main "x1 x2 treat i.f1 i.f2 x3 c.x1#c.x2 i.f1#c.x2 i.f1#i.f2 c.treat#c.x1 c.x3#c.x3"
+
+. 
+. * ------------------------------------------- transformed covariates (85)
+. * The transformed covariates' margins (INTERACTIONS_SPEC.md, Sections 2.2,
+. * 3.2, 3.4, 3.6), for the model x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1
+. * c.ihsw#c.ihsw c.lnhrs#c.lnhrs, with lninc = ln(income), ihsw =
+. * asinh(wealth), lnhrs = ln(hours) generated variables. Effects are per unit
+. * of the base variable (income, wealth, hours):
+. *   AME   margins' dydx() of the generated variable is the average of
+. *         dm/du; per unit of x it is the average of dm/du t'(x), which is
+. *         margins with [aweight = w t'(x)] (w the case's weights, 1 without)
+. *         times c = sum w t'(x) / sum w, a constant: the estimate and SE
+. *         times c (blocks ame_income, ame_wealth, ame_hours: margins gives no
+. *         covariance across calls)
+. *   MEM   at((mean) _all lninc = ln(mean income) ihsw = asinh(mean wealth)
+. *         lnhrs = ln(mean hours)), the means weighted: the generated
+. *         variables at the transformation of the mean (Section 3.4); each
+. *         generated variable's effect times t'(mean x), the block's V scaled
+. *         to match (block mem)
+. *   CME   income's effect at x1's default values (cme_income_x1, the
+. *         [aweight] route), and x1's effect at income's default values on
+. *         income's own scale, lninc set to their logs (cme_x1_income), with
+. *         their differences
+. *   turning points: wealth (sinh tau) and hours (exp tau) by tturn
+. * ttr_margins <wsum> <wvar> <eq> [<predict option>]
+. capture program drop ttr_margins
+
+. program define ttr_margins
+  1.     args wsum wvar eq pr
+  2.     tempvar touse wv
+  3.     quietly generate byte `touse' = e(sample)
+  4.     if "`wvar'" != "" quietly generate double `wv' = `wvar'
+  5.     else quietly generate double `wv' = 1
+  6.     tmarg ame "`eq'" margins, dydx(x1 f1) `pr'
+  7.     foreach set in "lninc income log" "ihsw wealth ihs" "lnhrs hours log" {
+  8.         tokenize "`set'"
+  9.         local u "`1'"
+ 10.         local x "`2'"
+ 11.         local fn "`3'"
+ 12.         tempvar a
+ 13.         if "`fn'" == "log" quietly generate double `a' = `wv' / `x' if `touse'
+ 14.         else quietly generate double `a' = `wv' / sqrt(`x'^2 + 1) if `touse'
+ 15.         quietly summarize `a' if `touse', meanonly
+ 16.         local sa = r(sum)
+ 17.         quietly summarize `wv' if `touse', meanonly
+ 18.         tempname cc
+ 19.         scalar `cc' = `sa' / r(sum)
+ 20.         quietly margins [aweight = `a'] if `touse', dydx(`u') `pr' $T_MDF
+ 21.         ttr_scale "ame_`x'" "`eq'" "`u'" "`x'" `cc'
+ 22.         drop `a'
+ 23.     }
+ 24.     * MEM at the hand-set point
+.     local at ""
+ 25.     tempname cinc cwea chrs
+ 26.     foreach set in "lninc income log cinc" "ihsw wealth ihs cwea" "lnhrs hours log chrs" {
+ 27.         tokenize "`set'"
+ 28.         quietly summarize `2' if `touse' `wsum'
+ 29.         local mx : display %24.17g r(mean)
+ 30.         local mx = trim("`mx'")
+ 31.         if "`3'" == "log" {
+ 32.             local tv : display %24.17g ln(`mx')
+ 33.             scalar ``4'' = 1 / `mx'
+ 34.         }
+ 35.         else {
+ 36.             local tv : display %24.17g asinh(`mx')
+ 37.             scalar ``4'' = 1 / sqrt(`mx'^2 + 1)
+ 38.         }
+ 39.         local at "`at' `1' = `=trim("`tv'")'"
+ 40.     }
+ 41.     quietly margins, dydx(x1 lninc ihsw lnhrs f1) at((mean) _all `at') `pr' $T_MDF
+ 42.     ttr_scale mem "`eq'" "lninc ihsw lnhrs" "income wealth hours" "`cinc' `cwea' `chrs'"
+ 43.     tmarg pm_f1 "`eq'" margins f1, `pr'
+ 44.     * income's effect at x1's defaults
+.     tmoder x1 "`wsum'"
+ 45.     local lo : display %24.17g r(lo)
+ 46.     local m : display %24.17g r(m)
+ 47.     local hi : display %24.17g r(hi)
+ 48.     tempvar a
+ 49.     quietly generate double `a' = `wv' / income if `touse'
+ 50.     quietly summarize `a' if `touse', meanonly
+ 51.     local sa = r(sum)
+ 52.     quietly summarize `wv' if `touse', meanonly
+ 53.     tempname cc
+ 54.     scalar `cc' = `sa' / r(sum)
+ 55.     quietly margins [aweight = `a'] if `touse', dydx(lninc) at(x1 = (`lo' `m' `hi')) `pr' $T_MDF
+ 56.     ttr_scale cme_income_x1 "`eq'" "lninc" "income" `cc'
+ 57.     quietly margins [aweight = `a'] if `touse', dydx(lninc) at(x1 = (`lo' `m' `hi')) contrast(atcontrast(r)) `pr' $T_MDF
+ 58.     ttr_scale dif_income_x1 "`eq'" "lninc" "income" `cc'
+ 59.     * x1's effect at income's defaults (income's scale, lninc their logs)
+.     tmoder income "`wsum'"
+ 60.     local l1 : display %24.17g ln(r(lo))
+ 61.     local l2 : display %24.17g ln(r(m))
+ 62.     local l3 : display %24.17g ln(r(hi))
+ 63.     capture frame T: count if block == "mod_income" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 64.     if r(N) == 0 {
+ 65.         tmoder income "`wsum'"
+ 66.         tp mod_income "" income at1 value r(lo)
+ 67.         tmoder income "`wsum'"
+ 68.         tp mod_income "" income at2 value r(m)
+ 69.         tmoder income "`wsum'"
+ 70.         tp mod_income "" income at3 value r(hi)
+ 71.     }
+ 72.     tmarg cme_x1_income "`eq'" margins, dydx(x1) at(lninc = (`l1' `l2' `l3')) `pr'
+ 73.     tmarg dif_x1_income "`eq'" margins, dydx(x1) at(lninc = (`l1' `l2' `l3')) contrast(atcontrast(r)) `pr'
+ 74. end
+
+. 
+. * ttr_scale <block> <eq> <us> <xs> <cs>: post the current margins r(table)
+. * and r(V) with each generated variable u's rows renamed to its base x and
+. * scaled by its constant (a scalar's name), the V's rows and columns alike
+. capture program drop ttr_scale
+
+. program define ttr_scale
+  1.     args block eq us xs cs
+  2.     tempname T V
+  3.     matrix `T' = r(table)
+  4.     matrix `V' = r(V)
+  5.     local cn : colfullnames `T'
+  6.     local k = colsof(`T')
+  7.     local newn ""
+  8.     forvalues j = 1/`k' {
+  9.         local f : word `j' of `cn'
+ 10.         local fac 1
+ 11.         local nu = wordcount("`us'")
+ 12.         forvalues i = 1/`nu' {
+ 13.             local u : word `i' of `us'
+ 14.             local x : word `i' of `xs'
+ 15.             local c : word `i' of `cs'
+ 16.             if "`f'" == "`u'" | strpos("`f'", "`u':") == 1 {
+ 17.                 local fac = scalar(`c')
+ 18.                 local f = subinstr("`f'", "`u'", "`x'", 1)
+ 19.             }
+ 20.         }
+ 21.         local newn "`newn' `f'"
+ 22.         forvalues r = 1/2 {
+ 23.             matrix `T'[`r', `j'] = `T'[`r', `j'] * `fac'
+ 24.         }
+ 25.         forvalues i = 1/`k' {
+ 26.             matrix `V'[`j', `i'] = `V'[`j', `i'] * `fac'
+ 27.             matrix `V'[`i', `j'] = `V'[`i', `j'] * `fac'
+ 28.         }
+ 29.     }
+ 30.     matrix colnames `T' = `newn'
+ 31.     matrix colnames `V' = `newn'
+ 32.     matrix rownames `V' = `newn'
+ 33.     tpmarg `block' "`eq'" `T' `V'
+ 34. end
+
+. 
+. * ttr_tests <lr> <fitcmd>: tterm and tvar for the transformed model
+. capture program drop ttr_tests
+
+. program define ttr_tests
+  1.     args lr fitcmd
+  2.     foreach t in x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1 c.ihsw#c.ihsw c.lnhrs#c.lnhrs {
+  3.         if "`lr'" == "lr" tlr tterm "`t'" "`t'" `"`fitcmd'"'
+  4.         else twald tterm "`t'" "`t'"
+  5.     }
+  6.     foreach v in "x1|x1 c.lninc#c.x1" "f1|i.f1" "income|lninc c.lninc#c.x1" "wealth|ihsw c.ihsw#c.ihsw" "hours|lnhrs c.lnhrs#c.lnhrs" {
+  7.         gettoken nm cols : v, parse("|")
+  8.         local cols = substr("`cols'", 2, .)
+  9.         if "`lr'" == "lr" tlr tvar "`nm'" "`cols'" `"`fitcmd'"'
+ 10.         else twald tvar "`nm'" "`cols'"
+ 11.     }
+ 12. end
+
+. 
+. * ttr_tp: the turning points of wealth (sinh tau) and hours (exp tau)
+. capture program drop ttr_tp
+
+. program define ttr_tp
+  1.     args pre
+  2.     tturn tp_wealth wealth `pre'ihsw `pre'c.ihsw#c.ihsw ihs
+  3.     tturn tp_hours hours `pre'lnhrs `pre'c.lnhrs#c.lnhrs log
+  4. end
+
+. local trterms "x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1 c.ihsw#c.ihsw c.lnhrs#c.lnhrs"
+
+. 
+. * tmata_tr <eq> <stat> <a> <b> <wsum>: the transformed model's blocks for one
+. * statistic of the Tobit family, by the Mata formulas (terms_stata_mata.do),
+. * whose map of transformed variables makes every effect per unit of the base
+. * variable: the blocks of ttr_margins, with the same names
+. capture program drop tmata_tr
+
+. program define tmata_tr
+  1.     args eq stat a b wsum
+  2.     tmata_block ame "`eq'" `stat' `a' `b' ";cov|x1|data|-;dc|f1=2=1|data|-;dc|f1=3=1|data|-" "x1| 2.f1| 3.f1|"
+  3.     foreach x in income wealth hours {
+  4.         tmata_block ame_`x' "`eq'" `stat' `a' `b' ";cov|`x'|data|-" "`x'|"
+  5.     }
+  6.     tmata_block mem "`eq'" `stat' `a' `b' ";cov|x1|means|-;cov|income|means|-;cov|wealth|means|-;cov|hours|means|-;dc|f1=2=1|means|-;dc|f1=3=1|means|-" ///
+>         "x1| income| wealth| hours| 2.f1| 3.f1|"
+  7.     tmata_block pm_f1 "`eq'" `stat' `a' `b' ";pm|f1=1|data|-;pm|f1=2|data|-;pm|f1=3|data|-" "1.f1| 2.f1| 3.f1|"
+  8.     tmoder x1 "`wsum'"
+  9.     local v1 = trim(string(r(lo), "%24.17g"))
+ 10.     local v2 = trim(string(r(m), "%24.17g"))
+ 11.     local v3 = trim(string(r(hi), "%24.17g"))
+ 12.     local it ";cov|income|data|x1=`v1';cov|income|data|x1=`v2';cov|income|data|x1=`v3'"
+ 13.     tmata_block cme_income_x1 "`eq'" `stat' `a' `b' "`it'" "income|at1 income|at2 income|at3"
+ 14.     tmata_block dif_income_x1 "`eq'" `stat' `a' `b' "`it'" "income|at2vs1 income|at3vs1" contrast
+ 15.     tmoder income "`wsum'"
+ 16.     local i1 = trim(string(r(lo), "%24.17g"))
+ 17.     local i2 = trim(string(r(m), "%24.17g"))
+ 18.     local i3 = trim(string(r(hi), "%24.17g"))
+ 19.     capture frame T: count if block == "mod_income" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 20.     if r(N) == 0 {
+ 21.         tp mod_income "" income at1 value `i1'
+ 22.         tp mod_income "" income at2 value `i2'
+ 23.         tp mod_income "" income at3 value `i3'
+ 24.     }
+ 25.     local it ";cov|x1|data|income=`i1';cov|x1|data|income=`i2';cov|x1|data|income=`i3'"
+ 26.     tmata_block cme_x1_income "`eq'" `stat' `a' `b' "`it'" "x1|at1 x1|at2 x1|at3"
+ 27.     tmata_block dif_x1_income "`eq'" `stat' `a' `b' "`it'" "x1|at2vs1 x1|at3vs1" contrast
+ 28. end
+
+. 
+. * the models fracreg_logit and fracreg_probit are longer than the frame's
+. * str12 model: widened here, as 85 widens family
+. frame T: recast str16 model
+
+. global T_FAM linktest
+
+. global T_SPEC bundled
+
+. global TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+
+. 
+. capture program drop dprep
+
+. program define dprep
+  1.     args file
+  2.     use "`file'", clear
+  3.     gen double f1_2 = (f1 == 2)
+  4.     gen double f1_3 = (f1 == 3)
+  5. end
+
+. capture program drop dpost
+
+. program define dpost
+  1.     foreach t in _hat _hatsq {
+  2.         tp link "" "`t'" "" b _b[`t']
+  3.         tp link "" "`t'" "" se _se[`t']
+  4.         tp link "" "`t'" "" stat `=_b[`t'] / _se[`t']'
+  5.         tp link "" "`t'" "" p `=2 * normal(-abs(_b[`t'] / _se[`t']))'
+  6.     }
+  7. end
+
+. * the vce() and weight of a case
+. capture program drop dcase
+
+. program define dcase, rclass
+  1.     args c
+  2.     return local vce = cond("`c'" == "oim", "", cond("`c'" == "cluster", "vce(cluster cluster_id)", "vce(robust)"))
+  3.     return local wt = cond("`c'" == "pw", "[pw = w]", "")
+  4. end
+
+. 
+. * the commands that refit as they fit: cmd lhs, the model's options (limits,
+. * exposure for the fit only), the case
+. capture program drop dgen
+
+. program define dgen
+  1.     args model cmd lhs fitopts c
+  2.     global T_MODEL `model'
+  3.     global T_CASE `c'
+  4.     dcase `c'
+  5.     local vce "`r(vce)'"
+  6.     local wt "`r(wt)'"
+  7.     local refopts : subinstr local fitopts "exposure(months_observed)" "", all
+  8.     quietly `cmd' `lhs' x1 x2 f1_2 f1_3 `wt', `fitopts' `vce' $TOL
+  9.     if !e(converged) error 430
+ 10.     quietly predict double _hat, xb
+ 11.     quietly gen double _hatsq = _hat^2
+ 12.     quietly `cmd' `lhs' _hat _hatsq `wt', `refopts' `vce' $TOL
+ 13.     if !e(converged) error 430
+ 14.     dpost
+ 15. end
+
+. 
+. * truncated regression: truncreg's estimate polished by limml (pipeline 82;
+. * Section 11.2's convergence plan)
+. capture program drop dtrunc
+
+. program define dtrunc
+  1.     args c
+  2.     global T_MODEL truncated
+  3.     global T_CASE `c'
+  4.     dcase `c'
+  5.     local vce "`r(vce)'"
+  6.     local wt "`r(wt)'"
+  7.     quietly gen double ta = 250
+  8.     quietly gen double tb = .
+  9.     foreach step in fit refit {
+ 10.         local rhs = cond("`step'" == "fit", "x1 x2 f1_2 f1_3", "_hat _hatsq")
+ 11.         * r(430) accepted: truncreg only gives limml's start (82's rule); the
+.         * judgment is limml's gradient below
+.         capture noisily truncreg assets_k `rhs' `wt', ll(250) `vce' tolerance(1e-10) ltolerance(1e-12) nrtolerance(1e-10)
+ 12.         if !inlist(_rc, 0, 430) error _rc
+ 13.         tempname BC
+ 14.         matrix `BC' = e(b)
+ 15.         local cll = e(ll)
+ 16.         local p = colsof(`BC')
+ 17.         matrix `BC'[1, `p'] = ln(`BC'[1, `p'])
+ 18.         quietly limml assets_k `rhs' `wt', lo(assets_k) hi(assets_k) ta(ta) tb(tb) `vce' tolopts($TOL) from(`BC')
+ 19.         display as result "  limml (`c', `step'): largest gradient element " %9.3e e(max_gradient) ", converged " e(converged) ", standardized gradient " %9.3e e(std_gradient) ", ll against truncreg " %9.3e reldif(e(ll), `cll')
+ 20.         assert e(max_gradient) < 1e-8
+ 21.         if "`step'" == "fit" {
+ 22.             tempname BL
+ 23.             matrix `BL' = e(b)
+ 24.             quietly matrix score double _hat = `BL', equation(#1)
+ 25.             quietly gen double _hatsq = _hat^2
+ 26.         }
+ 27.     }
+ 28.     dpost
+ 29. end
+
+. 
+. foreach link in logit probit {
+  2.     foreach c in robust cluster pw {
+  3.         dprep "validation/data/sim_fractional.dta"
+  4.         dgen fracreg_`link' "fracreg `link'" stock_share "" `c'
+  5.     }
+  6. }
+
+. foreach m in poisson nbreg {
+  2.     local model = cond("`m'" == "nbreg", "nb2", "poisson")
+  3.     foreach c in oim robust cluster pw {
+  4.         dprep "validation/data/sim_count.dta"
+  5.         dgen `model' `m' late_payments "exposure(months_observed)" `c'
+  6.     }
+  7. }
+convergence not achieved
+convergence not achieved
+convergence not achieved
+
+. foreach c in oim robust cluster pw {
+  2.     dprep "validation/data/sim_tobit.dta"
+  3.     dgen tobit tobit contrib_pct "ll(0) ul(15)" `c'
+  4.     dprep "validation/data/sim_tobit.dta"
+  5.     dgen interval intreg "contrib_lo contrib_hi" "" `c'
+  6.     dprep "validation/data/sim_truncated.dta"
+  7.     dtrunc `c'
+  8.     foreach m in ologit oprobit {
+  9.         dprep "validation/data/sim_ordinal.dta"
+ 10.         dgen `m' `m' y_ord "" `c'
+ 11.     }
+ 12. }
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -11994.915  
+Iteration 1:  Log likelihood = -11843.188  
+Iteration 2:  Log likelihood = -11838.583  
+Iteration 3:  Log likelihood = -11838.556  
+Iteration 4:  Log likelihood = -11838.556  
+Iteration 5:  Log likelihood = -11838.556  (backed up)
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(4)      =     209.51
+Log likelihood = -11838.556                     Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+    assets_k | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   55.69262   5.457998    10.20   0.000     44.99514     66.3901
+          x2 |  -46.82469   4.200565   -11.15   0.000    -55.05765   -38.59173
+        f1_2 |   55.47584   11.99441     4.63   0.000     31.96722    78.98446
+        f1_3 |   78.69476   13.06899     6.02   0.000     53.08001    104.3095
+       _cons |   269.4331   13.84559    19.46   0.000     242.2962    296.5699
+-------------+----------------------------------------------------------------
+      /sigma |   154.8176   5.294586    29.24   0.000     144.4404    165.1948
+------------------------------------------------------------------------------
+  limml (oim, fit): largest gradient element  2.88e-10, converged 1, standardized gradient  2.73e-11, ll against truncreg  7.37e-15
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -11991.142  
+Iteration 1:  Log likelihood = -11841.311  
+Iteration 2:  Log likelihood =  -11838.44  
+Iteration 3:  Log likelihood = -11838.432  
+Iteration 4:  Log likelihood = -11838.432  
+Iteration 5:  Log likelihood = -11838.432  
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(2)      =     212.86
+Log likelihood = -11838.432                     Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+    assets_k | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        _hat |   .8395318   .3266401     2.57   0.010     .1993289    1.479735
+      _hatsq |   .0002356   .0004707     0.50   0.617    -.0006869    .0011582
+       _cons |   25.89819   58.77536     0.44   0.659     -89.2994    141.0958
+-------------+----------------------------------------------------------------
+      /sigma |   154.5719   5.298716    29.17   0.000     144.1866    164.9572
+------------------------------------------------------------------------------
+  limml (oim, refit): largest gradient element  3.00e-11, converged 1, standardized gradient  6.13e-14, ll against truncreg  1.12e-14
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -11994.915  
+Iteration 1:  Log pseudolikelihood = -11843.188  
+Iteration 2:  Log pseudolikelihood = -11838.583  
+Iteration 3:  Log pseudolikelihood = -11838.556  
+Iteration 4:  Log pseudolikelihood = -11838.556  
+Iteration 5:  Log pseudolikelihood = -11838.556  (backed up)
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(4)      =     213.53
+Log pseudolikelihood = -11838.556               Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   55.69262   5.621608     9.91   0.000     44.67447    66.71077
+          x2 |  -46.82469   4.164225   -11.24   0.000    -54.98642   -38.66296
+        f1_2 |   55.47584   11.70625     4.74   0.000       32.532    78.41968
+        f1_3 |   78.69476   13.52246     5.82   0.000     52.19123    105.1983
+       _cons |   269.4331   13.80228    19.52   0.000     242.3811     296.485
+-------------+----------------------------------------------------------------
+      /sigma |   154.8176   5.264324    29.41   0.000     144.4997    165.1355
+------------------------------------------------------------------------------
+  limml (robust, fit): largest gradient element  2.88e-10, converged 1, standardized gradient  2.73e-11, ll against truncreg  7.37e-15
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -11991.142  
+Iteration 1:  Log pseudolikelihood = -11841.311  
+Iteration 2:  Log pseudolikelihood =  -11838.44  
+Iteration 3:  Log pseudolikelihood = -11838.432  
+Iteration 4:  Log pseudolikelihood = -11838.432  
+Iteration 5:  Log pseudolikelihood = -11838.432  
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(2)      =     219.78
+Log pseudolikelihood = -11838.432               Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        _hat |   .8395318   .3226589     2.60   0.009      .207132    1.471932
+      _hatsq |   .0002356   .0004562     0.52   0.605    -.0006585    .0011298
+       _cons |   25.89819    59.2976     0.44   0.662    -90.32298    142.1194
+-------------+----------------------------------------------------------------
+      /sigma |   154.5719   5.298407    29.17   0.000     144.1872    164.9566
+------------------------------------------------------------------------------
+  limml (robust, refit): largest gradient element  3.00e-11, converged 1, standardized gradient  6.13e-14, ll against truncreg  1.12e-14
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -11994.915  
+Iteration 1:  Log pseudolikelihood = -11843.188  
+Iteration 2:  Log pseudolikelihood = -11838.583  
+Iteration 3:  Log pseudolikelihood = -11838.556  
+Iteration 4:  Log pseudolikelihood = -11838.556  
+Iteration 5:  Log pseudolikelihood = -11838.556  (backed up)
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(4)      =     177.74
+Log pseudolikelihood = -11838.556               Prob > chi2       =     0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   55.69262     5.9419     9.37   0.000     44.04671    67.33853
+          x2 |  -46.82469   4.530634   -10.34   0.000    -55.70457   -37.94481
+        f1_2 |   55.47584   13.96709     3.97   0.000     28.10085    82.85084
+        f1_3 |   78.69476    14.7631     5.33   0.000     49.75961    107.6299
+       _cons |   269.4331   12.86449    20.94   0.000     244.2191     294.647
+-------------+----------------------------------------------------------------
+      /sigma |   154.8176   4.815714    32.15   0.000      145.379    164.2562
+------------------------------------------------------------------------------
+  limml (cluster, fit): largest gradient element  2.88e-10, converged 1, standardized gradient  2.73e-11, ll against truncreg  7.37e-15
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -11991.142  
+Iteration 1:  Log pseudolikelihood = -11841.311  
+Iteration 2:  Log pseudolikelihood =  -11838.44  
+Iteration 3:  Log pseudolikelihood = -11838.432  
+Iteration 4:  Log pseudolikelihood = -11838.432  
+Iteration 5:  Log pseudolikelihood = -11838.432  
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(2)      =     172.45
+Log pseudolikelihood = -11838.432               Prob > chi2       =     0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        _hat |   .8395318   .3425766     2.45   0.014      .168094     1.51097
+      _hatsq |   .0002356   .0004833     0.49   0.626    -.0007116    .0011829
+       _cons |   25.89819    61.4195     0.42   0.673    -94.48182    146.2782
+-------------+----------------------------------------------------------------
+      /sigma |   154.5719   4.734165    32.65   0.000     145.2931    163.8507
+------------------------------------------------------------------------------
+  limml (cluster, refit): largest gradient element  3.00e-11, converged 1, standardized gradient  6.13e-14, ll against truncreg  1.12e-14
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -28007.696  
+Iteration 1:  Log pseudolikelihood = -27688.073  
+Iteration 2:  Log pseudolikelihood =  -27677.91  
+Iteration 3:  Log pseudolikelihood =  -27677.84  
+Iteration 4:  Log pseudolikelihood =  -27677.84  
+Iteration 5:  Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 6:  Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 7:  Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 8:  Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 9:  Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 10: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 11: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 12: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 13: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 14: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 15: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 16: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 17: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 18: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 19: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 20: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 21: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 22: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 23: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 24: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 25: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 26: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 27: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 28: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 29: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 30: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 31: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 32: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 33: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 34: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 35: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 36: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 37: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 38: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 39: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 40: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 41: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 42: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 43: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 44: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 45: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 46: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 47: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 48: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 49: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 50: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 51: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 52: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 53: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 54: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 55: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 56: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 57: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 58: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 59: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 60: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 61: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 62: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 63: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 64: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 65: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 66: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 67: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 68: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 69: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 70: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 71: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 72: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 73: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 74: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 75: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 76: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 77: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 78: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 79: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 80: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 81: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 82: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 83: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 84: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 85: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 86: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 87: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 88: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 89: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 90: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 91: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 92: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 93: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 94: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 95: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 96: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 97: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 98: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 99: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 100: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 101: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 102: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 103: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 104: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 105: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 106: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 107: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 108: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 109: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 110: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 111: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 112: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 113: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 114: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 115: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 116: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 117: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 118: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 119: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 120: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 121: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 122: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 123: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 124: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 125: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 126: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 127: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 128: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 129: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 130: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 131: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 132: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 133: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 134: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 135: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 136: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 137: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 138: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 139: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 140: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 141: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 142: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 143: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 144: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 145: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 146: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 147: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 148: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 149: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 150: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 151: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 152: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 153: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 154: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 155: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 156: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 157: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 158: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 159: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 160: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 161: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 162: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 163: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 164: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 165: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 166: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 167: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 168: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 169: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 170: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 171: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 172: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 173: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 174: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 175: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 176: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 177: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 178: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 179: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 180: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 181: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 182: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 183: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 184: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 185: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 186: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 187: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 188: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 189: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 190: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 191: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 192: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 193: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 194: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 195: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 196: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 197: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 198: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 199: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 200: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 201: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 202: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 203: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 204: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 205: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 206: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 207: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 208: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 209: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 210: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 211: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 212: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 213: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 214: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 215: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 216: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 217: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 218: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 219: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 220: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 221: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 222: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 223: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 224: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 225: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 226: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 227: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 228: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 229: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 230: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 231: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 232: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 233: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 234: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 235: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 236: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 237: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 238: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 239: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 240: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 241: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 242: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 243: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 244: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 245: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 246: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 247: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 248: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 249: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 250: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 251: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 252: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 253: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 254: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 255: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 256: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 257: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 258: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 259: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 260: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 261: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 262: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 263: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 264: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 265: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 266: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 267: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 268: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 269: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 270: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 271: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 272: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 273: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 274: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 275: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 276: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 277: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 278: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 279: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 280: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 281: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 282: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 283: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 284: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 285: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 286: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 287: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 288: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 289: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 290: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 291: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 292: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 293: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 294: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 295: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 296: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 297: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 298: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 299: Log pseudolikelihood =  -27677.84  (backed up)
+Iteration 300: Log pseudolikelihood =  -27677.84  (backed up)
+convergence not achieved
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(4)      =     184.49
+Log pseudolikelihood =  -27677.84               Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   59.94515   6.742654     8.89   0.000     46.72979    73.16051
+          x2 |  -47.79911   4.549084   -10.51   0.000    -56.71515   -38.88307
+        f1_2 |   45.47629   12.94037     3.51   0.000     20.11364    70.83894
+        f1_3 |   72.27914   15.37616     4.70   0.000     42.14242    102.4159
+       _cons |   271.3263   15.04755    18.03   0.000     241.8337     300.819
+-------------+----------------------------------------------------------------
+      /sigma |   155.5949    5.81427    26.76   0.000     144.1992    166.9907
+------------------------------------------------------------------------------
+convergence not achieved
+  limml (pw, fit): largest gradient element  9.65e-11, converged 1, standardized gradient  1.05e-11, ll against truncreg  4.73e-15
+(0 obs truncated)
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -27998.359  
+Iteration 1:  Log pseudolikelihood = -27682.547  
+Iteration 2:  Log pseudolikelihood = -27677.549  
+Iteration 3:  Log pseudolikelihood =  -27677.54  
+Iteration 4:  Log pseudolikelihood =  -27677.54  
+Iteration 5:  Log pseudolikelihood =  -27677.54  
+
+Truncated regression
+Limit: Lower =  250                             Number of obs     =      2,000
+       Upper = +inf                             Wald chi2(2)      =     190.48
+Log pseudolikelihood =  -27677.54               Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+    assets_k | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+        _hat |   .8430009   .3576862     2.36   0.018     .1419489    1.544053
+      _hatsq |   .0002177   .0005088     0.43   0.669    -.0007794    .0012149
+       _cons |    26.8815   64.85805     0.41   0.679     -100.238    154.0009
+-------------+----------------------------------------------------------------
+      /sigma |   155.3413    5.85789    26.52   0.000     143.8601    166.8226
+------------------------------------------------------------------------------
+  limml (pw, refit): largest gradient element  5.96e-11, converged 1, standardized gradient  1.39e-13, ll against truncreg  2.06e-14
+
+. 
+. * Poisson's goodness of fit on a non-integer outcome
+. global T_FAM count
+
+. global T_MODEL poisson
+
+. global T_SPEC nonint
+
+. global T_CASE oim
+
+. dprep "validation/data/sim_terms_count.dta"
+
+. quietly poisson ynonint x1 x2 f1_2 f1_3, $TOL
+
+. quietly estat gof
+
+. foreach s in chi2_d p_d chi2_p p_p df {
+  2.     tp gof "" "" "" `s' r(`s')
+  3. }
+
+. 
+. tsave "`refdir'/stata_diag_linktest.dta"
+  variable family was str10 now str8
+  variable model was str16 now str14
+  variable case was str16 now str7
+  variable spec was str12 now str7
+  variable block was str32 now str4
+  variable eq was str16 now str1
+  variable term was str80 now str6
+  variable col was str40 now str1
+  variable quantity was str12 now str6
+  (49,860 bytes saved)
+file validation/reference/stata_diag_linktest.dta saved
+wrote validation/reference/stata_diag_linktest.dta: 277 rows
+
+. log close ref
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/91_stata_linktest.log
+  log type:  text
+ closed on:  22 Nov 2026, 11:39:52
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

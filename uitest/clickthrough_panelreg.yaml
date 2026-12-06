@@ -1,0 +1,1031 @@
+# clickthrough_panelreg.yaml
+#
+# The click-through of PANEL_SPEC.md, Section 7, for Panel Regression, as
+# data for uitest/run.mjs. Numeric checks name a source on panelreg_fit() or
+# on the Stata references, never a number, and a text that holds counts or
+# values from the data names an R source (text_source), the message or note
+# of the same model run headless with raidermetrics::panelreg(). The data are
+# the Data Library's two panels; items 15, 17 and 18 use data generated at run
+# time (the generated section, seeds 53761027 to 53761029); items 13 and 14
+# edit the open copy.
+
+analysis: Panel Regression
+menu: Econometrics
+spec: PANEL_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  pb: read_omv("data/sim_panel.omv")
+  pu: read_omv("data/sim_panel_unbal.omv")
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  # the i-th footnote of a table of a headless run
+  nt: 'function(res, table, i) unname(vapply(res[[table]]$notes, function(n) n$note, ""))[i]'
+  # the model of every item on the panels: savings_pct on income_k,
+  # debt_ratio, educ_yrs, employment and region
+  run: 'function(data, ...) do.call(raidermetrics::panelreg, c(list(data, dep = "savings_pct", unit = "household", time = "year", covs = c("income_k", "debt_ratio", "educ_yrs"), factors = c("employment", "region")), list(...)))'
+  fit: 'function(data, estimator = "fe", ...) panelreg_fit(data, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = estimator, ...)'
+  # the generated panels' model: savings_pct on income_k and debt_ratio
+  run2: 'function(data, ...) do.call(raidermetrics::panelreg, c(list(data, dep = "savings_pct", unit = "household", time = "year", covs = c("income_k", "debt_ratio")), list(...)))'
+  fit2: 'function(data, estimator = "fe", ...) panelreg_fit(data, "savings_pct", "household", "year", c("income_k", "debt_ratio"), estimator = estimator, ...)'
+  stp: 'function(D, case, q) st("stata_panel", data = D, case = case, quantity = q)'
+  r3d: 'append_rows(pb, household = c(1, 1, 1), year = c(2025, 2026, 2027), savings_pct = c(12.5, 9.75, 14), income_k = c(52.5, 48.25, 61), debt_ratio = c(0.25, 0.4, 0.15), educ_yrs = c(17, 17, 17), employment = c("Part-time", "Full-time", "Full-time"), region = c("South", "South", "South"))'
+  r3f: keep_rows(r3d, income_k > 50)
+
+generated:
+  # Item 15: 30 households observed in 2019, 2021, 2023 and 2025
+  step2: 'local({ set.seed(53761027); n <- 30; yrs <- c(2019, 2021, 2023, 2025); a <- stats::rnorm(n, sd = 3); d <- data.frame(household = rep(seq_len(n), each = length(yrs)), year = rep(yrs, n)); N <- nrow(d); d$income_k <- 50 + 2 * a[d$household] + 12 * stats::rnorm(N); d$debt_ratio <- pmin(pmax(0.3 + 0.1 * stats::rnorm(N), 0), 1); d$savings_pct <- 6 + 0.08 * d$income_k - 5 * d$debt_ratio + a[d$household] + 4 * stats::rnorm(N); d })'
+  # Item 17: sim_panel_edge's negsu construction: no unit effect, and each
+  # household's mean pooled residual removed, so the between variation is too
+  # small and the estimate of the unit variance is negative
+  negsu: 'local({ set.seed(53761028); n <- 30; yrs <- 2019:2022; d <- data.frame(household = rep(seq_len(n), each = length(yrs)), year = rep(yrs, n)); N <- nrow(d); d$income_k <- 50 + 12 * stats::rnorm(N); d$debt_ratio <- pmin(pmax(0.3 + 0.1 * stats::rnorm(N), 0), 1); d$savings_pct <- 6 + 0.08 * d$income_k - 5 * d$debt_ratio + 4 * stats::rnorm(N); r <- stats::residuals(stats::lm(savings_pct ~ income_k + debt_ratio, d)); d$savings_pct <- d$savings_pct - stats::ave(r, d$household); d })'
+  # Item 18: 12 households over 6 years
+  few: 'local({ set.seed(53761029); n <- 12; yrs <- 2019:2024; a <- stats::rnorm(n, sd = 3); d <- data.frame(household = rep(seq_len(n), each = length(yrs)), year = rep(yrs, n)); N <- nrow(d); d$income_k <- 50 + 2 * a[d$household] + 12 * stats::rnorm(N); d$debt_ratio <- pmin(pmax(0.3 + 0.1 * stats::rnorm(N), 0), 1); d$savings_pct <- 6 + 0.08 * d$income_k - 5 * d$debt_ratio + a[d$household] + 4 * stats::rnorm(N); d })'
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_panelreg: ../legacy_1_0_0_panelreg.omv
+  legacy_1_1_0_panelreg: ../legacy_1_1_0_panelreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = "fe")
+  u_pc: 'raidermetrics:::panelreg_plot_context(u_f, pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = "fe")'
+  u_mp: 'raidermetrics:::plot_margins_data(u_pc, "income_k")$rows'
+  fe: fit(pb)
+  fe_m: fit(pb, seType = "model")
+  pool: fit(pb, "pooled")
+  re: fit(pb, "re")
+  be: fit(pb, "be")
+  fd: fit(pb, "fd")
+  ufe: fit(pu)
+  ure: fit(pu, "re")
+  ufd: fit(pu, "fd")
+  fe2: fit(pb, timeEffects = TRUE)
+  re2: fit(pb, "re", timeEffects = TRUE)
+  fd2: fit(pb, "fd", timeEffects = TRUE)
+  cre: fit(pb, "re", mundlak = TRUE)
+  haus_m: fit(pb, "re", hausman = TRUE, seType = "model")
+  cre_haus_m: fit(pb, "re", mundlak = TRUE, hausman = TRUE, seType = "model")
+  haus_c: fit(pb, "re", hausman = TRUE)
+  uhaus_m: fit(pu, "re", hausman = TRUE, seType = "model")
+  uhaus_c: fit(pu, "re", hausman = TRUE)
+  fe_w: fit(pb, weights = "hh_weight")
+  pool_w: fit(pb, "pooled", weights = "hh_weight")
+  pool2_w: fit(pb, "pooled", timeEffects = TRUE, weights = "hh_weight")
+  fd_w: fit(pb, "fd", weights = "hh_weight")
+  fd2_w: fit(pb, "fd", timeEffects = TRUE, weights = "hh_weight")
+  ci90: fit(pb, ciWidth = 90)
+  ufull: fit(pu, "re", timeEffects = TRUE, mundlak = TRUE, hausman = TRUE)
+  ufull_m: fit(pu, "re", timeEffects = TRUE, mundlak = TRUE, hausman = TRUE, seType = "model")
+  s2fd: fit2(step2, "fd")
+  nre: fit2(negsu, "re")
+  npool: fit2(negsu, "pooled")
+  r3_add: panelreg_fit(r3d, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = "fe")
+  r3_filt: panelreg_fit(r3f, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = "fe")
+  r3_nox2: panelreg_fit(r3d, "savings_pct", "household", "year", c("income_k", "educ_yrs"), c("employment", "region"), estimator = "fe")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")))'
+  x8_fint: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio"), c("income_k", "employment")))'
+  x8_sq: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "income_k")), turningPoints = TRUE)'
+  x8_tr: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), transforms = list(income_k = "log", debt_ratio = "ihs"))'
+  x8_hier: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")))'
+  x8_cme: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")), cme = list(focal = "income_k", moderator = "debt_ratio"), cmeDiff = TRUE)'
+  x8_cmeu: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")), cme = list(focal = "income_k", moderator = "debt_ratio", values = c(0.2, 0.3, 0.4)), cmeDiff = TRUE)'
+  x8_tests: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'panelreg_fit(read_omv(legacy("legacy_1_0_0_panelreg")), "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), timeEffects = TRUE, hausman = TRUE, seType = "model")'
+  v_legacy: 'panelreg_fit(read_omv(legacy("legacy_1_1_0_panelreg")), "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), timeEffects = TRUE, hausman = TRUE, seType = "model", modelTerms = list("income_k", "debt_ratio", "educ_yrs", "employment", "region", c("income_k", "debt_ratio")), cme = list(focal = "income_k", moderator = "debt_ratio"), termTests = TRUE, varTests = TRUE)'
+  x8_try: 'panelreg_fit(pb, "savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), transforms = list(income_k = "log", debt_ratio = "ihs"), depTransform = "ihs")'
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 90, 92 and
+  # 93's Stata references (Wooldridge's test on savings_pct with income_k and
+  # debt_ratio; the plots and elasticities of fixed effects at clustered SEs,
+  # the default); first differences' dy/ex from the module's own functions
+  sts: 'function(quantity, spec = "balanced") st("stata_diag_panel", family = "panel", model = "serial", case = "cluster", spec = spec, block = "serial", quantity = quantity)'
+  stg: 'function(block, g, quantity = "b") st("stata_diag_grids", family = "panel", model = "fe", case = "fe_cluster", spec = "bundled", block = block, eq = "", term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, quantity = "b") st("stata_diag_elas", family = "panel", model = "fe", case = "fe_cluster", spec = "bundled", block = "el_avg", eq = "", term = term, col = col, quantity = quantity)'
+  v_elfd: 'local({ a <- list("savings_pct", "household", "year", c("income_k", "debt_ratio", "educ_yrs"), c("employment", "region"), estimator = "fd"); pc <- do.call(raidermetrics:::panelreg_plot_context, c(list(do.call(panelreg_fit, c(list(pb), a)), pb), a)); raidermetrics:::el_compute(pc, df = pc$df)$table })'
+setups:
+  # The model on the balanced panel
+  model: &model
+    - open_library: Simulated household panel
+    - analysis: Panel Regression
+    - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+  # The same on the unbalanced panel
+  modelu: &modelu
+    - open_library: Simulated unbalanced household panel
+    - analysis: Panel Regression
+    - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+
+items:
+  - id: "1"
+    title: The defaults on the balanced panel
+    steps:
+      - name: defaults
+        do: [*model]
+        check:
+          - {selected: Estimator, equals: Fixed effects (within)}
+          - {radio_checked: {seType: cluster}}
+          - {no_error: true}
+          - {visible: panelSummary}
+          - {number: {table: panelSummary, col: Units}, source: fe$panel$units}
+          - {number: {table: panelSummary, col: Observations}, source: fe$panel$n_rows}
+          - {number: {table: panelSummary, col: Min T}, source: fe$panel$T_min}
+          - {number: {table: panelSummary, col: Mean T}, source: fe$panel$T_mean}
+          - {number: {table: panelSummary, col: Units with gaps}, source: fe$panel$gaps}
+          - {note: panelSummary, equals: "Time step: 1, inferred from the time variable."}
+          - {note: panelSummary, equals: "Balanced: every unit is observed at every time."}
+          - {number: {table: modelFit, col: N}, source: fe$fit$n}
+          - {number: {table: modelFit, col: "R² within"}, source: fe$fit$r2_w}
+          - {number: {table: modelFit, col: "R² between"}, source: fe$fit$r2_b}
+          - {number: {table: modelFit, col: "R² overall"}, source: fe$fit$r2_o}
+          - {number: {table: modelFit, col: F}, source: fe$fit$test_stat}
+          - {number: {table: modelFit, col: df2}, source: fe$fit$test_df2}
+          - {column_hidden: {table: modelFit, col: "R²"}}
+          - {note: modelFit, equals: "R² within is from the regression on deviations from unit means; R² between and R² overall are squared correlations of the fitted values (without the unit effects) with the unit means and with the outcome."}
+          - {note: modelFit, equals: "F test of the slopes, using the selected standard errors."}
+          - {visible: varComp}
+          - {number: {table: varComp, col: σu}, source: fe$varcomp$sigma_u}
+          - {number: {table: varComp, col: σe}, source: fe$varcomp$sigma_e}
+          - {number: {table: varComp, col: ρ}, source: fe$varcomp$rho}
+          - {column_hidden: {table: varComp, col: θ}}
+          - numbers: {table: coefs, fit: fe, from: coefs, rows: [Intercept, income_k, debt_ratio, "employment: Part-time", "employment: Full-time"], cols: {Estimate: estimate, SE: se, t: stat, Lower: lower, Upper: upper}}
+          - {text: {table: coefs, row: educ_yrs, col: Estimate}, equals: omitted}
+          - {note: coefs, equals: "Fixed effects: deviations from each unit's means. The intercept is the average of the unit intercepts over the rows."}
+          - {note: coefs, equals: from_source, text_source: 'nt(run(pb), "coefs", 2)'}
+          - {note: coefs, equals: "Reference level of employment: Unemployed."}
+          # Specification Tests has no row under cluster-robust SEs: hidden,
+          # with the F test's reason as a Notice (P4)
+          - {hidden: specTests}
+          - {notice: "The F test of the unit effects assumes homoskedastic, independent errors, so it is shown only with model-based standard errors and no weights.", type: info}
+          - {notice: "educ_yrs, region: Midwest, region: South, region: West do not vary within any unit, so fixed effects cannot estimate their coefficients. Omitted.", type: warning}
+          - {notice_count: 2}
+          - {hidden: unitMeans}
+          - {hidden: timeTable}
+
+  - id: "2"
+    title: Each estimator in turn
+    steps:
+      - name: pooled OLS
+        do: [*model, {select: {Estimator: Pooled OLS}}]
+        check:
+          - {number: {table: modelFit, col: "R²"}, source: pool$fit$r2}
+          - {column_hidden: {table: modelFit, col: "R² within"}}
+          - {note: modelFit, equals: "R² of the pooled regression."}
+          - {hidden: varComp}
+          - numbers: {table: coefs, fit: pool, from: coefs, rows: [Intercept, income_k, educ_yrs, "region: West"], cols: {Estimate: estimate, SE: se, t: stat}}
+          - {note: coefs, equals: "Pooled OLS: one regression on all rows, ignoring the panel structure in the estimates."}
+          - {disabled: Mundlak correction (correlated random effects)}
+          - {disabled: Hausman test (fixed vs random effects)}
+          - {disabled: Variance components}
+          - {hidden: specTests}
+          - {notice_count: 0}
+      - name: random effects
+        do: [{select: {Estimator: Random effects (GLS)}}]
+        check:
+          - {number: {table: modelFit, col: "Wald χ²"}, source: re$fit$test_stat}
+          - {number: {table: modelFit, col: df}, source: re$fit$test_df1}
+          - {column_hidden: {table: modelFit, col: df2}}
+          - {number: {table: modelFit, col: "R² between"}, source: re$fit$r2_b}
+          - {note: modelFit, equals: "Each R² is the squared correlation of the fitted values with the outcome: within units, between unit means, and overall."}
+          - {note: modelFit, equals: "Wald χ² test of the slopes, using the selected standard errors."}
+          - {number: {table: varComp, col: σu}, source: re$varcomp$sigma_u}
+          - {number: {table: varComp, col: θ}, source: re$varcomp$theta}
+          - {column_hidden: {table: varComp, col: θ minimum}}
+          - numbers: {table: coefs, fit: re, from: coefs, rows: [Intercept, income_k, educ_yrs, "employment: Full-time"], cols: {Estimate: estimate, SE: se, z: stat}}
+          - {note: coefs, equals: "Random effects: GLS, with the unit effects uncorrelated with the covariates."}
+          - {visible: specTests}
+          - {number: {table: specTests, row: "Breusch–Pagan LM test for random effects", col: Statistic}, source: re$tests$lm$stat}
+          - {enabled: Mundlak correction (correlated random effects)}
+          - {enabled: Hausman test (fixed vs random effects)}
+      - name: between
+        do: [{select: {Estimator: Between}}]
+        check:
+          - {radio_disabled: {seType: cluster}}
+          - {disabled: Time effects (two-way)}
+          - {notice: "Between estimation has model-based standard errors only, so they are used.", type: info}
+          - numbers: {table: coefs, fit: be, from: coefs, rows: [Intercept, income_k, debt_ratio], cols: {Estimate: estimate, SE: se, t: stat}}
+          - {number: {table: modelFit, col: "R² between"}, source: be$fit$r2_b}
+          - {note: coefs, equals: "Between: OLS on the unit means, one row per unit."}
+          - {note: coefs, equals: "Model-based standard errors from the regression on the unit means. t tests with n - K degrees of freedom."}
+          - {hidden: varComp}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - {radio_enabled: {seType: cluster}}
+          - {number: {table: modelFit, col: N}, source: fd$fit$n}
+          - {number: {table: modelFit, col: "R²"}, source: fd$fit$r2}
+          - {note: modelFit, equals: "R² of the first-difference regression."}
+          - numbers: {table: coefs, fit: fd, from: coefs, rows: [Intercept, income_k, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se, t: stat}}
+          - {note: coefs, equals: "First differences of consecutive observations (time step 1). The intercept is the average change per time step."}
+          - {note: panelSummary, equals: from_source, text_source: 'nt(run(pb, estimator = "fd"), "panelSummary", 3)'}
+
+  - id: "3"
+    title: Model-based SEs under fixed effects
+    steps:
+      - name: model-based
+        do: [*model, {radio: {seType: model}}]
+        check:
+          - {radio_checked: {seType: model}}
+          - {visible: specTests}
+          - {number: {table: specTests, row: "F test that all unit effects are zero", col: Statistic}, source: fe_m$tests$F_f$stat}
+          - {number: {table: specTests, row: "F test that all unit effects are zero", col: df1}, source: fe_m$tests$F_f$df1}
+          - {number: {table: specTests, row: "F test that all unit effects are zero", col: df2}, source: fe_m$tests$F_f$df2}
+          - {number: {table: specTests, row: "F test that all unit effects are zero", col: Statistic}, source: 'stp("b", "fe_model", "F_f")'}
+          - numbers: {table: coefs, fit: fe_m, from: coefs, rows: [income_k, debt_ratio], cols: {SE: se, t: stat}}
+          - {note: coefs, equals: "Model-based standard errors: they assume independent errors with a constant variance. t tests with N - n - k degrees of freedom (n units, k slopes)."}
+          - {no_notice: "The F test of the unit effects assumes homoskedastic, independent errors, so it is shown only with model-based standard errors and no weights."}
+      - name: cluster-robust again
+        do: [{radio: {seType: cluster}}]
+        check:
+          - {hidden: specTests}
+          - {notice: "The F test of the unit effects assumes homoskedastic, independent errors, so it is shown only with model-based standard errors and no weights.", type: info}
+
+  - id: "4"
+    title: The unbalanced panel
+    steps:
+      - name: fixed effects
+        do: [*modelu]
+        check:
+          - {number: {table: panelSummary, col: Units}, source: ufe$panel$units}
+          - {number: {table: panelSummary, col: Observations}, source: ufe$panel$n_rows}
+          - {number: {table: panelSummary, col: Mean T}, source: ufe$panel$T_mean}
+          - {number: {table: panelSummary, col: Units with gaps}, source: ufe$panel$gaps}
+          - {number: {table: panelSummary, col: Singleton units}, source: ufe$panel$singletons}
+          - {number: {table: panelSummary, col: Units with gaps}, source: 'stp("u", "panel", "gaps")'}
+          - {note: panelSummary, equals: "Unbalanced: units are observed at different numbers of times."}
+          - {notice: from_source, text_source: 'notices(run(pu))[3]', type: info}
+          - numbers: {table: coefs, fit: ufe, from: coefs, rows: [Intercept, income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+      - name: random effects, theta's range
+        do: [{select: {Estimator: Random effects (GLS)}}]
+        check:
+          - {column_hidden: {table: varComp, col: θ}}
+          - {number: {table: varComp, col: θ minimum}, source: ure$varcomp$theta_min}
+          - {number: {table: varComp, col: θ median}, source: ure$varcomp$theta_median}
+          - {number: {table: varComp, col: θ maximum}, source: ure$varcomp$theta_max}
+          - {number: {table: varComp, col: σu}, source: ure$varcomp$sigma_u}
+          - numbers: {table: coefs, fit: ure, from: coefs, rows: [Intercept, income_k, educ_yrs], cols: {Estimate: estimate, SE: se}}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - {notice: from_source, text_source: 'notices(run(pu, estimator = "fd"))[1]', type: info}
+          - {number: {table: modelFit, col: N}, source: ufd$fit$n}
+          - numbers: {table: coefs, fit: ufd, from: coefs, rows: [income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+
+  - id: "5"
+    title: Time effects for FE, RE and FD
+    steps:
+      - name: fixed effects
+        do: [*model, {checkbox: {Time effects (two-way): true}}]
+        check:
+          - {visible: timeTable}
+          - numbers: {table: timeTable, fit: fe2, from: time_effects, rows: ["2020", "2022", "2024"], cols: {Estimate: estimate, SE: se, t: stat}}
+          - {note: timeTable, equals: "Effects of each time relative to 2019."}
+          - numbers: {table: coefs, fit: fe2, from: coefs, rows: [income_k], cols: {Estimate: estimate, SE: se}}
+      - name: random effects
+        do: [{select: {Estimator: Random effects (GLS)}}]
+        check:
+          - numbers: {table: timeTable, fit: re2, from: time_effects, rows: ["2021", "2024"], cols: {Estimate: estimate, SE: se, z: stat}}
+          - {note: timeTable, equals: "Effects of each time relative to 2019."}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - numbers: {table: timeTable, fit: fd2, from: time_effects, rows: ["2021", "2024"], cols: {Estimate: estimate, SE: se}}
+          - {note: timeTable, equals: "Effects of each time relative to 2020, the first time with a first difference."}
+          - {text: {table: timeTable, row: 1, col: Term}, equals: "2021"}
+      - name: off
+        do: [{checkbox: {Time effects (two-way): false}}]
+        check:
+          - {hidden: timeTable}
+          - numbers: {table: coefs, fit: fd, from: coefs, rows: [income_k], cols: {Estimate: estimate}}
+
+  - id: "6"
+    title: The Mundlak correction under random effects
+    steps:
+      - name: correction on
+        do: [*model, {select: {Estimator: Random effects (GLS)}}, {checkbox: {Mundlak correction (correlated random effects): true}}]
+        check:
+          - {visible: unitMeans}
+          - numbers: {table: unitMeans, fit: cre, from: means, rows: [Mean of income_k, Mean of debt_ratio, "Mean of employment: Full-time"], cols: {Estimate: estimate, SE: se, z: stat}}
+          # the time-varying covariates' coefficients equal fixed effects'
+          - numbers: {table: coefs, fit: fe, from: coefs, rows: [income_k, debt_ratio, "employment: Part-time"], cols: {Estimate: estimate}}
+          - numbers: {table: coefs, fit: cre, from: coefs, rows: [educ_yrs, "region: South"], cols: {Estimate: estimate, SE: se}}
+          - {note: unitMeans, equals: "The unit means of the time-varying covariates, over each unit's rows in the sample. With them the coefficients in Coefficients equal fixed effects' estimates; the means' coefficients measure how the unit effect moves with the covariates."}
+          - {note: unitMeans, equals: "The correction does not protect the coefficients of time-invariant covariates: if they are correlated with the unit effect, their estimates remain biased."}
+          - {note: unitMeans, equals: "educ_yrs, region: Midwest, region: South, region: West do not vary within units, so they have no mean term."}
+          - {note: modelFit, equals: "Wald χ² test of the covariates' slopes, the unit means excluded (they have the Mundlak test)."}
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: cre$tests$mundlak$stat}
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: 'stp("b", "cre_cluster", "chi2_mundlak")'}
+          - {note: specTests, equals: "The fully robust Hausman test and the Mundlak test are the same test."}
+          - {note: specTests, equals: "A small p-value is evidence that the unit effects are correlated with the covariates, so random effects without the correction is inconsistent; fixed effects and the correction are consistent either way."}
+      - name: the correction off before another estimator
+        do: [{checkbox: {Mundlak correction (correlated random effects): false}}, {select: {Estimator: Fixed effects (within)}}]
+        check:
+          - {disabled: Mundlak correction (correlated random effects)}
+          - {hidden: unitMeans}
+      - name: disabled under pooled OLS, between and FD
+        do: [{select: {Estimator: Pooled OLS}}]
+        check:
+          - {disabled: Mundlak correction (correlated random effects)}
+      - name: between
+        do: [{select: {Estimator: Between}}]
+        check:
+          - {disabled: Mundlak correction (correlated random effects)}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - {disabled: Mundlak correction (correlated random effects)}
+
+  - id: "7"
+    title: The Hausman test under each SE type, on both panels
+    steps:
+      - name: model-based, balanced
+        do: [*model, {select: {Estimator: Random effects (GLS)}}, {radio: {seType: model}}, {checkbox: {Hausman test (fixed vs random effects): true}}]
+        check:
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: haus_m$tests$hausman$stat}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: 'stp("b", "re_model", "haus_chi2")'}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: df1}, source: haus_m$tests$hausman$df}
+          - {note: specTests, equals: "Compares fixed and random effects over the coefficients they share, both variances scaled to the random-effects σ; df is the rank of the difference of the variances."}
+      - name: the correction on, the Mundlak row separate
+        do: [{checkbox: {Mundlak correction (correlated random effects): true}}]
+        check:
+          - {number: {table: specTests, row: "Mundlak test: unit means jointly zero", col: Statistic}, source: cre_haus_m$tests$mundlak$stat}
+          - {number: {table: specTests, row: "Mundlak test: unit means jointly zero", col: Statistic}, source: 'stp("b", "cre_model", "chi2_mundlak")'}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: cre_haus_m$tests$hausman$stat}
+      - name: cluster-robust, the single row
+        do: [{checkbox: {Mundlak correction (correlated random effects): false}}, {radio: {seType: cluster}}]
+        check:
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: haus_c$tests$hausman$stat}
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: 'stp("b", "re_cluster", "hr_chi2")'}
+          - {note: specTests, equals: "The fully robust Hausman test and the Mundlak test are the same test."}
+          - {text: {table: specTests, row: 2, col: Test}, equals: "Mundlak test (robust Hausman)"}
+      - name: unbalanced, model-based
+        do: [*modelu, {select: {Estimator: Random effects (GLS)}}, {radio: {seType: model}}, {checkbox: {Hausman test (fixed vs random effects): true}}]
+        check:
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: uhaus_m$tests$hausman$stat}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: 'stp("u", "re_model", "haus_chi2")'}
+      - name: unbalanced, cluster-robust
+        do: [{radio: {seType: cluster}}]
+        check:
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: uhaus_c$tests$hausman$stat}
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: 'stp("u", "re_cluster", "hr_chi2")'}
+
+  - id: "8"
+    title: Probability weights under fixed effects
+    steps:
+      - name: hh_weight
+        do: [*model, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: fe_w, from: coefs, rows: [Intercept, income_k, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: coefs, fit: fe_w, from: coefs, rows: [income_k], cols: {Estimate: estimate}}
+          - {number: {table: coefs, row: income_k, col: Estimate}, source: 'st("stata_panel", data = "b", case = "fe_pw", quantity = "b", term = "income_k")'}
+          - {note: coefs, equals: from_source, text_source: 'nt(run(pb, weights = "hh_weight"), "coefs", 2)'}
+          - {note: coefs, contains: "Estimates are weighted by hh_weight (probability weights, constant within units)."}
+          - {note: coefs, contains: "clustered by unit (household, G = 150 units)"}
+          - {number: {table: modelFit, col: "R² within"}, source: fe_w$fit$r2_w}
+          - {text: {table: modelFit, col: "R² between"}, equals: ""}
+          - {text: {table: modelFit, col: "R² overall"}, equals: ""}
+          - {note: modelFit, equals: "R² between and R² overall are omitted with probability weights: they have no consistent weighted form. R² within is weighted."}
+          - {number: {table: varComp, col: σe}, source: fe_w$varcomp$sigma_e}
+          - {text: {table: varComp, col: σu}, equals: ""}
+          - {text: {table: varComp, col: ρ}, equals: ""}
+          - {note: varComp, equals: "σu and ρ are omitted with probability weights: they have no consistent weighted form. σe is weighted."}
+          - {radio_disabled: {seType: model}}
+
+  - id: "9"
+    title: Weights with Model-based selected first
+    steps:
+      - name: model-based, then the weights
+        do: [*model, {radio: {seType: model}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {error: "Probability weights require cluster-robust standard errors."}
+          - {radio_disabled: {seType: model}}
+
+  - id: "10"
+    title: Weights under pooled OLS and first differences, one-way and two-way
+    steps:
+      - name: pooled
+        do: [*model, {select: {Estimator: Pooled OLS}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - numbers: {table: coefs, fit: pool_w, from: coefs, rows: [Intercept, income_k, educ_yrs], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: "R²"}, source: pool_w$fit$r2}
+      - name: pooled, two-way
+        do: [{checkbox: {Time effects (two-way): true}}]
+        check:
+          - numbers: {table: coefs, fit: pool2_w, from: coefs, rows: [income_k, educ_yrs], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: timeTable, fit: pool2_w, from: time_effects, rows: ["2023"], cols: {Estimate: estimate, SE: se}}
+      - name: first differences, two-way
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - numbers: {table: coefs, fit: fd2_w, from: coefs, rows: [income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: timeTable, fit: fd2_w, from: time_effects, rows: ["2022"], cols: {Estimate: estimate, SE: se}}
+      - name: first differences, one-way
+        do: [{checkbox: {Time effects (two-way): false}}]
+        check:
+          - numbers: {table: coefs, fit: fd_w, from: coefs, rows: [Intercept, income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: "R²"}, source: fd_w$fit$r2}
+
+  - id: "11"
+    title: Weights under random effects, random effects with the correction, and between
+    steps:
+      - name: random effects
+        do: [*model, {select: {Estimator: Random effects (GLS)}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {error: "Random effects has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."}
+          - {disabled: Mundlak correction (correlated random effects)}
+      - name: the weights off, the correction on, the weights again
+        do: [{unassign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}, {checkbox: {Mundlak correction (correlated random effects): true}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {error: "Random effects has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."}
+      - name: between
+        do: [{select: {Estimator: Between}}]
+        check:
+          - {error: "Between estimation has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."}
+
+  - id: "12"
+    title: Weights with the Hausman test ticked
+    steps:
+      - name: Hausman, then the weights
+        do: [*model, {radio: {seType: model}}, {checkbox: {Hausman test (fixed vs random effects): true}}, {radio: {seType: cluster}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {no_error: true}
+          - {notice: "The Hausman test needs random effects, which has no weighted form here, so it is not shown with probability weights.", type: info}
+          - {hidden: specTests}
+          - {disabled: Hausman test (fixed vs random effects)}
+          - {disabled: Mundlak correction (correlated random effects)}
+
+  - id: "13"
+    title: Weights not constant within a household
+    steps:
+      - name: row 1's weight changed
+        do: [*model, {set_cells: {column: hh_weight, rows: [1, 1], value: 9}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        check:
+          - {error: from_source, text_source: 'msg(run(edit(pb, "hh_weight", 1, 9), weights = "hh_weight"))'}
+
+  - id: "14"
+    title: A duplicate household-year
+    steps:
+      - name: row 2's year set to 2019
+        do: [*model, {set_cells: {column: year, rows: [2, 2], value: 2019}}]
+        check:
+          - {error: from_source, text_source: 'msg(run(edit(pb, "year", 2, 2019L)))'}
+
+  - id: "15"
+    title: A time variable in steps of 2, generated at run time from seed 53761027
+    steps:
+      - name: first differences
+        do:
+          - open_generated: step2
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}
+          - select: {Estimator: First differences}
+        check:
+          - {no_error: true}
+          - {note: panelSummary, equals: "Time step: 2, inferred from the time variable."}
+          - {note: panelSummary, equals: from_source, text_source: 'nt(run2(step2, estimator = "fd"), "panelSummary", 3)'}
+          - {note: coefs, equals: "First differences of consecutive observations (time step 2). The intercept is the average change per time step."}
+          - numbers: {table: coefs, fit: s2fd, from: coefs, rows: [Intercept, income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: N}, source: s2fd$fit$n}
+
+  - id: "16"
+    title: Time-invariant covariates under FE and RE
+    steps:
+      - name: fixed effects
+        do: [*model]
+        check:
+          - {notice: "educ_yrs, region: Midwest, region: South, region: West do not vary within any unit, so fixed effects cannot estimate their coefficients. Omitted.", type: warning}
+          - {text: {table: coefs, row: educ_yrs, col: Estimate}, equals: omitted}
+          - {text: {table: coefs, row: "region: West", col: Estimate}, equals: omitted}
+      - name: random effects
+        do: [{select: {Estimator: Random effects (GLS)}}]
+        check:
+          - numbers: {table: coefs, fit: re, from: coefs, rows: [educ_yrs, "region: Midwest", "region: West"], cols: {Estimate: estimate, SE: se}}
+          - {notice_count: 0}
+
+  - id: "17"
+    title: A negative unit variance, generated at run time from seed 53761028
+    steps:
+      - name: random effects
+        do:
+          - open_generated: negsu
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}
+          - select: {Estimator: Random effects (GLS)}
+        check:
+          - {notice: from_source, text_source: 'notices(run2(negsu, estimator = "re"))[1]', type: info}
+          - {note: varComp, equals: "The estimate of σu² was negative and is set to 0."}
+          - {number: {table: varComp, col: σu}, source: nre$varcomp$sigma_u}
+          - {number: {table: varComp, col: θ}, source: nre$varcomp$theta}
+          # random effects equals pooled OLS
+          - numbers: {table: coefs, fit: npool, from: coefs, rows: [Intercept, income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: specTests, row: "Breusch–Pagan LM test for random effects", col: Statistic}, source: nre$tests$lm$stat}
+          - {number: {table: specTests, row: "Breusch–Pagan LM test for random effects", col: p}, source: nre$tests$lm$p}
+
+  - id: "18"
+    title: Few units, generated at run time from seed 53761029
+    steps:
+      - name: twelve households
+        do:
+          - open_generated: few
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}
+        check:
+          - {notice: from_source, text_source: 'notices(run2(few))[2]', type: warning}
+          - {note: coefs, equals: from_source, text_source: 'nt(run2(few), "coefs", 2)'}
+
+  - id: "19"
+    title: Confidence level 90%, and the interval off
+    steps:
+      - name: 90%
+        do: [*model, {text: {Confidence level: 90}}]
+        check:
+          - numbers: {table: coefs, fit: ci90, from: coefs, rows: [income_k, debt_ratio], cols: {Lower: lower, Upper: upper}}
+      - name: interval off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: coefs, col: Upper}}
+          - {no_blank: [coefs, modelFit]}
+
+  - id: "20"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = hh_weight
+        do:
+          - open_library: Simulated household panel
+          - data_weights: hh_weight
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+          - radio: {seType: model}
+        check:
+          - {notice: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted.", type: strong-warning}
+          - {notice: "To use probability weights, put the weight variable in the Probability Weights box.", type: info}
+          - numbers: {table: coefs, fit: fe_m, from: coefs, rows: [income_k], cols: {Estimate: estimate, SE: se}}
+
+  - id: "21"
+    title: Syntax mode, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - select: {Estimator: Random effects (GLS)}
+          - checkbox: {Mundlak correction (correlated random effects): true, Hausman test (fixed vs random effects): true}
+          - syntax_mode: true
+        check:
+          - {syntax: "raidermetrics::panelreg(", contains: "estimator = \"re\""}
+          - {syntax: "raidermetrics::panelreg(", contains: "unit = household"}
+          - {syntax: "raidermetrics::panelreg(", contains: "mundlak = TRUE"}
+          - {syntax: "raidermetrics::panelreg(", contains: "hausman = TRUE"}
+          - syntax_run:
+              data: data/sim_panel.omv
+              numbers:
+                - {table: coefs, row: '"cov:income_k"', col: est, source: 'cf(cre, "coefs", "income_k", "estimate")'}
+                - {table: coefs, row: '"cov:income_k"', col: se, source: 'cf(cre, "coefs", "income_k", "se")'}
+                - {table: coefs, row: '"cov:educ_yrs"', col: est, source: 'cf(cre, "coefs", "educ_yrs", "estimate")'}
+                - {table: unitMeans, row: '"mean:cov:debt_ratio"', col: est, source: 'cf(cre, "means", "Mean of debt_ratio", "estimate")'}
+                - {table: varComp, row: 1, col: sigmaU, source: cre$varcomp$sigma_u}
+                - {table: specTests, row: 2, col: stat, source: cre$tests$mundlak$stat}
+                - {table: panelSummary, row: 1, col: units, source: cre$panel$units}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [income_k, debt_ratio]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::panelreg(", contains: "income_k:debt_ratio"}
+          - syntax_run:
+              data: data/sim_panel.omv
+              numbers:
+                - {table: coefs, row: "income_k \u00D7 debt_ratio", col: se, source: 'cf(x8_int, "coefs", "income_k \u00D7 debt_ratio", "se")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [{open_library: Simulated household panel}, {analysis: Panel Regression}, {assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}}, {checkbox: {Wooldridge test for serial correlation: true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::panelreg(", contains: "serialTest = TRUE"}
+          - syntax_run:
+              data: data/sim_panel.omv
+              numbers:
+                - {table: specTests, row: "Wooldridge test: no serial correlation", col: stat, source: 'sts("F")'}
+
+  - id: "22"
+    title: Save and reopen
+    steps:
+      - name: random effects with the correction, model-based
+        do: [*model, {select: {Estimator: Random effects (GLS)}}, {radio: {seType: model}}, {checkbox: {Mundlak correction (correlated random effects): true, Hausman test (fixed vs random effects): true}}]
+        check:
+          - {no_error: true}
+          - {visible: unitMeans}
+      # The save in a step of its own, after the analysis has settled
+      - name: save
+        do: [{save_as: panelreg_saved.omv}]
+        check:
+          - {title_contains: panelreg_saved}
+      - name: reopened
+        do: [{reopen: panelreg_saved.omv}]
+        check:
+          - {number: {table: coefs, row: income_k, col: Estimate}, source: 'cf(cre_haus_m, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: income_k, col: SE}, source: 'cf(cre_haus_m, "coefs", "income_k", "se")'}
+          - {number: {table: unitMeans, row: Mean of income_k, col: Estimate}, source: 'cf(cre_haus_m, "means", "Mean of income_k", "estimate")'}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: cre_haus_m$tests$hausman$stat}
+      - name: the options restored
+        do: [{edit_analysis: Panel Regression}]
+        check:
+          - {radio_checked: {seType: model}}
+          - {selected: Estimator, equals: Random effects (GLS)}
+
+  - id: "23"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated household panel, Simulated unbalanced household panel]}
+      - name: the entries' descriptions
+        do: [{show_library: true}]
+        check:
+          - {library_description: Simulated household panel, contains: "Panel regression: 150 households"}
+      - name: Simulated household panel
+        do: [{open_library: Simulated household panel}]
+        check:
+          - {columns: [household, year, savings_pct, income_k, debt_ratio, educ_yrs, employment, region, hh_weight]}
+          - {measure: household, equals: nominal}
+          - {measure: year, equals: continuous}
+          - {measure: employment, equals: nominal}
+          - {measure: hh_weight, equals: continuous}
+      - name: Simulated unbalanced household panel
+        do: [{open_library: Simulated unbalanced household panel}]
+        check:
+          - {columns: [household, year, savings_pct, income_k, debt_ratio, educ_yrs, employment, region, hh_weight]}
+          - {measure: household, equals: nominal}
+          - {measure: region, equals: nominal}
+
+  - id: "24"
+    title: Everything on, unbalanced (timed)
+    steps:
+      - name: time effects, the correction and the Hausman test
+        do:
+          - *modelu
+          - select: {Estimator: Random effects (GLS)}
+          - checkbox: {Time effects (two-way): true, Mundlak correction (correlated random effects): true, Hausman test (fixed vs random effects): true}
+        check:
+          - numbers: {table: coefs, fit: ufull, from: coefs, rows: [income_k], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: ufull$tests$mundlak$stat}
+      - name: model-based, timed from the click
+        do: [{radio: {seType: model}}]
+        timed: true
+        check:
+          - {timing: true}
+          - numbers: {table: coefs, fit: ufull_m, from: coefs, rows: [income_k], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: specTests, row: "Hausman test: fixed vs random effects", col: Statistic}, source: ufull_m$tests$hausman$stat}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: income_k renamed, rows added, a row filter, debt_ratio and the outcome deleted
+    steps:
+      - name: income_k renamed "income k"
+        do:
+          - open_library: Simulated household panel
+          - rename: {income_k: "income k"}
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: ["income k", debt_ratio, educ_yrs], Factors: [employment, region]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: fe$fit$n}
+          - {number: {table: coefs, row: "income k", col: Estimate}, source: 'cf(fe, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: "income k", col: SE}, source: 'cf(fe, "coefs", "income_k", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {household: 1, year: 2025, savings_pct: 12.5, "income k": 52.5, debt_ratio: 0.25, educ_yrs: 17, employment: Part-time, region: South}
+              - {household: 1, year: 2026, savings_pct: 9.75, "income k": 48.25, debt_ratio: 0.4, educ_yrs: 17, employment: Full-time, region: South}
+              - {household: 1, year: 2027, savings_pct: 14, "income k": 61, debt_ratio: 0.15, educ_yrs: 17, employment: Full-time, region: South}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "income k", col: Estimate}, source: 'cf(r3_add, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: "income k", col: SE}, source: 'cf(r3_add, "coefs", "income_k", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `income k` > 50
+        do: [{filter: "`income k` > 50"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "income k", col: Estimate}, source: 'cf(r3_filt, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: "income k", col: SE}, source: 'cf(r3_filt, "coefs", "income_k", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "income k", col: Estimate}, source: 'cf(r3_add, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: "income k", col: SE}, source: 'cf(r3_add, "coefs", "income_k", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
+      - name: debt_ratio deleted
+        do: [{delete_column: debt_ratio}]
+        check:
+          - {error: "Argument 'covs' contains 'debt_ratio' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: debt_ratio removed from Covariates
+        do: [{unassign: {Covariates: [debt_ratio]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "income k", col: Estimate}, source: 'cf(r3_nox2, "coefs", "income_k", "estimate")'}
+          - {number: {table: coefs, row: "income k", col: SE}, source: 'cf(r3_nox2, "coefs", "income_k", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: savings_pct}]
+        check:
+          - {error: "Argument 'dep' contains 'savings_pct' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [savings_pct]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: income_k x debt_ratio by Interaction
+        do: [*model, {interaction: [income_k, debt_ratio]}]
+        check:
+          - {box: Model Terms, equals: [income_k, debt_ratio, educ_yrs, employment, region, "income_k \u273B debt_ratio"]}
+          - {number: {table: coefs, row: "income_k \u00D7 debt_ratio", col: Estimate}, source: 'cf(x8_int, "coefs", "income_k \u00D7 debt_ratio", "estimate")'}
+          - {number: {table: coefs, row: "income_k \u00D7 debt_ratio", col: SE}, source: 'cf(x8_int, "coefs", "income_k \u00D7 debt_ratio", "se")'}
+      - name: income_k x employment by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [income_k, employment]}]
+        check:
+          - {box: Model Terms, equals: [income_k, debt_ratio, educ_yrs, employment, region, "income_k \u273B debt_ratio", "income_k \u273B employment"]}
+          - {number: {table: coefs, row: "income_k \u00D7 employment: Part-time", col: Estimate}, source: 'cf(x8_fint, "coefs", "income_k \u00D7 employment: Part-time", "estimate")'}
+          - {number: {table: coefs, row: "income_k \u00D7 employment: Part-time", col: SE}, source: 'cf(x8_fint, "coefs", "income_k \u00D7 employment: Part-time", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: income_k at power 2
+        do: [*model, {square: income_k}]
+        check:
+          - {number: {table: coefs, row: "income_k\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "income_k\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "income_k\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "income_k\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate, and the outcome transformation
+    steps:
+      - name: income_k to Log, debt_ratio to IHS
+        do: [*model, {transform: {income_k: Log}}, {transform: {debt_ratio: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "ln(income_k)", col: Estimate}, source: 'cf(x8_tr, "coefs", "ln(income_k)", "estimate")'}
+          - {number: {table: coefs, row: "asinh(debt_ratio)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(debt_ratio)", "estimate")'}
+      - name: the outcome to IHS
+        do: [{select: {Outcome transformation: IHS}}]
+        check:
+          - {number: {table: elasticities, row: debt_ratio, col: Effect}, source: 'cf(x8_try, "elasticities", "debt_ratio", "estimate")'}
+          - {notice: "The inverse hyperbolic sine's results depend on the units of savings_pct. For an outcome with zeros, Poisson Regression with robust standard errors gives effects that do not."}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: debt_ratio removed, income_k x debt_ratio kept
+        do: [*model, {interaction: [income_k, debt_ratio]}, {unassign: {Model Terms: [debt_ratio]}}]
+        check:
+          - {notice: "income_k \u00D7 debt_ratio is in the model without the main effect of debt_ratio. This is usually a mistake: the term's coefficient then also carries debt_ratio's own effect. Add debt_ratio unless you mean to leave it out."}
+          - {number: {table: coefs, row: "income_k \u00D7 debt_ratio", col: Estimate}, source: 'cf(x8_hier, "coefs", "income_k \u00D7 debt_ratio", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [income_k, debt_ratio]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: income_k at the default values of debt_ratio
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [income_k]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [debt_ratio]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [income_k]}
+          - {box: Moderator, equals: [debt_ratio]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values 0.2 0.3 0.4
+        do: [{text: {Moderator values: "0.2 0.3 0.4"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of income_k
+        do: [*model, {square: income_k}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [income_k, debt_ratio]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "income_k \u00D7 debt_ratio", col: "F"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "income_k \u00D7 debt_ratio"]'}
+          - {number: {table: varTests, row: income_k, col: "F"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "income_k"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_panelreg reopened
+        do: [{open_legacy: legacy_1_0_0_panelreg}, {edit_analysis: Panel Regression}]
+        check:
+          - {box: Model Terms, equals: [income_k, debt_ratio, educ_yrs, employment, region]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [income_k, debt_ratio], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+          - {selected: Outcome transformation, equals: None}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V8)
+  # is V7's
+  - id: "V1"
+    title: 1.2.0, Wooldridge's test, each estimator (it tests the idiosyncratic errors)
+    steps:
+      - name: fixed effects, clustered (the defaults)
+        do:
+          - open_library: Simulated household panel
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}
+          - checkbox: {Wooldridge test for serial correlation: true}
+        check:
+          - {visible: specTests}
+          - {text: {table: specTests, row: 1, col: Test}, equals: "Wooldridge test: no serial correlation"}
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, source: 'sts("F")'}
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: df2}, source: 'sts("df_r")'}
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: p}, source: 'sts("p")'}
+      - name: random effects
+        do: [{select: {Estimator: Random effects (GLS)}}]
+        check:
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, source: 'sts("F")'}
+      - name: pooled OLS
+        do: [{select: {Estimator: Pooled OLS}}]
+        check:
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, source: 'sts("F")'}
+  - id: "V2"
+    title: 1.2.0, Wooldridge's test on the unbalanced panel with gaps
+    steps:
+      - name: the unbalanced panel
+        do:
+          - open_library: Simulated unbalanced household panel
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio]}
+          - checkbox: {Wooldridge test for serial correlation: true}
+        check:
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, source: 'sts("F", "unbal")'}
+          - {number: {table: specTests, row: "Wooldridge test: no serial correlation", col: df2}, source: 'sts("df_r", "unbal")'}
+  - id: "V3"
+    title: 1.2.0, Wooldridge's test with probability weights (Q-PN1)
+    steps:
+      - name: weighted by hh_weight
+        do:
+          - open_library: Simulated household panel
+          - analysis: Panel Regression
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio], "Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}
+          - checkbox: {Wooldridge test for serial correlation: true}
+        check:
+          - {text: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, equals: ""}
+  - id: "V4"
+    title: 1.2.0, the margins plot under fixed effects, then first differences (V0-E)
+    steps:
+      - name: fixed effects, income_k
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [income_k]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "se")'}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - {image_absent: marginsPlot}
+          - {notice: "Taking first differences removes the levels, so there is no predicted level and the margins plot is not drawn. The effect plot does not depend on the level and is drawn."}
+          - {hidden: mpTable}
+  - id: "V5"
+    title: 1.2.0, the effect plot
+    steps:
+      - name: income_k across debt_ratio
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [income_k]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [debt_ratio]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1)'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "se")'}
+  - id: "V6"
+    title: 1.2.0, a covariate that does not vary within units, under fixed effects (D13, the owner, 2026-11-23)
+    steps:
+      - name: educ_yrs as the focal variable, across income_k (every point blank)
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [educ_yrs]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [income_k]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {visible: epTable}
+          - {text: {table: epTable, row: 1, col: Effect}, equals: ""}
+          - {text: {table: epTable, row: 50, col: SE}, equals: ""}
+          - {note: epTable, equals: "Some points set rows into a combination of levels with no observations, or move a variable that does not vary within units. They are not identified and are left out."}
+          - {no_notice: "The effect plot needs a focal variable and a moderator from the model, different from each other: choose them under Marginal Effects."}
+      - name: income_k across educ_yrs, the moderator (identified, the coefficient of income_k at every value)
+        do: [{unassign: {Focal variable: [educ_yrs]}}, {unassign: {Moderator: [income_k]}}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [income_k]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [educ_yrs]}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'cf(fe, "coefs", "income_k", "estimate")'}
+          - {number: {table: epTable, row: 50, col: Effect}, source: 'cf(fe, "coefs", "income_k", "estimate")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'cf(fe, "coefs", "income_k", "se")'}
+          - {no_notice: "The effect plot needs a focal variable and a moderator from the model, different from each other: choose them under Marginal Effects."}
+      - name: the margins plot, educ_yrs on the horizontal axis (every point blank)
+        do: [{checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [educ_yrs]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {visible: mpTable}
+          - {text: {table: mpTable, row: 1, col: Estimate}, equals: ""}
+          - {text: {table: mpTable, row: 50, col: SE}, equals: ""}
+          - {note: mpTable, equals: "Some points set rows into a combination of levels with no observations, or move a variable that does not vary within units. They are not identified and are left out."}
+          - {no_notice: "The margins plot needs a covariate of the model on the horizontal axis, and in Lines by a factor or another covariate of the model, or nothing."}
+  - id: "V7"
+    title: 1.2.0, the elasticities under fixed effects, then first differences
+    steps:
+      - name: fixed effects
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: [income_k, dy/ex], col: Estimate}, source: 'ste("income_k", "dyex")'}
+          - {number: {table: genElas, row: [debt_ratio, dy/ex], col: SE}, source: 'ste("debt_ratio", "dyex", "se")'}
+          - {text: {table: genElas, row: [educ_yrs, dy/ex], col: Estimate}, equals: ""}
+          - {note: genElas, equals: "Levels for the average unit: the intercept is the average of the unit intercepts over the rows."}
+      - name: first differences
+        do: [{select: {Estimator: First differences}}]
+        check:
+          - {number: {table: genElas, row: [income_k, dy/ex], col: Estimate}, source: 'v_elfd$estimate[v_elfd$variable == "income_k" & v_elfd$kind == "dyex"]'}
+          - {text: {table: genElas, row: [income_k, ey/ex], col: Estimate}, equals: ""}
+          - {note: genElas, equals: "Under first differences there is no predicted level, so ey/ex and ey/dx are not shown; dy/ex is."}
+  - id: "V8"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_panelreg reopened
+        do: [{open_legacy: legacy_1_1_0_panelreg}, {edit_analysis: Panel Regression}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [income_k, "income_k \u00D7 debt_ratio"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: income_k, col: "F"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "income_k"]'}
+          - {visible: termTests}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the linear prediction and residuals saved under fixed effects; between effects leaves them empty
+    steps:
+      - name: fixed effects, both ticked
+        do: [*model, {expand: Save}, {checkbox: {Linear prediction: true, Residuals: true}}]
+        check:
+          - column:
+              name: Linear prediction (savings_pct)
+              rows: {1: 'at_row(u_f, 1)', 900: 'at_row(u_f, 900)'}
+          - column:
+              name: Residuals (savings_pct)
+              rows: {1: 'at_row(u_f, 1, field = "residuals")', 2: 'at_row(u_f, 2, field = "residuals")'}
+      - name: Between, the columns left empty, with the INFO
+        do: [{select: {Estimator: Between}}]
+        check:
+          - notice: "Linear prediction and residuals are saved for the pooled, fixed-effects and random-effects estimators only, so the columns are left empty."
+          - column: {name: Linear prediction (savings_pct), rows: {}, empty: [1, 2, 900]}
+          - column: {name: Residuals (savings_pct), rows: {}, empty: [1, 900]}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data
+    steps:
+      - name: the margins plot on income_k, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [income_k]}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Panel Regression"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Panel Regression"
+          - columns: [income_k, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 50: 'u_mp$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_mp$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated household panel

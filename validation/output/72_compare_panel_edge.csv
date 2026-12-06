@@ -1,0 +1,908 @@
+"part","data","case","family","quantity","term","stata","r","diff","pass"
+"edge","","dup:fe","coef","b","income_k",0.0678284911527959,0.0678284911527959,4.09202315190891e-16,TRUE
+"edge","","dup:fe","coef","b","debt_ratio",-8.81631219037055,-8.81631219037055,0,TRUE
+"edge","","dup:fe","coef","b","2.employment",2.33192301461425,2.33192301461425,3.80878105380786e-16,TRUE
+"edge","","dup:fe","coef","b","3.employment",3.16328908565442,3.16328908565443,5.61553747160214e-16,TRUE
+"edge","","dup:fe","coef","b","_cons",13.4650651694308,13.4650651694308,0,TRUE
+"edge","","dup:fe","vcov","V","income_k|income_k",0.000630663416390196,0.000630663416390191,6.70466743876795e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.00698660167401975,-0.00698660167401926,5.63461243299424e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","income_k|2.employment",-0.00499806980818123,-0.00499806980818136,5.00313659028924e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.001118771740445,-0.0011187717404453,1.21117768928099e-14,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0279443128146476,-0.0279443128146474,6.70391737918864e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.00698660167401975,-0.00698660167401928,5.38704598163246e-15,TRUE
+"edge","","dup:fe","vcov","V","debt_ratio|debt_ratio",12.1646415294665,12.1646415294665,5.69502328274921e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.175668849398212,0.175668849398202,2.83518346930906e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",-0.150981226340228,-0.150981226340251,6.62652762645926e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-3.19464390639437,-3.1946439063944,5.19903837529678e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","2.employment|income_k",-0.00499806980818123,-0.00499806980818137,5.57782119863328e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.175668849398212,0.1756688493982,3.27915450708548e-15,TRUE
+"edge","","dup:fe","vcov","V","2.employment|2.employment",1.0438584054356,1.04385840543561,7.65774911202188e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.580412324531647,0.580412324531655,7.67201441447427e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.362901742271043,-0.362901742271039,2.54003615307348e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.001118771740445,-0.00111877174044531,1.25779592750646e-14,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",-0.150981226340228,-0.150981226340252,6.90745273780542e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.580412324531647,0.580412324531654,7.55919067308494e-15,TRUE
+"edge","","dup:fe","vcov","V","3.employment|3.employment",0.927636592958256,0.927636592958263,7.42034413576188e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.581501452955387,-0.58150145295537,1.03003411765806e-14,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0279443128146476,-0.0279443128146473,7.03093773914906e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-3.19464390639437,-3.1946439063944,5.1236899930461e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.362901742271043,-0.36290174227104,1.8969890257131e-15,TRUE
+"edge","","dup:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.581501452955387,-0.581501452955371,9.82284191673908e-15,TRUE
+"edge","","dup:fe","vcov","V","_cons|_cons",2.85557296760476,2.85557296760474,5.9096336061962e-15,TRUE
+"edge","","dup:fe","stats","N","",121,121,0,TRUE
+"edge","","dup:fe","stats","N_g","",30,30,0,TRUE
+"edge","","dup:fe","stats","sigma_u","",4.38990305267624,4.38990305267624,2.02323014663994e-16,TRUE
+"edge","","dup:fe","stats","sigma_e","",3.06360747233812,3.06360747233812,0,TRUE
+"edge","","dup:fe","stats","rho","",0.67248105032034,0.67248105032034,0,TRUE
+"edge","","dup:fe","stats","r2_w","",0.223708681595664,0.223708681595664,0,TRUE
+"edge","","step2:fd_d2","coef","b","D.income_k",0.128973295439687,0.128973295439687,1.0760202536892e-15,TRUE
+"edge","","step2:fd_d2","coef","b","D.debt_ratio",-2.13328490868431,-2.13328490868431,4.16343084828694e-16,TRUE
+"edge","","step2:fd_d2","coef","b","D.emp2",2.24720920435377,2.24720920435377,1.38332668935663e-15,TRUE
+"edge","","step2:fd_d2","coef","b","D.emp3",3.86442166964834,3.86442166964833,1.03425641151999e-15,TRUE
+"edge","","step2:fd_d2","coef","b","_cons",0.61618910116011,0.61618910116011,1.80175699721874e-16,TRUE
+"edge","","step2:fd_d2","vcov","V","D.income_k|D.income_k",0.000603691961712923,0.000603691961712923,8.97976320083156e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.income_k|D.debt_ratio",-0.0080582360236959,-0.0080582360236959,3.78328616486599e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.income_k|D.emp2",0.000937331394790089,0.00093733139479009,6.28298488945694e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.income_k|D.emp3",-0.00187797736727337,-0.00187797736727337,1.8023522195014e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.income_k|_cons",-0.000113192449036457,-0.000113192449036456,5.62865629593969e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.debt_ratio|D.income_k",-0.0080582360236959,-0.0080582360236959,3.78328616486599e-17,TRUE
+"edge","","step2:fd_d2","vcov","V","D.debt_ratio|D.debt_ratio",13.9305006650084,13.9305006650084,1.27515649445553e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.debt_ratio|D.emp2",0.0494104258279582,0.0494104258279576,1.47481277260278e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.debt_ratio|D.emp3",0.59416157469746,0.594161574697459,3.51700547817332e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.debt_ratio|_cons",-0.0087096392076245,-0.00870963920762455,2.97806616325684e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp2|D.income_k",0.000937331394790089,0.00093733139479009,6.28298488945694e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp2|D.debt_ratio",0.0494104258279582,0.0494104258279576,1.47481277260278e-16,TRUE
+"edge","","step2:fd_d2","vcov","V","D.emp2|D.emp2",0.966783420542441,0.966783420542439,2.29673575494755e-15,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp2|D.emp3",0.624507439197517,0.624507439197515,1.94186533000727e-15,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp2|_cons",-0.00839745561608026,-0.00839745561608025,2.5121212316622e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp3|D.income_k",-0.00187797736727337,-0.00187797736727337,1.8023522195014e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp3|D.debt_ratio",0.59416157469746,0.594161574697459,3.51700547817332e-16,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp3|D.emp2",0.624507439197517,0.624507439197515,1.94186533000727e-15,TRUE
+"edge","","step2:fd_d2","vcov","V","D.emp3|D.emp3",0.865551702657101,0.865551702657099,2.30881810779243e-15,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","D.emp3|_cons",0.0186191575808091,0.0186191575808091,8.84988095610538e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","_cons|D.income_k",-0.000113192449036457,-0.000113192449036456,5.62865629593969e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","_cons|D.debt_ratio",-0.0087096392076245,-0.00870963920762455,2.97806616325684e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","_cons|D.emp2",-0.00839745561608026,-0.00839745561608025,2.5121212316622e-17,TRUE
+"edge","","step2:fd_d2","vcov","V (off-diagonal)","_cons|D.emp3",0.0186191575808091,0.0186191575808091,8.84988095610538e-17,TRUE
+"edge","","step2:fd_d2","vcov","V","_cons|_cons",0.177563063892953,0.177563063892953,0,TRUE
+"edge","","step2:fd_d2","stats","N","",90,90,0,TRUE
+"edge","","step2:fe","coef","b","income_k",0.131442757703145,0.131442757703144,4.22321870000829e-16,TRUE
+"edge","","step2:fe","coef","b","debt_ratio",-2.37798520808917,-2.37798520808917,3.7350039717607e-16,TRUE
+"edge","","step2:fe","coef","b","2.employment",2.42617774798461,2.42617774798461,3.66081347682758e-16,TRUE
+"edge","","step2:fe","coef","b","3.employment",3.44974647203628,3.44974647203628,3.86192910218063e-16,TRUE
+"edge","","step2:fe","coef","b","_cons",7.98486416133639,7.98486416133639,2.22465505174348e-16,TRUE
+"edge","","step2:fe","vcov","V","income_k|income_k",0.000779184572294628,0.000779184572294621,9.461910611487e-15,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.00230633905142215,-0.00230633905142167,4.30685572595969e-15,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","income_k|2.employment",0.00119666924467454,0.0011966692446749,1.14070977336966e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.000420155392331294,-0.000420155392330833,1.52977806977848e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0394905040871007,-0.0394905040871008,1.8824321288588e-15,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.00230633905142215,-0.00230633905142165,4.47696492878035e-15,TRUE
+"edge","","step2:fe","vcov","V","debt_ratio|debt_ratio",16.1491592881455,16.1491592881458,1.40795982865891e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.113759385942352,0.113759385942442,1.99633213501503e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.3778401516886,0.377840151688702,2.345730174319e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-5.07660867823784,-5.07660867823802,2.08164948521344e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","2.employment|income_k",0.00119666924467454,0.00119666924467492,1.20874967464187e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.113759385942352,0.113759385942441,1.97935652162204e-14,TRUE
+"edge","","step2:fe","vcov","V","2.employment|2.employment",1.25188661058669,1.25188661058671,1.56083826347861e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.852993218692646,0.85299321869267,1.92834056877807e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.893318408179515,-0.893318408179581,2.77552077741076e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.000420155392331294,-0.000420155392330818,1.5792011159708e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.3778401516886,0.377840151688702,2.33550355775522e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.852993218692646,0.85299321869267,1.92834056877807e-14,TRUE
+"edge","","step2:fe","vcov","V","3.employment|3.employment",1.16768735804657,1.16768735804659,2.33893826267571e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.983961832684005,-0.983961832684084,3.42333081289588e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0394905040871007,-0.0394905040871008,2.3530401610735e-15,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-5.07660867823784,-5.07660867823802,2.08164948521344e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.893318408179515,-0.89331840817958,2.75203921415009e-14,TRUE
+"edge","","step2:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.983961832684005,-0.983961832684083,3.40388006964079e-14,TRUE
+"edge","","step2:fe","vcov","V","_cons|_cons",4.46417757255433,4.46417757255445,2.74560363978716e-14,TRUE
+"edge","","step2:fe","stats","N","",120,120,0,TRUE
+"edge","","step2:fe","stats","N_g","",30,30,0,TRUE
+"edge","","step2:fe","stats","sigma_u","",3.51835188464262,3.51835188464262,1.2622080576661e-16,TRUE
+"edge","","step2:fe","stats","sigma_e","",3.16054503682419,3.16054503682419,0,TRUE
+"edge","","step2:fe","stats","rho","",0.553419430069513,0.553419430069513,2.00611500844071e-16,TRUE
+"edge","","step2:fe","stats","r2_w","",0.281128489228317,0.281128489228317,1.18474975020069e-15,TRUE
+"edge","","negsu:re","coef","b","income_k",0.0210225367386794,0.0210225367386814,9.17592643202205e-14,TRUE
+"edge","","negsu:re","coef","b","debt_ratio",-11.3401490028719,-11.3401490028719,4.54265180550637e-15,TRUE
+"edge","","negsu:re","coef","b","_cons",18.1696144529256,18.1696144529255,4.69273184151046e-15,TRUE
+"edge","","negsu:re","vcov","V","income_k|income_k",0.000412178485803097,0.000412178485803095,3.94562868937602e-15,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","income_k|debt_ratio",0.00434373188639562,0.0043437318863956,4.86720857816752e-16,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","income_k|_cons",-0.0215468319013311,-0.021546831901331,3.12037347164286e-15,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","debt_ratio|income_k",0.00434373188639562,0.0043437318863956,4.86720857816752e-16,TRUE
+"edge","","negsu:re","vcov","V","debt_ratio|debt_ratio",6.04047857073744,6.04047857073744,1.47037756909333e-16,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","debt_ratio|_cons",-2.02197598205339,-2.02197598205339,2.74942758971291e-16,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","_cons|income_k",-0.0215468319013311,-0.021546831901331,3.12037347164286e-15,TRUE
+"edge","","negsu:re","vcov","V (off-diagonal)","_cons|debt_ratio",-2.02197598205339,-2.02197598205339,2.74942758971291e-16,TRUE
+"edge","","negsu:re","vcov","V","_cons|_cons",1.7276052410325,1.7276052410325,2.69907534005794e-15,TRUE
+"edge","","negsu:re","stats","N","",120,120,0,TRUE
+"edge","","negsu:re","stats","N_g","",30,30,0,TRUE
+"edge","","negsu:re","stats","sigma_u","",0,0,0,TRUE
+"edge","","negsu:re","stats","sigma_e","",3.15337172511101,3.15337172511101,0,TRUE
+"edge","","negsu:re","stats","rho","",0,0,0,TRUE
+"edge","","negsu:pool","coef","b","income_k",0.0210225367386798,0.0210225367386814,7.44306262741357e-14,TRUE
+"edge","","negsu:pool","coef","b","debt_ratio",-11.3401490028719,-11.3401490028719,3.13286331414232e-16,TRUE
+"edge","","negsu:pool","coef","b","_cons",18.1696144529255,18.1696144529255,2.93295740094404e-15,TRUE
+"edge","","negsu:pool","vcov","V","income_k|income_k",0.000412178485803093,0.000412178485803095,4.99779633987629e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","income_k|debt_ratio",0.00434373188639535,0.0043437318863956,4.98888879262171e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","income_k|_cons",-0.0215468319013308,-0.021546831901331,6.63079362724107e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","debt_ratio|income_k",0.00434373188639535,0.0043437318863956,4.98888879262171e-15,TRUE
+"edge","","negsu:pool","vcov","V","debt_ratio|debt_ratio",6.04047857073741,6.04047857073744,5.14632149182664e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","debt_ratio|_cons",-2.02197598205337,-2.02197598205339,6.59862621531098e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","_cons|income_k",-0.0215468319013308,-0.021546831901331,6.63079362724107e-15,TRUE
+"edge","","negsu:pool","vcov","V (off-diagonal)","_cons|debt_ratio",-2.02197598205337,-2.02197598205339,6.59862621531098e-15,TRUE
+"edge","","negsu:pool","vcov","V","_cons|_cons",1.72760524103248,1.7276052410325,8.86839040304751e-15,TRUE
+"edge","","negsu:pool","stats","N","",120,120,0,TRUE
+"edge","","negsu:xttest0","stats","lm","",0,0,0,TRUE
+"edge","","negsu:xttest0","stats","lm_p","",1,1,0,TRUE
+"edge","","hneg:fe","coef","b","income_k",0.0156625763509615,0.0156625763509615,4.43023787940305e-16,TRUE
+"edge","","hneg:fe","coef","b","debt_ratio",-10.5667280810671,-10.5667280810671,1.68108503007949e-16,TRUE
+"edge","","hneg:fe","coef","b","_cons",17.8010945129014,17.8010945129014,0,TRUE
+"edge","","hneg:fe","vcov","V","income_k|income_k",0.000698823408764473,0.000698823408764481,1.16360101731821e-14,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","income_k|debt_ratio",0.00090811487291511,0.000908114872915784,7.55152090793596e-15,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0363103111350879,-0.0363103111350885,1.33832079430367e-14,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","debt_ratio|income_k",0.00090811487291511,0.000908114872915762,7.30988195301085e-15,TRUE
+"edge","","hneg:fe","vcov","V","debt_ratio|debt_ratio",11.4084162180298,11.4084162180298,1.24564658613553e-15,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-3.55025227664794,-3.55025227664798,6.70364863896387e-15,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0363103111350879,-0.0363103111350885,1.33832079430367e-14,TRUE
+"edge","","hneg:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-3.55025227664794,-3.55025227664798,6.55300484932423e-15,TRUE
+"edge","","hneg:fe","vcov","V","_cons|_cons",3.04700110334938,3.04700110334942,1.42831397459837e-14,TRUE
+"edge","","hneg:fe","stats","N","",60,60,0,TRUE
+"edge","","hneg:fe","stats","N_g","",20,20,0,TRUE
+"edge","","hneg:fe","stats","sigma_u","",3.32672466108886,3.32672466108886,0,TRUE
+"edge","","hneg:fe","stats","sigma_e","",2.25277470389217,2.25277470389217,0,TRUE
+"edge","","hneg:fe","stats","rho","",0.685604924561378,0.685604924561378,0,TRUE
+"edge","","hneg:fe","stats","r2_w","",0.211240830638856,0.211240830638856,5.25572173366061e-16,TRUE
+"edge","","hneg:re","coef","b","income_k",0.0420425591394149,0.0420425591394156,1.50190511277315e-14,TRUE
+"edge","","hneg:re","coef","b","debt_ratio",-10.6553271968958,-10.6553271968959,4.33447767215081e-15,TRUE
+"edge","","hneg:re","coef","b","_cons",16.4681468146037,16.4681468146037,1.07866225592852e-15,TRUE
+"edge","","hneg:re","vcov","V","income_k|income_k",0.000708022209569223,0.000708022209569221,2.90949083218139e-15,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","income_k|debt_ratio",0.00363192533288927,0.0036319253328891,1.88457717237881e-15,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","income_k|_cons",-0.0376210621821878,-0.0376210621821876,3.30462435033192e-15,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","debt_ratio|income_k",0.00363192533288927,0.0036319253328891,1.88457717237881e-15,TRUE
+"edge","","hneg:re","vcov","V","debt_ratio|debt_ratio",12.3287164009231,12.3287164009231,0,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","debt_ratio|_cons",-3.97330887261104,-3.97330887261103,1.33562744904671e-15,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","_cons|income_k",-0.0376210621821878,-0.0376210621821876,3.30462435033192e-15,TRUE
+"edge","","hneg:re","vcov","V (off-diagonal)","_cons|debt_ratio",-3.97330887261104,-3.97330887261103,1.33562744904671e-15,TRUE
+"edge","","hneg:re","vcov","V","_cons|_cons",3.5868391331087,3.58683913310869,3.46670073966347e-15,TRUE
+"edge","","hneg:re","stats","N","",60,60,0,TRUE
+"edge","","hneg:re","stats","N_g","",20,20,0,TRUE
+"edge","","hneg:re","stats","sigma_u","",2.40919057614598,2.40919057614598,0,TRUE
+"edge","","hneg:re","stats","sigma_e","",2.25277470389217,2.25277470389217,0,TRUE
+"edge","","hneg:re","stats","rho","",0.533513761502318,0.533513761502318,0,TRUE
+"edge","","hneg:haus_plain","stats","chi2","",-624.209837746152,-624.20983774943,5.2524239683159e-12,TRUE
+"edge","","hneg:haus_plain","stats","df","",2,2,0,TRUE
+"edge","","hneg:haus_plain","stats","p","",1,1,0,TRUE
+"edge","","hneg:haus_sigmamore","stats","chi2","",8.71566307839685,8.71566307839517,1.93825224664455e-13,TRUE
+"edge","","hneg:haus_sigmamore","stats","df","",2,2,0,TRUE
+"edge","","hneg:haus_sigmamore","stats","p","",0.0128061271473982,0.012806127147409,8.44460313782485e-13,TRUE
+"edge","","hneg:haus_sigmaless","stats","chi2","",9.92788758992677,9.92788758992482,1.9699748435553e-13,TRUE
+"edge","","hneg:haus_sigmaless","stats","df","",2,2,0,TRUE
+"edge","","hneg:haus_sigmaless","stats","p","",0.0069853247493481,0.00698532474935492,9.75721069767343e-13,TRUE
+"edge","","wzero:fe","coef","b","income_k",0.0897537827028692,0.0897537827028691,7.73103226955739e-16,TRUE
+"edge","","wzero:fe","coef","b","debt_ratio",-2.37272028088364,-2.37272028088365,2.05881044963776e-15,TRUE
+"edge","","wzero:fe","coef","b","2.employment",5.08749251456621,5.08749251456622,8.7290390812089e-16,TRUE
+"edge","","wzero:fe","coef","b","3.employment",6.08613345017748,6.08613345017748,4.37804277693364e-16,TRUE
+"edge","","wzero:fe","coef","b","_cons",6.49618657305898,6.49618657305899,5.46892186492046e-16,TRUE
+"edge","","wzero:fe","vcov","V","income_k|income_k",0.000973798469143409,0.000973798469143443,3.47372776333302e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.0270503759785177,-0.0270503759785168,8.36879902858589e-15,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","income_k|2.employment",0.00532520620878154,0.00532520620878201,1.54032523897135e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.00986460131774256,-0.00986460131774229,9.77432990275414e-15,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0371583084420788,-0.037158308442081,4.40899727715371e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.0270503759785177,-0.0270503759785167,8.77626864420992e-15,TRUE
+"edge","","wzero:fe","vcov","V","debt_ratio|debt_ratio",12.5819414792145,12.581941479215,3.65664092592307e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",-0.663050100260309,-0.663050100260265,1.25681662386055e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.24358493751122,0.243584937511261,1.32062463126091e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-2.20715225711935,-2.20715225711956,3.71591741174733e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","2.employment|income_k",0.00532520620878154,0.00532520620878201,1.56025551008558e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",-0.663050100260309,-0.663050100260268,1.17345633758409e-14,TRUE
+"edge","","wzero:fe","vcov","V","2.employment|2.employment",0.953017992231257,0.953017992231266,8.62066660776378e-15,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.191373164329129,0.191373164329131,1.67732630464798e-15,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.470716932324715,-0.470716932324754,2.44172678731518e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.00986460131774256,-0.00986460131774229,1.00958539127132e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.24358493751122,0.243584937511257,1.18756649500639e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.191373164329129,0.191373164329131,2.07199131750633e-15,TRUE
+"edge","","wzero:fe","vcov","V","3.employment|3.employment",0.747316573055779,0.747316573055775,6.09101224980249e-15,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","3.employment|_cons",0.0161697348382249,0.0161697348382032,1.55723858786464e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0371583084420788,-0.0371583084420811,4.42277539364481e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-2.20715225711935,-2.20715225711956,3.67712912978754e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.470716932324715,-0.470716932324755,2.50162484703287e-14,TRUE
+"edge","","wzero:fe","vcov","V (off-diagonal)","_cons|3.employment",0.0161697348382249,0.016169734838202,1.64328211252148e-14,TRUE
+"edge","","wzero:fe","vcov","V","_cons|_cons",2.6045440216953,2.6045440216955,7.451092517075e-14,TRUE
+"edge","","wzero:fe","stats","N","",116,116,0,TRUE
+"edge","","wzero:fe","stats","N_g","",29,29,0,TRUE
+"edge","","wzero:fe","stats","N_clust","",29,29,0,TRUE
+"edge","","wzero:fe","stats","sigma_u","",2.32088608836797,2.32088608836797,0,TRUE
+"edge","","wzero:fe","stats","sigma_e","",3.40359961514849,3.40359961514849,0,TRUE
+"edge","","wzero:fe","stats","r2_w","",0.319515886106287,0.319515886106287,1.04241110339269e-15,TRUE
+"edge","","constunit:fe","coef","b","income_k",0.0609508841855667,0.0609508841855667,0,TRUE
+"edge","","constunit:fe","coef","b","debt_ratio",-2.18772021569779,-2.18772021569779,6.08975325085275e-16,TRUE
+"edge","","constunit:fe","coef","b","2.employment",1.62024078045476,1.62024078045477,4.11132606221728e-16,TRUE
+"edge","","constunit:fe","coef","b","3.employment",3.4170638812917,3.4170638812917,1.29962220572298e-16,TRUE
+"edge","","constunit:fe","coef","b","_cons",11.7856923569127,11.7856923569127,0,TRUE
+"edge","","constunit:fe","vcov","V","income_k|income_k",0.000796083356057664,0.000796083356057646,2.27440708849549e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","income_k|debt_ratio",0.0188614088527471,0.018861408852747,1.60961874183022e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","income_k|2.employment",-0.00479909567000438,-0.00479909567000457,5.9140511016174e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.00333368118746484,-0.0033336811874653,1.3731625239433e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0449517860380939,-0.0449517860380926,2.30512374540356e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","debt_ratio|income_k",0.0188614088527471,0.018861408852747,1.53645425356521e-15,TRUE
+"edge","","constunit:fe","vcov","V","debt_ratio|debt_ratio",11.2985125280513,11.2985125280513,3.14440831921903e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.132085654507791,0.132085654507779,2.90054078883326e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",-0.296312319432701,-0.29631231943273,7.14609834494354e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-4.09174367954903,-4.09174367954902,2.57989254395517e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","2.employment|income_k",-0.00479909567000438,-0.00479909567000457,5.9140511016174e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.132085654507791,0.132085654507779,2.94309150945184e-15,TRUE
+"edge","","constunit:fe","vcov","V","2.employment|2.employment",1.35571333311882,1.35571333311881,5.89623601245544e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.813408537779847,0.813408537779839,6.3786956015971e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.510015475457792,-0.510015475457771,8.7046225381774e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.00333368118746484,-0.0033336811874653,1.3731625239433e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",-0.296312319432701,-0.29631231943273,7.1600828818221e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.813408537779847,0.813408537779839,6.3786956015971e-15,TRUE
+"edge","","constunit:fe","vcov","V","3.employment|3.employment",1.39457867407304,1.39457867407302,8.91631150466786e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.732879538760696,-0.732879538760653,1.75780030141807e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0449517860380939,-0.0449517860380926,2.30512374540356e-14,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-4.09174367954903,-4.09174367954902,2.45089791675741e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.510015475457792,-0.510015475457771,8.7046225381774e-15,TRUE
+"edge","","constunit:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.732879538760696,-0.732879538760653,1.76238985834083e-14,TRUE
+"edge","","constunit:fe","vcov","V","_cons|_cons",4.19600424282983,4.19600424282973,2.54006917524321e-14,TRUE
+"edge","","constunit:fe","stats","N","",120,120,0,TRUE
+"edge","","constunit:fe","stats","N_g","",30,30,0,TRUE
+"edge","","constunit:fe","stats","sigma_u","",4.98305621288083,4.98305621288083,0,TRUE
+"edge","","constunit:fe","stats","sigma_e","",3.27536164593322,3.27536164593322,0,TRUE
+"edge","","constunit:fe","stats","rho","",0.698303067067971,0.698303067067971,0,TRUE
+"edge","","constunit:fe","stats","r2_w","",0.151011292885771,0.15101129288577,1.47038410626014e-15,TRUE
+"edge","","constunit:re","coef","b","income_k",0.076698243839686,0.0766982438396875,1.93605905571957e-14,TRUE
+"edge","","constunit:re","coef","b","debt_ratio",-2.35761433185142,-2.35761433185138,1.58225597475528e-14,TRUE
+"edge","","constunit:re","coef","b","educ_yrs",1.04414220948978,1.04414220948981,2.16910584559357e-14,TRUE
+"edge","","constunit:re","coef","b","2.employment",1.91920635264114,1.91920635264113,3.12379350179072e-15,TRUE
+"edge","","constunit:re","coef","b","3.employment",4.71331626912235,4.71331626912233,3.768804675887e-15,TRUE
+"edge","","constunit:re","coef","b","2.region",1.88139617884913,1.88139617884915,1.34544149956431e-14,TRUE
+"edge","","constunit:re","coef","b","3.region",1.83071209067379,1.83071209067384,2.93518542132308e-14,TRUE
+"edge","","constunit:re","coef","b","4.region",4.58949171520003,4.5894917152001,1.47078509094261e-14,TRUE
+"edge","","constunit:re","coef","b","_cons",-6.8115798393459,-6.81157983934611,3.03814352427814e-14,TRUE
+"edge","","constunit:re","vcov","V","income_k|income_k",0.000785504417734093,0.000785504417734093,4.14078704590759e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|debt_ratio",0.0178594036948447,0.0178594036948446,6.61975537083796e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|educ_yrs",-0.000723654912239036,-0.00072365491223902,1.87105025720833e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|2.employment",-0.00521741501391544,-0.00521741501391546,4.32806434964678e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|3.employment",-0.00506547486627062,-0.00506547486627063,3.74676837973874e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|2.region",0.00311282400653325,0.00311282400653316,1.55160556202971e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|3.region",0.000417288367836673,0.000417288367836585,1.54523503718042e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|4.region",-0.0039498651724741,-0.00394986517247418,1.48777566548662e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","income_k|_cons",-0.0325500196179819,-0.032550019617982,8.0931852140286e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|income_k",0.0178594036948447,0.0178594036948446,6.61975537083796e-16,TRUE
+"edge","","constunit:re","vcov","V","debt_ratio|debt_ratio",11.3300806171695,11.3300806171695,9.40694192435866e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|educ_yrs",0.0641794174048557,0.0641794174048605,4.73605625748072e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|2.employment",0.097144353996797,0.0971443539967961,2.27034613616161e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|3.employment",-0.308742160642971,-0.308742160642974,7.21853625344122e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|2.region",0.511649002665046,0.511649002665038,1.1624816020021e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|3.region",0.884369706696477,0.884369706696475,3.07336988758785e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|4.region",0.329249565750528,0.329249565750526,3.06898519315057e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","debt_ratio|_cons",-5.3762008225699,-5.37620082256996,3.56523117520588e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|income_k",-0.000723654912239036,-0.00072365491223902,1.87105025720833e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|debt_ratio",0.0641794174048557,0.0641794174048605,4.73605625748072e-15,TRUE
+"edge","","constunit:re","vcov","V","educ_yrs|educ_yrs",0.0886392336594989,0.088639233659499,1.87877813038749e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|2.employment",0.00455551560260577,0.00455551560260604,7.99585103087973e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|3.employment",-0.041484494756983,-0.0414844947569832,4.77515509155505e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|2.region",-0.133191645527471,-0.133191645527468,4.90543038861248e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|3.region",-0.0196442660969293,-0.0196442660969253,6.48650291722574e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|4.region",-0.0420422404203962,-0.0420422404203924,6.56602166391664e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","educ_yrs|_cons",-1.1462894029387,-1.14628940293871,5.36356388912089e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|income_k",-0.00521741501391544,-0.00521741501391546,4.32806434964678e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|debt_ratio",0.097144353996797,0.0971443539967961,2.27034613616161e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|educ_yrs",0.00455551560260577,0.00455551560260604,7.99585103087973e-16,TRUE
+"edge","","constunit:re","vcov","V","2.employment|2.employment",1.30889387456782,1.30889387456781,3.39285879840103e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|3.employment",0.706779181131453,0.706779181131453,4.51872140515614e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|2.region",0.154924835081259,0.15492483508126,2.28815600758398e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|3.region",0.181582740433431,0.181582740433432,4.04524135967083e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|4.region",0.202801126817612,0.202801126817613,4.26388512904719e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.employment|_cons",-0.612592031717195,-0.612592031717198,5.92145362901021e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|income_k",-0.00506547486627062,-0.00506547486627063,3.74676837973874e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|debt_ratio",-0.308742160642971,-0.308742160642974,7.21853625344122e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|educ_yrs",-0.041484494756983,-0.0414844947569832,4.77515509155505e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|2.employment",0.706779181131453,0.706779181131453,4.51872140515614e-16,TRUE
+"edge","","constunit:re","vcov","V","3.employment|3.employment",1.15298829980737,1.15298829980737,3.85163674188418e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|2.region",0.104881035828988,0.104881035828989,3.14367674524459e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|3.region",-0.0474805456076773,-0.0474805456076771,8.8736711358765e-17,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|4.region",-0.0310983292656749,-0.0310983292656747,9.0192436518948e-17,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.employment|_cons",0.104255761100785,0.104255761100788,6.11195032302405e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|income_k",0.00311282400653325,0.00311282400653316,1.55160556202971e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|debt_ratio",0.511649002665046,0.511649002665038,1.1624816020021e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|educ_yrs",-0.133191645527471,-0.133191645527468,4.90543038861248e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|2.employment",0.154924835081259,0.15492483508126,2.28815600758398e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|3.employment",0.104881035828988,0.104881035828989,3.14367674524459e-16,TRUE
+"edge","","constunit:re","vcov","V","2.region|2.region",4.05818630105213,4.05818630105212,2.40747020760689e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|3.region",2.27442486449275,2.27442486449275,1.72978335833008e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|4.region",2.27506555577795,2.27506555577794,2.05118718330054e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","2.region|_cons",-0.829604144343497,-0.829604144343524,2.96656235933891e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|income_k",0.000417288367836673,0.000417288367836585,1.54523503718042e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|debt_ratio",0.884369706696477,0.884369706696475,3.07336988758785e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|educ_yrs",-0.0196442660969293,-0.0196442660969253,6.48650291722574e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|2.employment",0.181582740433431,0.181582740433432,4.04524135967083e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|3.employment",-0.0474805456076773,-0.0474805456076771,8.8736711358765e-17,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|2.region",2.27442486449275,2.27442486449275,1.72978335833008e-15,TRUE
+"edge","","constunit:re","vcov","V","3.region|3.region",4.15781343176468,4.15781343176467,4.2723341692759e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|4.region",2.26941900657545,2.26941900657545,9.00650443867608e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","3.region|_cons",-2.25927211116542,-2.25927211116547,4.98355562864265e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|income_k",-0.0039498651724741,-0.00394986517247418,1.48777566548662e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|debt_ratio",0.329249565750528,0.329249565750526,3.06898519315057e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|educ_yrs",-0.0420422404203962,-0.0420422404203924,6.56602166391664e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|2.employment",0.202801126817612,0.202801126817613,4.26388512904719e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|3.employment",-0.0310983292656749,-0.0310983292656747,9.0192436518948e-17,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|2.region",2.27506555577795,2.27506555577794,2.05118718330054e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|3.region",2.26941900657545,2.26941900657545,9.00650443867608e-16,TRUE
+"edge","","constunit:re","vcov","V","4.region|4.region",3.74233691511927,3.74233691511927,9.49330260577909e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","4.region|_cons",-1.56790548844338,-1.56790548844343,4.97776224344357e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|income_k",-0.0325500196179819,-0.032550019617982,8.0931852140286e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|debt_ratio",-5.3762008225699,-5.37620082256996,3.56523117520588e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|educ_yrs",-1.1462894029387,-1.14628940293871,5.36356388912089e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|2.employment",-0.612592031717195,-0.612592031717198,5.92145362901021e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|3.employment",0.104255761100785,0.104255761100788,6.11195032302405e-16,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|2.region",-0.829604144343497,-0.829604144343524,2.96656235933891e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|3.region",-2.25927211116542,-2.25927211116547,4.98355562864265e-15,TRUE
+"edge","","constunit:re","vcov","V (off-diagonal)","_cons|4.region",-1.56790548844338,-1.56790548844343,4.97776224344357e-15,TRUE
+"edge","","constunit:re","vcov","V","_cons|_cons",21.0559781712407,21.0559781712408,7.42399144774618e-15,TRUE
+"edge","","constunit:re","stats","N","",120,120,0,TRUE
+"edge","","constunit:re","stats","N_g","",30,30,0,TRUE
+"edge","","constunit:re","stats","sigma_u","",3.12607663714908,3.12607663714908,1.42059604224887e-16,TRUE
+"edge","","constunit:re","stats","sigma_e","",3.27536164593322,3.27536164593322,0,TRUE
+"edge","","constunit:re","stats","rho","",0.476692134171681,0.476692134171681,1.16450738856256e-16,TRUE
+"edge","","textunit:fe","coef","b","income_k",0.0295906535550477,0.0295906535550476,1.17248067721768e-16,TRUE
+"edge","","textunit:fe","coef","b","debt_ratio",-4.84339939873111,-4.84339939873111,0,TRUE
+"edge","","textunit:fe","coef","b","2.employment",0.248776671237954,0.248776671237959,2.03054198647614e-14,TRUE
+"edge","","textunit:fe","coef","b","3.employment",3.20072021460811,3.20072021460811,1.94245311087339e-15,TRUE
+"edge","","textunit:fe","coef","b","_cons",14.7250851919277,14.7250851919277,3.61904223217817e-16,TRUE
+"edge","","textunit:fe","vcov","V","income_k|income_k",0.00104274547045412,0.00104274547045412,3.11927177783855e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.016565115256657,-0.0165651152566577,5.59520588878194e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","income_k|2.employment",0.00157463350243152,0.00157463350243159,1.65208716817917e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.00720055365852044,-0.00720055365852038,1.69574358682699e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0448551079627843,-0.0448551079627843,8.25668923487384e-16,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.016565115256657,-0.0165651152566582,1.0083667755607e-14,TRUE
+"edge","","textunit:fe","vcov","V","debt_ratio|debt_ratio",12.2138567717807,12.2138567717807,3.49050794865268e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",-0.00123065596413898,-0.00123065596415738,4.12635234166855e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.349635980105438,0.349635980105428,2.34398334428903e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-3.12070594201162,-3.12070594201156,7.87314737251601e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","2.employment|income_k",0.00157463350243152,0.00157463350243147,1.31009460151788e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",-0.00123065596413898,-0.00123065596415887,4.46082027968243e-15,TRUE
+"edge","","textunit:fe","vcov","V","2.employment|2.employment",1.62890443496251,1.62890443496251,6.81576525175773e-16,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","2.employment|3.employment",1.21570988553183,1.21570988553183,6.86469931302405e-16,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","2.employment|_cons",-1.24830568925424,-1.24830568925424,2.92465961180369e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.00720055365852044,-0.00720055365852052,1.80172756100367e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.349635980105438,0.349635980105421,3.79800509796565e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","3.employment|2.employment",1.21570988553183,1.21570988553183,1.37293986260481e-16,TRUE
+"edge","","textunit:fe","vcov","V","3.employment|3.employment",1.6057643646352,1.6057643646352,1.38279693967101e-16,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","3.employment|_cons",-1.04187650469574,-1.04187650469573,3.45062715019339e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0448551079627843,-0.044855107962784,3.50909292482138e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-3.12070594201162,-3.12070594201158,4.76050771361433e-15,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","_cons|2.employment",-1.24830568925424,-1.24830568925424,5.84931922360738e-16,TRUE
+"edge","","textunit:fe","vcov","V (off-diagonal)","_cons|3.employment",-1.04187650469574,-1.04187650469574,3.36646551238379e-16,TRUE
+"edge","","textunit:fe","vcov","V","_cons|_cons",4.33481211443872,4.33481211443869,5.32725255502648e-15,TRUE
+"edge","","textunit:fe","stats","N","",120,120,0,TRUE
+"edge","","textunit:fe","stats","N_g","",30,30,0,TRUE
+"edge","","textunit:fe","stats","sigma_u","",3.7426806052891,3.7426806052891,2.37310770907078e-16,TRUE
+"edge","","textunit:fe","stats","sigma_e","",3.19225910642739,3.19225910642739,0,TRUE
+"edge","","textunit:fe","stats","rho","",0.578872470818184,0.578872470818184,3.83581213684581e-16,TRUE
+"edge","","textunit:fe","stats","r2_w","",0.189888761940349,0.189888761940349,1.16934042149784e-15,TRUE
+"edge","","fewunits:fe","coef","b","income_k",0.102565246544037,0.102565246544037,0,TRUE
+"edge","","fewunits:fe","coef","b","debt_ratio",-10.9317854162387,-10.9317854162387,1.62494667775088e-16,TRUE
+"edge","","fewunits:fe","coef","b","2.employment",2.19844989034194,2.19844989034193,1.21200636448709e-15,TRUE
+"edge","","fewunits:fe","coef","b","3.employment",3.18465138694241,3.18465138694241,5.5778690461493e-16,TRUE
+"edge","","fewunits:fe","coef","b","_cons",11.0288823323132,11.0288823323132,0,TRUE
+"edge","","fewunits:fe","vcov","V","income_k|income_k",0.00269847588728507,0.00269847588728498,3.48747783944171e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.0087496807484704,-0.00874968074847515,2.12197876311774e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","income_k|2.employment",0.00156466932464189,0.00156466932464221,8.22348638865482e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","income_k|3.employment",-0.00665447567075186,-0.00665447567075161,2.94470788146924e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","income_k|_cons",-0.131075430220052,-0.131075430220047,3.96514017372647e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.0087496807484704,-0.00874968074847508,2.09018010475231e-14,TRUE
+"edge","","fewunits:fe","vcov","V","debt_ratio|debt_ratio",18.5392469627657,18.5392469627654,1.51389310034507e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",-1.42842828839307,-1.42842828839306,3.88843713372834e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",-0.744465238899814,-0.744465238899829,2.08156715529351e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-4.08633595955009,-4.08633595954977,2.59881972101467e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","2.employment|income_k",0.00156466932464189,0.00156466932464215,6.76420383534447e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",-1.42842828839307,-1.42842828839306,3.25214742093643e-15,TRUE
+"edge","","fewunits:fe","vcov","V","2.employment|2.employment",0.532063634032116,0.532063634032114,3.75594443315151e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.375291147507251,0.375291147507251,0,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.00518791320892621,-0.00518791320894129,7.13874857161682e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","3.employment|income_k",-0.00665447567075186,-0.00665447567075163,2.75807146644655e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",-0.744465238899814,-0.74446523889983,2.20966359561927e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.375291147507251,0.37529114750725,6.61621136553272e-16,TRUE
+"edge","","fewunits:fe","vcov","V","3.employment|3.employment",2.5931893018077,2.5931893018077,3.42504274208204e-16,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","3.employment|_cons",-1.01051824222057,-1.01051824222058,1.38022608239729e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","_cons|income_k",-0.131075430220052,-0.131075430220046,3.9835826861624e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-4.08633595955009,-4.08633595954976,2.64154004519574e-14,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.00518791320892621,-0.00518791320894409,8.46241120275947e-15,TRUE
+"edge","","fewunits:fe","vcov","V (off-diagonal)","_cons|3.employment",-1.01051824222057,-1.01051824222058,1.76097810512758e-15,TRUE
+"edge","","fewunits:fe","vcov","V","_cons|_cons",8.39347430584652,8.39347430584613,4.65598023450028e-14,TRUE
+"edge","","fewunits:fe","stats","N","",72,72,0,TRUE
+"edge","","fewunits:fe","stats","N_g","",12,12,0,TRUE
+"edge","","fewunits:fe","stats","sigma_u","",5.10155297507818,5.10155297507818,0,TRUE
+"edge","","fewunits:fe","stats","sigma_e","",4.30636061111915,4.30636061111915,0,TRUE
+"edge","","fewunits:fe","stats","rho","",0.583924197241316,0.583924197241316,1.90131361205835e-16,TRUE
+"edge","","fewunits:fe","stats","r2_w","",0.161652186290286,0.161652186290286,0,TRUE
+"edge","","fewunits:fe","stats","N_clust","",12,12,0,TRUE
+"edge","","missing:fe","coef","b","income_k",0.113120734074306,0.113120734074306,0,TRUE
+"edge","","missing:fe","coef","b","debt_ratio",-10.310351182084,-10.310351182084,3.4457736851621e-16,TRUE
+"edge","","missing:fe","coef","b","2.employment",-0.0114880114513139,-0.0114880114513127,9.76989006072711e-14,TRUE
+"edge","","missing:fe","coef","b","3.employment",3.0172304721598,3.0172304721598,4.41553153411089e-16,TRUE
+"edge","","missing:fe","coef","b","_cons",12.1214800479053,12.1214800479053,0,TRUE
+"edge","","missing:fe","vcov","V","income_k|income_k",0.000856032512103032,0.00085603251210302,1.31720494659112e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","income_k|debt_ratio",0.00958719368549703,0.00958719368549831,1.35618897783662e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","income_k|2.employment",0.00251235171878109,0.00251235171878139,7.05496655779406e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","income_k|3.employment",0.00398796078713338,0.00398796078713346,1.87562022510677e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0479905919770288,-0.0479905919770287,1.13687749991194e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","debt_ratio|income_k",0.00958719368549703,0.00958719368549828,1.32302131261779e-14,TRUE
+"edge","","missing:fe","vcov","V","debt_ratio|debt_ratio",10.3534588091598,10.35345880916,1.88728478024322e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.946330309985906,0.946330309986016,2.39704726185329e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.530758986950308,0.530758986950398,2.15145609511828e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-4.08157150383582,-4.08157150383602,2.79075261597228e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","2.employment|income_k",0.00251235171878109,0.00251235171878138,6.70273621570155e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.946330309985906,0.946330309986015,2.37293209825315e-14,TRUE
+"edge","","missing:fe","vcov","V","2.employment|2.employment",2.04717313865718,2.04717313865724,3.05868504263053e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","2.employment|3.employment",1.48734317830603,1.48734317830609,2.9101121737792e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","2.employment|_cons",-1.85686397907258,-1.85686397907267,2.98924200541036e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","3.employment|income_k",0.00398796078713338,0.00398796078713345,1.62704405069503e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.530758986950308,0.530758986950398,2.14093552741599e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","3.employment|2.employment",1.48734317830603,1.48734317830609,2.93377162234651e-14,TRUE
+"edge","","missing:fe","vcov","V","3.employment|3.employment",1.72098320176327,1.72098320176332,2.76106968419391e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","3.employment|_cons",-1.8231672782462,-1.82316727824627,2.4931274414091e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0479905919770288,-0.0479905919770287,1.34358249989592e-15,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-4.08157150383582,-4.08157150383602,2.81481082817894e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","_cons|2.employment",-1.85686397907258,-1.85686397907267,3.01629396926023e-14,TRUE
+"edge","","missing:fe","vcov","V (off-diagonal)","_cons|3.employment",-1.8231672782462,-1.82316727824627,2.4931274414091e-14,TRUE
+"edge","","missing:fe","vcov","V","_cons|_cons",5.26560481829369,5.26560481829382,2.47952955455977e-14,TRUE
+"edge","","missing:fe","stats","N","",116,116,0,TRUE
+"edge","","missing:fe","stats","N_g","",30,30,0,TRUE
+"edge","","missing:fe","stats","sigma_u","",3.6049754297962,3.6049754297962,0,TRUE
+"edge","","missing:fe","stats","sigma_e","",3.16249347804505,3.16249347804505,0,TRUE
+"edge","","missing:fe","stats","rho","",0.565105342776412,0.565105342776412,0,TRUE
+"edge","","missing:fe","stats","r2_w","",0.319069062882724,0.319069062882724,6.95913928222635e-16,TRUE
+"edge","","missing:re","coef","b","income_k",0.140556936641039,0.140556936641036,1.974685581439e-14,TRUE
+"edge","","missing:re","coef","b","debt_ratio",-9.50852033154589,-9.50852033154604,1.5692659773212e-14,TRUE
+"edge","","missing:re","coef","b","educ_yrs",0.364257168897122,0.364257168897069,1.44928114883152e-13,TRUE
+"edge","","missing:re","coef","b","2.employment",1.44113649462548,1.44113649462541,5.0228789205963e-14,TRUE
+"edge","","missing:re","coef","b","3.employment",4.56930974480371,4.56930974480366,9.71895613675769e-15,TRUE
+"edge","","missing:re","coef","b","2.region",1.84690520012425,1.8469052001241,8.09115806834618e-14,TRUE
+"edge","","missing:re","coef","b","3.region",0.57708327050712,0.577083270507018,1.78148730580883e-13,TRUE
+"edge","","missing:re","coef","b","4.region",2.691154662495,2.69115466249482,6.6502291400697e-14,TRUE
+"edge","","missing:re","coef","b","_cons",2.32667585026099,2.32667585026206,4.61520116477121e-13,TRUE
+"edge","","missing:re","vcov","V","income_k|income_k",0.000817773230092007,0.000817773230091998,1.06063845828119e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|debt_ratio",0.0101034632359312,0.0101034632359309,3.32809898856621e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|educ_yrs",-0.00186679692494421,-0.00186679692494421,2.47001116404442e-17,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|2.employment",0.00152005494623812,0.00152005494623795,4.51045910275065e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|3.employment",0.0026342746927945,0.0026342746927943,5.64271074087333e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|2.region",-0.000821739370306481,-0.000821739370306706,4.81867643854005e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|3.region",-0.00908041066369914,-0.00908041066369928,2.37015100456149e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|4.region",0.000676880695238351,0.000676880695238082,5.61965919300453e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","income_k|_cons",-0.0163098050119281,-0.0163098050119272,6.02282160477619e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|income_k",0.0101034632359312,0.0101034632359309,3.32809898856621e-15,TRUE
+"edge","","missing:re","vcov","V","debt_ratio|debt_ratio",10.5262857707584,10.5262857707583,9.45024533561073e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|educ_yrs",0.0133334931760189,0.0133334931759837,3.53926308059731e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|2.employment",0.798780465742538,0.798780465742501,8.30400060339258e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|3.employment",0.404197496599492,0.404197496599478,3.56283249651163e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|2.region",0.254244248183917,0.254244248183852,1.22425011480672e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|3.region",-0.000118935249522557,-0.000118935249603735,1.20692273005757e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|4.region",-0.14043333047232,-0.140433330472408,1.61705449736394e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","debt_ratio|_cons",-4.27883480244644,-4.2788348024458,3.85403351589017e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|income_k",-0.00186679692494421,-0.00186679692494421,2.47001116404442e-17,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|debt_ratio",0.0133334931760189,0.0133334931759837,3.53926308059731e-14,TRUE
+"edge","","missing:re","vcov","V","educ_yrs|educ_yrs",0.0942431547456449,0.0942431547456247,2.14108955998197e-13,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|2.employment",0.0239545190497742,0.0239545190497585,3.78434541816739e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|3.employment",-0.0345838801479043,-0.0345838801479066,6.02021944458485e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|2.region",0.0913743610879424,0.0913743610879103,6.4001767993637e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|3.region",0.16877261843473,0.168772618434686,6.88191835524213e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|4.region",0.151908401925339,0.151908401925295,8.57996008359116e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","educ_yrs|_cons",-1.38206146991136,-1.38206146991102,2.17682372606318e-13,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|income_k",0.00152005494623812,0.00152005494623795,4.51045910275065e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|debt_ratio",0.798780465742538,0.798780465742501,8.30400060339258e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|educ_yrs",0.0239545190497742,0.0239545190497585,3.78434541816739e-14,TRUE
+"edge","","missing:re","vcov","V","2.employment|2.employment",1.82691460083074,1.82691460083072,8.264772271258e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|3.employment",1.28544274428482,1.28544274428481,3.57995781514657e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|2.region",0.0072768212469115,0.00727682124688161,1.35153663846368e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|3.region",-0.0672870412874334,-0.0672870412874703,1.31839745796253e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|4.region",0.0470326091579995,0.0470326091579593,1.77449312509379e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.employment|_cons",-1.94595639830425,-1.94595639830396,4.12540982184659e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|income_k",0.0026342746927945,0.0026342746927943,5.64271074087333e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|debt_ratio",0.404197496599492,0.404197496599478,3.56283249651163e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|educ_yrs",-0.0345838801479043,-0.0345838801479066,6.02021944458485e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|2.employment",1.28544274428482,1.28544274428481,3.57995781514657e-15,TRUE
+"edge","","missing:re","vcov","V","3.employment|3.employment",1.5350902535375,1.5350902535375,3.90544094665467e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|2.region",0.076804500507271,0.076804500507262,4.46243068931327e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|3.region",-0.178975584190848,-0.178975584190856,3.06887223313231e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|4.region",0.165466155684951,0.165466155684939,5.53188800973032e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.employment|_cons",-1.09957841550963,-1.09957841550956,9.62651883900809e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|income_k",-0.000821739370306481,-0.000821739370306706,4.81867643854005e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|debt_ratio",0.254244248183917,0.254244248183852,1.22425011480672e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|educ_yrs",0.0913743610879424,0.0913743610879103,6.4001767993637e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|2.employment",0.0072768212469115,0.00727682124688161,1.35153663846368e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|3.employment",0.076804500507271,0.076804500507262,4.46243068931327e-15,TRUE
+"edge","","missing:re","vcov","V","2.region|2.region",2.67829737341104,2.67829737341099,2.07262837138061e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|3.region",1.59818603380088,1.59818603380081,2.15319772412271e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|4.region",1.63621815779177,1.6362181577917,2.81630592420153e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","2.region|_cons",-2.99551224955195,-2.99551224955138,6.7880770214557e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|income_k",-0.00908041066369914,-0.00908041066369928,2.37015100456149e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|debt_ratio",-0.000118935249522557,-0.000118935249603735,1.20692273005757e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|educ_yrs",0.16877261843473,0.168772618434686,6.88191835524213e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|2.employment",-0.0672870412874334,-0.0672870412874703,1.31839745796253e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|3.employment",-0.178975584190848,-0.178975584190856,3.06887223313231e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|2.region",1.59818603380088,1.59818603380081,2.15319772412271e-14,TRUE
+"edge","","missing:re","vcov","V","3.region|3.region",4.29779431660976,4.29779431660966,2.12858900379577e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|4.region",1.67703140553431,1.67703140553421,2.8684911206401e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","3.region|_cons",-3.5207260325381,-3.52072603253734,7.12821710724968e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|income_k",0.000676880695238351,0.000676880695238082,5.61965919300453e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|debt_ratio",-0.14043333047232,-0.140433330472408,1.61705449736394e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|educ_yrs",0.151908401925339,0.151908401925295,8.57996008359116e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|2.employment",0.0470326091579995,0.0470326091579593,1.77449312509379e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|3.employment",0.165466155684951,0.165466155684939,5.53188800973032e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|2.region",1.63621815779177,1.6362181577917,2.81630592420153e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|3.region",1.67703140553431,1.67703140553421,2.8684911206401e-14,TRUE
+"edge","","missing:re","vcov","V","4.region|4.region",2.81073878175284,2.81073878175274,3.6813376812818e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","4.region|_cons",-3.99009955917072,-3.99009955916993,9.06097196407629e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|income_k",-0.0163098050119281,-0.0163098050119272,6.02282160477619e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|debt_ratio",-4.27883480244644,-4.2788348024458,3.85403351589017e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|educ_yrs",-1.38206146991136,-1.38206146991102,2.17682372606318e-13,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|2.employment",-1.94595639830425,-1.94595639830396,4.12540982184659e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|3.employment",-1.09957841550963,-1.09957841550956,9.62651883900809e-15,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|2.region",-2.99551224955195,-2.99551224955138,6.7880770214557e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|3.region",-3.5207260325381,-3.52072603253734,7.12821710724968e-14,TRUE
+"edge","","missing:re","vcov","V (off-diagonal)","_cons|4.region",-3.99009955917072,-3.99009955916993,9.06097196407629e-14,TRUE
+"edge","","missing:re","vcov","V","_cons|_cons",26.5930129225486,26.5930129225426,2.24975253933281e-13,TRUE
+"edge","","missing:re","stats","N","",116,116,0,TRUE
+"edge","","missing:re","stats","N_g","",30,30,0,TRUE
+"edge","","missing:re","stats","sigma_u","",2.60294651873011,2.60294651873012,1.70610193737948e-15,TRUE
+"edge","","missing:re","stats","sigma_e","",3.16249347804505,3.16249347804505,0,TRUE
+"edge","","missing:re","stats","rho","",0.403853699785501,0.403853699785502,1.92435061917318e-15,TRUE
+"edge","","collinear:fe","coef","b","income_k",0.0537933973812776,0.0537933973812776,2.57983107284548e-16,TRUE
+"edge","","collinear:fe","coef","b","debt_ratio",-6.41391304394281,-6.41391304394281,1.38476841456232e-16,TRUE
+"edge","","collinear:fe","coef","b","2.employment",1.19520812675686,1.19520812675686,1.85779028734969e-16,TRUE
+"edge","","collinear:fe","coef","b","3.employment",2.75450956450804,2.75450956450804,1.61222605857743e-16,TRUE
+"edge","","collinear:fe","coef","b","_cons",13.2895657240803,13.2895657240803,1.33665529504966e-16,TRUE
+"edge","","collinear:fe","vcov","V","income_k|income_k",0.000701141591383316,0.000701141591383345,4.17511370269055e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","income_k|debt_ratio",0.00620243552040852,0.00620243552040908,7.69748978956987e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","income_k|2.employment",-0.000160630972416994,-0.000160630972416515,1.9755659795528e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","income_k|3.employment",0.00154774736412214,0.00154774736412287,2.84110931951909e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0377164478995156,-0.0377164478995177,4.54245141862753e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","debt_ratio|income_k",0.00620243552040852,0.00620243552040908,7.63735315058885e-15,TRUE
+"edge","","collinear:fe","vcov","V","debt_ratio|debt_ratio",7.4174819006787,7.41748190067865,5.50809666316377e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.105614397273072,0.105614397273076,1.84469882668828e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",-0.0584202643538215,-0.0584202643538076,5.25916050349722e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-2.52423713948316,-2.52423713948318,4.5441692434215e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","2.employment|income_k",-0.000160630972416994,-0.00016063097241647,2.15806501207265e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.105614397273072,0.105614397273077,2.20030341978481e-15,TRUE
+"edge","","collinear:fe","vcov","V","2.employment|2.employment",0.841025598455445,0.841025598455455,1.24087738240576e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.574924035242592,0.574924035242605,1.50540016771338e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.567166078514159,-0.567166078514197,2.30767289256496e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","3.employment|income_k",0.00154774736412214,0.00154774736412292,3.02525529393236e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",-0.0584202643538215,-0.0584202643538066,5.64726120330349e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.574924035242592,0.574924035242605,1.48031016491815e-14,TRUE
+"edge","","collinear:fe","vcov","V","3.employment|3.employment",0.931257571685352,0.931257571685369,1.84787296285242e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.678848171542587,-0.678848171542644,3.2510661091011e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0377164478995156,-0.0377164478995178,4.61548118420032e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-2.52423713948316,-2.52423713948318,4.81681939802679e-15,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.567166078514159,-0.567166078514194,2.14573093519198e-14,TRUE
+"edge","","collinear:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.678848171542587,-0.678848171542641,3.10358184774149e-14,TRUE
+"edge","","collinear:fe","vcov","V","_cons|_cons",3.21895540350185,3.21895540350201,4.80103094499816e-14,TRUE
+"edge","","collinear:fe","stats","N","",120,120,0,TRUE
+"edge","","collinear:fe","stats","N_g","",30,30,0,TRUE
+"edge","","collinear:fe","stats","sigma_u","",4.46517738889966,4.46517738889966,0,TRUE
+"edge","","collinear:fe","stats","sigma_e","",2.98357936363948,2.98357936363948,1.48844443443377e-16,TRUE
+"edge","","collinear:fe","stats","rho","",0.691335534141601,0.691335534141601,0,TRUE
+"edge","","collinear:fe","stats","r2_w","",0.171980531595252,0.171980531595252,2.58220628655344e-15,TRUE
+"edge","","collinear:pool","coef","b","income_k",0.0685376850259911,0.0685376850259898,1.98434365655929e-14,TRUE
+"edge","","collinear:pool","coef","b","debt_ratio",-5.55318237977431,-5.55318237977474,7.75711122190866e-14,TRUE
+"edge","","collinear:pool","coef","b","educ_yrs",0.431421919655095,0.431421919655094,3.60276602477184e-15,TRUE
+"edge","","collinear:pool","coef","b","2.employment",3.98567520394287,3.98567520394285,5.12538092238281e-15,TRUE
+"edge","","collinear:pool","coef","b","3.employment",7.53576887890703,7.53576887890698,6.95383942957498e-15,TRUE
+"edge","","collinear:pool","coef","b","2.region",2.23092754874776,2.2309275487477,2.78684484459876e-14,TRUE
+"edge","","collinear:pool","coef","b","3.region",-0.551960547172171,-0.551960547172229,1.04995986003597e-13,TRUE
+"edge","","collinear:pool","coef","b","4.region",3.35801236773561,3.35801236773556,1.44149927316375e-14,TRUE
+"edge","","collinear:pool","coef","b","_cons",1.45517581380515,1.45517581380568,3.63773458244106e-13,TRUE
+"edge","","collinear:pool","vcov","V","income_k|income_k",0.00118344734076309,0.00118344734076308,7.87879473991902e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|debt_ratio",0.010245510301045,0.0102455103010444,4.82728282714105e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|educ_yrs",-0.00137404885238173,-0.00137404885238176,2.88759007495208e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|2.employment",-0.00255720945838226,-0.00255720945838217,2.07581350691131e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|3.employment",-0.000865014979435792,-0.000865014979435692,2.58874886388689e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|2.region",0.00546457305305758,0.00546457305305755,7.62472138403171e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|3.region",0.00387156111412813,0.00387156111412813,1.83876386813488e-17,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|4.region",0.000172459060978596,0.000172459060978615,4.624192077206e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","income_k|_cons",-0.0441026841669019,-0.044102684166901,7.62068813744179e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|income_k",0.010245510301045,0.0102455103010444,4.82728282714105e-15,TRUE
+"edge","","collinear:pool","vcov","V","debt_ratio|debt_ratio",14.8579474057242,14.8579474057241,7.41247233116369e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|educ_yrs",-0.0366095347817528,-0.0366095347817592,7.31102318571203e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|2.employment",0.193294270862718,0.193294270862719,3.68601679376683e-17,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|3.employment",0.0120615132189804,0.0120615132189837,7.52555122476982e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|2.region",0.234065622999882,0.234065622999875,1.61395210068893e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|3.region",0.190880482488876,0.19088048248888,8.76975521679349e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|4.region",0.382541963186595,0.382541963186595,1.95705402020894e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","debt_ratio|_cons",-4.68827458141399,-4.68827458141383,1.1520206038514e-14,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|income_k",-0.00137404885238173,-0.00137404885238176,2.88759007495208e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|debt_ratio",-0.0366095347817528,-0.0366095347817592,7.31102318571203e-15,TRUE
+"edge","","collinear:pool","vcov","V","educ_yrs|educ_yrs",0.0515379568209928,0.0515379568209927,5.38546293405317e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|2.employment",-0.0393820238957229,-0.0393820238957232,9.38781188033372e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|3.employment",-0.0652789476029732,-0.0652789476029735,8.16904144372291e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|2.region",-0.0204299820097803,-0.0204299820097807,1.30492982231115e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|3.region",-0.0758912624187761,-0.0758912624187762,3.12072035965757e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|4.region",-0.0492470667271571,-0.0492470667271573,1.01244924450752e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","educ_yrs|_cons",-0.581458844165025,-0.581458844165022,4.72337382328694e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|income_k",-0.00255720945838226,-0.00255720945838217,2.07581350691131e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|debt_ratio",0.193294270862718,0.193294270862719,3.68601679376683e-17,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|educ_yrs",-0.0393820238957229,-0.0393820238957232,9.38781188033372e-16,TRUE
+"edge","","collinear:pool","vcov","V","2.employment|2.employment",1.37381907434109,1.37381907434109,0,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|3.employment",0.859064696090921,0.859064696090922,3.37542642751707e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|2.region",-0.0956730660389853,-0.0956730660389848,4.42307224262467e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|3.region",-0.217432463791649,-0.217432463791648,4.31743339406166e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|4.region",-0.0230325382272171,-0.0230325382272167,2.66491493604989e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.employment|_cons",-0.143239352893018,-0.143239352893019,2.42166875555957e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|income_k",-0.000865014979435792,-0.000865014979435692,2.58874886388689e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|debt_ratio",0.0120615132189804,0.0120615132189837,7.52555122476982e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|educ_yrs",-0.0652789476029732,-0.0652789476029735,8.16904144372291e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|2.employment",0.859064696090921,0.859064696090922,3.37542642751707e-16,TRUE
+"edge","","collinear:pool","vcov","V","3.employment|3.employment",1.25995086119872,1.25995086119872,5.28698249502629e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|2.region",0.0832848255564173,0.0832848255564183,8.02759714129823e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|3.region",0.0218803527916839,0.0218803527916848,5.90588395295464e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|4.region",0.00466000284754598,0.00466000284754663,4.90915855737238e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.employment|_cons",0.0768697892762979,0.0768697892762941,9.6934704619993e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|income_k",0.00546457305305758,0.00546457305305755,7.62472138403171e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|debt_ratio",0.234065622999882,0.234065622999875,1.61395210068893e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|educ_yrs",-0.0204299820097803,-0.0204299820097807,1.30492982231115e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|2.employment",-0.0956730660389853,-0.0956730660389848,4.42307224262467e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|3.employment",0.0832848255564173,0.0832848255564183,8.02759714129823e-16,TRUE
+"edge","","collinear:pool","vcov","V","2.region|2.region",1.26404186761815,1.26404186761815,5.26987144840621e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|3.region",0.783731042211935,0.783731042211936,5.76128895319397e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|4.region",0.72749117543178,0.727491175431781,4.19354695171467e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","2.region|_cons",-0.804135273441816,-0.804135273441808,1.79529674954187e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|income_k",0.00387156111412813,0.00387156111412813,1.83876386813488e-17,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|debt_ratio",0.190880482488876,0.19088048248888,8.76975521679349e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|educ_yrs",-0.0758912624187761,-0.0758912624187762,3.12072035965757e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|2.employment",-0.217432463791649,-0.217432463791648,4.31743339406166e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|3.employment",0.0218803527916839,0.0218803527916848,5.90588395295464e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|2.region",0.783731042211935,0.783731042211936,5.76128895319397e-16,TRUE
+"edge","","collinear:pool","vcov","V","3.region|3.region",1.88018100033926,1.88018100033926,4.72389849455911e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|4.region",0.792040362925301,0.792040362925302,6.18920566689404e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","3.region|_cons",0.110688354698554,0.110688354698553,2.67380746673147e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|income_k",0.000172459060978596,0.000172459060978615,4.624192077206e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|debt_ratio",0.382541963186595,0.382541963186595,1.95705402020894e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|educ_yrs",-0.0492470667271571,-0.0492470667271573,1.01244924450752e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|2.employment",-0.0230325382272171,-0.0230325382272167,2.66491493604989e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|3.employment",0.00466000284754598,0.00466000284754663,4.90915855737238e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|2.region",0.72749117543178,0.727491175431781,4.19354695171467e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|3.region",0.792040362925301,0.792040362925302,6.18920566689404e-16,TRUE
+"edge","","collinear:pool","vcov","V","4.region|4.region",1.38623222280986,1.38623222280987,3.20357009844932e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","4.region|_cons",-0.156734141667681,-0.15673414166768,4.08496978764862e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|income_k",-0.0441026841669019,-0.044102684166901,7.62068813744179e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|debt_ratio",-4.68827458141399,-4.68827458141383,1.1520206038514e-14,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|educ_yrs",-0.581458844165025,-0.581458844165022,4.72337382328694e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|2.employment",-0.143239352893018,-0.143239352893019,2.42166875555957e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|3.employment",0.0768697892762979,0.0768697892762941,9.6934704619993e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|2.region",-0.804135273441816,-0.804135273441808,1.79529674954187e-15,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|3.region",0.110688354698554,0.110688354698553,2.67380746673147e-16,TRUE
+"edge","","collinear:pool","vcov","V (off-diagonal)","_cons|4.region",-0.156734141667681,-0.15673414166768,4.08496978764862e-16,TRUE
+"edge","","collinear:pool","vcov","V","_cons|_cons",12.3921442321872,12.3921442321871,1.1610977188088e-14,TRUE
+"edge","","collinear:pool","stats","N","",120,120,0,TRUE
+"edge","","constcov:fe","coef","b","income_k",0.0984885433776891,0.0984885433776891,1.40907635871872e-16,TRUE
+"edge","","constcov:fe","coef","b","debt_ratio",-0.88094189306276,-0.880941893062759,1.00821453343785e-15,TRUE
+"edge","","constcov:fe","coef","b","2.employment",0.585024660955923,0.585024660955927,6.07275883549146e-15,TRUE
+"edge","","constcov:fe","coef","b","3.employment",3.36363580217288,3.36363580217288,7.92159263312368e-16,TRUE
+"edge","","constcov:fe","coef","b","_cons",8.21074717281747,8.21074717281747,2.16345333988734e-16,TRUE
+"edge","","constcov:fe","vcov","V","income_k|income_k",0.000925187551406569,0.000925187551406568,5.85936424910379e-16,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","income_k|debt_ratio",-0.00180196576085157,-0.00180196576085149,7.20740400665683e-16,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","income_k|2.employment",0.000662360533774925,0.000662360533775336,1.21905225394943e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","income_k|3.employment",0.00213721444440523,0.00213721444440578,1.72042748311339e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0456566999566371,-0.0456566999566375,6.12723948459079e-15,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","debt_ratio|income_k",-0.00180196576085157,-0.0018019657608515,6.89036277469245e-16,TRUE
+"edge","","constcov:fe","vcov","V","debt_ratio|debt_ratio",11.3763195198863,11.3763195198863,3.2790476359421e-15,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","debt_ratio|2.employment",0.579015418744754,0.579015418744799,1.22271987672282e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.295289063874844,0.295289063874904,1.71204841059053e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-3.74537098116815,-3.7453709811682,7.97292767454349e-15,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","2.employment|income_k",0.000662360533774925,0.000662360533775324,1.18425900780077e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","2.employment|debt_ratio",0.579015418744754,0.579015418744796,1.14537020082308e-14,TRUE
+"edge","","constcov:fe","vcov","V","2.employment|2.employment",1.22418873162201,1.22418873162203,1.99519125693886e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","2.employment|3.employment",0.773636311379493,0.77363631137952,2.28035949006679e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","2.employment|_cons",-0.950682988377714,-0.950682988377768,2.3520908216562e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","3.employment|income_k",0.00213721444440523,0.00213721444440579,1.75567658836236e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.295289063874844,0.295289063874903,1.67605470543186e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","3.employment|2.employment",0.773636311379493,0.77363631137952,2.29944199625981e-14,TRUE
+"edge","","constcov:fe","vcov","V","3.employment|3.employment",1.10601559172104,1.10601559172106,2.60989075166076e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.935223294206127,-0.935223294206196,3.18599352657164e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0456566999566371,-0.0456566999566375,6.0158351303255e-15,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-3.74537098116815,-3.7453709811682,7.97292767454349e-15,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","_cons|2.employment",-0.950682988377714,-0.950682988377769,2.42559365983296e-14,TRUE
+"edge","","constcov:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.935223294206127,-0.935223294206195,3.1756828679096e-14,TRUE
+"edge","","constcov:fe","vcov","V","_cons|_cons",4.19320777461975,4.19320777461983,1.96986644764104e-14,TRUE
+"edge","","constcov:fe","stats","N","",120,120,0,TRUE
+"edge","","constcov:fe","stats","N_g","",30,30,0,TRUE
+"edge","","constcov:fe","stats","sigma_u","",3.66368453048393,3.66368453048393,1.21213823448768e-16,TRUE
+"edge","","constcov:fe","stats","sigma_e","",3.29998371700401,3.29998371700401,0,TRUE
+"edge","","constcov:fe","stats","rho","",0.55208625636566,0.55208625636566,0,TRUE
+"edge","","constcov:fe","stats","r2_w","",0.215412259248949,0.215412259248949,2.06157816364961e-15,TRUE
+"edge","","constcov:pool","coef","b","income_k",0.126098783018518,0.126098783018519,1.98098803621265e-15,TRUE
+"edge","","constcov:pool","coef","b","debt_ratio",-3.27075677295421,-3.27075677295443,6.74805106636269e-14,TRUE
+"edge","","constcov:pool","coef","b","educ_yrs",0.440090616380439,0.440090616380431,1.86680880628553e-14,TRUE
+"edge","","constcov:pool","coef","b","2.employment",1.14818777576283,1.14818777576282,7.54209352762265e-15,TRUE
+"edge","","constcov:pool","coef","b","3.employment",5.99766270900515,5.99766270900513,2.51748620545664e-15,TRUE
+"edge","","constcov:pool","coef","b","2.region",2.26400775665201,2.26400775665198,1.31421709897118e-14,TRUE
+"edge","","constcov:pool","coef","b","3.region",4.05121586243534,4.05121586243532,6.13864987600388e-15,TRUE
+"edge","","constcov:pool","coef","b","4.region",2.94236673312057,2.94236673312056,1.35836326711447e-15,TRUE
+"edge","","constcov:pool","coef","b","_cons",-2.03240720355617,-2.03240720355598,9.70157992101395e-14,TRUE
+"edge","","constcov:pool","vcov","V","income_k|income_k",0.000966122294363469,0.000966122294363465,4.48888170291045e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|debt_ratio",-0.00224637954060284,-0.00224637954060234,4.41015730439801e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|educ_yrs",-0.00139387861477818,-0.00139387861477809,1.09430097515852e-14,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|2.employment",0.00181437234582329,0.00181437234582325,9.97509034025051e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|3.employment",-0.00223137719629687,-0.0022313771962969,7.46050288941179e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|2.region",-0.000659204607635187,-0.0006592046076352,3.89006049836711e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|3.region",-0.0118125252449418,-0.0118125252449418,3.23595229472317e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|4.region",-0.000207774904741047,-0.000207774904741122,2.21816014937653e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","income_k|_cons",-0.025399501000642,-0.0253995010006431,9.17554078122284e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|income_k",-0.00224637954060284,-0.00224637954060234,4.41015730439801e-15,TRUE
+"edge","","constcov:pool","vcov","V","debt_ratio|debt_ratio",13.4220045846123,13.4220045846123,3.04397208692996e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|educ_yrs",0.0156459059674069,0.0156459059673989,8.33453952692046e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|2.employment",0.284782012286104,0.284782012286108,9.7565467289844e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|3.employment",0.0477275918492249,0.0477275918492265,4.29934300335025e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|2.region",0.294004156702318,0.294004156702314,8.9221105413102e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|3.region",-0.589629101602278,-0.589629101602288,1.83516361158478e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|4.region",0.123370358688172,0.123370358688171,8.69621883278699e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","debt_ratio|_cons",-4.44367908924428,-4.44367908924419,6.93720611548862e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|income_k",-0.00139387861477818,-0.00139387861477809,1.09430097515852e-14,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|debt_ratio",0.0156459059674069,0.0156459059673989,8.33453952692046e-15,TRUE
+"edge","","constcov:pool","vcov","V","educ_yrs|educ_yrs",0.068652839564894,0.0686528395648938,2.42573293033799e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|2.employment",-0.0144009452278609,-0.0144009452278602,2.4450136267457e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|3.employment",-0.000661411435260736,-0.000661411435260376,1.38472812468032e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|2.region",-0.0327712179601955,-0.0327712179601953,4.72544934184124e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|3.region",0.00602032318475964,0.00602032318475912,1.27105008706871e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|4.region",-0.0620194902023811,-0.0620194902023808,1.0457029906278e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","educ_yrs|_cons",-0.838489684936103,-0.838489684936104,3.30675957541487e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|income_k",0.00181437234582329,0.00181437234582325,9.97509034025051e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|debt_ratio",0.284782012286104,0.284782012286108,9.7565467289844e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|educ_yrs",-0.0144009452278609,-0.0144009452278602,2.4450136267457e-15,TRUE
+"edge","","constcov:pool","vcov","V","2.employment|2.employment",1.11524080950947,1.11524080950947,1.99100143244126e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|3.employment",0.636095609457283,0.636095609457283,0,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|2.region",0.0499403544582077,0.0499403544582074,2.34486602088252e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|3.region",-0.140029459214977,-0.140029459214977,1.69321188905457e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|4.region",0.0910094815004995,0.091009481500499,5.0683209248396e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.employment|_cons",-0.659819235278216,-0.659819235278224,2.07845144489255e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|income_k",-0.00223137719629687,-0.0022313771962969,7.46050288941179e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|debt_ratio",0.0477275918492249,0.0477275918492265,4.29934300335025e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|educ_yrs",-0.000661411435260736,-0.000661411435260376,1.38472812468032e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|2.employment",0.636095609457283,0.636095609457283,0,TRUE
+"edge","","constcov:pool","vcov","V","3.employment|3.employment",0.982480542858961,0.982480542858961,2.26004073606277e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|2.region",-0.0237419890675616,-0.0237419890675617,1.46773703113892e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|3.region",-0.136886089668582,-0.136886089668582,1.08239283057611e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|4.region",-0.0518407917157244,-0.0518407917157246,2.31424678217763e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.employment|_cons",-0.496133597585402,-0.496133597585406,1.06350981628591e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|income_k",-0.000659204607635187,-0.0006592046076352,3.89006049836711e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|debt_ratio",0.294004156702318,0.294004156702314,8.9221105413102e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|educ_yrs",-0.0327712179601955,-0.0327712179601953,4.72544934184124e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|2.employment",0.0499403544582077,0.0499403544582074,2.34486602088252e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|3.employment",-0.0237419890675616,-0.0237419890675617,1.46773703113892e-16,TRUE
+"edge","","constcov:pool","vcov","V","2.region|2.region",1.25630693517167,1.25630693517167,1.76743914013887e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|3.region",0.7405762955992,0.7405762955992,1.91438376773688e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|4.region",0.7817632254028,0.7817632254028,0,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","2.region|_cons",-0.379160005516006,-0.379160005516006,6.44173340924808e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|income_k",-0.0118125252449418,-0.0118125252449418,3.23595229472317e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|debt_ratio",-0.589629101602278,-0.589629101602288,1.83516361158478e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|educ_yrs",0.00602032318475964,0.00602032318475912,1.27105008706871e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|2.employment",-0.140029459214977,-0.140029459214977,1.69321188905457e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|3.employment",-0.136886089668582,-0.136886089668582,1.08239283057611e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|2.region",0.7405762955992,0.7405762955992,1.91438376773688e-16,TRUE
+"edge","","constcov:pool","vcov","V","3.region|3.region",2.40940166135224,2.40940166135224,1.8431514220872e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|4.region",0.752016457859971,0.752016457859972,5.25441672947408e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","3.region|_cons",0.0169642206962895,0.0169642206962982,1.46348829076298e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|income_k",-0.000207774904741047,-0.000207774904741122,2.21816014937653e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|debt_ratio",0.123370358688172,0.123370358688171,8.69621883278699e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|educ_yrs",-0.0620194902023811,-0.0620194902023808,1.0457029906278e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|2.employment",0.0910094815004995,0.091009481500499,5.0683209248396e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|3.employment",-0.0518407917157244,-0.0518407917157246,2.31424678217763e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|2.region",0.7817632254028,0.7817632254028,0,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|3.region",0.752016457859971,0.752016457859972,5.25441672947408e-16,TRUE
+"edge","","constcov:pool","vcov","V","4.region|4.region",1.1858839750281,1.1858839750281,1.87239738120055e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","4.region|_cons",0.0309059705891251,0.0309059705891252,2.23770742623117e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|income_k",-0.025399501000642,-0.0253995010006431,9.17554078122284e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|debt_ratio",-4.44367908924428,-4.44367908924419,6.93720611548862e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|educ_yrs",-0.838489684936103,-0.838489684936104,3.30675957541487e-16,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|2.employment",-0.659819235278216,-0.659819235278224,2.07845144489255e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|3.employment",-0.496133597585402,-0.496133597585406,1.06350981628591e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|2.region",-0.379160005516006,-0.379160005516006,6.44173340924808e-17,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|3.region",0.0169642206962895,0.0169642206962982,1.46348829076298e-15,TRUE
+"edge","","constcov:pool","vcov","V (off-diagonal)","_cons|4.region",0.0309059705891251,0.0309059705891252,2.23770742623117e-17,TRUE
+"edge","","constcov:pool","vcov","V","_cons|_cons",14.7774406758016,14.7774406758016,2.16373212457305e-15,TRUE
+"edge","","constcov:pool","stats","N","",120,120,0,TRUE
+"edge","","absentlevel:fe","coef","b","income_k",0.0532057758431702,0.0532057758431702,1.30416177453372e-16,TRUE
+"edge","","absentlevel:fe","coef","b","debt_ratio",-8.88827388601095,-8.88827388601095,5.99561915681745e-16,TRUE
+"edge","","absentlevel:fe","coef","b","3.employment",3.20335816349116,3.20335816349116,1.38632393627216e-16,TRUE
+"edge","","absentlevel:fe","coef","b","_cons",13.3865487102426,13.3865487102426,3.98091444893728e-16,TRUE
+"edge","","absentlevel:fe","vcov","V","income_k|income_k",0.00107596507572031,0.00107596507572033,1.79362686631088e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","income_k|debt_ratio",0.0122652185859606,0.0122652185859624,1.35494865251184e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","income_k|3.employment",0.00126126507491643,0.00126126507491727,2.72147396569906e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","income_k|_cons",-0.0582778532742422,-0.0582778532742442,2.66414956229429e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","debt_ratio|income_k",0.0122652185859606,0.0122652185859624,1.37225153314313e-14,TRUE
+"edge","","absentlevel:fe","vcov","V","debt_ratio|debt_ratio",15.7874583527167,15.7874583527168,4.16312756552729e-15,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","debt_ratio|3.employment",0.921437538322559,0.921437538322633,1.986584857023e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","debt_ratio|_cons",-5.87639107137418,-5.87639107137433,1.66574998413163e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","3.employment|income_k",0.00126126507491643,0.00126126507491727,2.72077037884134e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","3.employment|debt_ratio",0.921437538322559,0.921437538322633,1.986584857023e-14,TRUE
+"edge","","absentlevel:fe","vcov","V","3.employment|3.employment",0.882768698275765,0.882768698275787,2.5027437236043e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","3.employment|_cons",-0.84004878417818,-0.840048784178258,3.61487661956423e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","_cons|income_k",-0.0582778532742422,-0.0582778532742442,2.68258658348663e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","_cons|debt_ratio",-5.87639107137418,-5.87639107137433,1.66574998413163e-14,TRUE
+"edge","","absentlevel:fe","vcov","V (off-diagonal)","_cons|3.employment",-0.84004878417818,-0.840048784178258,3.61487661956423e-14,TRUE
+"edge","","absentlevel:fe","vcov","V","_cons|_cons",5.26575684395291,5.2657568439531,3.66015223996248e-14,TRUE
+"edge","","absentlevel:fe","stats","N","",120,120,0,TRUE
+"edge","","absentlevel:fe","stats","N_g","",30,30,0,TRUE
+"edge","","absentlevel:fe","stats","sigma_u","",5.49614678255211,5.49614678255211,0,TRUE
+"edge","","absentlevel:fe","stats","sigma_e","",3.58399270080854,3.58399270080854,0,TRUE
+"edge","","absentlevel:fe","stats","rho","",0.701644179596901,0.701644179596902,3.16463260698032e-16,TRUE
+"edge","","absentlevel:fe","stats","r2_w","",0.222068773561876,0.222068773561876,4.99945582991122e-16,TRUE
+"edge","","absentlevel:re","coef","b","income_k",0.0887603354180159,0.0887603354180158,1.87621478568649e-15,TRUE
+"edge","","absentlevel:re","coef","b","debt_ratio",-5.9187070281396,-5.91870702813964,6.15257944591172e-15,TRUE
+"edge","","absentlevel:re","coef","b","educ_yrs",1.23999489098844,1.23999489098845,1.09232070219498e-14,TRUE
+"edge","","absentlevel:re","coef","b","3.employment",4.45132805628735,4.45132805628734,1.19718664875163e-15,TRUE
+"edge","","absentlevel:re","coef","b","2.region",-1.33671035851817,-1.33671035851816,5.1494945848304e-15,TRUE
+"edge","","absentlevel:re","coef","b","3.region",-1.43645313249337,-1.4364531324934,1.74673574716465e-14,TRUE
+"edge","","absentlevel:re","coef","b","4.region",1.05285584570471,1.0528558457047,1.11775644396502e-14,TRUE
+"edge","","absentlevel:re","coef","b","_cons",-6.39473645668804,-6.39473645668807,4.30565531467796e-15,TRUE
+"edge","","absentlevel:re","vcov","V","income_k|income_k",0.00100103931107888,0.00100103931107887,2.16615303811995e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|debt_ratio",0.00832520069064691,0.00832520069064673,1.42448822737919e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|educ_yrs",-0.00158984171246846,-0.00158984171246848,1.73092692231313e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|3.employment",-0.0015848172458032,-0.00158481724580321,2.35414440584988e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|2.region",0.00837232387889301,0.00837232387889292,1.32593938334436e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|3.region",0.00488564187883631,0.00488564187883623,1.42705213667244e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|4.region",0.00535253427161436,0.00535253427161428,1.37113165547366e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","income_k|_cons",-0.034734071689511,-0.0347340716895105,3.0469862087686e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|income_k",0.00832520069064691,0.00832520069064673,1.42448822737919e-15,TRUE
+"edge","","absentlevel:re","vcov","V","debt_ratio|debt_ratio",15.1124333243311,15.1124333243311,8.22799188518647e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|educ_yrs",-0.112931923614519,-0.112931923614519,8.09134113476665e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|3.employment",0.730610193795788,0.730610193795788,6.32892180162537e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|2.region",0.154753411580324,0.154753411580319,6.13916759243106e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|3.region",0.270099455582834,0.270099455582828,8.93490518775152e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|4.region",0.699858456043971,0.699858456043967,5.77435177489885e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","debt_ratio|_cons",-4.16048149525924,-4.16048149525922,1.00998328140124e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|income_k",-0.00158984171246846,-0.00158984171246848,1.73092692231313e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|debt_ratio",-0.112931923614519,-0.112931923614519,8.09134113476665e-17,TRUE
+"edge","","absentlevel:re","vcov","V","educ_yrs|educ_yrs",0.0953808403926712,0.0953808403926714,1.60048564530879e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|3.employment",-0.0617520005796706,-0.0617520005796707,3.48533408576512e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|2.region",0.145399310641153,0.145399310641152,4.02480540144885e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|3.region",0.114066686921368,0.114066686921368,2.59903607358348e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|4.region",0.0526897188137642,0.0526897188137642,3.58639020462279e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","educ_yrs|_cons",-1.21338810292599,-1.21338810292599,7.56731007240128e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|income_k",-0.0015848172458032,-0.00158481724580321,2.35414440584988e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|debt_ratio",0.730610193795788,0.730610193795788,6.32892180162537e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|educ_yrs",-0.0617520005796706,-0.0617520005796707,3.48533408576512e-16,TRUE
+"edge","","absentlevel:re","vcov","V","3.employment|3.employment",0.814491570151512,0.814491570151513,5.45234875503319e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|2.region",0.00426670474055001,0.00426670474054993,4.2180163609347e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|3.region",-0.0991755712190423,-0.0991755712190424,9.70260036181093e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|4.region",0.0402423087450146,0.0402423087450145,2.86366097020419e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.employment|_cons",0.249078634087483,0.249078634087484,3.49592875656643e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|income_k",0.00837232387889301,0.00837232387889292,1.32593938334436e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|debt_ratio",0.154753411580324,0.154753411580319,6.13916759243106e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|educ_yrs",0.145399310641153,0.145399310641152,4.02480540144885e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|3.employment",0.00426670474055001,0.00426670474054993,4.2180163609347e-17,TRUE
+"edge","","absentlevel:re","vcov","V","2.region|2.region",4.98596881659229,4.98596881659228,7.12542298094163e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|3.region",2.17745393501577,2.17745393501577,9.41169626842949e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|4.region",2.09676993625323,2.09676993625322,6.34926279254248e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","2.region|_cons",-4.54429084438648,-4.54429084438647,1.25596798437111e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|income_k",0.00488564187883631,0.00488564187883623,1.42705213667244e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|debt_ratio",0.270099455582834,0.270099455582828,8.93490518775152e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|educ_yrs",0.114066686921368,0.114066686921368,2.59903607358348e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|3.employment",-0.0991755712190423,-0.0991755712190424,9.70260036181093e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|2.region",2.17745393501577,2.17745393501577,9.41169626842949e-16,TRUE
+"edge","","absentlevel:re","vcov","V","3.region|3.region",3.61692993998672,3.61692993998671,8.59464938644031e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|4.region",2.04783810712116,2.04783810712116,8.69710719639162e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","3.region|_cons",-3.87179120323059,-3.87179120323058,1.17970463772534e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|income_k",0.00535253427161436,0.00535253427161428,1.37113165547366e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|debt_ratio",0.699858456043971,0.699858456043967,5.77435177489885e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|educ_yrs",0.0526897188137642,0.0526897188137642,3.58639020462279e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|3.employment",0.0402423087450146,0.0402423087450145,2.86366097020419e-17,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|2.region",2.09676993625323,2.09676993625322,6.34926279254248e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|3.region",2.04783810712116,2.04783810712116,8.69710719639162e-16,TRUE
+"edge","","absentlevel:re","vcov","V","4.region|4.region",3.53221214717807,3.53221214717807,8.80078641775229e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","4.region|_cons",-3.23575458754144,-3.23575458754144,8.9532602492471e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|income_k",-0.034734071689511,-0.0347340716895105,3.0469862087686e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|debt_ratio",-4.16048149525924,-4.16048149525922,1.00998328140124e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|educ_yrs",-1.21338810292599,-1.21338810292599,7.56731007240128e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|3.employment",0.249078634087483,0.249078634087484,3.49592875656643e-16,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|2.region",-4.54429084438648,-4.54429084438647,1.25596798437111e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|3.region",-3.87179120323059,-3.87179120323058,1.17970463772534e-15,TRUE
+"edge","","absentlevel:re","vcov","V (off-diagonal)","_cons|4.region",-3.23575458754144,-3.23575458754144,8.9532602492471e-16,TRUE
+"edge","","absentlevel:re","vcov","V","_cons|_cons",22.5671261004942,22.5671261004942,1.10200100982548e-15,TRUE
+"edge","","absentlevel:re","stats","N","",120,120,0,TRUE
+"edge","","absentlevel:re","stats","N_g","",30,30,0,TRUE
+"edge","","absentlevel:re","stats","sigma_u","",3.02816750082096,3.02816750082096,0,TRUE
+"edge","","absentlevel:re","stats","sigma_e","",3.58399270080854,3.58399270080854,0,TRUE
+"edge","","absentlevel:re","stats","rho","",0.416528768894168,0.416528768894168,0,TRUE

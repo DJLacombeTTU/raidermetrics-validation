@@ -1,0 +1,1245 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  cr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/46_stata_count_reference.log
+  log type:  text
+ opened on:   4 Nov 2026, 11:34:09
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run  4 Nov 2026 11:34:09
+
+. display "Tolerances: `TOL'; reference folder `refdir'"
+Tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); reference folder validation/reference
+
+. which poisson
+C:\Program Files\Stata19\ado\base\p\poisson.ado
+*! version 3.7.4  02dec2025
+
+. which nbreg
+C:\Program Files\Stata19\ado\base\n\nbreg.ado
+*! version 3.10.2  15oct2019
+
+. do validation/45a_stata_count_ml.do
+
+. * 45a_stata_count_ml.do
+. *
+. * The Stata ml evaluator for Poisson and NB2 regression (COUNT_SPEC.md,
+. * Section 4, "The evaluator cntml"): it polishes every Stata reference of
+. * script 46, and is the judged Stata reference of script 45 wherever poisson
+. * or nbreg fails to reach the maximum (FD3's approach for fractional
+. * regression). It defines programs only and writes nothing; scripts 45 and 46
+. * run it with
+. *   do validation/45a_stata_count_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * Two evaluators: cntml_lf2p (Poisson, one equation) and cntml_lf2 (NB2).
+. * The log likelihoods, scores and observed information (COUNT_SPEC.md,
+. * Section 1), per row, eta = xb + offset, mu = exp(eta):
+. *   Poisson  y eta - mu - lngamma(y + 1); score y - mu; information mu.
+. *   NB2      a = ln alpha (equation 2, a constant), m = 1/alpha:
+. *            L1 + y ln mu - lngamma(y + 1) - (m + y) ln1p(alpha mu), where
+. *            L1 = lngamma(y + m) - lngamma(m) + y ln alpha = sum_{j<y}
+. *            ln1p(j alpha) (the stable form), used when alpha < 1e-4, the
+. *            largest y is between 1 and 1e5 and every y is a whole number;
+. *            otherwise the large-count form C - lngamma(m)
+. *            - y ln1p(1/(alpha mu)) - m ln1p(alpha mu), with C =
+. *            lngamma(y + m) - lngamma(y + 1), by Stirling's series without
+. *            cancelling terms for y >= 1e5 (validation/count_r_lib.R);
+. *            dpsi = psi(y + m) - psi(m) and dtri = psi'(y + m) - psi'(m) by
+. *            the same switch, as sum_{j<y} 1/(m + j) and -sum_{j<y} 1/(m + j)^2;
+. *            score in eta: (y - mu)/(1 + alpha mu);
+. *            score in a:   {ln1p(alpha mu) - dpsi}/alpha + (y - mu)/(1 + alpha mu);
+. *            d2/deta2:     -mu (1 + alpha y)/(1 + alpha mu)^2;
+. *            d2/deta da:   -(y - mu) alpha mu/(1 + alpha mu)^2;
+. *            d2/da2:       mu/(1 + alpha mu) + m^2 dtri - L/alpha
+. *                          - (y - mu) alpha mu/(1 + alpha mu)^2,
+. *                          L = ln1p(alpha mu) - dpsi.
+. *
+. * cntml y [xvars] [pweight] [if] [in], model(poisson|nb2)
+. *       [exposure(varname) offset(varname) vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() when given (e.g. the command's e(b)), otherwise from the
+. *   intercept-only Poisson maximizer ln(sum w y / sum w e) and ln alpha = 0;
+. *   then, as script 22 does for its gologit2 reference and script 38a for
+. *   fracml, takes up to five plain Newton steps b + g V (g and V = (-H)^-1
+. *   the analytic gradient and inverse Hessian at b, from an OIM evaluation
+. *   with the weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and evaluates the requested
+. *   fit at the final b with iterate(0). Equations: the outcome's (named after
+. *   it) and, for NB2, lnalpha. It posts e(cmd) "cntml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(cnt_model), e(cnt_stable) (1 if the
+. *   last evaluation used the stable sums), e(ml_rc) and e(ml_converged) (ml's
+. *   own return code and flag; r(430) is accepted, since ml started at the
+. *   maximum cannot meet its 1e-14 tests), and e(converged) = 1 only when the
+. *   standardized gradient is below 1e-10.
+. 
+. * Poisson: one equation, so ml passes todo b lnfj g1 H
+. capture program drop cntml_lf2p
+
+. program define cntml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         replace `lnfj' = $ML_y1 * `xb' - `mu' - lngamma($ML_y1 + 1)
+  8.         if (`todo' == 0) exit
+  9.         replace `g1' = $ML_y1 - `mu'
+ 10.         if (`todo' == 1) exit
+ 11.         mlmatsum `lnfj' `H' = -`mu', eq(1, 1)
+ 12.     }
+ 13. end
+
+. 
+. * NB2: two equations (the outcome's and lnalpha), so todo b lnfj g1 g2 H
+. capture program drop cntml_lf2
+
+. program define cntml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         tempname la
+  8.         mleval `la' = `b', eq(2) scalar
+  9.         local al = exp(scalar(`la'))
+ 10.         local m = 1 / `al'
+ 11.         tempvar L1 dpsi dtri L h11 h12 h22
+ 12.         summarize $ML_y1 if $ML_samp, meanonly
+ 13.         local ymax = r(max)
+ 14.         count if $ML_samp & $ML_y1 != floor($ML_y1)
+ 15.         if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 & r(N) == 0 {
+ 16.             global CNT_STABLE 1
+ 17.             generate double `L1' = 0
+ 18.             generate double `dpsi' = 0
+ 19.             generate double `dtri' = 0
+ 20.             forvalues j = 0/`=`ymax' - 1' {
+ 21.                 replace `L1' = `L1' + ln1p(`j' * `al') if $ML_y1 > `j'
+ 22.                 replace `dpsi' = `dpsi' + 1 / (`m' + `j') if $ML_y1 > `j'
+ 23.                 replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if $ML_y1 > `j'
+ 24.             }
+ 25.         }
+ 26.         else {
+ 27.             global CNT_STABLE 0
+ 28.             generate double `dpsi' = digamma($ML_y1 + `m') - digamma(`m')
+ 29.             generate double `dtri' = trigamma($ML_y1 + `m') - trigamma(`m')
+ 30.         }
+ 31.         if $CNT_STABLE {
+ 32.             replace `lnfj' = `L1' + $ML_y1 * `xb' - lngamma($ML_y1 + 1) - (`m' + $ML_y1) * ln1p(`al' * `mu')
+ 33.         }
+ 34.         else {
+ 35.             * the large-count form: ln G(y + m) - ln G(y + 1) by Stirling's
+.             * series for y >= 1e5 (a = y + m, b = y + 1), and
+.             * y ln alpha + y eta - y ln(1 + alpha mu) = -y ln1p(1/(alpha mu))
+.             tempvar C
+ 36.             generate double `C' = cond($ML_y1 >= 1e5, ///
+>                 (`m' - 1) * ln($ML_y1 + 1) + ($ML_y1 + `m' - 0.5) * ln1p((`m' - 1) / ($ML_y1 + 1)) - (`m' - 1) ///
+>                 + 1 / (12 * ($ML_y1 + `m')) - 1 / (12 * ($ML_y1 + 1)) - 1 / (360 * ($ML_y1 + `m')^3) + 1 / (360 * ($ML_y1 + 1)^3), ///
+>                 lngamma($ML_y1 + `m') - lngamma($ML_y1 + 1))
+ 37.             replace `lnfj' = `C' - lngamma(`m') - cond($ML_y1 > 0, $ML_y1 * ln1p(1 / (`al' * `mu')), 0) - `m' * ln1p(`al' * `mu')
+ 38.         }
+ 39.         if (`todo' == 0) exit
+ 40.         generate double `L' = ln1p(`al' * `mu') - `dpsi'
+ 41.         replace `g1' = ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 42.         replace `g2' = `L' / `al' + ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 43.         if (`todo' == 1) exit
+ 44.         generate double `h11' = -`mu' * (1 + `al' * $ML_y1) / (1 + `al' * `mu')^2
+ 45.         generate double `h12' = -($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 46.         generate double `h22' = `mu' / (1 + `al' * `mu') + `m'^2 * `dtri' - `L' / `al' - ($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 47.         tempname d11 d12 d22
+ 48.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 49.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 50.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 51.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 52.     }
+ 53. end
+
+. 
+. capture program drop cntml
+
+. program define cntml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "poisson", "nb2")
+  5.     assert "`exposure'" == "" | "`offset'" == ""
+  6.     global CNT_MODEL `model'
+  7.     global CNT_STABLE 0
+  8.     marksample touse
+  9.     if "`exposure'" != "" markout `touse' `exposure'
+ 10.     if "`offset'" != "" markout `touse' `offset'
+ 11.     local wexp ""
+ 12.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 13.     local eqopt ""
+ 14.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 15.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 16.     local eq1 "(`y': `y' = `xs'`eqopt')"
+ 17.     local eqs "`eq1'"
+ 18.     if "`model'" == "nb2" local eqs "`eq1' /lnalpha"
+ 19.     local ev = cond("`model'" == "poisson", "cntml_lf2p", "cntml_lf2")
+ 20.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 21.     ml model `mlspec'
+ 22.     if "`from'" != "" {
+ 23.         ml init `from', copy
+ 24.     }
+ 25.     else {
+ 26.         tempvar wv e wy
+ 27.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 28.         else quietly generate double `wv' = 1 if `touse'
+ 29.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 30.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 31.         else quietly generate double `e' = 1 if `touse'
+ 32.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 33.         quietly replace `e' = `wv' * `e' if `touse'
+ 34.         quietly summarize `wy' if `touse', meanonly
+ 35.         local sy = r(sum)
+ 36.         quietly summarize `e' if `touse', meanonly
+ 37.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 38.     }
+ 39.     * ml can stop with r(430) when it starts at the maximum (the command's
+.     * e(b)) and its 1e-14 tests cannot be met; the polish below is the
+.     * criterion, so r(430) is accepted and recorded (e(ml_rc))
+.     capture noisily ml maximize, `tolopts'
+ 40.     local mlrc = _rc
+ 41.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 42.     local conv0 = e(converged)
+ 43.     local ic0 = e(ic)
+ 44.     * Polish (script 22, script 38a): plain Newton steps from an OIM evaluation
+.     local polish_steps = 0
+ 45.     tempname b1 g1 V1
+ 46.     local hw ""
+ 47.     if "`weight'" != "" local hw "[iweight`exp']"
+ 48.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 49.     forvalues r = 0/5 {
+ 50.         matrix `b1' = e(b)
+ 51.         quietly ml model `hspec'
+ 52.         quietly ml init `b1', copy
+ 53.         quietly ml maximize, iterate(0)
+ 54.         matrix `g1' = e(gradient)
+ 55.         matrix `V1' = e(V)
+ 56.         mata: st_numscalar("CNT_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 57.         mata: st_numscalar("CNT_GMAX", max(abs(st_matrix("`g1'"))))
+ 58.         local sg = scalar(CNT_SG)
+ 59.         local gmax = scalar(CNT_GMAX)
+ 60.         if `sg' < 1e-10 | `r' == 5 {
+ 61.             quietly ml model `mlspec'
+ 62.             quietly ml init `b1', copy
+ 63.             quietly ml maximize, iterate(0)
+ 64.             continue, break
+ 65.         }
+ 66.         matrix `b1' = `b1' + `g1' * `V1'
+ 67.         quietly ml model `mlspec'
+ 68.         quietly ml init `b1', copy
+ 69.         quietly ml maximize, iterate(0)
+ 70.         local polish_steps = `r' + 1
+ 71.     }
+ 72.     ereturn scalar max_gradient = `gmax'
+ 73.     ereturn scalar std_gradient = `sg'
+ 74.     ereturn scalar converged = (`sg' < 1e-10)
+ 75.     ereturn scalar ml_rc = `mlrc'
+ 76.     ereturn scalar ml_converged = `conv0'
+ 77.     ereturn scalar ic = `ic0'
+ 78.     ereturn scalar polish_steps = `polish_steps'
+ 79.     ereturn scalar cnt_stable = $CNT_STABLE
+ 80.     ereturn local cnt_model "`model'"
+ 81.     ereturn local cmd "cntml"
+ 82. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_ref
+
+. frame create F_ref str8 family str8 model str12 case str40 term str60 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop rpost
+
+. program define rpost
+  1.     args family model case term col quantity value strvalue
+  2.     frame post F_ref ("`family'") ("`model'") ("`case'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * A term's name without its equation; lnalpha as "lnalpha"
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "lnalpha") local nm "lnalpha"
+  4.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  5.     return local name "`nm'"
+  6. end
+
+. 
+. * Post the rows of r(table) (the matrix T) and, if V is given, its elements
+. capture program drop post_rt
+
+. program define post_rt
+  1.     args family model case T V
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             rpost `family' `model' `case' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13.     if "`V'" != "" {
+ 14.         local names : colfullnames `V'
+ 15.         local k = colsof(`V')
+ 16.         forvalues i = 1/`k' {
+ 17.             forvalues j = 1/`k' {
+ 18.                 local ti : word `i' of `names'
+ 19.                 local tj : word `j' of `names'
+ 20.                 canon `ti'
+ 21.                 local ni "`r(name)'"
+ 22.                 canon `tj'
+ 23.                 rpost `family' `model' `case' "`ni'" "`r(name)'" V `V'[`i',`j']
+ 24.             }
+ 25.         }
+ 26.     }
+ 27. end
+
+. 
+. * The polished b, V and ll into the command's e()
+. capture program drop cnt_repost
+
+. program define cnt_repost, eclass
+  1.     args bp Vp llp
+  2.     tempname b V
+  3.     matrix `b' = `bp'
+  4.     matrix `V' = `Vp'
+  5.     local cn : colfullnames e(b)
+  6.     local ncn : word count `cn'
+  7.     assert colsof(`b') == `ncn'
+  8.     matrix colnames `b' = `cn'
+  9.     matrix colnames `V' = `cn'
+ 10.     matrix rownames `V' = `cn'
+ 11.     ereturn repost b = `b' V = `V'
+ 12.     ereturn scalar ll = `llp'
+ 13. end
+
+. 
+. * Fit with the command and polish with cntml. Arguments: the model, the case
+. * (for the mlcheck rows; "" for none), the command's options, cntml's
+. * options, then the varlist with weights. Leaves the polished command's e()
+. * in place and returns r(ll), r(sg).
+. capture program drop polish
+
+. program define polish, rclass
+  1.     gettoken model 0 : 0
+  2.     gettoken case 0 : 0
+  3.     gettoken copts 0 : 0
+  4.     gettoken mopts 0 : 0
+  5.     local cmd = cond("`model'" == "poisson", "poisson", "nbreg")
+  6.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+  7.     capture noisily `cmd' `0', `copts' `TOL' nolog
+  8.     local crc = _rc
+  9.     * nbreg with the intercept only can stop with r(430) at the maximum at
+.     * these tolerances (script 45, no_pred); accepted when it posted e(b),
+.     * since cntml must then agree with it
+.     assert inlist(`crc', 0, 430)
+ 10.     confirm matrix e(b)
+ 11.     local cconv = e(converged)
+ 12.     tempname BC VC BP VP
+ 13.     matrix `BC' = e(b)
+ 14.     matrix `VC' = e(V)
+ 15.     local llc = e(ll)
+ 16.     estimates store CMD_FIT
+ 17.     quietly cntml `0', model(`model') `mopts' tolopts(`TOL') from(`BC')
+ 18.     matrix `BP' = e(b)
+ 19.     matrix `VP' = e(V)
+ 20.     local llp = e(ll)
+ 21.     local conv = e(converged)
+ 22.     local sg = e(std_gradient)
+ 23.     local d_b = mreldif(`BP', `BC')
+ 24.     local d_V = mreldif(`VP', `VC')
+ 25.     local d_ll = reldif(`llp', `llc')
+ 26.     display as result "  polish (`model' `case'): cntml converged " `conv' ", polish steps " e(polish_steps) ", standardized gradient " %9.3e `sg' ///
+>         "; against `cmd': b " %9.3e `d_b' ", V " %9.3e `d_V' ", ll " %9.3e `d_ll'
+ 27.     assert `conv' == 1 & `d_ll' < 1e-10 & `d_b' < 1e-6
+ 28.     if "`case'" != "" {
+ 29.         rpost mlcheck `model' `case' "" "" command_rc `crc'
+ 30.         rpost mlcheck `model' `case' "" "" command_converged `cconv'
+ 31.         rpost mlcheck `model' `case' "" "" mreldif_b `d_b'
+ 32.         rpost mlcheck `model' `case' "" "" mreldif_V `d_V'
+ 33.         rpost mlcheck `model' `case' "" "" reldif_ll `d_ll'
+ 34.         foreach s in converged polish_steps max_gradient std_gradient ic cnt_stable ml_rc ml_converged {
+ 35.             rpost mlcheck `model' `case' "" "" `s' e(`s')
+ 36.         }
+ 37.     }
+ 38.     estimates restore CMD_FIT
+ 39.     cnt_repost `BP' `VP' `llp'
+ 40.     return scalar ll = `llp'
+ 41.     return scalar sg = `sg'
+ 42. end
+
+. 
+. * -------------------------------------------------------------------- data
+. use "validation/data/sim_count.dta", clear
+
+. rename late_payments y
+
+. generate double lnmonths = ln(months_observed)
+
+. summarize y months_observed x1 x2 w
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+           y |      2,000      1.9375    3.680131          0         37
+months_obs~d |      2,000      21.204    9.041474          6         36
+          x1 |      2,000    -.050149    1.010591  -3.427874   3.745511
+          x2 |      2,000   -.1718995    1.350851  -4.282034    4.59656
+           w |      2,000    2.318226    1.124332   1.130458    9.59967
+
+. tabulate f1
+
+ Income group |      Freq.     Percent        Cum.
+--------------+-----------------------------------
+   Low income |        825       41.25       41.25
+Middle income |        688       34.40       75.65
+  High income |        487       24.35      100.00
+--------------+-----------------------------------
+        Total |      2,000      100.00
+
+. 
+. foreach model in poisson nb2 {
+  2.     local cmd = cond("`model'" == "poisson", "poisson", "nbreg")
+  3.     foreach c in oim robust cluster pw_robust pw_cluster noexp_oim offset_oim {
+  4.         display as text _n "================ `model' `c'"
+  5.         local wexp ""
+  6.         local wvar ""
+  7.         if substr("`c'", 1, 3) == "pw_" {
+  8.             local wexp "[pweight = w]"
+  9.             local wvar "w"
+ 10.         }
+ 11.         local vce "vce(oim)"
+ 12.         if inlist("`c'", "robust", "pw_robust") local vce "vce(robust)"
+ 13.         if inlist("`c'", "cluster", "pw_cluster") local vce "vce(cluster cluster_id)"
+ 14.         local eopt "exposure(months_observed)"
+ 15.         if "`c'" == "noexp_oim" local eopt ""
+ 16.         if "`c'" == "offset_oim" local eopt "offset(lnmonths)"
+ 17.         * the intercept-only model, polished
+.         polish `model' "" "`eopt' `vce'" "`eopt' `vce'" y `wexp'
+ 18.         local ll0 = r(ll)
+ 19.         * the model, polished; its e() holds the polished estimates
+.         polish `model' `c' "`eopt' `vce'" "`eopt' `vce'" y x1 x2 i.f1 `wexp'
+ 20.         local ll = r(ll)
+ 21.         tempname B V T MV AT
+ 22.         matrix `B' = e(b)
+ 23.         matrix `V' = e(V)
+ 24.         quietly ereturn display
+ 25.         matrix `T' = r(table)
+ 26.         post_rt coef `model' `c' `T'
+ 27.         post_rt vcov `model' `c' `T' `V'
+ 28.         if "`c'" == "oim" {
+ 29.             matrix B_OIM_`model' = e(b)
+ 30.             matrix V_OIM_`model' = e(V)
+ 31.         }
+ 32.         if "`c'" == "offset_oim" {
+ 33.             local d1 = mreldif(e(b), B_OIM_`model')
+ 34.             local d2 = mreldif(e(V), V_OIM_`model')
+ 35.             display as result "CHECK offset(ln months) against exposure(months): b " %9.3e `d1' ", V " %9.3e `d2'
+ 36.             assert `d1' < 1e-10 & `d2' < 1e-10
+ 37.             rpost fit `model' `c' "" "" mreldif_b_exposure `d1'
+ 38.             rpost fit `model' `c' "" "" mreldif_V_exposure `d2'
+ 39.         }
+ 40.         * fit
+.         rpost fit `model' `c' "" "" N e(N)
+ 41.         rpost fit `model' `c' "" "" N_clust e(N_clust)
+ 42.         rpost fit `model' `c' "" "" ll `ll'
+ 43.         rpost fit `model' `c' "" "" ll_0 `ll0'
+ 44.         rpost fit `model' `c' "" "" r2_mcfadden `=1 - `ll' / `ll0''
+ 45.         foreach s in vce vcetype crittype {
+ 46.             rpost fit `model' `c' "" "" `s' . "`e(`s')'"
+ 47.         }
+ 48.         tempvar wv
+ 49.         if "`wvar'" != "" quietly generate double `wv' = w if e(sample)
+ 50.         else quietly generate double `wv' = 1 if e(sample)
+ 51.         quietly summarize `wv' if e(sample), meanonly
+ 52.         local W = r(sum)
+ 53.         rpost fit `model' `c' "" "" sum_w `W'
+ 54.         if "`vce'" == "vce(oim)" {
+ 55.             local lr = 2 * (`ll' - `ll0')
+ 56.             rpost fit `model' `c' "" "" test_chi2 `lr'
+ 57.             rpost fit `model' `c' "" "" test_df 4
+ 58.             rpost fit `model' `c' "" "" test_p chi2tail(4,`lr')
+ 59.             rpost fit `model' `c' "" "" test_type . "LR"
+ 60.         }
+ 61.         else {
+ 62.             quietly test x1 x2 2.f1 3.f1
+ 63.             rpost fit `model' `c' "" "" test_chi2 r(chi2)
+ 64.             rpost fit `model' `c' "" "" test_df r(df)
+ 65.             rpost fit `model' `c' "" "" test_p r(p)
+ 66.             rpost fit `model' `c' "" "" test_type . "Wald"
+ 67.         }
+ 68.         if "`wexp'" == "" {
+ 69.             quietly estat ic
+ 70.             matrix `AT' = r(S)
+ 71.             rpost fit `model' `c' "" "" aic `AT'[1,5]
+ 72.             rpost fit `model' `c' "" "" bic `AT'[1,6]
+ 73.             rpost fit `model' `c' "" "" ic_df `AT'[1,4]
+ 74.             if "`model'" == "poisson" {
+ 75.                 quietly estat gof
+ 76.                 foreach s in chi2_d p_d chi2_p p_p df {
+ 77.                     rpost fit `model' `c' "" "" gof_`s' r(`s')
+ 78.                 }
+ 79.             }
+ 80.         }
+ 81.         if "`model'" == "poisson" & "`vce'" == "vce(oim)" local LLP_`c' = `ll'
+ 82.         if "`model'" == "nb2" {
+ 83.             quietly _diparm lnalpha, exp label("alpha")
+ 84.             foreach s in est se lb ub {
+ 85.                 rpost fit `model' `c' "" "" alpha_`s' r(`s')
+ 86.             }
+ 87.             if "`vce'" == "vce(oim)" & "`wexp'" == "" {
+ 88.                 local lra = 2 * (`ll' - `LLP_`c'')
+ 89.                 rpost fit `model' `c' "" "" lr_alpha `lra'
+ 90.                 rpost fit `model' `c' "" "" lr_alpha_p `=0.5 * chi2tail(1, `lra')'
+ 91.                 display as text "  LR test of alpha = 0: " %12.6f `lra' ", boundary p " %9.3e 0.5 * chi2tail(1, `lra')
+ 92.             }
+ 93.         }
+ 94.         display as text "  ll " %21.0g `ll' ", ll_0 " %21.0g `ll0' ", McFadden R2 " %12.10f 1 - `ll' / `ll0'
+ 95.         * IRRs
+.         quietly `cmd', irr
+ 96.         matrix `T' = r(table)
+ 97.         post_rt irr `model' `c' `T'
+ 98.         * margins
+.         quietly margins, dydx(*)
+ 99.         matrix `T' = r(table)
+100.         matrix `MV' = r(V)
+101.         post_rt ame `model' `c' `T' `MV'
+102.         quietly margins, dydx(*) atmeans
+103.         matrix `T' = r(table)
+104.         matrix `MV' = r(V)
+105.         * r(at) first: post_rt calls canon, an r-class program, which clears r()
+.         matrix `AT' = r(at)
+106.         post_rt mem `model' `c' `T' `MV'
+107.         local atn : colnames `AT'
+108.         forvalues j = 1/`=colsof(`AT')' {
+109.             local a : word `j' of `atn'
+110.             rpost mem `model' `c' "`a'" "" at `AT'[1,`j']
+111.         }
+112.         quietly margins f1
+113.         matrix `T' = r(table)
+114.         matrix `MV' = r(V)
+115.         post_rt pm `model' `c' `T' `MV'
+116.         * the frequency table: K by the cap rule on the estimation sample
+.         quietly summarize y if e(sample), meanonly
+117.         local ymax = r(max)
+118.         local K = 1
+119.         tempvar wk
+120.         quietly generate double `wk' = .
+121.         while 1 {
+122.             quietly replace `wk' = `wv' * (y >= `K') if e(sample)
+123.             quietly summarize `wk' if e(sample), meanonly
+124.             if r(sum) / `W' <= 0.05 continue, break
+125.             local ++K
+126.         }
+127.         local K = max(1, min(`K', `ymax', 20))
+128.         rpost prk `model' `c' "" "" K `K'
+129.         forvalues k = 0/`K' {
+130.             if `k' < `K' quietly replace `wk' = `wv' * (y == `k') if e(sample)
+131.             else quietly replace `wk' = `wv' * (y >= `k') if e(sample)
+132.             quietly summarize `wk' if e(sample), meanonly
+133.             local lab = cond(`k' < `K', "`k'", "`k'+")
+134.             rpost prk `model' `c' "`lab'" "" observed `=r(sum) / `W''
+135.             if `k' < `K' quietly margins, predict(pr(`k'))
+136.             else quietly margins, predict(pr(`k', .))
+137.             matrix `T' = r(table)
+138.             rpost prk `model' `c' "`lab'" "" b `T'[1,1]
+139.             rpost prk `model' `c' "`lab'" "" se `T'[2,1]
+140.         }
+141.     }
+142. }
+
+================ poisson oim
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5274.2527                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.392791   .0160644  -148.95   0.000    -2.424277   -2.361306
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  3.74e-15; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2447.08
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -4050.7126                            Pseudo R2     =  0.2320
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5144113   .0163606    31.44   0.000     .4823451    .5464776
+            x2 |  -.4212042   .0122911   -34.27   0.000    -.4452942   -.3971141
+               |
+            f1 |
+Middle income  |   .2906441   .0402339     7.22   0.000     .2117871    .3695011
+  High income  |   .6828474   .0397067    17.20   0.000     .6050237    .7606711
+               |
+         _cons |   -3.03698    .032208   -94.29   0.000    -3.100107   -2.973854
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson oim): cntml converged 1, polish steps 0, standardized gradient  1.71e-14; against poisson: b  1.98e-16, V  6.49e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -4050.712637008256934, ll_0 -5274.252683745135982, McFadden R2 0.2319835852
+
+================ poisson robust
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+                                                        Prob > chi2   =      .
+Log pseudolikelihood = -5274.2527                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.392791   .0413249   -57.90   0.000    -2.473787   -2.311796
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  3.74e-15; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 475.29
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -4050.7126                       Pseudo R2     = 0.2320
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5144113   .0355516    14.47   0.000     .4447315    .5840912
+            x2 |  -.4212042   .0282017   -14.94   0.000    -.4764785   -.3659298
+               |
+            f1 |
+Middle income  |   .2906441   .0829199     3.51   0.000      .128124    .4531642
+  High income  |   .6828474   .0831054     8.22   0.000     .5199639    .8457309
+               |
+         _cons |   -3.03698   .0563262   -53.92   0.000    -3.147378   -2.926583
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson robust): cntml converged 1, polish steps 0, standardized gradient  1.71e-14; against poisson: b  1.98e-16, V  7.35e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -4050.712637008256934, ll_0 -5274.252683745135982, McFadden R2 0.2319835852
+
+================ poisson cluster
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+                                                        Prob > chi2   =      .
+Log pseudolikelihood = -5274.2527                       Pseudo R2     = 0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.392791   .1123781   -21.29   0.000    -2.613048   -2.172534
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  3.74e-15; against poisson: b  0.00e+00, V  1.03e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 570.08
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -4050.7126                       Pseudo R2     = 0.2320
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5144113   .0316811    16.24   0.000     .4523174    .5765052
+            x2 |  -.4212042   .0366824   -11.48   0.000    -.4931004   -.3493079
+               |
+            f1 |
+Middle income  |   .2906441   .0783288     3.71   0.000     .1371225    .4441657
+  High income  |   .6828474   .0793342     8.61   0.000     .5273553    .8383395
+               |
+         _cons |   -3.03698   .0490812   -61.88   0.000    -3.133178   -2.940783
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson cluster): cntml converged 1, polish steps 0, standardized gradient  1.71e-14; against poisson: b  1.98e-16, V  2.73e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -4050.712637008256934, ll_0 -5274.252683745135982, McFadden R2 0.2319835852
+
+================ poisson pw_robust
+
+Poisson regression                                       Number of obs = 2,000
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -13717.019                        Prob > chi2   =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.205702   .0505016   -43.68   0.000    -2.304683   -2.106721
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.21e-14; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 291.13
+Log pseudolikelihood = -10608.296                       Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4857381   .0523135     9.29   0.000     .3832056    .5882706
+            x2 |  -.4179527   .0318803   -13.11   0.000    -.4804369   -.3554684
+               |
+            f1 |
+Middle income  |   .2497788    .110836     2.25   0.024     .0325442    .4670134
+  High income  |   .6316712    .105188     6.01   0.000     .4255065    .8378359
+               |
+         _cons |  -2.986842   .0676034   -44.18   0.000    -3.119342   -2.854342
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson pw_robust): cntml converged 1, polish steps 0, standardized gradient  3.39e-14; against poisson: b  1.33e-16, V  1.38e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -10608.29614756438968, ll_0 -13717.01850125008059, McFadden R2 0.2266325115
+
+================ poisson pw_cluster
+
+Poisson regression                                       Number of obs = 2,000
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -13717.019                        Prob > chi2   =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.205702    .112297   -19.64   0.000      -2.4258   -1.985604
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.21e-14; against poisson: b  0.00e+00, V  1.71e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 367.28
+Log pseudolikelihood = -10608.296                       Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4857381   .0508839     9.55   0.000     .3860075    .5854687
+            x2 |  -.4179527   .0370234   -11.29   0.000    -.4905173    -.345388
+               |
+            f1 |
+Middle income  |   .2497788   .1339205     1.87   0.062    -.0127006    .5122581
+  High income  |   .6316712   .1103431     5.72   0.000     .4154027    .8479396
+               |
+         _cons |  -2.986842   .0598336   -49.92   0.000    -3.104114   -2.869571
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson pw_cluster): cntml converged 1, polish steps 0, standardized gradient  3.39e-14; against poisson: b  1.33e-16, V  2.04e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -10608.29614756438968, ll_0 -13717.01850125008059, McFadden R2 0.2266325115
+
+================ poisson noexp_oim
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5667.303                              Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   .6613985   .0160644    41.17   0.000     .6299129    .6928841
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  0.00e+00; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2533.02
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -4400.7922                            Pseudo R2     =  0.2235
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5120435   .0159454    32.11   0.000     .4807911     .543296
+            x2 |  -.4277444   .0122505   -34.92   0.000    -.4517548   -.4037339
+               |
+            f1 |
+Middle income  |   .2962855   .0402104     7.37   0.000     .2174745    .3750964
+  High income  |   .7298908   .0397124    18.38   0.000     .6520559    .8077256
+               |
+         _cons |   .0046684    .032225     0.14   0.885    -.0584914    .0678283
+--------------------------------------------------------------------------------
+  polish (poisson noexp_oim): cntml converged 1, polish steps 0, standardized gradient  4.65e-15; against poisson: b  1.17e-16, V  4.33e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -4400.792240628044055, ll_0 -5667.302994658372882, McFadden R2 0.2234768029
+
+================ poisson offset_oim
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5274.2527                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.392791   .0160644  -148.95   0.000    -2.424277   -2.361306
+    lnmonths |          1  (offset)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  3.74e-15; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2447.08
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -4050.7126                            Pseudo R2     =  0.2320
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5144113   .0163606    31.44   0.000     .4823451    .5464776
+            x2 |  -.4212042   .0122911   -34.27   0.000    -.4452942   -.3971141
+               |
+            f1 |
+Middle income  |   .2906441   .0402339     7.22   0.000     .2117871    .3695011
+  High income  |   .6828474   .0397067    17.20   0.000     .6050237    .7606711
+               |
+         _cons |   -3.03698    .032208   -94.29   0.000    -3.100107   -2.973854
+      lnmonths |          1  (offset)
+--------------------------------------------------------------------------------
+  polish (poisson offset_oim): cntml converged 1, polish steps 0, standardized gradient  1.71e-14; against poisson: b  1.98e-16, V  6.49e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+CHECK offset(ln months) against exposure(months): b  0.00e+00, V  0.00e+00
+  ll -4050.712637008256934, ll_0 -5274.252683745135982, McFadden R2 0.2319835852
+
+================ nb2 oim
+convergence not achieved
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+Dispersion: mean                                        Prob > chi2   =      .
+Log likelihood = -3549.7083                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.396837   .0351764   -68.14   0.000    -2.465781   -2.327892
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |    .622004   .0496712                      .5246502    .7193577
+-------------+----------------------------------------------------------------
+       alpha |   1.862657   .0925204                      1.689868    2.053114
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3449.09              Prob >= chibar2 = 0.000
+convergence not achieved
+convergence not achieved
+convergence not achieved
+  polish (nb2 ): cntml converged 1, polish steps 1, standardized gradient  1.44e-14; against nbreg: b  2.99e-09, V  1.92e-11, ll  0.00e+00
+(results CMD_FIT are active now)
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 584.01
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -3257.7009                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5247199   .0317266    16.54   0.000     .4625369     .586903
+            x2 |  -.4075869   .0229249   -17.78   0.000    -.4525188   -.3626549
+               |
+            f1 |
+Middle income  |   .3523615    .071583     4.92   0.000     .2120614    .4926616
+  High income  |   .7318315   .0760139     9.63   0.000     .5828471    .8808159
+               |
+         _cons |  -3.061751    .051571   -59.37   0.000    -3.162829   -2.960674
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .006081   .0617429                     -.1149329    .1270949
+---------------+----------------------------------------------------------------
+         alpha |     1.0061   .0621195                       .891426    1.135525
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  polish (nb2 oim): cntml converged 1, polish steps 0, standardized gradient  2.79e-14; against nbreg: b  2.23e-14, V  3.30e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  LR test of alpha = 0:  1586.023571, boundary p  0.00e+00
+  ll -3257.700851399501062, ll_0 -3549.708281678259937, McFadden R2 0.0822623740
+
+================ nb2 robust
+convergence not achieved
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -3549.7083                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.396837    .039208   -61.13   0.000    -2.473683    -2.31999
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |    .622004    .054272                      .5156328    .7283751
+-------------+----------------------------------------------------------------
+       alpha |   1.862657   .1010901                      1.674698    2.071712
+------------------------------------------------------------------------------
+convergence not achieved
+convergence not achieved
+convergence not achieved
+  polish (nb2 ): cntml converged 1, polish steps 1, standardized gradient  1.44e-14; against nbreg: b  2.99e-09, V  2.48e-11, ll  0.00e+00
+(results CMD_FIT are active now)
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 625.65
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -3257.7009                       Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5247199   .0314341    16.69   0.000     .4631102    .5863296
+            x2 |  -.4075869   .0256709   -15.88   0.000    -.4579009   -.3572728
+               |
+            f1 |
+Middle income  |   .3523615   .0731036     4.82   0.000     .2090811    .4956419
+  High income  |   .7318315   .0749238     9.77   0.000     .5849836    .8786794
+               |
+         _cons |  -3.061751   .0500908   -61.12   0.000    -3.159928   -2.963575
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .006081   .0645769                     -.1204873    .1326494
+---------------+----------------------------------------------------------------
+         alpha |     1.0061   .0649708                      .8864883     1.14185
+--------------------------------------------------------------------------------
+  polish (nb2 robust): cntml converged 1, polish steps 0, standardized gradient  2.79e-14; against nbreg: b  2.23e-14, V  7.23e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3257.700851399501062, ll_0 -3549.708281678259937, McFadden R2 0.0822623740
+
+================ nb2 cluster
+convergence not achieved
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -3549.7083                       Pseudo R2     = 0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.396837    .107481   -22.30   0.000    -2.607495   -2.186178
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |    .622004   .0685038                       .487739     .756269
+-------------+----------------------------------------------------------------
+       alpha |   1.862657   .1275991                       1.62863    2.130313
+------------------------------------------------------------------------------
+convergence not achieved
+convergence not achieved
+convergence not achieved
+  polish (nb2 ): cntml converged 1, polish steps 1, standardized gradient  1.44e-14; against nbreg: b  2.99e-09, V  6.67e-11, ll  0.00e+00
+(results CMD_FIT are active now)
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 651.56
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -3257.7009                       Pseudo R2     = 0.0823
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5247199   .0248234    21.14   0.000     .4760669    .5733729
+            x2 |  -.4075869   .0367258   -11.10   0.000    -.4795681   -.3356056
+               |
+            f1 |
+Middle income  |   .3523615   .0664934     5.30   0.000     .2220368    .4826862
+  High income  |   .7318315   .0771096     9.49   0.000     .5806995    .8829635
+               |
+         _cons |  -3.061751   .0618774   -49.48   0.000    -3.183029   -2.940474
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .006081   .0672669                     -.1257597    .1379218
+---------------+----------------------------------------------------------------
+         alpha |     1.0061   .0676772                      .8818267    1.147886
+--------------------------------------------------------------------------------
+  polish (nb2 cluster): cntml converged 1, polish steps 0, standardized gradient  2.79e-14; against nbreg: b  2.23e-14, V  7.87e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3257.700851399501062, ll_0 -3549.708281678259937, McFadden R2 0.0822623740
+
+================ nb2 pw_robust
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -8892.3842                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.216829    .046918   -47.25   0.000    -2.308787   -2.124872
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .5674185   .0583977                      .4529611     .681876
+-------------+----------------------------------------------------------------
+       alpha |   1.763708   .1029966                      1.572963    1.977584
+------------------------------------------------------------------------------
+  polish (nb2 ): cntml converged 1, polish steps 0, standardized gradient  1.93e-14; against nbreg: b  7.08e-17, V  4.33e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 455.03
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -8220.3892                       Pseudo R2     = 0.0756
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4901427   .0367346    13.34   0.000     .4181442    .5621413
+            x2 |  -.4023414   .0281941   -14.27   0.000    -.4576009    -.347082
+               |
+            f1 |
+Middle income  |     .34312   .0808387     4.24   0.000     .1846789     .501561
+  High income  |   .7161195   .0812921     8.81   0.000     .5567899     .875449
+               |
+         _cons |  -3.040229   .0528485   -57.53   0.000     -3.14381   -2.936648
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |   .0152914   .0693979                     -.1207259    .1513087
+---------------+----------------------------------------------------------------
+         alpha |   1.015409   .0704672                      .8862768    1.163356
+--------------------------------------------------------------------------------
+  polish (nb2 pw_robust): cntml converged 1, polish steps 0, standardized gradient  1.08e-14; against nbreg: b  1.04e-14, V  8.05e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -8220.389174583362546, ll_0  -8892.38421678580562, McFadden R2 0.0755697264
+
+================ nb2 pw_cluster
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -8892.3842                       Pseudo R2     = 0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.216829   .1055626   -21.00   0.000    -2.423728    -2.00993
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .5674185   .0707309                      .4287886    .7060485
+-------------+----------------------------------------------------------------
+       alpha |   1.763708   .1247486                      1.535396     2.02597
+------------------------------------------------------------------------------
+  polish (nb2 ): cntml converged 1, polish steps 0, standardized gradient  1.93e-14; against nbreg: b  7.08e-17, V  1.73e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 505.50
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -8220.3892                       Pseudo R2     = 0.0756
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4901427    .031537    15.54   0.000     .4283314    .5519541
+            x2 |  -.4023414   .0374502   -10.74   0.000    -.4757424   -.3289405
+               |
+            f1 |
+Middle income  |     .34312   .0720818     4.76   0.000     .2018423    .4843977
+  High income  |   .7161195   .0883418     8.11   0.000     .5429726    .8892663
+               |
+         _cons |  -3.040229   .0598221   -50.82   0.000    -3.157478    -2.92298
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |   .0152914   .0731374                     -.1280554    .1586381
+---------------+----------------------------------------------------------------
+         alpha |   1.015409   .0742644                      .8798047    1.171914
+--------------------------------------------------------------------------------
+  polish (nb2 pw_cluster): cntml converged 1, polish steps 0, standardized gradient  1.08e-14; against nbreg: b  1.04e-14, V  8.92e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -8220.389174583362546, ll_0  -8892.38421678580562, McFadden R2 0.0755697264
+
+================ nb2 noexp_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+Dispersion: mean                                        Prob > chi2   =      .
+Log likelihood = -3636.8625                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   .6613985    .036714    18.01   0.000     .5894403    .7333567
+-------------+----------------------------------------------------------------
+    /lnalpha |   .7791929   .0473478                      .6863929    .8719928
+-------------+----------------------------------------------------------------
+       alpha |   2.179712   .1032045                      1.986537    2.391672
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 4060.88              Prob >= chibar2 = 0.000
+  polish (nb2 ): cntml converged 1, polish steps 0, standardized gradient  5.50e-14; against nbreg: b  6.68e-17, V  5.19e-18, ll  2.50e-16
+(results CMD_FIT are active now)
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 574.36
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -3349.6836                             Pseudo R2     = 0.0790
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .547665   .0333277    16.43   0.000      .482344    .6129861
+            x2 |  -.4132678   .0238934   -17.30   0.000     -.460098   -.3664376
+               |
+            f1 |
+Middle income  |   .3279809   .0748365     4.38   0.000      .181304    .4746577
+  High income  |   .7525611   .0795922     9.46   0.000     .5965632    .9085589
+               |
+         _cons |   -.014941   .0536392    -0.28   0.781    -.1200719    .0901899
+---------------+----------------------------------------------------------------
+      /lnalpha |   .2145844   .0572324                      .1024109    .3267578
+---------------+----------------------------------------------------------------
+         alpha |   1.239347   .0709308                      1.107839    1.386466
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 2102.22              Prob >= chibar2 = 0.000
+  polish (nb2 noexp_oim): cntml converged 1, polish steps 0, standardized gradient  3.97e-14; against nbreg: b  1.01e-15, V  2.85e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  LR test of alpha = 0:  2102.217247, boundary p  0.00e+00
+  ll -3349.683617084238904, ll_0   -3636.8624631639359, McFadden R2 0.0789633507
+
+================ nb2 offset_oim
+convergence not achieved
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+Dispersion: mean                                        Prob > chi2   =      .
+Log likelihood = -3549.7083                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.396837   .0351764   -68.14   0.000    -2.465781   -2.327892
+    lnmonths |          1  (offset)
+-------------+----------------------------------------------------------------
+    /lnalpha |    .622004   .0496712                      .5246502    .7193577
+-------------+----------------------------------------------------------------
+       alpha |   1.862657   .0925204                      1.689868    2.053114
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3449.09              Prob >= chibar2 = 0.000
+convergence not achieved
+convergence not achieved
+convergence not achieved
+  polish (nb2 ): cntml converged 1, polish steps 1, standardized gradient  1.44e-14; against nbreg: b  2.99e-09, V  1.92e-11, ll  0.00e+00
+(results CMD_FIT are active now)
+convergence not achieved
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 584.01
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -3257.7009                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5247199   .0317266    16.54   0.000     .4625369     .586903
+            x2 |  -.4075869   .0229249   -17.78   0.000    -.4525188   -.3626549
+               |
+            f1 |
+Middle income  |   .3523615    .071583     4.92   0.000     .2120614    .4926616
+  High income  |   .7318315   .0760139     9.63   0.000     .5828471    .8808159
+               |
+         _cons |  -3.061751    .051571   -59.37   0.000    -3.162829   -2.960674
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .006081   .0617429                     -.1149329    .1270949
+---------------+----------------------------------------------------------------
+         alpha |     1.0061   .0621195                       .891426    1.135525
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  polish (nb2 offset_oim): cntml converged 1, polish steps 0, standardized gradient  2.79e-14; against nbreg: b  2.23e-14, V  3.30e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+CHECK offset(ln months) against exposure(months): b  0.00e+00, V  0.00e+00
+  LR test of alpha = 0:  1586.023571, boundary p  0.00e+00
+  ll -3257.700851399501062, ll_0 -3549.708281678259937, McFadden R2 0.0822623740
+
+. 
+. foreach m in poisson nb2 {
+  2.     frame F_ref {
+  3.         preserve
+  4.         keep if model == "`m'"
+  5.         compress
+  6.         save "`refdir'/stata_countreg_`m'.dta"
+  7.         display as text "wrote `refdir'/stata_countreg_`m'.dta: " _N " rows"
+  8.         restore
+  9.     }
+ 10. }
+(2,723 observations deleted)
+  variable family was str8 now str7
+  variable model was str8 now str7
+  variable case was str12 now str10
+  variable term was str40 now str6
+  variable col was str60 now str6
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str20
+  (790,510 bytes saved)
+file validation/reference/stata_countreg_poisson.dta saved
+wrote validation/reference/stata_countreg_poisson.dta: 2455 rows
+(2,455 observations deleted)
+  variable family was str8 now str7
+  variable model was str8 now str3
+  variable case was str12 now str10
+  variable term was str40 now str7
+  variable col was str60 now str7
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str20
+  (882,252 bytes saved)
+file validation/reference/stata_countreg_nb2.dta saved
+wrote validation/reference/stata_countreg_nb2.dta: 2723 rows
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  4 Nov 2026 11:38:31
+
+. log close cr
+      name:  cr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/46_stata_count_reference.log
+  log type:  text
+ closed on:   4 Nov 2026, 11:38:31
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,1039 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/88d_stata_cm_boot.log
+  log type:  text
+ opened on:  22 Nov 2026, 13:31:11
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run 22 Nov 2026 13:31:11
+
+. display "reference folder `refdir'; B = `reps'"
+reference folder validation/reference; B = 9999
+
+. include validation/terms_stata_lib.do
+
+. * terms_stata_lib.do
+. *
+. * Shared programs for the Stata do-files of the 1.1.0 term pipelines, 75 to 85
+. * (INTERACTIONS_SPEC.md, Section 9.2). Each do-file reads it with -include-
+. * (not -do-), so its locals stay defined in the do-file. Not a pipeline step,
+. * so not numbered.
+. *
+. * It sets the default storage type to double: margins holds at() values
+. * (atmeans, at((mean) _all), at(x = #)) in temporary variables of the default
+. * type, and as float they are about 1e-8 off the means (X1 Stage A, probes
+. * x1_probe_mem*.do in the X1 work folder: margins, atmeans after regress
+. * agreed with lincom at the means to 1e-16 only under set type double).
+. *
+. * Every result goes to one frame, T, in the long form that the R scripts
+. * write too, so that each compare script joins the two on their keys:
+. *   family model case spec block eq term col quantity value
+. * family, model, case and spec come from the globals T_FAM, T_MODEL, T_CASE
+. * and T_SPEC, which the do-file sets before each fit. block names the table
+. * (coef, vcov, ame, mem, pm, cme_<..>, dif_<..>, tp, tterm, tvar, ratio,
+. * fit, ...); eq names an equation or a prediction scale or outcome where a
+. * model has several ("" otherwise); term and col are canonical names
+. * (tcanon below); quantity is b, se, stat, p, V, chi2, F, df, df_r, omitted,
+. * at, ...
+. *
+. * Canonical names (tcanon): the markers Stata adds to a factor level or a
+. * covariate are removed, "2bn.f1" -> "2.f1", "co.x2" -> "c.x2", "o.z" -> "z",
+. * "1bn._at" -> "at1", "r2vs1._at" -> "at2vs1", "r2vs1.f1" -> "2vs1.f1". A
+. * name with a base marker (b, not bn) on any component is Stata's base row
+. * and is skipped (kind "base"); a name with an omitted marker (o) and no base
+. * marker is an omitted column, or a margin margins reports as not estimable
+. * (kind "omit"), posted as quantity "omitted" with value 1.
+. 
+. capture frame drop T
+
+. frame create T str10 family str12 model str16 case str12 spec str32 block str16 eq str80 term str40 col str12 quantity double value
+
+. 
+. set type double
+
+. global T_MDF ""
+
+. 
+. capture program drop tp
+
+. program define tp
+  1.     args block eq term col quantity value
+  2.     frame post T ("$T_FAM") ("$T_MODEL") ("$T_CASE") ("$T_SPEC") ("`block'") ("`eq'") ("`term'") ("`col'") ("`quantity'") (`value')
+  3. end
+
+. 
+. * tcanon <name>: r(name), the canonical name, and r(kind): ok, base or omit
+. capture program drop tcanon
+
+. program define tcanon, rclass
+  1.     args nm
+  2.     local parts = subinstr("`nm'", "#", " ", .)
+  3.     local out ""
+  4.     local kind "ok"
+  5.     local isbase 0
+  6.     local isomit 0
+  7.     foreach p of local parts {
+  8.         local c "`p'"
+  9.         if ustrregexm("`p'", "^r([0-9]+)vs([0-9]+)(o?)\.(.+)$") {
+ 10.             local v = ustrregexs(4)
+ 11.             if ustrregexs(3) == "o" local isomit 1
+ 12.             local c = ustrregexs(1) + "vs" + ustrregexs(2) + "." + "`v'"
+ 13.             if "`v'" == "_at" local c = "at" + ustrregexs(1) + "vs" + ustrregexs(2)
+ 14.         }
+ 15.         else if ustrregexm("`p'", "^([0-9]+)(bno|bn|b|o|)\.(.+)$") {
+ 16.             local lv = ustrregexs(1)
+ 17.             local mk = ustrregexs(2)
+ 18.             local v = ustrregexs(3)
+ 19.             if inlist("`mk'", "b") local isbase 1
+ 20.             if inlist("`mk'", "o", "bno") local isomit 1
+ 21.             local c "`lv'.`v'"
+ 22.             if "`v'" == "_at" local c "at`lv'"
+ 23.         }
+ 24.         else if ustrregexm("`p'", "^(co|c|o)\.(.+)$") {
+ 25.             local mk = ustrregexs(1)
+ 26.             local v = ustrregexs(2)
+ 27.             if inlist("`mk'", "co", "o") local isomit 1
+ 28.             local c "c.`v'"
+ 29.             if "`mk'" == "o" local c "`v'"
+ 30.         }
+ 31.         local out = cond("`out'" == "", "`c'", "`out'#`c'")
+ 32.     }
+ 33.     * a main-effect covariate is written without c. (Stata's own convention)
+.     if !strpos("`out'", "#") & substr("`out'", 1, 2) == "c." local out = substr("`out'", 3, .)
+ 34.     if `isbase' local kind "base"
+ 35.     else if `isomit' local kind "omit"
+ 36.     return local name "`out'"
+ 37.     return local kind "`kind'"
+ 38. end
+
+. 
+. * tpcoef <block> <T> [<V>] [keepeq]: the rows of r(table) (or any table with
+. * rows b, se, z or t, pvalue) of a coefficient vector; with V, its elements.
+. * keepeq: the equation of each column goes to eq (multi-equation models);
+. * otherwise eq is "".
+. capture program drop tpcoef
+
+. program define tpcoef
+  1.     args block T V keepeq
+  2.     local cn : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     local ib = rownumb(`T', "b")
+  5.     local ise = rownumb(`T', "se")
+  6.     local iz = rownumb(`T', "z")
+  7.     if missing(`iz') local iz = rownumb(`T', "t")
+  8.     local ip = rownumb(`T', "pvalue")
+  9.     forvalues j = 1/`k' {
+ 10.         local f : word `j' of `cn'
+ 11.         local eq ""
+ 12.         local nm "`f'"
+ 13.         if strpos("`f'", ":") {
+ 14.             local eq = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 15.             local nm = substr("`f'", strpos("`f'", ":") + 1, .)
+ 16.         }
+ 17.         * the base equation of a multinomial model (T_SKIPEQ) holds zeros
+.         if "$T_SKIPEQ" != "" & "`eq'" == "$T_SKIPEQ" continue
+ 18.         if "`keepeq'" == "" local eq ""
+ 19.         tcanon `nm'
+ 20.         local cname "`r(name)'"
+ 21.         if "`r(kind)'" == "base" continue
+ 22.         if "`r(kind)'" == "omit" {
+ 23.             tp `block' "`eq'" "`cname'" "" omitted 1
+ 24.             continue
+ 25.         }
+ 26.         tp `block' "`eq'" "`cname'" "" b `T'[`ib',`j']
+ 27.         if !missing(`ise') tp `block' "`eq'" "`cname'" "" se `T'[`ise',`j']
+ 28.         * a statistic or p-value Stata leaves missing (nbreg, irr's alpha) is
+.         * not posted
+.         if !missing(`iz') {
+ 29.             if !missing(`T'[`iz',`j']) tp `block' "`eq'" "`cname'" "" stat `T'[`iz',`j']
+ 30.         }
+ 31.         if !missing(`ip') {
+ 32.             if !missing(`T'[`ip',`j']) tp `block' "`eq'" "`cname'" "" p `T'[`ip',`j']
+ 33.         }
+ 34.     }
+ 35.     if "`V'" != "" {
+ 36.         local cn : colfullnames `V'
+ 37.         local k = colsof(`V')
+ 38.         forvalues i = 1/`k' {
+ 39.             local fi : word `i' of `cn'
+ 40.             local eqi ""
+ 41.             local ni "`fi'"
+ 42.             if strpos("`fi'", ":") {
+ 43.                 local eqi = substr("`fi'", 1, strpos("`fi'", ":") - 1)
+ 44.                 local ni = substr("`fi'", strpos("`fi'", ":") + 1, .)
+ 45.             }
+ 46.             if "$T_SKIPEQ" != "" & "`eqi'" == "$T_SKIPEQ" continue
+ 47.             tcanon `ni'
+ 48.             if "`r(kind)'" != "ok" continue
+ 49.             local ci "`r(name)'"
+ 50.             if "`keepeq'" != "" local ci "`eqi':`ci'"
+ 51.             forvalues j = 1/`k' {
+ 52.                 local fj : word `j' of `cn'
+ 53.                 local eqj ""
+ 54.                 local nj "`fj'"
+ 55.                 if strpos("`fj'", ":") {
+ 56.                     local eqj = substr("`fj'", 1, strpos("`fj'", ":") - 1)
+ 57.                     local nj = substr("`fj'", strpos("`fj'", ":") + 1, .)
+ 58.                 }
+ 59.                 if "$T_SKIPEQ" != "" & "`eqj'" == "$T_SKIPEQ" continue
+ 60.                 tcanon `nj'
+ 61.                 if "`r(kind)'" != "ok" continue
+ 62.                 local cj "`r(name)'"
+ 63.                 if "`keepeq'" != "" local cj "`eqj':`cj'"
+ 64.                 tp `block' "" "`ci'" "`cj'" V `V'[`i',`j']
+ 65.             }
+ 66.         }
+ 67.     }
+ 68. end
+
+. 
+. * tpmarg <block> <eq> <T> [<V>]: the rows of a margins r(table). A column
+. * named "focal:at" gives term = canonical focal, col = canonical at part; a
+. * column without ":" (predictive margins) gives term = canonical name, col =
+. * "". eq names the prediction (scale or outcome) for models with several.
+. capture program drop tpmarg
+
+. program define tpmarg
+  1.     args block eq T V
+  2.     local cn : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     local ib = rownumb(`T', "b")
+  5.     local ise = rownumb(`T', "se")
+  6.     local iz = rownumb(`T', "z")
+  7.     if missing(`iz') local iz = rownumb(`T', "t")
+  8.     local ip = rownumb(`T', "pvalue")
+  9.     local keys ""
+ 10.     forvalues j = 1/`k' {
+ 11.         local f : word `j' of `cn'
+ 12.         local a ""
+ 13.         local nm "`f'"
+ 14.         if strpos("`f'", ":") {
+ 15.             local nm = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 16.             local a = substr("`f'", strpos("`f'", ":") + 1, .)
+ 17.         }
+ 18.         tcanon `nm'
+ 19.         local tn "`r(name)'"
+ 20.         local kd "`r(kind)'"
+ 21.         local cl ""
+ 22.         if "`a'" != "" {
+ 23.             tcanon `a'
+ 24.             local cl "`r(name)'"
+ 25.             if "`r(kind)'" == "omit" & "`kd'" == "ok" local kd "omit"
+ 26.         }
+ 27.         local keys "`keys' `kd'|`tn'|`cl'"
+ 28.         if "`kd'" == "base" continue
+ 29.         if "`kd'" == "omit" | missing(`T'[`ib',`j']) {
+ 30.             tp `block' "`eq'" "`tn'" "`cl'" omitted 1
+ 31.             continue
+ 32.         }
+ 33.         tp `block' "`eq'" "`tn'" "`cl'" b `T'[`ib',`j']
+ 34.         tp `block' "`eq'" "`tn'" "`cl'" se `T'[`ise',`j']
+ 35.         if !missing(`iz') tp `block' "`eq'" "`tn'" "`cl'" stat `T'[`iz',`j']
+ 36.         tp `block' "`eq'" "`tn'" "`cl'" p `T'[`ip',`j']
+ 37.     }
+ 38.     if "`V'" != "" {
+ 39.         forvalues i = 1/`k' {
+ 40.             local ki : word `i' of `keys'
+ 41.             tokenize "`ki'", parse("|")
+ 42.             if "`1'" != "ok" | missing(`T'[`ib',`i']) continue
+ 43.             local ti "`3'|`5'"
+ 44.             forvalues j = 1/`k' {
+ 45.                 local kj : word `j' of `keys'
+ 46.                 tokenize "`kj'", parse("|")
+ 47.                 if "`1'" != "ok" | missing(`T'[`ib',`j']) continue
+ 48.                 tp `block' "`eq'" "`ti'" "`3'|`5'" V `V'[`i',`j']
+ 49.             }
+ 50.         }
+ 51.     }
+ 52. end
+
+. 
+. * tmarg <block> <eq> <margins command and options>: runs it quietly and posts
+. * r(table) and r(V); a margins command that fails posts its return code
+. capture program drop tmarg
+
+. program define tmarg
+  1.     gettoken block 0 : 0
+  2.     gettoken eq 0 : 0
+  3.     * T_MDF: margins' df() option when set (t on the model's df where
+.     * margins would use z: after xtreg, fe and be)
+.     if `"$T_MDF"' != "" {
+  4.         if strpos(`"`0'"', ",") local 0 `"`0' $T_MDF"'
+  5.         else local 0 `"`0', $T_MDF"'
+  6.     }
+  7.     capture noisily `0'
+  8.     if _rc {
+  9.         tp `block' "`eq'" "" "" rc _rc
+ 10.         exit
+ 11.     }
+ 12.     tempname T V
+ 13.     matrix `T' = r(table)
+ 14.     matrix `V' = r(V)
+ 15.     tpmarg `block' "`eq'" `T' `V'
+ 16. end
+
+. 
+. * tmarg_both <block> <eq> <margins command and options>: as tmarg, with
+. * noestimcheck; and margins' own estimability flags, without it, posted to
+. * block est_<block> (quantity estimable, 1 or 0), as behavior only
+. capture program drop tmarg_both
+
+. program define tmarg_both
+  1.     gettoken block 0 : 0
+  2.     gettoken eq 0 : 0
+  3.     if `"$T_MDF"' != "" local 0 `"`0' $T_MDF"'
+  4.     capture noisily `0' noestimcheck
+  5.     if _rc {
+  6.         tp `block' "`eq'" "" "" rc _rc
+  7.         exit
+  8.     }
+  9.     tempname T V
+ 10.     matrix `T' = r(table)
+ 11.     matrix `V' = r(V)
+ 12.     tpmarg `block' "`eq'" `T' `V'
+ 13.     quietly `0'
+ 14.     matrix `T' = r(table)
+ 15.     local cn : colfullnames `T'
+ 16.     forvalues j = 1/`=colsof(`T')' {
+ 17.         local f : word `j' of `cn'
+ 18.         local a ""
+ 19.         local nm "`f'"
+ 20.         if strpos("`f'", ":") {
+ 21.             local nm = substr("`f'", 1, strpos("`f'", ":") - 1)
+ 22.             local a = substr("`f'", strpos("`f'", ":") + 1, .)
+ 23.         }
+ 24.         tcanon `nm'
+ 25.         local tn "`r(name)'"
+ 26.         local kd "`r(kind)'"
+ 27.         local cl ""
+ 28.         if "`a'" != "" {
+ 29.             tcanon `a'
+ 30.             local cl "`r(name)'"
+ 31.             if "`r(kind)'" == "omit" & "`kd'" == "ok" local kd "omit"
+ 32.         }
+ 33.         if "`kd'" == "base" continue
+ 34.         tp est_`block' "`eq'" "`tn'" "`cl'" estimable `=("`kd'" == "ok" & !missing(`T'[1,`j']))'
+ 35.     }
+ 36. end
+
+. 
+. * tmoder <var> <wexp>: the default moderator values of Section 3.6 for a
+. * covariate, the weighted mean and one analytic-weight SD either side, over
+. * e(sample): r(m), r(s), r(lo), r(hi), and r(ndist), its distinct values
+. capture program drop tmoder
+
+. program define tmoder, rclass
+  1.     args v wexp
+  2.     quietly summarize `v' if e(sample) `wexp'
+  3.     return scalar m = r(mean)
+  4.     return scalar s = r(sd)
+  5.     return scalar lo = r(mean) - r(sd)
+  6.     return scalar hi = r(mean) + r(sd)
+  7. end
+
+. 
+. * ttest <block> <name> <stat> <df> <p> [<df_r>]: one row of a test table
+. capture program drop ttest
+
+. program define ttest
+  1.     args block name stat df p dfr
+  2.     tp `block' "" "`name'" "" stat `stat'
+  3.     tp `block' "" "`name'" "" df `df'
+  4.     tp `block' "" "`name'" "" p `p'
+  5.     if "`dfr'" != "" tp `block' "" "`name'" "" df_r `dfr'
+  6. end
+
+. 
+. * tsave <file>: the frame T, saved without replace (a reference file is
+. * never overwritten)
+. capture program drop tsave
+
+. program define tsave
+  1.     args file
+  2.     frame T {
+  3.         compress
+  4.         save "`file'"
+  5.         display as text "wrote `file': " _N " rows"
+  6.     }
+  7. end
+
+. 
+. * tturn <block> <term> <b1> <b2> [<fn>]: the turning point of a covariate
+. * entered with its square (Section 3.8), -b1 / (2 b2), by nlcom, with b1 and
+. * b2 the coefficients' names as _b[] takes them; stat b/se and p from t on
+. * e(df_r) when the model has it, otherwise z; kind 1 for a maximum (b2 < 0);
+. * with fn log or ihs, also bx = exp(tau) or sinh(tau) and sex = its SE
+. * (exp(tau) se, cosh(tau) se), each only when it is not missing (an
+. * overflow; INTERACTIONS_SPEC.md, Section 3.8, X1-K)
+. capture program drop tturn
+
+. program define tturn
+  1.     args block term b1 b2 fn
+  2.     quietly nlcom (tp: -_b[`b1'] / (2 * _b[`b2']))
+  3.     tempname B V tb ts tz tpv tk tx tsx
+  4.     matrix `B' = r(b)
+  5.     matrix `V' = r(V)
+  6.     scalar `tb' = `B'[1,1]
+  7.     scalar `ts' = sqrt(`V'[1,1])
+  8.     scalar `tz' = `tb' / `ts'
+  9.     if !missing(e(df_r)) scalar `tpv' = 2 * ttail(e(df_r), abs(`tz'))
+ 10.     else scalar `tpv' = 2 * normal(-abs(`tz'))
+ 11.     scalar `tk' = (_b[`b2'] < 0)
+ 12.     tp `block' "" "`term'" "" b `tb'
+ 13.     tp `block' "" "`term'" "" se `ts'
+ 14.     tp `block' "" "`term'" "" stat `tz'
+ 15.     tp `block' "" "`term'" "" p `tpv'
+ 16.     tp `block' "" "`term'" "" kind `tk'
+ 17.     if "`fn'" == "log" {
+ 18.         scalar `tx' = exp(`tb')
+ 19.         scalar `tsx' = exp(`tb') * `ts'
+ 20.     }
+ 21.     if "`fn'" == "ihs" {
+ 22.         scalar `tx' = sinh(`tb')
+ 23.         scalar `tsx' = cosh(`tb') * `ts'
+ 24.     }
+ 25.     if inlist("`fn'", "log", "ihs") {
+ 26.         if !missing(`tx') tp `block' "" "`term'" "" bx `tx'
+ 27.         if !missing(`tsx') tp `block' "" "`term'" "" sex `tsx'
+ 28.     }
+ 29. end
+
+. 
+. * tmain_margins <wsum> <eq> [<predict option>]: the main model's margins
+. * blocks for one prediction (eq names it; predopt as margins takes it, for
+. * example predict(outcome(#2)) or predict(e(0,.)); "" for the default):
+. * ame, mem, mem_at, pm_f1, pm_f2, mod_x2, cme_x1_x2, cmeu_x1_x2, cme_x1_treat,
+. * cme_x2_f1, cme_f1_f2, cme_f1_x2 and their dif_ blocks. Globals: T_DYDX,
+. * the variables of dydx() (default *); T_NOPM = 1 skips pm_f1 and pm_f2.
+. * wsum is "[aweight =
+. * w]" when weighted, so that the moderator's mean and SD are the weighted
+. * ones (Section 3.6). mem_at and mod_x2 are posted once, with eq "".
+. capture program drop tmain_margins
+
+. program define tmain_margins
+  1.     args wsum eq pr
+  2.     local dx "*"
+  3.     if "$T_DYDX" != "" local dx "$T_DYDX"
+  4.     tmarg ame "`eq'" margins, dydx(`dx') `pr'
+  5.     tmarg mem "`eq'" margins, dydx(`dx') atmeans `pr'
+  6.     tempname AT
+  7.     quietly margins, dydx(`dx') atmeans `pr'
+  8.     matrix `AT' = r(at)
+  9.     local an : colnames `AT'
+ 10.     forvalues j = 1/`=colsof(`AT')' {
+ 11.         local a : word `j' of `an'
+ 12.         tcanon `a'
+ 13.         local an1 "`r(name)'"
+ 14.         capture frame T: count if block == "mem_at" & term == "`an1'" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 15.         if r(N) == 0 tp mem_at "" "`an1'" "" at `AT'[1,`j']
+ 16.     }
+ 17.     if "$T_NOPM" != "1" {
+ 18.         tmarg pm_f1 "`eq'" margins f1, `pr'
+ 19.         tmarg pm_f2 "`eq'" margins f2, `pr'
+ 20.     }
+ 21.     tmoder x2 "`wsum'"
+ 22.     local lo : display %24.17g r(lo)
+ 23.     local m : display %24.17g r(m)
+ 24.     local hi : display %24.17g r(hi)
+ 25.     capture frame T: count if block == "mod_x2" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 26.     if r(N) == 0 {
+ 27.         tp mod_x2 "" x2 at1 value `lo'
+ 28.         tp mod_x2 "" x2 at2 value `m'
+ 29.         tp mod_x2 "" x2 at3 value `hi'
+ 30.     }
+ 31.     local dv "`lo' `m' `hi'"
+ 32.     tmarg cme_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`dv')) `pr'
+ 33.     tmarg dif_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`dv')) contrast(atcontrast(r)) `pr'
+ 34.     tmarg cmeu_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (-1 0.5 2 9)) `pr'
+ 35.     tmarg difu_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (-1 0.5 2 9)) contrast(atcontrast(r)) `pr'
+ 36.     tmarg cme_x1_treat "`eq'" margins, dydx(x1) at(treat = (0 1)) `pr'
+ 37.     tmarg dif_x1_treat "`eq'" margins, dydx(x1) at(treat = (0 1)) contrast(atcontrast(r)) `pr'
+ 38.     tmarg cme_x2_f1 "`eq'" margins f1, dydx(x2) `pr'
+ 39.     tmarg dif_x2_f1 "`eq'" margins r.f1, dydx(x2) `pr'
+ 40.     tmarg cme_f1_f2 "`eq'" margins f2, dydx(f1) `pr'
+ 41.     tmarg dif_f1_f2 "`eq'" margins r.f2, dydx(f1) `pr'
+ 42.     tmarg cme_f1_x2 "`eq'" margins, dydx(f1) at(x2 = (`dv')) `pr'
+ 43.     tmarg dif_f1_x2 "`eq'" margins, dydx(f1) at(x2 = (`dv')) contrast(atcontrast(r)) `pr'
+ 44. end
+
+. 
+. * tcols <terms> [<eq>]: r(cols), the columns of the terms that the current
+. * fit estimates (neither a base level nor omitted), as Stata names them, with
+. * "[eq]" in front when eq is given
+. capture program drop tcols
+
+. program define tcols, rclass
+  1.     args terms eq
+  2.     local bn : colnames e(b)
+  3.     local bq : coleq e(b)
+  4.     quietly fvexpand `terms'
+  5.     local ex "`r(varlist)'"
+  6.     local out ""
+  7.     foreach c of local ex {
+  8.         tcanon `c'
+  9.         if "`r(kind)'" != "ok" continue
+ 10.         local cn "`r(name)'"
+ 11.         * present and not omitted in e(b) (in the equation given)
+.         local j = 0
+ 12.         local found 0
+ 13.         foreach b of local bn {
+ 14.             local ++j
+ 15.             local q : word `j' of `bq'
+ 16.             if "`eq'" != "" & "`q'" != "`eq'" continue
+ 17.             tcanon `b'
+ 18.             if "`r(kind)'" == "ok" & "`r(name)'" == "`cn'" local found 1
+ 19.         }
+ 20.         if `found' local out = trim("`out' " + cond("`eq'" != "", "[`eq']", "") + "`c'")
+ 21.     }
+ 22.     return local cols "`out'"
+ 23. end
+
+. 
+. * tlr <block> <name> <terms> <fitcmd>: the likelihood-ratio test of the
+. * columns of terms (Section 3.9): the fit refitted with each column
+. * constrained to 0 (constraints(), so the other columns keep their coding),
+. * LR = 2 (ll - ll_r) on q df. fitcmd is the full command with its options
+. * (it must end with its options, comma included); the current estimates are
+. * the full fit and are restored afterwards. eqs: the equations to constrain
+. * (global T_LREQ, "" for a single-equation model); T_VARY, the canonical
+. * names of the columns with a coefficient per equation when the others share
+. * one (only the first equation's is constrained for those); T_CONSOPT, the
+. * fit's option for extra constraints (constraints by default).
+. capture program drop tlr
+
+. program define tlr
+  1.     args block name terms fitcmd
+  2.     tempname llf
+  3.     scalar `llf' = e(ll)
+  4.     estimates store TLR_FULL
+  5.     local clist ""
+  6.     local q 0
+  7.     local eqs "$T_LREQ"
+  8.     if "`eqs'" == "" local eqs "_none_"
+  9.     local first : word 1 of `eqs'
+ 10.     foreach eq of local eqs {
+ 11.         local e2 = cond("`eq'" == "_none_", "", "`eq'")
+ 12.         tcols "`terms'" "`e2'"
+ 13.         foreach c in `r(cols)' {
+ 14.             * a column with one coefficient across equations (the generalized
+.             * ordered model's parallel columns, T_VARY naming the others) is
+.             * constrained in the first equation only
+.             if "$T_VARY" != "" & "`eq'" != "`first'" {
+ 15.                 local cb "`c'"
+ 16.                 if substr("`c'", 1, 1) == "[" local cb = substr("`c'", strpos("`c'", "]") + 1, .)
+ 17.                 tcanon `cb'
+ 18.                 local vlist "$T_VARY"
+ 19.                 local cbn "`r(name)'"
+ 20.                 local isv : list posof "`cbn'" in vlist
+ 21.                 if `isv' == 0 continue
+ 22.             }
+ 23.             local ++q
+ 24.             constraint define `=1500 + `q'' `c' = 0
+ 25.             local clist "`clist' `=1500 + `q''"
+ 26.         }
+ 27.     }
+ 28.     local copt "constraints"
+ 29.     if "$T_CONSOPT" != "" local copt "$T_CONSOPT"
+ 30.     capture noisily `fitcmd' `copt'(`clist')
+ 31.     local rc = _rc
+ 32.     tempname llr
+ 33.     scalar `llr' = e(ll)
+ 34.     if `rc' == 0 & e(converged) == 1 {
+ 35.         tempname lr pv
+ 36.         scalar `lr' = 2 * (`llf' - `llr')
+ 37.         scalar `pv' = chi2tail(`q', `lr')
+ 38.         tp `block' "" "`name'" "" stat `lr'
+ 39.         tp `block' "" "`name'" "" df `q'
+ 40.         tp `block' "" "`name'" "" p `pv'
+ 41.     }
+ 42.     else tp `block' "" "`name'" "" rc `rc'
+ 43.     forvalues k = 1/`q' {
+ 44.         constraint drop `=1500 + `k''
+ 45.     }
+ 46.     estimates restore TLR_FULL
+ 47.     estimates drop TLR_FULL
+ 48. end
+
+. 
+. * twald <block> <name> <terms>: the Wald test of the columns of terms by
+. * testparm (every equation where they appear, or the equations of T_LREQ):
+. * chi2 on q df, or F on (q, df_r) after a model with e(df_r)
+. capture program drop twald
+
+. program define twald
+  1.     args block name terms
+  2.     local eqs "$T_LREQ"
+  3.     if "`eqs'" == "" {
+  4.         quietly testparm `terms'
+  5.         if !missing(r(F)) ttest `block' "`name'" r(F) r(df) r(p) r(df_r)
+  6.         else ttest `block' "`name'" r(chi2) r(df) r(p)
+  7.     }
+  8.     else {
+  9.         local cl ""
+ 10.         foreach eq of local eqs {
+ 11.             tcols "`terms'" "`eq'"
+ 12.             local cl "`cl' `r(cols)'"
+ 13.         }
+ 14.         quietly test `cl'
+ 15.         if !missing(r(F)) ttest `block' "`name'" r(F) r(df) r(p) r(df_r)
+ 16.         else ttest `block' "`name'" r(chi2) r(df) r(p)
+ 17.     }
+ 18. end
+
+. 
+. * tmain_tests <lr> <fitcmd>: tterm and tvar for the main model's terms and
+. * variables; LR (by tlr) when lr is "lr", otherwise Wald (twald)
+. capture program drop tmain_tests
+
+. program define tmain_tests
+  1.     args lr fitcmd
+  2.     local vx1 "x1 c.x1#c.x2 c.treat#c.x1"
+  3.     local vx2 "x2 c.x1#c.x2 i.f1#c.x2"
+  4.     local vtreat "treat c.treat#c.x1"
+  5.     local vf1 "i.f1 i.f1#c.x2 i.f1#i.f2"
+  6.     local vf2 "i.f2 i.f1#i.f2"
+  7.     local vx3 "x3 c.x3#c.x3"
+  8.     foreach t in x1 x2 treat i.f1 i.f2 x3 c.x1#c.x2 i.f1#c.x2 i.f1#i.f2 c.treat#c.x1 c.x3#c.x3 {
+  9.         if "`lr'" == "lr" tlr tterm "`t'" "`t'" `"`fitcmd'"'
+ 10.         else twald tterm "`t'" "`t'"
+ 11.     }
+ 12.     foreach v in x1 x2 treat f1 f2 x3 {
+ 13.         if "`lr'" == "lr" tlr tvar "`v'" "`v`v''" `"`fitcmd'"'
+ 14.         else twald tvar "`v'" "`v`v''"
+ 15.     }
+ 16. end
+
+. 
+. * tedge_margins <edge> <wsum> <eq> [<predict option>]: the margins of an
+. * edge case (Section 12): ame (margins, dydx(*)); for t03 (an empty cell)
+. * ame and pm_f1 with noestimcheck and margins' own estimability flags
+. * (tmarg_both); for t01 also cme_x1_x2 at x2's defaults
+. capture program drop tedge_margins
+
+. program define tedge_margins
+  1.     args e wsum eq pr
+  2.     if "`e'" == "t03" {
+  3.         tmarg_both ame "`eq'" margins, dydx(*) `pr'
+  4.         tmarg_both pm_f1 "`eq'" margins f1, `pr'
+  5.     }
+  6.     else tmarg ame "`eq'" margins, dydx(*) `pr'
+  7.     if "`e'" == "t01" {
+  8.         tmoder x2 "`wsum'"
+  9.         local lo : display %24.17g r(lo)
+ 10.         local m : display %24.17g r(m)
+ 11.         local hi : display %24.17g r(hi)
+ 12.         tmarg cme_x1_x2 "`eq'" margins, dydx(x1) at(x2 = (`lo' `m' `hi')) `pr'
+ 13.     }
+ 14. end
+
+. 
+. * The edge cases' term lists (Section 12), as locals e_<case> after
+. * -include-: every family uses them, with its own outcome
+. local e_t01 "x1 i.f1 c.x1#c.x2"
+
+. local e_t01f "x1 x2 i.f1#c.x2"
+
+. local e_t02 "x1 treat c.treat#c.treat"
+
+. local e_t03 "x1 i.f1 i.f3 i.f1#i.f3"
+
+. local e_t05 "x1 i.g50 i.g50#c.x1"
+
+. local e_t06 "x2 big1 c.big1#c.x2"
+
+. local e_t07 "x1 x2 x4 c.x1#c.x2 c.x4#c.x2 c.x5#c.x2"
+
+. local e_t08 "x1 w c.x1#c.w"
+
+. local e_t12 "x1 x2m c.x1#c.x2m"
+
+. local e_t24 "x1 x6 c.x6#c.x6"
+
+. local edges "t01 t01f t02 t03 t05 t06 t07 t08 t12 t24"
+
+. local main "x1 x2 treat i.f1 i.f2 x3 c.x1#c.x2 i.f1#c.x2 i.f1#i.f2 c.treat#c.x1 c.x3#c.x3"
+
+. 
+. * ------------------------------------------- transformed covariates (85)
+. * The transformed covariates' margins (INTERACTIONS_SPEC.md, Sections 2.2,
+. * 3.2, 3.4, 3.6), for the model x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1
+. * c.ihsw#c.ihsw c.lnhrs#c.lnhrs, with lninc = ln(income), ihsw =
+. * asinh(wealth), lnhrs = ln(hours) generated variables. Effects are per unit
+. * of the base variable (income, wealth, hours):
+. *   AME   margins' dydx() of the generated variable is the average of
+. *         dm/du; per unit of x it is the average of dm/du t'(x), which is
+. *         margins with [aweight = w t'(x)] (w the case's weights, 1 without)
+. *         times c = sum w t'(x) / sum w, a constant: the estimate and SE
+. *         times c (blocks ame_income, ame_wealth, ame_hours: margins gives no
+. *         covariance across calls)
+. *   MEM   at((mean) _all lninc = ln(mean income) ihsw = asinh(mean wealth)
+. *         lnhrs = ln(mean hours)), the means weighted: the generated
+. *         variables at the transformation of the mean (Section 3.4); each
+. *         generated variable's effect times t'(mean x), the block's V scaled
+. *         to match (block mem)
+. *   CME   income's effect at x1's default values (cme_income_x1, the
+. *         [aweight] route), and x1's effect at income's default values on
+. *         income's own scale, lninc set to their logs (cme_x1_income), with
+. *         their differences
+. *   turning points: wealth (sinh tau) and hours (exp tau) by tturn
+. * ttr_margins <wsum> <wvar> <eq> [<predict option>]
+. capture program drop ttr_margins
+
+. program define ttr_margins
+  1.     args wsum wvar eq pr
+  2.     tempvar touse wv
+  3.     quietly generate byte `touse' = e(sample)
+  4.     if "`wvar'" != "" quietly generate double `wv' = `wvar'
+  5.     else quietly generate double `wv' = 1
+  6.     tmarg ame "`eq'" margins, dydx(x1 f1) `pr'
+  7.     foreach set in "lninc income log" "ihsw wealth ihs" "lnhrs hours log" {
+  8.         tokenize "`set'"
+  9.         local u "`1'"
+ 10.         local x "`2'"
+ 11.         local fn "`3'"
+ 12.         tempvar a
+ 13.         if "`fn'" == "log" quietly generate double `a' = `wv' / `x' if `touse'
+ 14.         else quietly generate double `a' = `wv' / sqrt(`x'^2 + 1) if `touse'
+ 15.         quietly summarize `a' if `touse', meanonly
+ 16.         local sa = r(sum)
+ 17.         quietly summarize `wv' if `touse', meanonly
+ 18.         tempname cc
+ 19.         scalar `cc' = `sa' / r(sum)
+ 20.         quietly margins [aweight = `a'] if `touse', dydx(`u') `pr' $T_MDF
+ 21.         ttr_scale "ame_`x'" "`eq'" "`u'" "`x'" `cc'
+ 22.         drop `a'
+ 23.     }
+ 24.     * MEM at the hand-set point
+.     local at ""
+ 25.     tempname cinc cwea chrs
+ 26.     foreach set in "lninc income log cinc" "ihsw wealth ihs cwea" "lnhrs hours log chrs" {
+ 27.         tokenize "`set'"
+ 28.         quietly summarize `2' if `touse' `wsum'
+ 29.         local mx : display %24.17g r(mean)
+ 30.         local mx = trim("`mx'")
+ 31.         if "`3'" == "log" {
+ 32.             local tv : display %24.17g ln(`mx')
+ 33.             scalar ``4'' = 1 / `mx'
+ 34.         }
+ 35.         else {
+ 36.             local tv : display %24.17g asinh(`mx')
+ 37.             scalar ``4'' = 1 / sqrt(`mx'^2 + 1)
+ 38.         }
+ 39.         local at "`at' `1' = `=trim("`tv'")'"
+ 40.     }
+ 41.     quietly margins, dydx(x1 lninc ihsw lnhrs f1) at((mean) _all `at') `pr' $T_MDF
+ 42.     ttr_scale mem "`eq'" "lninc ihsw lnhrs" "income wealth hours" "`cinc' `cwea' `chrs'"
+ 43.     tmarg pm_f1 "`eq'" margins f1, `pr'
+ 44.     * income's effect at x1's defaults
+.     tmoder x1 "`wsum'"
+ 45.     local lo : display %24.17g r(lo)
+ 46.     local m : display %24.17g r(m)
+ 47.     local hi : display %24.17g r(hi)
+ 48.     tempvar a
+ 49.     quietly generate double `a' = `wv' / income if `touse'
+ 50.     quietly summarize `a' if `touse', meanonly
+ 51.     local sa = r(sum)
+ 52.     quietly summarize `wv' if `touse', meanonly
+ 53.     tempname cc
+ 54.     scalar `cc' = `sa' / r(sum)
+ 55.     quietly margins [aweight = `a'] if `touse', dydx(lninc) at(x1 = (`lo' `m' `hi')) `pr' $T_MDF
+ 56.     ttr_scale cme_income_x1 "`eq'" "lninc" "income" `cc'
+ 57.     quietly margins [aweight = `a'] if `touse', dydx(lninc) at(x1 = (`lo' `m' `hi')) contrast(atcontrast(r)) `pr' $T_MDF
+ 58.     ttr_scale dif_income_x1 "`eq'" "lninc" "income" `cc'
+ 59.     * x1's effect at income's defaults (income's scale, lninc their logs)
+.     tmoder income "`wsum'"
+ 60.     local l1 : display %24.17g ln(r(lo))
+ 61.     local l2 : display %24.17g ln(r(m))
+ 62.     local l3 : display %24.17g ln(r(hi))
+ 63.     capture frame T: count if block == "mod_income" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 64.     if r(N) == 0 {
+ 65.         tmoder income "`wsum'"
+ 66.         tp mod_income "" income at1 value r(lo)
+ 67.         tmoder income "`wsum'"
+ 68.         tp mod_income "" income at2 value r(m)
+ 69.         tmoder income "`wsum'"
+ 70.         tp mod_income "" income at3 value r(hi)
+ 71.     }
+ 72.     tmarg cme_x1_income "`eq'" margins, dydx(x1) at(lninc = (`l1' `l2' `l3')) `pr'
+ 73.     tmarg dif_x1_income "`eq'" margins, dydx(x1) at(lninc = (`l1' `l2' `l3')) contrast(atcontrast(r)) `pr'
+ 74. end
+
+. 
+. * ttr_scale <block> <eq> <us> <xs> <cs>: post the current margins r(table)
+. * and r(V) with each generated variable u's rows renamed to its base x and
+. * scaled by its constant (a scalar's name), the V's rows and columns alike
+. capture program drop ttr_scale
+
+. program define ttr_scale
+  1.     args block eq us xs cs
+  2.     tempname T V
+  3.     matrix `T' = r(table)
+  4.     matrix `V' = r(V)
+  5.     local cn : colfullnames `T'
+  6.     local k = colsof(`T')
+  7.     local newn ""
+  8.     forvalues j = 1/`k' {
+  9.         local f : word `j' of `cn'
+ 10.         local fac 1
+ 11.         local nu = wordcount("`us'")
+ 12.         forvalues i = 1/`nu' {
+ 13.             local u : word `i' of `us'
+ 14.             local x : word `i' of `xs'
+ 15.             local c : word `i' of `cs'
+ 16.             if "`f'" == "`u'" | strpos("`f'", "`u':") == 1 {
+ 17.                 local fac = scalar(`c')
+ 18.                 local f = subinstr("`f'", "`u'", "`x'", 1)
+ 19.             }
+ 20.         }
+ 21.         local newn "`newn' `f'"
+ 22.         forvalues r = 1/2 {
+ 23.             matrix `T'[`r', `j'] = `T'[`r', `j'] * `fac'
+ 24.         }
+ 25.         forvalues i = 1/`k' {
+ 26.             matrix `V'[`j', `i'] = `V'[`j', `i'] * `fac'
+ 27.             matrix `V'[`i', `j'] = `V'[`i', `j'] * `fac'
+ 28.         }
+ 29.     }
+ 30.     matrix colnames `T' = `newn'
+ 31.     matrix colnames `V' = `newn'
+ 32.     matrix rownames `V' = `newn'
+ 33.     tpmarg `block' "`eq'" `T' `V'
+ 34. end
+
+. 
+. * ttr_tests <lr> <fitcmd>: tterm and tvar for the transformed model
+. capture program drop ttr_tests
+
+. program define ttr_tests
+  1.     args lr fitcmd
+  2.     foreach t in x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1 c.ihsw#c.ihsw c.lnhrs#c.lnhrs {
+  3.         if "`lr'" == "lr" tlr tterm "`t'" "`t'" `"`fitcmd'"'
+  4.         else twald tterm "`t'" "`t'"
+  5.     }
+  6.     foreach v in "x1|x1 c.lninc#c.x1" "f1|i.f1" "income|lninc c.lninc#c.x1" "wealth|ihsw c.ihsw#c.ihsw" "hours|lnhrs c.lnhrs#c.lnhrs" {
+  7.         gettoken nm cols : v, parse("|")
+  8.         local cols = substr("`cols'", 2, .)
+  9.         if "`lr'" == "lr" tlr tvar "`nm'" "`cols'" `"`fitcmd'"'
+ 10.         else twald tvar "`nm'" "`cols'"
+ 11.     }
+ 12. end
+
+. 
+. * ttr_tp: the turning points of wealth (sinh tau) and hours (exp tau)
+. capture program drop ttr_tp
+
+. program define ttr_tp
+  1.     args pre
+  2.     tturn tp_wealth wealth `pre'ihsw `pre'c.ihsw#c.ihsw ihs
+  3.     tturn tp_hours hours `pre'lnhrs `pre'c.lnhrs#c.lnhrs log
+  4. end
+
+. local trterms "x1 i.f1 lninc ihsw lnhrs c.lninc#c.x1 c.ihsw#c.ihsw c.lnhrs#c.lnhrs"
+
+. 
+. * tmata_tr <eq> <stat> <a> <b> <wsum>: the transformed model's blocks for one
+. * statistic of the Tobit family, by the Mata formulas (terms_stata_mata.do),
+. * whose map of transformed variables makes every effect per unit of the base
+. * variable: the blocks of ttr_margins, with the same names
+. capture program drop tmata_tr
+
+. program define tmata_tr
+  1.     args eq stat a b wsum
+  2.     tmata_block ame "`eq'" `stat' `a' `b' ";cov|x1|data|-;dc|f1=2=1|data|-;dc|f1=3=1|data|-" "x1| 2.f1| 3.f1|"
+  3.     foreach x in income wealth hours {
+  4.         tmata_block ame_`x' "`eq'" `stat' `a' `b' ";cov|`x'|data|-" "`x'|"
+  5.     }
+  6.     tmata_block mem "`eq'" `stat' `a' `b' ";cov|x1|means|-;cov|income|means|-;cov|wealth|means|-;cov|hours|means|-;dc|f1=2=1|means|-;dc|f1=3=1|means|-" ///
+>         "x1| income| wealth| hours| 2.f1| 3.f1|"
+  7.     tmata_block pm_f1 "`eq'" `stat' `a' `b' ";pm|f1=1|data|-;pm|f1=2|data|-;pm|f1=3|data|-" "1.f1| 2.f1| 3.f1|"
+  8.     tmoder x1 "`wsum'"
+  9.     local v1 = trim(string(r(lo), "%24.17g"))
+ 10.     local v2 = trim(string(r(m), "%24.17g"))
+ 11.     local v3 = trim(string(r(hi), "%24.17g"))
+ 12.     local it ";cov|income|data|x1=`v1';cov|income|data|x1=`v2';cov|income|data|x1=`v3'"
+ 13.     tmata_block cme_income_x1 "`eq'" `stat' `a' `b' "`it'" "income|at1 income|at2 income|at3"
+ 14.     tmata_block dif_income_x1 "`eq'" `stat' `a' `b' "`it'" "income|at2vs1 income|at3vs1" contrast
+ 15.     tmoder income "`wsum'"
+ 16.     local i1 = trim(string(r(lo), "%24.17g"))
+ 17.     local i2 = trim(string(r(m), "%24.17g"))
+ 18.     local i3 = trim(string(r(hi), "%24.17g"))
+ 19.     capture frame T: count if block == "mod_income" & family == "$T_FAM" & model == "$T_MODEL" & case == "$T_CASE" & spec == "$T_SPEC"
+ 20.     if r(N) == 0 {
+ 21.         tp mod_income "" income at1 value `i1'
+ 22.         tp mod_income "" income at2 value `i2'
+ 23.         tp mod_income "" income at3 value `i3'
+ 24.     }
+ 25.     local it ";cov|x1|data|income=`i1';cov|x1|data|income=`i2';cov|x1|data|income=`i3'"
+ 26.     tmata_block cme_x1_income "`eq'" `stat' `a' `b' "`it'" "x1|at1 x1|at2 x1|at3"
+ 27.     tmata_block dif_x1_income "`eq'" `stat' `a' `b' "`it'" "x1|at2vs1 x1|at3vs1" contrast
+ 28. end
+
+. 
+. global T_FAM limreg
+
+. global T_CASE oim
+
+. global TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+
+. 
+. * the CM statistic of the current homoskedastic intreg fit of lo hi on cols,
+. * returned in r(cm)
+. capture program drop dcmval
+
+. program define dcmval, rclass
+  1.     args cols
+  2.     tempvar xb zl zu fl fu P dm ds m3 m4 one pt
+  3.     quietly predict double `xb', xb
+  4.     local s = exp(_b[lnsigma:_cons])
+  5.     quietly {
+  6.         gen byte `pt' = !missing(lo) & !missing(hi) & lo == hi
+  7.         gen double `zl' = cond(missing(lo), 0, (lo - `xb') / `s')
+  8.         gen double `zu' = cond(missing(hi), 0, (hi - `xb') / `s')
+  9.         gen double `fl' = cond(missing(lo), 0, normalden(`zl'))
+ 10.         gen double `fu' = cond(missing(hi), 0, normalden(`zu'))
+ 11.         gen double `P' = cond(missing(lo), normal(`zu'), cond(missing(hi), normal(-`zl'), normal(`zu') - normal(`zl')))
+ 12.         gen double `dm' = cond(`pt', `zu' / `s', (`fl' - `fu') / (`s' * `P'))
+ 13.         gen double `ds' = cond(`pt', `zu'^2 - 1, (`zl' * `fl' - `zu' * `fu') / `P')
+ 14.         gen double `m3' = cond(`pt', `zu'^3, ((`zl'^2 + 2) * `fl' - (`zu'^2 + 2) * `fu') / `P')
+ 15.         gen double `m4' = cond(`pt', `zu'^4 - 3, ((`zl'^3 + 3 * `zl') * `fl' - (`zu'^3 + 3 * `zu') * `fu') / `P')
+ 16.         gen double `one' = 1
+ 17.     }
+ 18.     local g ""
+ 19.     local j 0
+ 20.     foreach c of local cols {
+ 21.         local ++j
+ 22.         tempvar g`j'
+ 23.         quietly gen double `g`j'' = `c' * `dm'
+ 24.         local g "`g' `g`j''"
+ 25.     }
+ 26.     tempname hold
+ 27.     _estimates hold `hold', restore
+ 28.     quietly regress `one' `dm' `g' `ds' `m3' `m4', noconstant
+ 29.     return scalar cm = e(N) - e(rss)
+ 30. end
+
+. 
+. * lo, hi of a draw ys for a case
+. capture program drop dmap
+
+. program define dmap
+  1.     args kind ys a b
+  2.     if "`kind'" == "band" {
+  3.         quietly replace lo = cond(`ys' <= 0, ., cond(`ys' <= 3, 0, cond(`ys' <= 6, 3, cond(`ys' <= 10, 6, cond(`ys' <= 15, 10, 15)))))
+  4.         quietly replace hi = cond(`ys' <= 0, 0, cond(`ys' <= 3, 3, cond(`ys' <= 6, 6, cond(`ys' <= 10, 10, cond(`ys' <= 15, 15, .)))))
+  5.     }
+  6.     else {
+  7.         * censored at a and b: (., a] below, [b, .) above, the value between
+.         quietly replace lo = cond(`ys' <= `a', ., cond(`ys' >= `b', `b', `ys'))
+  8.         quietly replace hi = cond(`ys' <= `a', `a', cond(`ys' >= `b', ., `ys'))
+  9.     }
+ 10. end
+
+. 
+. capture program drop dboot
+
+. program define dboot
+  1.     args spec kind file y a b pos reps
+  2.     global T_SPEC `spec'
+  3.     global T_MODEL = cond("`kind'" == "band", "interval", "tobit")
+  4.     use "`file'", clear
+  5.     gen double f1_2 = (f1 == 2)
+  6.     gen double f1_3 = (f1 == 3)
+  7.     local cols "x1 x2 f1_2 f1_3"
+  8.     if "`kind'" == "band" {
+  9.         gen double lo = contrib_lo
+ 10.         gen double hi = contrib_hi
+ 11.     }
+ 12.     else {
+ 13.         gen double lo = cond(`y' <= `a', ., `y')
+ 14.         gen double hi = cond(`y' >= `b', ., `y')
+ 15.     }
+ 16.     quietly intreg lo hi `cols', $TOL
+ 17.     if !e(converged) error 430
+ 18.     tempname b0
+ 19.     matrix `b0' = e(b)
+ 20.     local s = exp(_b[lnsigma:_cons])
+ 21.     tempvar xb ys
+ 22.     quietly predict double `xb', xb
+ 23.     dcmval "`cols'"
+ 24.     local cm0 = r(cm)
+ 25.     tp boot "" "" "" cm `cm0'
+ 26.     quietly gen double `ys' = .
+ 27.     tempname pf
+ 28.     tempfile draws
+ 29.     postfile `pf' double cm using `draws'
+ 30.     set seed `=88400000 + `pos''
+ 31.     local ok 0
+ 32.     local x 0
+ 33.     timer clear 1
+ 34.     timer on 1
+ 35.     forvalues r = 1/`reps' {
+ 36.         quietly replace `ys' = `xb' + `s' * rnormal()
+ 37.         dmap `kind' `ys' `a' `b'
+ 38.         capture intreg lo hi `cols', from(`b0') $TOL
+ 39.         if _rc == 0 & e(converged) {
+ 40.             dcmval "`cols'"
+ 41.             local ++ok
+ 42.             if r(cm) >= `cm0' local ++x
+ 43.             post `pf' (r(cm))
+ 44.         }
+ 45.     }
+ 46.     timer off 1
+ 47.     postclose `pf'
+ 48.     quietly timer list 1
+ 49.     display "`spec': B = `reps', converged `ok', x = `x', " r(t1) " s"
+ 50.     tp boot "" "" "" B `reps'
+ 51.     tp boot "" "" "" B_ok `ok'
+ 52.     tp boot "" "" "" x `x'
+ 53.     tp boot "" "" "" p `=(1 + `x') / (`ok' + 1)'
+ 54.     preserve
+ 55.     use `draws', clear
+ 56.     quietly _pctile cm, percentiles(90 95 99)
+ 57.     restore
+ 58.     tp x_boot "" "" "" c90 r(r1)
+ 59.     tp x_boot "" "" "" c95 r(r2)
+ 60.     tp x_boot "" "" "" c99 r(r3)
+ 61. end
+
+. 
+. dboot tobit tobit "validation/data/sim_tobit.dta" contrib_pct 0 15 1 `reps'
+(583 missing values generated)
+(171 missing values generated)
+tobit: B = 9999, converged 9955, x = 6561, 2476.378 s
+
+. dboot band band "validation/data/sim_tobit.dta" "" . . 2 `reps'
+(583 missing values generated)
+(171 missing values generated)
+band: B = 9999, converged 9999, x = 4191, 1892.238 s
+
+. dboot dskew tobit "$D_DATADIR/sim_diag_tobit.dta" yskew 0 10 3 `reps'
+(255 missing values generated)
+(32 missing values generated)
+dskew: B = 9999, converged 9822, x = 0, 3361.481 s
+
+. dboot dnorm tobit "$D_DATADIR/sim_diag_tobit.dta" ynorm 0 10 4 `reps'
+(274 missing values generated)
+(12 missing values generated)
+dnorm: B = 9999, converged 9892, x = 1015, 2200.203 s
+
+. 
+. tsave "`target'"
+  variable family was str10 now str6
+  variable model was str12 now str8
+  variable case was str16 now str3
+  variable spec was str12 now str5
+  variable block was str32 now str6
+  variable eq was str16 now str1
+  variable term was str80 now str1
+  variable col was str40 now str1
+  variable quantity was str12 now str4
+  (6,240 bytes saved)
+file validation/reference/stata_diag_cmboot.dta saved
+wrote validation/reference/stata_diag_cmboot.dta: 32 rows
+
+. log close ref
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/88d_stata_cm_boot.log
+  log type:  text
+ closed on:  22 Nov 2026, 16:16:45
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

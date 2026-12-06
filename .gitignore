@@ -1,0 +1,80 @@
+# History files
+.Rhistory
+.Rapp.history
+
+# Session Data files
+.RData
+.RDataTmp
+
+# User-specific files
+.Ruserdata
+
+# Example code in package build process
+*-Ex.R
+
+# Output files from R CMD build
+/*.tar.gz
+
+# Output files from R CMD check
+/*.Rcheck/
+
+# RStudio files
+.Rproj.user/
+
+# produced vignettes
+vignettes/*.html
+vignettes/*.pdf
+
+# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
+.httr-oauth
+
+# knitr and R markdown default cache directories
+*_cache/
+/cache/
+
+# Temporary files created by R markdown
+*.utf8.md
+*.knit.md
+
+# R Environment Variables
+.Renviron
+.env
+
+# pkgdown site
+docs/
+
+# translation temp files
+po/*~
+
+# RStudio Connect folder
+rsconnect/
+
+# jamovi module build output (must not be committed, per the library rules)
+build/
+dist/
+*.jmo
+# The jamovi compiler stages its copy of the module in temp/ and can leave part
+# of it behind (1.1.0 gate, finding 4; INTERACTIONS_SPEC.md Section 10.12)
+temp/
+
+# Stata's own batch logs, written to the repository root by "/e do validation\<file>.do".
+# They contain the license serial number. (Logs in validation/output/ are kept.)
+/*.log
+
+# Course datasets and any Stata output computed from them (keep local only)
+data-private/
+
+# Machine-specific R settings (jamovi location)
+.Rprofile
+
+# Claude Code personal settings (CLAUDE.md, settings.json and hooks ARE committed)
+.claude/settings.local.json
+
+# Third-party skills with no license: keep as local copies only
+.claude/skills/jamovi-traps/
+.claude/skills/jamovi-conventions/
+
+# Operating system clutter (Windows and the Mac)
+Thumbs.db
+desktop.ini
+.DS_Store

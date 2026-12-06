@@ -1,0 +1,1010 @@
+-------------------------------------------------------------------------------
+      name:  pw
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/06_stata_pweight_behavior.log
+  log type:  text
+ opened on:  27 Oct 2026, 15:25:35
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_da
+> te) " " c(current_time)
+Stata 19 (SE), run 27 Oct 2026 15:25:35
+
+. 
+. capture frame drop pw
+
+. frame create pw str24 case str16 quantity str32 term double value
+
+. 
+. * Record the current fit. Call immediately after -regress-.
+. capture program drop post_case
+
+. program define post_case
+  1.     args case
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local terms : colfullnames `T'
+  5.     local k = colsof(`T')
+  6.     foreach q in b se t pvalue {
+  7.         local i = rownumb(`T', "`q'")
+  8.         forvalues j = 1/`k' {
+  9.             local tj : word `j' of `terms'
+ 10.             frame post pw ("`case'") ("`q'") ("`tj'") (`T'[`i', `j'])
+ 11.         }
+ 12.     }
+ 13.     foreach s in N sum_w rank r2 r2_a rmse F df_m df_r N_clust {
+ 14.         frame post pw ("`case'") ("`s'") ("") (e(`s'))
+ 15.     }
+ 16.     display as text "e(wtype) = `e(wtype)', e(wexp) = `e(wexp)', e(vce) = 
+> `e(vce)', e(vcetype) = `e(vcetype)'"
+ 17.     display as text "e(N) = " e(N) ", e(sum_w) = " %21.0g e(sum_w) ", e(ra
+> nk) = " e(rank) ", e(df_m) = " e(df_m) ", e(df_r) = " e(df_r) ", e(N_clust) =
+>  " e(N_clust)
+ 18.     display as text "e(r2) = " %21.0g e(r2) ", e(r2_a) = " %21.0g e(r2_a) 
+> ", e(rmse) = " %21.0g e(rmse) ", e(F) = " %21.0g e(F)
+ 19. end
+
+. 
+. * Recompute the current fit from candidate formulas and compare with e().
+. * Uses y, x1, x2, d2, d3 and w over the rows where touse == 1; the data must 
+> be
+. * sorted by cluster_id for the clustered case.
+. mata:
+------------------------------------------------- mata (type end to exit) -----
+: mata set matastrict off
+
+: void pw_check(string scalar se)
+> {
+>     y = st_data(., "y", "touse")
+>     X = st_data(., ("x1", "x2", "d2", "d3"), "touse"), J(rows(y), 1, 1)
+>     w = st_data(., "w", "touse")
+>     n = rows(y)
+>     k = cols(X)
+>     q = k - 1
+>     W = sum(w)
+> 
+>     XWXi = invsym(cross(X, w, X))
+>     b = XWXi * cross(X, w, y)
+>     u = y - X * b
+>     rss = sum(w :* u:^2)
+>     ybar = sum(w :* y) / W
+>     tss = sum(w :* (y :- ybar):^2)
+> 
+>     if (se == "hc1") {
+>         V = n / (n - k) * XWXi * cross(X, (w :* u):^2, X) * XWXi
+>         dfr = n - k
+>     }
+>     else if (se == "hc3") {
+>         h = w :* rowsum((X * XWXi) :* X)
+>         V = XWXi * cross(X, ((w :* u) :/ (1 :- h)):^2, X) * XWXi
+>         dfr = n - k
+>     }
+>     else {
+>         info = panelsetup(st_data(., "cluster_id", "touse"), 1)
+>         G = rows(info)
+>         S = J(G, k, .)
+>         sc = X :* (w :* u)
+>         for (j = 1; j <= G; j++) {
+>             S[j, .] = colsum(panelsubmatrix(sc, j, info))
+>         }
+>         V = G / (G - 1) * (n - 1) / (n - k) * XWXi * cross(S, S) * XWXi
+>         dfr = G - 1
+>     }
+> 
+>     r2 = 1 - rss / tss
+>     r2a_n = 1 - (1 - r2) * (n - 1) / (n - k)
+>     r2a_W = 1 - (1 - r2) * (W - 1) / (W - k)
+>     rmse_norm = sqrt(n / W * rss / (n - k))
+>     rmse_raw = sqrt(rss / (n - k))
+>     rmse_W = sqrt(rss / (W - k))
+>     F = b[1..q]' * invsym(V[1..q, 1..q]) * b[1..q] / q
+> 
+>     er2a = st_numscalar("e(r2_a)")
+>     if (rows(er2a) == 0) er2a = .
+> 
+>     printf("{txt}pw_check(%s): n = %g, k = %g, sum of weights W = %21.0g\n", 
+> se, n, k, W)
+>     printf("  b:  mreldif(formula, e(b)) = %9.3e\n", mreldif(b', st_matrix("e
+> (b)")))
+>     printf("  V:  mreldif(formula, e(V)) = %9.3e\n", mreldif(V, st_matrix("e(
+> V)")))
+>     printf("  df_r: formula = %g, e(df_r) = %g\n", dfr, st_numscalar("e(df_r)
+> "))
+>     printf("  r2 = 1 - sum(w u^2)/sum(w (y - ybar_w)^2) = %21.0g, e(r2) = %21
+> .0g, reldif = %9.3e\n", r2, st_numscalar("e(r2)"), reldif(r2, st_numscalar("e
+> (r2)")))
+>     printf("  r2_a with (n-1)/(n-k) = %21.0g, with (W-1)/(W-k) = %21.0g, e(r2
+> _a) = %21.0g\n", r2a_n, r2a_W, er2a)
+>     printf("  rmse: sqrt((n/W) sum(w u^2)/(n-k)) = %21.0g\n", rmse_norm)
+>     printf("        sqrt(sum(w u^2)/(n-k))       = %21.0g\n", rmse_raw)
+>     printf("        sqrt(sum(w u^2)/(W-k))       = %21.0g\n", rmse_W)
+>     printf("        e(rmse)                      = %21.0g\n", st_numscalar("e
+> (rmse)"))
+>     printf("  F = b_s' inv(V_s) b_s / q = %21.0g, e(F) = %21.0g, reldif = %9.
+> 3e\n", F, st_numscalar("e(F)"), reldif(F, st_numscalar("e(F)")))
+> }
+
+: end
+-------------------------------------------------------------------------------
+
+. 
+. use "validation/data/sim_ols.dta", clear
+
+. sort cluster_id, stable
+
+. set seed 20261027
+
+. generate double w = exp(0.5 * x1 + 0.5 * rnormal())
+
+. label variable w "Probability weight"
+
+. generate byte d2 = f1 == 2
+
+. generate byte d3 = f1 == 3
+
+. summarize w, detail
+
+                     Probability weight
+-------------------------------------------------------------
+      Percentiles      Smallest
+ 1%     .1912779       .0997542
+ 5%     .3087601       .1038092
+10%     .3941389       .1291766       Obs               2,000
+25%     .5984698        .147803       Sum of wgt.       2,000
+
+50%     .9772353                      Mean           1.241262
+                        Largest       Std. dev.      .9888535
+75%     1.572936       8.139942
+90%     2.381953       8.500378       Variance       .9778312
+95%     2.999113       8.953325       Skewness        3.02741
+99%     5.049923       13.44958       Kurtosis       22.01645
+
+. correlate w x1
+(obs=2,000)
+
+             |        w       x1
+-------------+------------------
+           w |   1.0000
+          x1 |   0.6292   1.0000
+
+
+. save "validation/output/06_sim_ols_w.dta", replace
+(file validation/output/06_sim_ols_w.dta not found)
+file validation/output/06_sim_ols_w.dta saved
+
+. 
+. * Part 1: which vce() options are allowed with pweights ---------------------
+> -
+. display as text _n "Part 1: [pweight=w] with each vce() option"
+
+Part 1: [pweight=w] with each vce() option
+
+. 
+. display as text _n "-- no vce() option"
+
+-- no vce() option
+
+. regress y x1 x2 i.f1 [pweight=w]
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      39.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898    .068292     6.74   0.000     .3262586    .5941209
+          x2 |  -.2518064   .0347648    -7.24   0.000    -.3199854   -.1836273
+             |
+          f1 |
+Middle in..  |    .357514   .1176323     3.04   0.002      .126819     .588209
+High income  |   .8127854    .129741     6.26   0.000     .5583433    1.067227
+             |
+       _cons |   .9608733   .0713092    13.47   0.000      .821025    1.100722
+------------------------------------------------------------------------------
+
+. post_case "p1_default"
+e(wtype) = pweight, e(wexp) = = w, e(vce) = robust, e(vcetype) = Robust
+e(N) = 2000, e(sum_w) =  2482.523890646983091, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 1995, e(N_clust) = .
+e(r2) =  .1413074335085175992, e(r2_a) =  .1395857441521436426, e(rmse) =  1.58
+> 6568883393581375, e(F) =  39.74013319111140419
+
+. 
+. display as text _n "-- vce(ols)"
+
+-- vce(ols)
+
+. capture noisily regress y x1 x2 i.f1 [pweight=w], vce(ols)
+pweights not allowed with option vce(ols)
+
+. local rc = _rc
+
+. display as text "return code: " `rc'
+return code: 198
+
+. 
+. display as text _n "-- vce(robust)"
+
+-- vce(robust)
+
+. capture noisily regress y x1 x2 i.f1 [pweight=w], vce(robust)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      39.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898    .068292     6.74   0.000     .3262586    .5941209
+          x2 |  -.2518064   .0347648    -7.24   0.000    -.3199854   -.1836273
+             |
+          f1 |
+Middle in..  |    .357514   .1176323     3.04   0.002      .126819     .588209
+High income  |   .8127854    .129741     6.26   0.000     .5583433    1.067227
+             |
+       _cons |   .9608733   .0713092    13.47   0.000      .821025    1.100722
+------------------------------------------------------------------------------
+
+. local rc = _rc
+
+. display as text "return code: " `rc'
+return code: 0
+
+. if `rc' == 0 post_case "p1_robust"
+e(wtype) = pweight, e(wexp) = = w, e(vce) = robust, e(vcetype) = Robust
+e(N) = 2000, e(sum_w) =  2482.523890646983091, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 1995, e(N_clust) = .
+e(r2) =  .1413074335085175992, e(r2_a) =  .1395857441521436426, e(rmse) =  1.58
+> 6568883393581375, e(F) =  39.74013319111140419
+
+. 
+. display as text _n "-- vce(hc3)"
+
+-- vce(hc3)
+
+. capture noisily regress y x1 x2 i.f1 [pweight=w], vce(hc3)
+pweights not allowed with option vce(hc3)
+
+. local rc_hc3 = _rc
+
+. display as text "return code: " `rc_hc3'
+return code: 198
+
+. if `rc_hc3' == 0 post_case "p1_hc3"
+
+. 
+. display as text _n "-- vce(cluster cluster_id)"
+
+-- vce(cluster cluster_id)
+
+. capture noisily regress y x1 x2 i.f1 [pweight=w], vce(cluster cluster_id)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 39)          =      30.38
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898   .0765559     6.01   0.000     .3053408    .6150387
+          x2 |  -.2518064     .04493    -5.60   0.000    -.3426859   -.1609268
+             |
+          f1 |
+Middle in..  |    .357514   .1185879     3.01   0.005     .1176473    .5973807
+High income  |   .8127854   .1346705     6.04   0.000     .5403885    1.085182
+             |
+       _cons |   .9608733   .1155473     8.32   0.000     .7271569     1.19459
+------------------------------------------------------------------------------
+
+. local rc = _rc
+
+. display as text "return code: " `rc'
+return code: 0
+
+. if `rc' == 0 post_case "p1_cluster"
+e(wtype) = pweight, e(wexp) = = w, e(vce) = cluster, e(vcetype) = Robust
+e(N) = 2000, e(sum_w) =  2482.523890646983091, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 39, e(N_clust) = 40
+e(r2) =  .1413074335085175992, e(r2_a) =  .1395857441521436426, e(rmse) =  1.58
+> 6568883393581375, e(F) =  30.37613361677962587
+
+. 
+. * Part 2: stored results ----------------------------------------------------
+> --
+. display as text _n "Part 2: stored results"
+
+Part 2: stored results
+
+. regress y x1 x2 i.f1 [pweight=w], vce(robust)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      39.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898    .068292     6.74   0.000     .3262586    .5941209
+          x2 |  -.2518064   .0347648    -7.24   0.000    -.3199854   -.1836273
+             |
+          f1 |
+Middle in..  |    .357514   .1176323     3.04   0.002      .126819     .588209
+High income  |   .8127854    .129741     6.26   0.000     .5583433    1.067227
+             |
+       _cons |   .9608733   .0713092    13.47   0.000      .821025    1.100722
+------------------------------------------------------------------------------
+
+. ereturn list
+
+scalars:
+                  e(N) =  2000
+              e(sum_w) =  2482.523890646983
+               e(df_m) =  4
+               e(df_r) =  1995
+                  e(F) =  39.7401331911114
+                 e(r2) =  .1413074335085176
+               e(rmse) =  1.586568883393581
+                e(mss) =  826.3957407428288
+                e(rss) =  5021.815639396747
+               e(r2_a) =  .1395857441521436
+                 e(ll) =  -3758.521435316906
+               e(ll_0) =  -3910.865753358339
+               e(rank) =  5
+
+macros:
+            e(cmdline) : "regress y x1 x2 i.f1 [pweight=w], vce(robust)"
+              e(title) : "Linear regression"
+          e(marginsok) : "XB default"
+                e(vce) : "robust"
+             e(depvar) : "y"
+                e(cmd) : "regress"
+         e(properties) : "b V"
+            e(predict) : "regres_p"
+              e(model) : "ols"
+          e(estat_cmd) : "regress_estat"
+               e(wexp) : "= w"
+              e(wtype) : "pweight"
+            e(vcetype) : "Robust"
+
+matrices:
+                  e(b) :  1 x 6
+                  e(V) :  6 x 6
+               e(beta) :  1 x 5
+       e(V_modelbased) :  6 x 6
+
+functions:
+             e(sample)   
+
+. regress y x1 x2 i.f1 [pweight=w], vce(cluster cluster_id)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 39)          =      30.38
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898   .0765559     6.01   0.000     .3053408    .6150387
+          x2 |  -.2518064     .04493    -5.60   0.000    -.3426859   -.1609268
+             |
+          f1 |
+Middle in..  |    .357514   .1185879     3.01   0.005     .1176473    .5973807
+High income  |   .8127854   .1346705     6.04   0.000     .5403885    1.085182
+             |
+       _cons |   .9608733   .1155473     8.32   0.000     .7271569     1.19459
+------------------------------------------------------------------------------
+
+. ereturn list
+
+scalars:
+            e(N_clust) =  40
+                  e(N) =  2000
+              e(sum_w) =  2482.523890646983
+               e(df_m) =  4
+               e(df_r) =  39
+                  e(F) =  30.37613361677963
+                 e(r2) =  .1413074335085176
+               e(rmse) =  1.586568883393581
+                e(mss) =  826.3957407428288
+                e(rss) =  5021.815639396747
+               e(r2_a) =  .1395857441521436
+                 e(ll) =  -3758.521435316906
+               e(ll_0) =  -3910.865753358339
+               e(rank) =  5
+
+macros:
+            e(cmdline) : "regress y x1 x2 i.f1 [pweight=w], vce(cluster clu.."
+              e(title) : "Linear regression"
+          e(marginsok) : "XB default"
+                e(vce) : "cluster"
+             e(depvar) : "y"
+                e(cmd) : "regress"
+         e(properties) : "b V"
+            e(predict) : "regres_p"
+              e(model) : "ols"
+          e(estat_cmd) : "regress_estat"
+               e(wexp) : "= w"
+              e(wtype) : "pweight"
+            e(vcetype) : "Robust"
+           e(clustvar) : "cluster_id"
+
+matrices:
+                  e(b) :  1 x 6
+                  e(V) :  6 x 6
+       e(V_modelbased) :  6 x 6
+
+functions:
+             e(sample)   
+
+. 
+. * Part 3: formulas ----------------------------------------------------------
+> --
+. display as text _n "Part 3: formulas, with f1 as explicit dummies d2, d3"
+
+Part 3: formulas, with f1 as explicit dummies d2, d3
+
+. regress y x1 x2 d2 d3 [pweight=w], vce(robust)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      39.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898    .068292     6.74   0.000     .3262586    .5941209
+          x2 |  -.2518064   .0347648    -7.24   0.000    -.3199854   -.1836273
+          d2 |    .357514   .1176323     3.04   0.002      .126819     .588209
+          d3 |   .8127854    .129741     6.26   0.000     .5583433    1.067227
+       _cons |   .9608733   .0713092    13.47   0.000      .821025    1.100722
+------------------------------------------------------------------------------
+
+. capture drop touse
+
+. generate byte touse = e(sample)
+
+. mata: pw_check("hc1")
+pw_check(hc1): n = 2000, k = 5, sum of weights W =   2482.52389064698491
+  b:  mreldif(formula, e(b)) =  1.39e-15
+  V:  mreldif(formula, e(V)) =  9.58e-17
+  df_r: formula = 1995, e(df_r) = 1995
+  r2 = 1 - sum(w u^2)/sum(w (y - ybar_w)^2) =  .1413074335085202637, e(r2) =  .
+> 1413074335085175992, reldif =  2.33e-15
+  r2_a with (n-1)/(n-k) =  .1395857441521464182, with (W-1)/(W-k) =  .139921061
+> 3007959569, e(r2_a) =  .1395857441521436426
+  rmse: sqrt((n/W) sum(w u^2)/(n-k)) =  1.586568883393580487
+        sqrt(sum(w u^2)/(n-k))       =  1.767627106823923988
+        sqrt(sum(w u^2)/(W-k))       =  1.586182585100095688
+        e(rmse)                      =  1.586568883393581375
+  F = b_s' inv(V_s) b_s / q =   39.7401331911115534, e(F) =   39.74013319111142
+> 55, reldif =  3.14e-15
+
+. 
+. if `rc_hc3' == 0 {
+.     regress y x1 x2 d2 d3 [pweight=w], vce(hc3)
+.     capture drop touse
+.     generate byte touse = e(sample)
+.     mata: pw_check("hc3")
+. }
+
+. 
+. regress y x1 x2 d2 d3 [pweight=w], vce(cluster cluster_id)
+(sum of wgt is 2,482.52389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 39)          =      30.38
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898   .0765559     6.01   0.000     .3053408    .6150387
+          x2 |  -.2518064     .04493    -5.60   0.000    -.3426859   -.1609268
+          d2 |    .357514   .1185879     3.01   0.005     .1176473    .5973807
+          d3 |   .8127854   .1346705     6.04   0.000     .5403885    1.085182
+       _cons |   .9608733   .1155473     8.32   0.000     .7271569     1.19459
+------------------------------------------------------------------------------
+
+. capture drop touse
+
+. generate byte touse = e(sample)
+
+. mata: pw_check("cluster")
+pw_check(cluster): n = 2000, k = 5, sum of weights W =   2482.52389064698491
+  b:  mreldif(formula, e(b)) =  1.39e-15
+  V:  mreldif(formula, e(V)) =  5.65e-17
+  df_r: formula = 39, e(df_r) = 39
+  r2 = 1 - sum(w u^2)/sum(w (y - ybar_w)^2) =  .1413074335085202637, e(r2) =  .
+> 1413074335085175992, reldif =  2.33e-15
+  r2_a with (n-1)/(n-k) =  .1395857441521464182, with (W-1)/(W-k) =  .139921061
+> 3007959569, e(r2_a) =  .1395857441521436426
+  rmse: sqrt((n/W) sum(w u^2)/(n-k)) =  1.586568883393580487
+        sqrt(sum(w u^2)/(n-k))       =  1.767627106823923988
+        sqrt(sum(w u^2)/(W-k))       =  1.586182585100095688
+        e(rmse)                      =  1.586568883393581375
+  F = b_s' inv(V_s) b_s / q =  30.37613361677976442, e(F) =  30.376133616779654
+> 29, reldif =  3.51e-15
+
+. 
+. * Part 4: rescaled and unit weights -----------------------------------------
+> --
+. display as text _n "Part 4: rescaled weights (10 w) and unit weights"
+
+Part 4: rescaled weights (10 w) and unit weights
+
+. generate double w10 = 10 * w
+
+. foreach v in "robust" "cluster cluster_id" {
+  2.     quietly regress y x1 x2 i.f1 [pweight=w], vce(`v')
+  3.     matrix b_a = e(b)
+  4.     matrix V_a = e(V)
+  5.     local r2_a = e(r2)
+  6.     local rmse_a = e(rmse)
+  7.     local F_a = e(F)
+  8.     regress y x1 x2 i.f1 [pweight=w10], vce(`v')
+  9.     matrix b_b = e(b)
+ 10.     matrix V_b = e(V)
+ 11.     display as text "vce(`v'), 10 w against w: mreldif(b) = " %9.3e mreldi
+> f(b_a, b_b) ", mreldif(V) = " %9.3e mreldif(V_a, V_b)
+ 12.     display as text "  r2 reldif = " %9.3e reldif(`r2_a', e(r2)) ", rmse r
+> eldif = " %9.3e reldif(`rmse_a', e(rmse)) ", F reldif = " %9.3e reldif(`F_a',
+>  e(F))
+ 13. }
+(sum of wgt is 24,825.2389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      39.74
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898    .068292     6.74   0.000     .3262586    .5941209
+          x2 |  -.2518064   .0347648    -7.24   0.000    -.3199854   -.1836273
+             |
+          f1 |
+Middle in..  |    .357514   .1176323     3.04   0.002      .126819     .588209
+High income  |   .8127854    .129741     6.26   0.000     .5583433    1.067227
+             |
+       _cons |   .9608733   .0713092    13.47   0.000      .821025    1.100722
+------------------------------------------------------------------------------
+vce(robust), 10 w against w: mreldif(b) =  2.45e-16, mreldif(V) =  1.37e-17
+  r2 reldif =  0.00e+00, rmse reldif =  1.72e-16, F reldif =  0.00e+00
+(sum of wgt is 24,825.2389064698)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 39)          =      30.38
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5866
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4601898   .0765559     6.01   0.000     .3053408    .6150387
+          x2 |  -.2518064     .04493    -5.60   0.000    -.3426859   -.1609268
+             |
+          f1 |
+Middle in..  |    .357514   .1185879     3.01   0.005     .1176473    .5973807
+High income  |   .8127854   .1346705     6.04   0.000     .5403885    1.085182
+             |
+       _cons |   .9608733   .1155473     8.32   0.000     .7271569     1.19459
+------------------------------------------------------------------------------
+vce(cluster cluster_id), 10 w against w: mreldif(b) =  2.45e-16, mreldif(V) =  
+> 1.36e-17
+  r2 reldif =  0.00e+00, rmse reldif =  1.72e-16, F reldif =  5.66e-16
+
+. 
+. generate double w1 = 1
+
+. foreach v in "robust" "cluster cluster_id" {
+  2.     quietly regress y x1 x2 i.f1, vce(`v')
+  3.     matrix b_a = e(b)
+  4.     matrix V_a = e(V)
+  5.     local r2_a = e(r2)
+  6.     local rmse_a = e(rmse)
+  7.     local F_a = e(F)
+  8.     quietly regress y x1 x2 i.f1 [pweight=w1], vce(`v')
+  9.     matrix b_b = e(b)
+ 10.     matrix V_b = e(V)
+ 11.     display as text "vce(`v'), w = 1 against unweighted: mreldif(b) = " %9
+> .3e mreldif(b_a, b_b) ", mreldif(V) = " %9.3e mreldif(V_a, V_b)
+ 12.     display as text "  r2 reldif = " %9.3e reldif(`r2_a', e(r2)) ", rmse r
+> eldif = " %9.3e reldif(`rmse_a', e(rmse)) ", F reldif = " %9.3e reldif(`F_a',
+>  e(F))
+ 13. }
+vce(robust), w = 1 against unweighted: mreldif(b) =  0.00e+00, mreldif(V) =  0.
+> 00e+00
+  r2 reldif =  0.00e+00, rmse reldif =  8.74e-17, F reldif =  0.00e+00
+vce(cluster cluster_id), w = 1 against unweighted: mreldif(b) =  0.00e+00, mrel
+> dif(V) =  0.00e+00
+  r2 reldif =  0.00e+00, rmse reldif =  8.74e-17, F reldif =  0.00e+00
+
+. 
+. * Part 5: zero, negative and missing weights --------------------------------
+> --
+. display as text _n "Part 5: zero, negative and missing weights"
+
+Part 5: zero, negative and missing weights
+
+. 
+. display as text _n "-- zero weights in rows 1 to 10 (cluster 1)"
+
+-- zero weights in rows 1 to 10 (cluster 1)
+
+. generate double w0 = w
+
+. replace w0 = 0 in 1/10
+(10 real changes made)
+
+. list cluster_id w0 in 1/12
+
+     +----------------------+
+     | cluste~d          w0 |
+     |----------------------|
+  1. |        1           0 |
+  2. |        1           0 |
+  3. |        1           0 |
+  4. |        1           0 |
+  5. |        1           0 |
+     |----------------------|
+  6. |        1           0 |
+  7. |        1           0 |
+  8. |        1           0 |
+  9. |        1           0 |
+ 10. |        1           0 |
+     |----------------------|
+ 11. |        1   .93086855 |
+ 12. |        1   1.5938522 |
+     +----------------------+
+
+. regress y x1 x2 i.f1 [pweight=w0], vce(robust)
+(sum of wgt is 2,474.10710121625)
+
+Linear regression                               Number of obs     =      1,990
+                                                F(4, 1985)        =      39.43
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1406
+                                                Root MSE          =     1.5887
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4587561    .068388     6.71   0.000     .3246363    .5928759
+          x2 |   -.251944   .0348287    -7.23   0.000    -.3202486   -.1836395
+             |
+          f1 |
+Middle in..  |   .3579363   .1179374     3.03   0.002     .1266422    .5892305
+High income  |   .8108082   .1304245     6.22   0.000     .5550248    1.066592
+             |
+       _cons |    .962478   .0714938    13.46   0.000     .8222673    1.102689
+------------------------------------------------------------------------------
+
+. post_case "p5_zero_robust"
+e(wtype) = pweight, e(wexp) = = w0, e(vce) = robust, e(vcetype) = Robust
+e(N) = 1990, e(sum_w) =  2474.107101216250612, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 1985, e(N_clust) = .
+e(r2) =  .1405670119601469814, e(r2_a) =  .1388351570724092321, e(rmse) =  1.58
+> 8742360144681287, e(F) =  39.43273790485881136
+
+. matrix b_a = e(b)
+
+. matrix V_a = e(V)
+
+. local r2_a = e(r2)
+
+. local rmse_a = e(rmse)
+
+. regress y x1 x2 i.f1 [pweight=w] if _n > 10, vce(robust)
+(sum of wgt is 2,474.10710121625)
+
+Linear regression                               Number of obs     =      1,990
+                                                F(4, 1985)        =      39.43
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1406
+                                                Root MSE          =     1.5887
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4587561    .068388     6.71   0.000     .3246363    .5928759
+          x2 |   -.251944   .0348287    -7.23   0.000    -.3202486   -.1836395
+             |
+          f1 |
+Middle in..  |   .3579363   .1179374     3.03   0.002     .1266422    .5892305
+High income  |   .8108082   .1304245     6.22   0.000     .5550248    1.066592
+             |
+       _cons |    .962478   .0714938    13.46   0.000     .8222673    1.102689
+------------------------------------------------------------------------------
+
+. post_case "p5_dropped_robust"
+e(wtype) = pweight, e(wexp) = = w, e(vce) = robust, e(vcetype) = Robust
+e(N) = 1990, e(sum_w) =  2474.107101216250612, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 1985, e(N_clust) = .
+e(r2) =  .1405670119601469814, e(r2_a) =  .1388351570724092321, e(rmse) =  1.58
+> 8742360144681287, e(F) =  39.43273790485881136
+
+. matrix b_b = e(b)
+
+. matrix V_b = e(V)
+
+. display as text "zero weights against rows dropped: mreldif(b) = " %9.3e mrel
+> dif(b_a, b_b) ", mreldif(V) = " %9.3e mreldif(V_a, V_b) ", r2 reldif = " %9.3
+> e reldif(`r2_a', e(r2)) ", rmse reldif = " %9.3e reldif(`rmse_a', e(rmse))
+zero weights against rows dropped: mreldif(b) =  0.00e+00, mreldif(V) =  0.00e+
+> 00, r2 reldif =  2.43e-17, rmse reldif =  8.58e-17
+
+. 
+. display as text _n "-- every weight in cluster 1 zero, clustered"
+
+-- every weight in cluster 1 zero, clustered
+
+. generate double w0c = w
+
+. replace w0c = 0 if cluster_id == 1
+(63 real changes made)
+
+. count if cluster_id == 1
+  63
+
+. regress y x1 x2 i.f1 [pweight=w0c], vce(cluster cluster_id)
+(sum of wgt is 2,413.8504103224)
+
+Linear regression                               Number of obs     =      1,937
+                                                F(4, 38)          =      29.19
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1382
+                                                Root MSE          =     1.5895
+
+                            (Std. err. adjusted for 39 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4506678    .077483     5.82   0.000     .2938117    .6075239
+          x2 |  -.2485759   .0455637    -5.46   0.000    -.3408148   -.1563371
+             |
+          f1 |
+Middle in..  |   .3717295   .1212546     3.07   0.004     .1262624    .6171967
+High income  |   .8070636   .1389112     5.81   0.000     .5258526    1.088275
+             |
+       _cons |   .9718296    .118823     8.18   0.000     .7312849    1.212374
+------------------------------------------------------------------------------
+
+. post_case "p5_zerocluster"
+e(wtype) = pweight, e(wexp) = = w0c, e(vce) = cluster, e(vcetype) = Robust
+e(N) = 1937, e(sum_w) =  2413.850410322399966, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 38, e(N_clust) = 39
+e(r2) =     .1381911128314115, e(r2_a) =  .1364068294211245869, e(rmse) =  1.58
+> 9542901670406572, e(F) =  29.19218413855232797
+
+. matrix b_a = e(b)
+
+. matrix V_a = e(V)
+
+. regress y x1 x2 i.f1 [pweight=w] if cluster_id != 1, vce(cluster cluster_id)
+(sum of wgt is 2,413.8504103224)
+
+Linear regression                               Number of obs     =      1,937
+                                                F(4, 38)          =      29.19
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1382
+                                                Root MSE          =     1.5895
+
+                            (Std. err. adjusted for 39 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4506678    .077483     5.82   0.000     .2938117    .6075239
+          x2 |  -.2485759   .0455637    -5.46   0.000    -.3408148   -.1563371
+             |
+          f1 |
+Middle in..  |   .3717295   .1212546     3.07   0.004     .1262624    .6171967
+High income  |   .8070636   .1389112     5.81   0.000     .5258526    1.088275
+             |
+       _cons |   .9718296    .118823     8.18   0.000     .7312849    1.212374
+------------------------------------------------------------------------------
+
+. post_case "p5_dropcluster"
+e(wtype) = pweight, e(wexp) = = w, e(vce) = cluster, e(vcetype) = Robust
+e(N) = 1937, e(sum_w) =  2413.850410322399966, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 38, e(N_clust) = 39
+e(r2) =     .1381911128314115, e(r2_a) =  .1364068294211245869, e(rmse) =  1.58
+> 9542901670406572, e(F) =  29.19218413855232797
+
+. matrix b_b = e(b)
+
+. matrix V_b = e(V)
+
+. display as text "cluster 1 zero-weighted against cluster 1 dropped: mreldif(b
+> ) = " %9.3e mreldif(b_a, b_b) ", mreldif(V) = " %9.3e mreldif(V_a, V_b)
+cluster 1 zero-weighted against cluster 1 dropped: mreldif(b) =  0.00e+00, mrel
+> dif(V) =  0.00e+00
+
+. 
+. display as text _n "-- one negative weight"
+
+-- one negative weight
+
+. generate double wneg = w
+
+. replace wneg = -w in 1
+(1 real change made)
+
+. capture noisily regress y x1 x2 i.f1 [pweight=wneg], vce(robust)
+(sum of wgt is 2,481.41599820858)
+
+Linear regression                               Number of obs     =      1,999
+                                                F(4, 1994)        =      39.75
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5869
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .460164   .0683004     6.74   0.000     .3262164    .5941116
+          x2 |  -.2519122   .0347939    -7.24   0.000    -.3201484    -.183676
+             |
+          f1 |
+Middle in..  |   .3575153   .1176325     3.04   0.002     .1268198    .5882108
+High income  |   .8122867   .1298985     6.25   0.000     .5575358    1.067038
+             |
+       _cons |   .9608713   .0713097    13.47   0.000     .8210221    1.100721
+------------------------------------------------------------------------------
+
+. display as text "return code: " _rc
+return code: 0
+
+. capture noisily regress y x1 x2 i.f1 [pweight=wneg], vce(cluster cluster_id)
+(sum of wgt is 2,481.41599820858)
+
+Linear regression                               Number of obs     =      1,999
+                                                F(4, 39)          =      30.38
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1413
+                                                Root MSE          =     1.5869
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .460164   .0765618     6.01   0.000     .3053031    .6150249
+          x2 |  -.2519122   .0449744    -5.60   0.000    -.3428814   -.1609429
+             |
+          f1 |
+Middle in..  |   .3575153   .1185867     3.01   0.005      .117651    .5973796
+High income  |   .8122867   .1348062     6.03   0.000     .5396154    1.084958
+             |
+       _cons |   .9608713   .1155489     8.32   0.000     .7271516    1.194591
+------------------------------------------------------------------------------
+
+. display as text "return code: " _rc
+return code: 0
+
+. 
+. display as text _n "-- missing weights in rows 1 to 10"
+
+-- missing weights in rows 1 to 10
+
+. generate double wmiss = w
+
+. replace wmiss = . in 1/10
+(10 real changes made, 10 to missing)
+
+. regress y x1 x2 i.f1 [pweight=wmiss], vce(robust)
+(sum of wgt is 2,474.10710121625)
+
+Linear regression                               Number of obs     =      1,990
+                                                F(4, 1985)        =      39.43
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1406
+                                                Root MSE          =     1.5887
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4587561    .068388     6.71   0.000     .3246363    .5928759
+          x2 |   -.251944   .0348287    -7.23   0.000    -.3202486   -.1836395
+             |
+          f1 |
+Middle in..  |   .3579363   .1179374     3.03   0.002     .1266422    .5892305
+High income  |   .8108082   .1304245     6.22   0.000     .5550248    1.066592
+             |
+       _cons |    .962478   .0714938    13.46   0.000     .8222673    1.102689
+------------------------------------------------------------------------------
+
+. post_case "p5_missing_robust"
+e(wtype) = pweight, e(wexp) = = wmiss, e(vce) = robust, e(vcetype) = Robust
+e(N) = 1990, e(sum_w) =  2474.107101216250612, e(rank) = 5, e(df_m) = 4, e(df_r
+> ) = 1985, e(N_clust) = .
+e(r2) =  .1405670119601469814, e(r2_a) =  .1388351570724092321, e(rmse) =  1.58
+> 8742360144681287, e(F) =  39.43273790485881136
+
+. matrix b_a = e(b)
+
+. matrix V_a = e(V)
+
+. quietly regress y x1 x2 i.f1 [pweight=w] if _n > 10, vce(robust)
+
+. matrix b_b = e(b)
+
+. matrix V_b = e(V)
+
+. display as text "missing weights against rows dropped: mreldif(b) = " %9.3e m
+> reldif(b_a, b_b) ", mreldif(V) = " %9.3e mreldif(V_a, V_b)
+missing weights against rows dropped: mreldif(b) =  0.00e+00, mreldif(V) =  0.0
+> 0e+00
+
+. 
+. display as text _n "-- every weight zero"
+
+-- every weight zero
+
+. generate double wz = 0
+
+. capture noisily regress y x1 x2 i.f1 [pweight=wz], vce(robust)
+no observations
+
+. display as text "return code: " _rc
+return code: 2000
+
+. 
+. frame pw: save "validation/output/06_stata_pweight_results.dta", replace
+(file validation/output/06_stata_pweight_results.dta not found)
+file validation/output/06_stata_pweight_results.dta saved
+
+. 
+. display "06_stata_pweight_behavior.do finished"
+06_stata_pweight_behavior.do finished
+
+. log close pw
+      name:  pw
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/06_stata_pweight_behavior.log
+  log type:  text
+ closed on:  27 Oct 2026, 15:25:38
+-------------------------------------------------------------------------------

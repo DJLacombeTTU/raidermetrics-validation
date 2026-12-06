@@ -1,0 +1,1155 @@
+# clickthrough_ordreg.yaml
+#
+# The click-through of ORDINAL_SPEC.md, Section 7, as data for uitest/run.mjs.
+# The format is that of clickthrough_binreg.yaml: steps of actions (do) and
+# checks (check); numeric checks name a source, never a number: an R
+# expression on ordreg_fit() (or binreg_fit() and ols_fit() in item 17) on
+# the data the suite opens, which uitest/expected.R evaluates. A row of an
+# ordered-regression table is a label, or a pair [label, outcome] or [label,
+# threshold] (ot() in expected.R; the runner finds the label's group, then
+# the second value in it). Quote numbers used as labels and Yes and No:
+# YAML 1.1 reads them otherwise.
+
+analysis: Ordered Regression (Logit/Probit)
+menu: Econometrics
+spec: ORDINAL_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  ord: read_omv("data/sim_ordinal.omv")
+  bin: read_omv("data/sim_binary.omv")
+  lik: utils::read.csv(fixture("likert"), stringsAsFactors = FALSE)
+  # 1.3.0's items (Y5): the Notices of a headless call, in order
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+
+# Fixtures in uitest/ (never shipped); the runner opens copies in its
+# temporary folder. likert_text.csv is written by uitest/make_fixtures.R
+  r3d: 'append_rows(ord, y_ord_f = c("Agree", "Disagree", "Neutral"), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+fixtures:
+  likert: uitest/fixtures/likert_text.csv
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_ordreg: ../legacy_1_0_0_ordreg.omv
+  legacy_1_1_0_ordreg: ../legacy_1_1_0_ordreg.omv
+  # Saved at Y5 from the release-1.2.1 build (EXTENSIONS_SPEC.md, Section
+  # 9.2): x2 in Vary across thresholds
+  legacy_1_2_1_ordreg: ../legacy_1_2_1_ordreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1")
+  u_pc: 'raidermetrics:::ordreg_plot_context(u_f, ord, "y_ord_f", c("x1", "x2"), "f1")'
+  u_mp: 'raidermetrics:::plot_margins_data(u_pc, "x1")$rows'
+  oim: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1")
+  probit: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", link = "probit")
+  robust: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", seType = "robust")
+  cluster: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  pw_cluster: ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  # x2 in Vary across thresholds (as well as in Covariates)
+  npl: ordreg_fit(ord, "y_ord_f", "x1", "f1", vary = "x2")
+  npl_robust: ordreg_fit(ord, "y_ord_f", "x1", "f1", vary = "x2", seType = "robust")
+  npl_pw_cluster: ordreg_fit(ord, "y_ord_f", "x1", "f1", vary = "x2", seType = "cluster", cluster = "cluster_id", weights = "w")
+  # x2 removed from Covariates; then f1 in Vary across thresholds
+  no_x2: ordreg_fit(ord, "y_ord_f", "x1", "f1")
+  f1_vary: ordreg_fit(ord, "y_ord_f", "x1", vary = "f1")
+  y_ord: ordreg_fit(ord, "y_ord", c("x1", "x2"), "f1")
+  f1_dep: ordreg_fit(ord, "f1", c("x1", "x2"))
+  missing_x1: ordreg_fit(edit(ord, "x1", 1:3, NA), "y_ord_f", c("x1", "x2"), "f1")
+  # y_ord copied, with 3, 1, 5, 2, 4 typed into rows 1 to 5 (item 21)
+  typed: ordreg_fit(edit(ord, "y_ord", 1:5, c(3, 1, 5, 2, 4)), "y_ord", c("x1", "x2"), "f1")
+  y25: ordreg_fit(transform(ord, y25 = 5 * (y_ord - 1) + 1 + (seq_along(y_ord) - 1) %% 5), "y25", c("x1", "x2"), "f1")
+  # The CSV's text outcome: levels alphabetical as imported, then natural
+  lik_alpha: ordreg_fit(transform(lik, y_text = factor(y_text, levels = sort(unique(y_text), method = "radix"))), "y_text", c("x1", "x2"))
+  lik_natural: ordreg_fit(transform(lik, y_text = factor(y_text, levels = c("Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"))), "y_text", c("x1", "x2"))
+  # Item 17: the three analyses on Simulated binary data
+  bin_ord: ordreg_fit(bin, "f1", c("x1", "x2"))
+  bin_logit: binreg_fit(bin, "ybin", c("x1", "x2"), "f1")
+  bin_ols: ols_fit(bin, "x1", "x2", "f1")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"))'
+  x8_hier: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'ordreg_fit(read_omv(legacy("legacy_1_0_0_ordreg")), "y_ord_f", c("x1", "x2"), "f1", seType = "robust")'
+  # 1.3.0's targeted item (EXTENSIONS_SPEC.md, Section 8.4; Y4): a product
+  # into Vary across thresholds (terms)
+  y4_vt: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), varyTerms = list(c("x1", "x2")))'
+  # Section 9.1's items (Y5): x1 also in Vary across thresholds (the layer
+  # passes a Vary variable in vary, not in covs), a varying square, both
+  # varying, and the file saved under 1.2.1. y5r_* are the same models run
+  # headless, for texts
+  y5r_vt: 'raidermetrics::ordreg(ord, dep = "y_ord_f", covs = c("x1", "x2"), factors = "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), varyTerms = list(c("x1", "x2")))'
+  y5_vtx1: 'ordreg_fit(ord, "y_ord_f", "x2", "f1", vary = "x1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), varyTerms = list(c("x1", "x2")))'
+  y5r_vtx1: 'raidermetrics::ordreg(ord, dep = "y_ord_f", covs = c("x1", "x2"), factors = "f1", vary = "x1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), varyTerms = list(c("x1", "x2")))'
+  y5_vsq: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), varyTerms = list(c("x1", "x1")))'
+  y5r_vsq: 'raidermetrics::ordreg(ord, dep = "y_ord_f", covs = c("x1", "x2"), factors = "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), varyTerms = list(c("x1", "x1")))'
+  y5_v2: 'ordreg_fit(ord, "y_ord_f", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "x1")), varyTerms = list(c("x1", "x2"), c("x1", "x1")))'
+  y5_legacy: 'ordreg_fit(read_omv(legacy("legacy_1_2_1_ordreg")), "y_ord_f", "x1", "f1", vary = "x2")'
+  v_legacy: 'ordreg_fit(read_omv(legacy("legacy_1_1_0_ordreg")), "y_ord_f", c("x1", "x2"), "f1", seType = "robust", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+# The model unless an item says otherwise: y_ord_f on x1, x2 and f1, Logit,
+# Model-based (OIM)
+  r3_add: ordreg_fit(r3d, "y_ord_f", c("x1", "x2"), "f1")
+  r3_filt: ordreg_fit(r3f, "y_ord_f", c("x1", "x2"), "f1")
+  r3_nox2: ordreg_fit(r3d, "y_ord_f", "x1", "f1")
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 91, 92 and
+  # 93's Stata references for the bundled model (y_ord, or y_ord_f, the same
+  # categories in the same order); rows of a per-category table run by grid
+  # point (or term and kind), then category
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "ologit", case = "oim", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, j, quantity = "b") st("stata_diag_grids", family = "ordinal", model = "ologit", case = "oim", spec = "bundled", block = block, eq = paste0("out", j), term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, j, quantity = "b") st("stata_diag_elas", family = "ordinal", model = "ologit", case = "oim", spec = "bundled", block = "el_avg", eq = paste0("out", j), term = term, col = col, quantity = quantity)'
+setups:
+  model: &model
+    - open_library: Simulated ordinal data
+    - analysis: Ordered Regression (Logit/Probit)
+    - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+  vary_x2: &vary_x2
+    - assign_from: {supplier: Predictors in the model, box: Vary across thresholds, vars: [x2]}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated ordinal data
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: oim$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: oim$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: oim$fit$chi2_p}
+          - {number: {table: modelFit, col: "Pseudo R²"}, source: oim$fit$r2_p}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: oim$fit$bic}
+          - {note: modelFit, equals: "LR test of the slopes against a model with thresholds only, χ² on the number of slopes."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se, z: z}}
+          - numbers: {table: thresholds, fit: oim, from: thresholds, rows: ["Strongly disagree|Disagree", "Disagree|Neutral", "Neutral|Agree", "Agree|Strongly agree"], cols: {Estimate: estimate, SE: se}}
+          - {column_hidden: {table: thresholds, col: z}}
+          - {column_hidden: {table: thresholds, col: p}}
+          - {note: thresholds, equals: "Categories of y_ord_f, from lowest to highest: Strongly disagree, Disagree, Neutral, Agree, Strongly agree."}
+          - {column_visible: {table: ame, col: Outcome}}
+          - numbers: {table: ame, fit: oim, from: ame, rows: [[x1, Strongly disagree], [x1, Disagree], [x1, Neutral], [x1, Agree], [x1, Strongly agree], ["f1: High income", Strongly agree]], cols: {Effect: estimate, SE: se}}
+          - {notice_count: 0}
+
+  - id: "2"
+    title: Probit
+    steps:
+      - name: probit
+        do: [*model, {radio: {link: probit}}, {expand: Proportional Odds}]
+        check:
+          - {number: {table: modelFit, col: Log likelihood}, source: probit$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: probit$fit$chi2}
+          - numbers: {table: coefs, fit: probit, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: probit, from: thresholds, rows: ["Strongly disagree|Disagree", "Agree|Strongly agree"], cols: {Estimate: estimate, SE: se}}
+          - {note: thresholds, contains: "with F the standard normal distribution function."}
+          - {disabled: Odds ratios (logit only)}
+          - {disabled: "Brant test (logit, model-based SEs only)"}
+
+  - id: "3"
+    title: Robust, then Clustered on cluster_id (LR to Wald)
+    steps:
+      - name: Brant on, model-based
+        do: [*model, {expand: Proportional Odds}, {checkbox: {"Brant test (logit, model-based SEs only)": true}}]
+        check:
+          - {visible: brantTest}
+          - {column_visible: {table: modelFit, col: "LR χ²"}}
+      - name: robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {column_visible: {table: modelFit, col: "Wald χ²"}}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {hidden: brantTest}
+          - {note: modelFit, equals: "The Brant test is not shown: it is available only for logit with model-based standard errors, because it cannot use robust or clustered standard errors. To test proportional odds with the selected standard errors, use Vary across thresholds and the test of the constraints."}
+      - name: clustered
+        do:
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
+          - radio: {seType: cluster}
+        check:
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: cluster, from: thresholds, rows: ["Strongly disagree|Disagree"], cols: {SE: se}}
+          - {hidden: brantTest}
+
+  - id: "4"
+    title: Odds ratios, greyed out under probit
+    steps:
+      - name: odds ratios
+        do: [*model, {checkbox: {Odds ratios (logit only): true}}]
+        check:
+          - {visible: oddsRatios}
+          - {enabled: Odds ratios (logit only)}
+          - numbers: {table: oddsRatios, fit: oim, from: odds_ratios, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Odds ratio: estimate, SE: se}}
+          - {note: oddsRatios, equals: "Odds ratios for a higher category against a lower or equal one, the same at every threshold. Thresholds are not exponentiated."}
+      - name: probit disables and hides
+        do: [{radio: {link: probit}}]
+        check:
+          - {disabled: Odds ratios (logit only)}
+          - {hidden: oddsRatios}
+      - name: logit restores
+        do: [{radio: {link: logit}}]
+        check:
+          - {enabled: Odds ratios (logit only)}
+          - {visible: oddsRatios}
+
+  - id: "5"
+    title: Marginal effects at the means
+    steps:
+      - name: model
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {hidden: mem}
+      - name: MEMs on
+        do: [{checkbox: {Marginal effects at the means: true}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {visible: mem}
+          - {column_visible: {table: mem, col: Outcome}}
+          - numbers: {table: mem, fit: oim, from: mem, rows: [[x1, Strongly disagree], [x2, Neutral], ["f1: Middle income", Agree]], cols: {Effect: estimate, SE: se}}
+          - {note: mem, equals: "Evaluated at the means of the covariates and at the proportions of each factor level in the sample."}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "6"
+    title: Predictive margins by factor level
+    steps:
+      - name: predictive margins
+        do: [*model, {expand: Marginal Effects}, {checkbox: {Predictive margins by factor level: true}}]
+        check:
+          - {visible: predMargins}
+          - {column_visible: {table: predMargins, col: Outcome}}
+          - numbers: {table: predMargins, fit: oim, from: pred_probs, rows: [[Low income, Strongly disagree], [Low income, Strongly agree], [Middle income, Neutral], [High income, Strongly agree]], cols: {Predicted probability: estimate, SE: se}}
+          - {column_hidden: {table: predMargins, col: z}}
+          - {column_hidden: {table: predMargins, col: p}}
+
+      # With no factors the table would have no rows: it is hidden, and the
+      # explanation is a Notice (jamovi shows no footnote on a table with no
+      # rows; CONVENTIONS 5)
+      - name: no factors
+        do: [{unassign: {Factors: [f1]}}]
+        check:
+          - {no_error: true}
+          - {hidden: predMargins}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+      # With no predictors the coefficients, the odds ratios and the two
+      # marginal-effects tables would have no rows (the thresholds have a
+      # table of their own): all four are hidden. The coefficients' Notice is
+      # always given, and names the odds ratios when that table would be
+      # shown; the marginal effects' Notice only while either checkbox is on
+      - name: no predictors
+        do: [{unassign: {Covariates: [x1, x2]}}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - {no_error: true}
+          - {hidden: coefs}
+          - {hidden: oddsRatios}
+          - {visible: thresholds}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {notice: "With no predictors there are no coefficients: the model has only its thresholds.", type: info}
+          - {notice: "With no predictors there are no marginal effects.", type: info}
+      - name: marginal effects off
+        do: [{checkbox: {Average marginal effects: false, Marginal effects at the means: false}}]
+        check:
+          - {no_error: true}
+          - {no_notice: "With no predictors there are no marginal effects."}
+      - name: odds ratios on
+        do: [{checkbox: {Odds ratios (logit only): true}}]
+        check:
+          - {no_error: true}
+          - {hidden: oddsRatios}
+          - {notice: "With no predictors there are no coefficients or odds ratios: the model has only its thresholds.", type: info}
+          - {no_notice: "With no predictors there are no coefficients: the model has only its thresholds."}
+
+  - id: "7"
+    title: The Brant test
+    steps:
+      - name: logit, model-based
+        do: [*model, {expand: Proportional Odds}, {checkbox: {"Brant test (logit, model-based SEs only)": true}}]
+        check:
+          - {visible: brantTest}
+          - {number: {table: brantTest, row: Overall, col: "χ²"}, source: 'bt(oim, "Overall", "chi2")'}
+          - {number: {table: brantTest, row: Overall, col: df}, source: 'bt(oim, "Overall", "df")'}
+          - {number: {table: brantTest, row: Overall, col: p}, source: 'bt(oim, "Overall", "p")'}
+          - {number: {table: brantTest, row: x1, col: "χ²"}, source: 'bt(oim, "x1", "chi2")'}
+          - {number: {table: brantTest, row: x2, col: "χ²"}, source: 'bt(oim, "x2", "chi2")'}
+          - {number: {table: brantTest, row: "f1: High income", col: "χ²"}, source: 'bt(oim, "f1: High income", "chi2")'}
+          - {note: brantTest, contains: "The Brant test assumes that the observations are independent."}
+      - name: probit hides it
+        do: [{radio: {link: probit}}]
+        check:
+          - {hidden: brantTest}
+          - {disabled: "Brant test (logit, model-based SEs only)"}
+          - {note: modelFit, contains: "The Brant test is not shown: it is available only for logit with model-based standard errors"}
+      - name: logit, robust hides it
+        do: [{radio: {link: logit}}, {radio: {seType: robust}}]
+        check:
+          - {hidden: brantTest}
+          - {disabled: "Brant test (logit, model-based SEs only)"}
+          - {note: modelFit, contains: "The Brant test is not shown: it is available only for logit with model-based standard errors"}
+
+  - id: "8"
+    title: x2 in Vary across thresholds, the LR test of the constraints
+    steps:
+      - name: x2 varies
+        do: [*model, *vary_x2]
+        check:
+          - {column_visible: {table: coefs, col: Threshold}}
+          - numbers: {table: coefs, fit: npl, from: coefs, rows: [[x2, "Strongly disagree|Disagree"], [x2, "Disagree|Neutral"], [x2, "Neutral|Agree"], [x2, "Agree|Strongly agree"]], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: coefs, fit: npl, from: coefs, rows: [x1, "f1: High income"], cols: {Estimate: estimate}}
+          - {visible: constraints}
+          - {number: {table: constraints, col: "LR χ²"}, source: npl$fit$constraint_test$chi2}
+          - {number: {table: constraints, col: df}, source: npl$fit$constraint_test$df}
+          - {number: {table: constraints, col: p}, source: npl$fit$constraint_test$p}
+          - {note: constraints, contains: "The likelihood-ratio test assumes that the observations are independent."}
+          - {number: {table: modelFit, col: df}, source: npl$fit$chi2_df}
+
+  - id: "9"
+    title: The same under Robust (a Wald test)
+    steps:
+      - name: robust
+        do: [*model, *vary_x2, {radio: {seType: robust}}]
+        check:
+          - {column_visible: {table: constraints, col: "Wald χ²"}}
+          - {number: {table: constraints, col: "Wald χ²"}, source: npl_robust$fit$constraint_test$chi2}
+          - {number: {table: constraints, col: p}, source: npl_robust$fit$constraint_test$p}
+          - {note: constraints, equals: "Wald test that each term in Vary across thresholds has the same coefficient at every threshold, using the selected standard errors, χ² on the number of constraints."}
+          - numbers: {table: coefs, fit: npl_robust, from: coefs, rows: [[x2, "Disagree|Neutral"]], cols: {SE: se}}
+
+  - id: "10"
+    title: Probability weights under Model-based (OIM)
+    steps:
+      - name: weights with OIM
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+
+  - id: "11"
+    title: Clustered with w, x2 in Vary across thresholds
+    steps:
+      - name: weighted clustered
+        do:
+          - *model
+          - *vary_x2
+          # Brant is ticked while the fit is logit and model-based (the
+          # checkbox is disabled otherwise), so the table is then hidden by
+          # the weighted clustered fit, with its footnote
+          - expand: Proportional Odds
+          - checkbox: {"Brant test (logit, model-based SEs only)": true}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: npl_pw_cluster$fit$ll}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {note: modelFit, contains: "AIC and BIC are not shown: with probability weights the log likelihood is a pseudo-likelihood"}
+          - {note: modelFit, contains: "Sum of weights: "}
+          - {hidden: brantTest}
+          - {note: modelFit, contains: "The Brant test is not shown"}
+          - {number: {table: constraints, col: "Wald χ²"}, source: npl_pw_cluster$fit$constraint_test$chi2}
+          - {note: constraints, equals: "With few clusters, the clustered test can reject the constraints too often even when they hold. Treat a p-value close to the cutoff with caution."}
+          - numbers: {table: coefs, fit: npl_pw_cluster, from: coefs, rows: [x1, [x2, "Agree|Strongly agree"]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "12"
+    title: y_ord (Continuous) gives the numbers of y_ord_f
+    steps:
+      - name: y_ord
+        do:
+          - open_library: Simulated ordinal data
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_ord], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: y_ord, from: thresholds, rows: ["1|2", "2|3", "3|4", "4|5"], cols: {Estimate: estimate}}
+          - {note: thresholds, equals: "Categories of y_ord, from lowest to highest: 1, 2, 3, 4, 5."}
+
+  - id: "13"
+    title: The outcome rules
+    steps:
+      - name: a computed two-category outcome
+        do:
+          - open_library: Simulated ordinal data
+          - compute: {name: y2, formula: "IF(y_ord >= 4, 2, 1)"}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y2], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {error: "The dependent variable 'y2' has only two categories in the rows used. Use Binary Regression (Logit/Probit) for an outcome with two categories."}
+      - name: f1 as the outcome
+        do:
+          - unassign: {Dependent Variable: [y2], Factors: [f1]}
+          - assign: {Dependent Variable: [f1]}
+        check:
+          - {no_error: true}
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "Low income|Middle income"}
+          - numbers: {table: coefs, fit: f1_dep, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "14"
+    title: Missing values in x1, and an empty dataset
+    steps:
+      - name: missing x1
+        do:
+          - open_library: Simulated ordinal data
+          - clear_cells: {column: x1, rows: [1, 3]}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: missing_x1$fit$n}
+          - {notice: "3 rows were excluded because they have missing values.", type: info}
+          - numbers: {table: coefs, fit: missing_x1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: empty dataset
+        do:
+          - new_file: true
+          - analysis: Ordered Regression (Logit/Probit)
+        check:
+          - {no_error: true}
+          - {box: Dependent Variable, equals: []}
+
+  - id: "15"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated ordinal data
+          - data_weights: w
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "16"
+    title: Syntax mode, a weighted clustered fit with x2 varying, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - syntax_mode: true
+          - *vary_x2
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - {syntax: "raidermetrics::ordreg(", contains: "vary = x2"}
+          - syntax_run:
+              data: data/sim_ordinal.omv
+              numbers:
+                - {table: coefs, row: x1, col: est, source: 'ot(npl_pw_cluster, "coefs", "x1", field = "estimate")'}
+                - {table: coefs, row: "Disagree|Neutral", col: est, source: 'ot(npl_pw_cluster, "coefs", "x2", "Disagree|Neutral", "estimate")'}
+                - {table: coefs, row: "Disagree|Neutral", col: se, source: 'ot(npl_pw_cluster, "coefs", "x2", "Disagree|Neutral", "se")'}
+                - {table: thresholds, row: "Neutral|Agree", col: est, source: 'ot(npl_pw_cluster, "thresholds", "Neutral|Agree", field = "estimate")'}
+                - {table: modelFit, row: 1, col: ll, source: npl_pw_cluster$fit$ll}
+                - {table: constraints, row: 1, col: chi2, source: npl_pw_cluster$fit$constraint_test$chi2}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ordreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_ordinal.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}, {expand: "Marginal Effects"}, {checkbox: {"Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ordreg(", contains: "linkTest = TRUE"}
+          - syntax_run:
+              data: data/sim_ordinal.omv
+              numbers:
+                - {table: linkTest, row: 1, col: est, source: 'stl("_hat", "b")'}
+                - {table: genElas, row: 1, col: est, source: 'ste("x1", "eyex", 1)'}
+
+  - id: "17"
+    title: Save and reopen ordreg, binreg and ols analyses
+    steps:
+      - name: three analyses
+        do:
+          - open_library: Simulated binary data
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [f1], Covariates: [x1, x2]}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin], Covariates: [x1, x2], Factors: [f1]}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [x1], Covariates: [x2], Factors: [f1]}
+          - save_as: ordreg_binreg_ols.omv
+        check:
+          - {title_contains: ordreg_binreg_ols}
+      - name: reopened
+        do: [{reopen: ordreg_binreg_ols.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Ordered Regression (Logit/Probit)}, source: 'cf(bin_ord, "coefs", "x1", "estimate")'}
+          - {number: {table: thresholds, row: "Low income|Middle income", col: Estimate, analysis: Ordered Regression (Logit/Probit)}, source: 'cf(bin_ord, "thresholds", "Low income|Middle income", "estimate")'}
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Binary Regression (Logit/Probit)}, source: 'cf(bin_logit, "coefs", "x1", "estimate")'}
+          - {number: {table: modelFit, col: N, analysis: Binary Regression (Logit/Probit)}, source: bin_logit$fit$n}
+          - {number: {table: coefs, row: x2, col: Estimate, analysis: Linear Regression (Robust SE)}, source: 'cf(bin_ols, "coefs", "x2", "estimate")'}
+          - {number: {table: coefs, row: x2, col: SE, analysis: Linear Regression (Robust SE)}, source: 'cf(bin_ols, "coefs", "x2", "se")'}
+
+  - id: "18"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data]}
+      - name: Simulated ordinal data
+        do: [{open_library: Simulated ordinal data}]
+        check:
+          - {columns: [x1, x2, f1, cluster_id, w, y_ord, y_ord_f]}
+          - {levels: y_ord_f, equals: [Strongly disagree, Disagree, Neutral, Agree, Strongly agree]}
+          - {measure: y_ord_f, equals: ordinal}
+          - {measure: y_ord, equals: continuous}
+
+  - id: "19"
+    title: Vary across thresholds, filled from the model and pruned
+    steps:
+      - name: the supplier lists the model's predictors
+        do: *model
+        check:
+          - {supplier: Predictors in the model, equals: [x1, x2, f1]}
+          - {box: Vary across thresholds, equals: []}
+          - {hidden: constraints}
+          - {column_hidden: {table: coefs, col: Threshold}}
+      - name: x2 moved into Vary
+        do: *vary_x2
+        check:
+          - {box: Vary across thresholds, equals: [x2]}
+          - {supplier: Predictors in the model, equals: [x1, f1]}
+          - {column_visible: {table: coefs, col: Threshold}}
+          - {visible: constraints}
+          - numbers: {table: coefs, fit: npl, from: coefs, rows: [[x2, "Strongly disagree|Disagree"], [x2, "Agree|Strongly agree"]], cols: {Estimate: estimate}}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {box: Vary across thresholds, equals: []}
+          - {supplier: Predictors in the model, equals: [x1, f1]}
+          - {hidden: constraints}
+          - {column_hidden: {table: coefs, col: Threshold}}
+          - numbers: {table: coefs, fit: no_x2, from: coefs, rows: [x1, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: f1 in Vary
+        do: [{assign_from: {supplier: Predictors in the model, box: Vary across thresholds, vars: [f1]}}]
+        check:
+          - {box: Vary across thresholds, equals: [f1]}
+          - {visible: constraints}
+          - numbers: {table: coefs, fit: f1_vary, from: coefs, rows: [["f1: Middle income", "Strongly disagree|Disagree"], ["f1: High income", "Agree|Strongly agree"]], cols: {Estimate: estimate}}
+          - {number: {table: constraints, col: "LR χ²"}, source: f1_vary$fit$constraint_test$chi2}
+      - name: saved and reopened
+        do: [{save_as: ordreg_vary.omv}, {reopen: ordreg_vary.omv}, {edit_analysis: Ordered Regression (Logit/Probit)}]
+        check:
+          - {box: Vary across thresholds, equals: [f1]}
+          - {supplier: Predictors in the model, equals: [x1]}
+          - {number: {table: constraints, col: "LR χ²"}, source: f1_vary$fit$constraint_test$chi2}
+
+  - id: "20"
+    title: Many categories
+    steps:
+      - name: 25 categories
+        do:
+          - open_library: Simulated ordinal data
+          - compute: {name: y25, formula: "5 * (y_ord - 1) + 1 + (ROW() - 1) % 5"}
+          - compute: {name: y120, formula: "24 * (y_ord - 1) + 1 + (ROW() - 1) % 24"}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y25], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {notice: "'y25' has 25 categories. If it is a continuous measure, Linear Regression may be more suitable.", type: warning}
+          - numbers: {table: coefs, fit: y25, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: 120 categories
+        do:
+          - unassign: {Dependent Variable: [y25]}
+          - assign: {Dependent Variable: [y120]}
+        check:
+          - {error: "'y120' has 120 categories, more than the 100 an ordered model allows here. If it is a continuous measure, use Linear Regression."}
+
+  - id: "21"
+    title: An Integer outcome typed in the order 3, 1, 5, 2, 4
+    steps:
+      - name: typed and set to Ordinal
+        do:
+          - open_library: Simulated ordinal data
+          - copy_to_data: {from: y_ord, name: yt}
+          - set_cells: {column: yt, rows: [1, 1], value: 3}
+          - set_cells: {column: yt, rows: [2, 2], value: 1}
+          - set_cells: {column: yt, rows: [3, 3], value: 5}
+          - set_cells: {column: yt, rows: [4, 4], value: 2}
+          - set_cells: {column: yt, rows: [5, 5], value: 4}
+          - measure: {yt: ordinal}
+        check:
+          # jamovi's stored order (Stage A 1(a): insertLevel keeps descending
+          # levels descending), recorded as seen
+          - {levels: yt, equals: ["5", "4", "3", "2", "1"]}
+      - name: fitted in code order
+        do:
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [yt], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "1|2"}
+          - {text: {table: thresholds, row: 4, col: Threshold}, equals: "4|5"}
+          - numbers: {table: thresholds, fit: typed, from: thresholds, rows: ["1|2", "2|3", "3|4", "4|5"], cols: {Estimate: estimate}}
+          - numbers: {table: coefs, fit: typed, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {notice: "'yt' is ordered by its numeric codes, from lowest to highest: 1, 2, 3, 4, 5. Reordering its levels in the data setup does not change this; recode the values to change the order.", type: info}
+      - name: levels reordered in Setup change nothing
+        do: [{reorder_levels: {column: yt, order: ["2", "1", "3", "5", "4"]}}]
+        check:
+          - numbers: {table: coefs, fit: typed, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "1|2"}
+          - {notice: "'yt' is ordered by its numeric codes, from lowest to highest: 1, 2, 3, 4, 5. Reordering its levels in the data setup does not change this; recode the values to change the order.", type: info}
+
+  - id: "22"
+    title: y_ord_f keeps its order
+    steps:
+      - name: y_ord_f
+        do: *model
+        check:
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "Strongly disagree|Disagree"}
+          - {text: {table: thresholds, row: 4, col: Threshold}, equals: "Agree|Strongly agree"}
+          - {note: thresholds, equals: "Categories of y_ord_f, from lowest to highest: Strongly disagree, Disagree, Neutral, Agree, Strongly agree."}
+          - {notice_count: 0}
+          - numbers: {table: thresholds, fit: oim, from: thresholds, rows: ["Disagree|Neutral"], cols: {Estimate: estimate}}
+
+  - id: "23"
+    title: A text Likert outcome imported from a CSV
+    steps:
+      - name: imported, alphabetical
+        do:
+          - open_fixture: likert
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_text], Covariates: [x1, x2]}
+        check:
+          - {notice: "The categories of 'y_text' are in alphabetical order, which is how text values are ordered when data are imported: Agree, Disagree, Neutral, Strongly agree, Strongly disagree. If that is not their natural order, reorder the levels in the variable's setup.", type: info}
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "Agree|Disagree"}
+          - numbers: {table: coefs, fit: lik_alpha, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: levels reordered in Setup
+        do: [{reorder_levels: {column: y_text, order: [Strongly disagree, Disagree, Neutral, Agree, Strongly agree]}}]
+        check:
+          - {no_notice: "The categories of 'y_text' are in alphabetical order, which is how text values are ordered when data are imported: Agree, Disagree, Neutral, Strongly agree, Strongly disagree. If that is not their natural order, reorder the levels in the variable's setup."}
+          - {notice_count: 0}
+          - {text: {table: thresholds, row: 1, col: Threshold}, equals: "Strongly disagree|Disagree"}
+          - numbers: {table: coefs, fit: lik_natural, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: lik_natural, from: thresholds, rows: ["Strongly disagree|Disagree", "Agree|Strongly agree"], cols: {Estimate: estimate}}
+
+  - id: "24"
+    title: Every visibility rule
+    steps:
+      - name: defaults
+        do: [*model, {expand: Marginal Effects}, {expand: Proportional Odds}]
+        check:
+          - {enabled: Confidence level}
+          - {column_visible: {table: coefs, col: Lower}}
+          - {column_visible: {table: thresholds, col: Lower}}
+          - {column_visible: {table: ame, col: Lower}}
+          - {hidden: oddsRatios}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {hidden: brantTest}
+          - {hidden: constraints}
+          - {column_hidden: {table: coefs, col: Threshold}}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {column_visible: {table: modelFit, col: AIC}}
+          - {enabled: Odds ratios (logit only)}
+          - {enabled: "Brant test (logit, model-based SEs only)"}
+      - name: CI off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, thresholds, ame]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: thresholds, col: Lower}}
+          - {column_hidden: {table: ame, col: Upper}}
+          - {no_blank: [coefs, thresholds, ame]}
+      - name: CI on, every table on
+        do:
+          - checkbox: {Confidence interval: true}
+          - checkbox: {Odds ratios (logit only): true, Marginal effects at the means: true, Predictive margins by factor level: true, "Brant test (logit, model-based SEs only)": true}
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {visible: oddsRatios}
+          - {column_visible: {table: oddsRatios, col: Lower}}
+          - {visible: mem}
+          - {column_visible: {table: mem, col: Lower}}
+          - {visible: predMargins}
+          - {column_visible: {table: predMargins, col: Lower}}
+          - {visible: brantTest}
+      - name: probit
+        do: [{radio: {link: probit}}]
+        check:
+          - {disabled: Odds ratios (logit only)}
+          - {hidden: oddsRatios}
+          - {disabled: "Brant test (logit, model-based SEs only)"}
+          - {hidden: brantTest}
+          - {note: modelFit, contains: "The Brant test is not shown"}
+          - {visible: mem}
+      - name: logit, robust
+        do: [{radio: {link: logit}}, {radio: {seType: robust}}]
+        check:
+          - {enabled: Odds ratios (logit only)}
+          - {visible: oddsRatios}
+          - {disabled: "Brant test (logit, model-based SEs only)"}
+          - {hidden: brantTest}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+      - name: clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {column_visible: {table: modelFit, col: Clusters}}
+          - {column_visible: {table: modelFit, col: AIC}}
+      - name: weighted
+        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
+      - name: x2 in Vary
+        do: *vary_x2
+        check:
+          - {column_visible: {table: coefs, col: Threshold}}
+          - {column_visible: {table: oddsRatios, col: Threshold}}
+          - {visible: constraints}
+          - {column_visible: {table: constraints, col: "Wald χ²"}}
+      - name: tables off
+        do: [{checkbox: {Odds ratios (logit only): false, Marginal effects at the means: false, Predictive margins by factor level: false, Average marginal effects: false}}]
+        watch: [coefs, thresholds]
+        check:
+          - {hidden: oddsRatios}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {hidden: ame}
+          - {no_blank: [coefs, thresholds]}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated ordinal data
+          - rename: {x1: "x one"}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_ord_f], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(oim, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {y_ord_f: Agree, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {y_ord_f: Disagree, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {y_ord_f: Neutral, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: ["f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: y_ord_f}]
+        check:
+          - {error: "Argument 'dep' contains 'y_ord_f' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [y_ord_f]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(ord$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {notice: "Turning points are not shown in Ordered Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability."}
+          - {hidden: turningPoints}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_ordreg reopened
+        do: [{open_legacy: legacy_1_0_0_ordreg}, {edit_analysis: Ordered Regression (Logit/Probit)}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V6)
+  # is V7's; V7 is the review's point 6, a numeric outcome
+  - id: "V1"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: Estimate}, source: 'stl("_hatsq", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V2"
+    title: 1.2.0, the margins plot, one panel, then a panel per category
+    steps:
+      - name: x1, a curve per category
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, 1)'}
+          - {number: {table: mpTable, row: 5, col: Estimate}, source: 'stg("mp", 1, 5)'}
+          - {number: {table: mpTable, row: 250, col: SE}, source: 'stg("mp", 50, 5, "se")'}
+          - {text: {table: mpTable, row: 5, col: Outcome}, text_source: 'levels(ord$y_ord_f)[5]', equals: from_source}
+      - name: one panel per category
+        do: [{checkbox: {One panel per category: true}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, 1)', kept: true}
+          - {no_error: true}
+  - id: "V3"
+    title: 1.2.0, the effect plot, a panel per category
+    steps:
+      - name: x1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, 1)'}
+          - {number: {table: epTable, row: 3, col: Effect}, source: 'stg("ep", 1, 3)'}
+          - {number: {table: epTable, row: 250, col: SE}, source: 'stg("ep", 50, 5, "se")'}
+  - id: "V4"
+    title: 1.2.0, the elasticities per category
+    steps:
+      - name: the three kinds
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: 1, col: Estimate}, source: 'ste("x1", "eyex", 1)'}
+          - {number: {table: genElas, row: 5, col: Estimate}, source: 'ste("x1", "eyex", 5)'}
+          - {number: {table: genElas, row: 7, col: SE}, source: 'ste("x1", "dyex", 2, "se")'}
+          - {number: {table: genElas, row: 30, col: Estimate}, source: 'ste("x2", "eydx", 5)'}
+          - {text: {table: genElas, row: 5, col: Outcome}, text_source: 'levels(ord$y_ord_f)[5]', equals: from_source}
+  - id: "V5"
+    title: 1.2.0, Lines by is not offered (the margins plot's categories are its curves)
+    steps:
+      - name: the margins plot without Lines by
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {box: Lines by, equals: []}
+          - {box: Horizontal axis, equals: [x1]}
+          - {number: {table: mpTable, row: 2, col: Estimate}, source: 'stg("mp", 1, 2)'}
+  - id: "V7"
+    title: 1.2.0, a numeric five-category outcome, one panel per category (review point 6)
+    steps:
+      - name: y_ord (numeric), panels
+        do:
+          - open_library: Simulated ordinal data
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y_ord], Covariates: [x1, x2], Factors: [f1]}
+          - expand: Plots
+          - checkbox: {Margins plot: true, One panel per category: true, Table of plotted values: true}
+          - assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}
+        check:
+          - {image_drawn: marginsPlot}
+          - {no_error: true}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, 1)'}
+          - {number: {table: mpTable, row: 250, col: Estimate}, source: 'stg("mp", 50, 5)'}
+          - {text: {table: mpTable, row: 5, col: Outcome}, equals: "5"}
+  - id: "V6"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_ordreg reopened
+        do: [{open_legacy: legacy_1_1_0_ordreg}, {edit_analysis: Ordered Regression (Logit/Probit)}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: linkTest}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+
+  # 1.3.0's targeted item (EXTENSIONS_SPEC.md, Section 8.4; rule 8 from
+  # 1.1.0), written in Y4; Section 9's items in Y5
+  - id: "Y1"
+    title: 1.3.0, Vary across thresholds (terms) (targeted, Y4) - filled from Model Terms, kept in step when a term is removed
+    steps:
+      - name: x1 x x2 in Model Terms, listed by the terms supplier
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {supplier: Terms in the model, equals: ["x1 \u273B x2"]}
+          - {box: Vary across thresholds (terms), equals: []}
+      - name: x1 x x2 into Vary across thresholds (terms)
+        do: [{assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 \u273B x2"]}}]
+        check:
+          - {box: Vary across thresholds (terms), equals: ["x1 \u273B x2"]}
+          - numbers: {table: coefs, fit: y4_vt, from: coefs, rows: [["x1 \u00D7 x2", "Strongly disagree|Disagree"], ["x1 \u00D7 x2", "Agree|Strongly agree"]], cols: {Estimate: estimate, SE: se}}
+          - {notice: "x1 \u00D7 x2 varies across thresholds but x1 does not. The effect of x1 then differs across thresholds only through x1 \u00D7 x2. Add x1 to Vary across thresholds if its own effect should vary."}
+      - name: x1 x x2 removed from Model Terms, it leaves Vary across thresholds (terms)
+        do: [{unassign: {Model Terms: ["x1 \u273B x2"]}}]
+        check:
+          - {box: Vary across thresholds (terms), equals: []}
+          - {supplier: Terms in the model, equals: []}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2], cols: {Estimate: estimate}}
+          - {no_error: true}
+
+  # 1.3.0's items (EXTENSIONS_SPEC.md, Section 9.1), written in Y5
+  - id: "Y2"
+    title: 1.3.0, a varying product whose variables do not vary - an INFO for each (vary_component_parallel); none once the variable varies
+    steps:
+      - name: x1 x x2 varies, x1 and x2 do not
+        do: [*model, {interaction: [x1, x2]}, {assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 ✻ x2"]}}]
+        check:
+          - {notice: from_source, text_source: 'notices(y5r_vt)[1]', type: info}
+          - {notice: from_source, text_source: 'notices(y5r_vt)[2]', type: info}
+          - {notice_count: 2}
+      - name: x1 into Vary across thresholds - only x2's INFO is left
+        do: [{assign_from: {supplier: Predictors in the model, box: Vary across thresholds, vars: [x1]}}]
+        check:
+          - {box: Vary across thresholds, equals: [x1]}
+          - {no_notice: from_source, text_source: 'notices(y5r_vt)[1]'}
+          - {notice: from_source, text_source: 'notices(y5r_vtx1)', type: info}
+          - {notice_count: 1}
+          - numbers: {table: coefs, fit: y5_vtx1, from: coefs, rows: [[x1, "Strongly disagree|Disagree"], [x1, "Agree|Strongly agree"], ["x1 × x2", "Disagree|Neutral"], x2], cols: {Estimate: estimate, SE: se}}
+  - id: "Y3"
+    title: 1.3.0, a varying square
+    steps:
+      - name: x1 squared in Model Terms, listed by the terms supplier
+        do: [*model, {square: x1}]
+        check:
+          # A list draws the power as a superscript, read as "x1 2"
+          - {supplier: Terms in the model, equals: ["x1 2"]}
+          - {box: Vary across thresholds (terms), equals: []}
+      - name: x1 squared into Vary across thresholds (terms)
+        do: [{assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 2"]}}]
+        check:
+          - {box: Vary across thresholds (terms), equals: ["x1 2"]}
+          - numbers: {table: coefs, fit: y5_vsq, from: coefs, rows: [["x1²", "Strongly disagree|Disagree"], ["x1²", "Neutral|Agree"], ["x1²", "Agree|Strongly agree"], x1], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: y5_vsq, from: thresholds, rows: ["Strongly disagree|Disagree", "Agree|Strongly agree"], cols: {Estimate: estimate}}
+          - {notice: from_source, text_source: 'notices(y5r_vsq)', type: info}
+          - {no_error: true}
+  - id: "Y4"
+    title: 1.3.0, a term removed from Model Terms leaves Vary across thresholds (terms); the other varying term stays
+    steps:
+      - name: x1 x x2 and x1 squared, both varying
+        do: [*model, {interaction: [x1, x2]}, {square: x1}, {assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 ✻ x2", "x1 2"]}}]
+        check:
+          - {box: Vary across thresholds (terms), equals: ["x1 ✻ x2", "x1 2"]}
+          - numbers: {table: coefs, fit: y5_v2, from: coefs, rows: [["x1 × x2", "Disagree|Neutral"], ["x1²", "Disagree|Neutral"]], cols: {Estimate: estimate, SE: se}}
+      - name: x1 x x2 removed from Model Terms - x1 squared still varies
+        do: [{unassign: {Model Terms: ["x1 ✻ x2"]}}]
+        check:
+          - {box: Vary across thresholds (terms), equals: ["x1 2"]}
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 2"]}
+          - numbers: {table: coefs, fit: y5_vsq, from: coefs, rows: [["x1²", "Disagree|Neutral"], x2], cols: {Estimate: estimate, SE: se}}
+          - {no_error: true}
+  - id: "Y5"
+    title: 1.3.0, margins per category through a varying product (AMEs and MEMs)
+    steps:
+      - name: x1 x x2 varying, the effects on each category
+        do: [*model, {interaction: [x1, x2]}, {assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 ✻ x2"]}}, {expand: "Marginal Effects"}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - numbers: {table: ame, fit: y4_vt, from: ame, rows: [[x1, Strongly disagree], [x1, Neutral], [x1, Strongly agree], [x2, Disagree], ["f1: High income", Agree]], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: y4_vt, from: mem, rows: [[x1, Strongly disagree], [x1, Agree], [x2, Strongly agree]], cols: {Effect: estimate, SE: se}}
+          - {no_error: true}
+  - id: "Y6"
+    title: 1.3.0, syntax mode with a varying product (varyTerms), run in R
+    steps:
+      - name: x1 x x2 into Vary across thresholds (terms), in syntax mode
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}, {assign_from: {supplier: Terms in the model, box: Vary across thresholds (terms), vars: ["x1 ✻ x2"]}}]
+        check:
+          - {syntax: "raidermetrics::ordreg(", contains: "varyTerms = ~ x1:x2"}
+          - syntax_run:
+              data: data/sim_ordinal.omv
+              numbers:
+                - {table: coefs, row: "Strongly disagree|Disagree", col: est, source: 'ot(y4_vt, "coefs", "x1 × x2", "Strongly disagree|Disagree", "estimate")'}
+                - {table: coefs, row: "Agree|Strongly agree", col: se, source: 'ot(y4_vt, "coefs", "x1 × x2", "Agree|Strongly agree", "se")'}
+                - {table: ame, row: '"out:1:cov:x1"', col: est, source: 'ot(y4_vt, "ame", "x1", "Strongly disagree", "estimate")'}
+                - {table: modelFit, row: 1, col: ll, source: y4_vt$fit$ll}
+  - id: "Y7"
+    title: 1.3.0, a file saved under 1.2.1 with x2 in Vary across thresholds reopened - vary and its results unchanged
+    steps:
+      - name: legacy_1_2_1_ordreg reopened
+        do: [{open_legacy: legacy_1_2_1_ordreg}, {edit_analysis: Ordered Regression (Logit/Probit)}]
+        check:
+          - {box: Vary across thresholds, equals: [x2]}
+          - {box: Vary across thresholds (terms), equals: []}
+          - numbers: {table: coefs, fit: y5_legacy, from: coefs, rows: [x1, [x2, "Strongly disagree|Disagree"], [x2, "Agree|Strongly agree"], "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: thresholds, fit: y5_legacy, from: thresholds, rows: ["Strongly disagree|Disagree", "Agree|Strongly agree"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: y5_legacy$fit$ll}
+          - {no_error: true}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the predicted probabilities saved, one column per category
+    steps:
+      - name: Predicted probabilities ticked
+        do: [*model, {expand: Save}, {checkbox: {Predicted probabilities: true}}]
+        check:
+          - columns: [x1, x2, f1, cluster_id, w, y_ord, y_ord_f, "Predicted probability of Strongly disagree (y_ord_f)", "Predicted probability of Disagree (y_ord_f)", "Predicted probability of Neutral (y_ord_f)", "Predicted probability of Agree (y_ord_f)", "Predicted probability of Strongly agree (y_ord_f)"]
+          - column: {name: "Predicted probability of Strongly disagree (y_ord_f)", rows: {1: 'at_row(u_f, 1, col = 1)', 2000: 'at_row(u_f, 2000, col = 1)'}}
+          - column: {name: "Predicted probability of Neutral (y_ord_f)", rows: {2: 'at_row(u_f, 2, col = 3)'}}
+          - column: {name: "Predicted probability of Strongly agree (y_ord_f)", rows: {1: 'at_row(u_f, 1, col = 5)'}}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data, one panel per category (an Outcome column)
+    steps:
+      - name: the margins plot on x1 in panels, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}},
+             {checkbox: {One panel per category: true}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Ordered Regression (Logit/Probit)"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Ordered Regression (Logit/Probit)"
+          - columns: [x1, Outcome, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - measure: Outcome
+            equals: nominal
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 250: 'u_mp$estimate[250]'}}
+          - column: {name: SE, rows: {250: 'u_mp$se[250]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated ordinal data
+  # 1.4.0's item U3 (setSize2, IMPROVEMENTS_SPEC.md, Sections 7 and 11.4), written in U5: one
+  # panel per category, five categories, so M is 500 x max(400, 220 x 5) and there is no strip;
+  # a resize scales the panels, so the element is M x scale with the scales jamovi sends (and
+  # the PNG that times the device pixel ratio)
+  - id: "U3"
+    title: 1.4.0, the margins plot with one panel per category resized, the panels scaled (M 500 x 1100, B 0)
+    steps:
+      - name: x1, one panel per category, at the default size
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}},
+             {checkbox: {One panel per category: true}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 1100], b: [0, 0]}
+      - name: resized by 50 px each way
+        do: [{resize_image: {image: marginsPlot, keys: 5}}]
+        check:
+          - {image_changed: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 1100], b: [0, 0]}

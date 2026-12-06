@@ -1,0 +1,5 @@
+# uitest/.gitignore
+# npm's packages and the suite's outputs stay local (the Node runtime is
+# outside the repository, in jamovi_dev/tools/node)
+node_modules/
+results/

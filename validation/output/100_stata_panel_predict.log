@@ -1,0 +1,422 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  pp
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/100_stata_panel_predict.log
+  log type:  text
+ opened on:   2 Dec 2026, 11:56:58
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run  2 Dec 2026 11:56:58
+
+. display "data folder `datadir'; reference folder `refdir'"
+data folder validation/data; reference folder validation/reference
+
+. which xtreg
+C:\Program Files\Stata19\ado\base\x\xtreg.ado
+*! version 2.0.2  22apr2024
+
+. which xtreg_re
+C:\Program Files\Stata19\ado\base\x\xtreg_re.ado
+*! version 1.8.5  09may2024
+
+. 
+. capture frame drop F_fit
+
+. frame create F_fit str4 family str4 data str12 case str16 quantity double value
+
+. 
+. * The fit scalars of the last estimation, and its _cons
+. capture program drop postfit
+
+. program define postfit
+  1.     args data case
+  2.     foreach s in N N_g sigma_u sigma_e rho theta thta_min thta_5 thta_50 thta_95 thta_max {
+  3.         capture confirm scalar e(`s')
+  4.         if !_rc frame post F_fit ("fit") ("`data'") ("`case'") ("`s'") (e(`s'))
+  5.     }
+  6.     frame post F_fit ("fit") ("`data'") ("`case'") ("_cons") (_b[_cons])
+  7. end
+
+. 
+. * The per-row values of the last estimation, appended to the file `rows'
+. capture program drop postrows
+
+. program define postrows
+  1.     args data case qs rows
+  2.     foreach q of local qs {
+  3.         preserve
+  4.         keep household year p_`q'
+  5.         rename p_`q' value
+  6.         generate str4 family = "row"
+  7.         generate str4 data = "`data'"
+  8.         generate str12 case = "`case'"
+  9.         generate str16 quantity = "`q'"
+ 10.         capture confirm file "`rows'"
+ 11.         if !_rc append using "`rows'"
+ 12.         quietly save "`rows'", replace
+ 13.         restore
+ 14.     }
+ 15. end
+
+. 
+. tempfile rows
+
+. local XA "income_k debt_ratio educ_yrs i.employment i.region"
+
+. local XT "income_k debt_ratio i.employment"
+
+. foreach D in b u {
+  2.     if "`D'" == "b" use "`datadir'/sim_panel.dta", clear
+  3.     else use "`datadir'/sim_panel_unbal.dta", clear
+  4.     xtset household year
+  5.     sort household year
+  6. 
+.     * pooled OLS
+.     regress savings_pct `XA'
+  7.     postfit `D' pool
+  8.     predict double p_xb, xb
+  9.     predict double p_e, residuals
+ 10.     postrows `D' pool "xb e" "`rows'"
+ 11.     drop p_*
+ 12. 
+.     * fixed effects
+.     xtreg savings_pct `XT', fe
+ 13.     postfit `D' fe
+ 14.     predict double p_xb, xb
+ 15.     predict double p_e, e
+ 16.     predict double p_u, u
+ 17.     postrows `D' fe "xb e u" "`rows'"
+ 18.     drop p_*
+ 19. 
+.     * random effects, the module's components
+.     xtreg savings_pct `XA', re sa
+ 20.     postfit `D' re
+ 21.     predict double p_xb, xb
+ 22.     predict double p_e, e
+ 23.     predict double p_u, u
+ 24.     postrows `D' re "xb e u" "`rows'"
+ 25.     drop p_*
+ 26. 
+.     * random effects, Stata's default components (information, balanced
+.     * panel only)
+.     if "`D'" == "b" {
+ 27.         xtreg savings_pct `XA', re
+ 28.         postfit `D' re_plain
+ 29.         predict double p_xb, xb
+ 30.         predict double p_e, e
+ 31.         predict double p_u, u
+ 32.         postrows `D' re_plain "xb e u" "`rows'"
+ 33.         drop p_*
+ 34.     }
+ 35. }
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2024
+         Delta: 1 unit
+
+      Source |       SS           df       MS      Number of obs   =       900
+-------------+----------------------------------   F(8, 891)       =     94.07
+       Model |  14790.5008         8   1848.8126   Prob > F        =    0.0000
+    Residual |  17510.7805       891  19.6529523   R-squared       =    0.4579
+-------------+----------------------------------   Adj R-squared   =    0.4530
+       Total |  32301.2813       899   35.930235   Root MSE        =    4.4332
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1375206   .0113304    12.14   0.000     .1152832    .1597579
+  debt_ratio |  -3.076371   1.486687    -2.07   0.039    -5.994187   -.1585542
+    educ_yrs |   .5024242   .0699546     7.18   0.000     .3651291    .6397193
+             |
+  employment |
+  Part-time  |   2.126198   .4531394     4.69   0.000     1.236853    3.015543
+  Full-time  |   6.259602   .4265401    14.68   0.000     5.422462    7.096743
+             |
+      region |
+    Midwest  |    .391356   .3964079     0.99   0.324     -.386646    1.169358
+      South  |  -.9171228   .4167409    -2.20   0.028    -1.735031   -.0992146
+       West  |    1.63322   .4152699     3.93   0.000     .8181985    2.448241
+             |
+       _cons |  -1.394721   1.185694    -1.18   0.240      -3.7218    .9323568
+------------------------------------------------------------------------------
+
+Fixed-effects (within) regression               Number of obs     =        900
+Group variable: household                       Number of groups  =        150
+
+R-squared:                                      Obs per group:
+     Within  = 0.1762                                         min =          6
+     Between = 0.6515                                         avg =        6.0
+     Overall = 0.3948                                         max =          6
+
+                                                F(4, 746)         =      39.88
+corr(u_i, Xb) = 0.4570                          Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0832978   .0100292     8.31   0.000     .0636089    .1029866
+  debt_ratio |  -2.969422   1.261663    -2.35   0.019    -5.446255   -.4925892
+             |
+  employment |
+  Part-time  |    .705474   .3922498     1.80   0.072    -.0645709    1.475519
+  Full-time  |   2.991199   .4052045     7.38   0.000     2.195722    3.786675
+             |
+       _cons |   10.82637   .6975754    15.52   0.000     9.456924    12.19581
+-------------+----------------------------------------------------------------
+     sigma_u |  3.8867263
+     sigma_e |  3.4471986
+         rho |  .55971628   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(149, 746) = 5.91                    Prob > F = 0.0000
+
+Random-effects GLS regression                   Number of obs     =        900
+Group variable: household                       Number of groups  =        150
+
+R-squared:                                      Obs per group:
+     Within  = 0.1751                                         min =          6
+     Between = 0.6427                                         avg =        6.0
+     Overall = 0.4488                                         max =          6
+
+                                                Wald chi2(8)      =     394.27
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1065002   .0100912    10.55   0.000     .0867218    .1262785
+  debt_ratio |  -3.007319   1.293207    -2.33   0.020    -5.541959   -.4726797
+    educ_yrs |   .5890977   .1058001     5.57   0.000     .3817332    .7964621
+             |
+  employment |
+  Part-time  |    1.29037   .3988732     3.24   0.001     .5085928    2.072147
+  Full-time  |   4.382629   .3968467    11.04   0.000     3.604824    5.160434
+             |
+      region |
+    Midwest  |   .3895649   .6061108     0.64   0.520    -.7983904     1.57752
+      South  |  -.7274342   .6365175    -1.14   0.253    -1.974986    .5201172
+       West  |   1.632215   .6349797     2.57   0.010     .3876772    2.876752
+             |
+       _cons |   .1405416   1.635936     0.09   0.932    -3.065833    3.346916
+-------------+----------------------------------------------------------------
+     sigma_u |  2.2225288
+     sigma_e |  3.4471986
+         rho |  .29362715   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+Random-effects GLS regression                   Number of obs     =        900
+Group variable: household                       Number of groups  =        150
+
+R-squared:                                      Obs per group:
+     Within  = 0.1751                                         min =          6
+     Between = 0.6427                                         avg =        6.0
+     Overall = 0.4488                                         max =          6
+
+                                                Wald chi2(8)      =     394.27
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1065002   .0100912    10.55   0.000     .0867218    .1262785
+  debt_ratio |  -3.007319   1.293207    -2.33   0.020    -5.541959   -.4726797
+    educ_yrs |   .5890977   .1058001     5.57   0.000     .3817332    .7964621
+             |
+  employment |
+  Part-time  |    1.29037   .3988732     3.24   0.001     .5085928    2.072147
+  Full-time  |   4.382629   .3968467    11.04   0.000     3.604824    5.160434
+             |
+      region |
+    Midwest  |   .3895649   .6061108     0.64   0.520    -.7983904     1.57752
+      South  |  -.7274342   .6365175    -1.14   0.253    -1.974986    .5201172
+       West  |   1.632215   .6349797     2.57   0.010     .3876772    2.876752
+             |
+       _cons |   .1405416   1.635936     0.09   0.932    -3.065833    3.346916
+-------------+----------------------------------------------------------------
+     sigma_u |  2.2225288
+     sigma_e |  3.4471986
+         rho |  .29362715   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+Panel variable: household (unbalanced)
+ Time variable: year, 2019 to 2024, but with gaps
+         Delta: 1 unit
+
+      Source |       SS           df       MS      Number of obs   =       829
+-------------+----------------------------------   F(8, 820)       =     88.44
+       Model |  15529.8757         8  1941.23446   Prob > F        =    0.0000
+    Residual |  17999.7915       820  21.9509653   R-squared       =    0.4632
+-------------+----------------------------------   Adj R-squared   =    0.4579
+       Total |  33529.6672       828  40.4947672   Root MSE        =    4.6852
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1484055   .0121529    12.21   0.000      .124551      .17226
+  debt_ratio |  -5.723989    1.56091    -3.67   0.000    -8.787838   -2.660139
+    educ_yrs |   .5503002   .0756857     7.27   0.000     .4017397    .6988607
+             |
+  employment |
+  Part-time  |     3.7869   .5170492     7.32   0.000     2.772004    4.801796
+  Full-time  |   6.658608   .4706408    14.15   0.000     5.734805     7.58241
+             |
+      region |
+    Midwest  |   .5377403   .4649638     1.16   0.248     -.374919      1.4504
+      South  |  -.7860146   .4429446    -1.77   0.076    -1.655453    .0834242
+       West  |   .5969813   .4624647     1.29   0.197    -.3107728    1.504735
+             |
+       _cons |  -1.968678   1.254555    -1.57   0.117    -4.431196    .4938402
+------------------------------------------------------------------------------
+
+Fixed-effects (within) regression               Number of obs     =        829
+Group variable: household                       Number of groups  =        200
+
+R-squared:                                      Obs per group:
+     Within  = 0.1263                                         min =          1
+     Between = 0.6332                                         avg =        4.1
+     Overall = 0.3955                                         max =          6
+
+                                                F(4, 625)         =      22.58
+corr(u_i, Xb) = 0.5077                          Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0756667   .0111311     6.80   0.000     .0538078    .0975256
+  debt_ratio |  -5.359622    1.36066    -3.94   0.000    -8.031641   -2.687603
+             |
+  employment |
+  Part-time  |     1.7197   .4787085     3.59   0.000     .7796283    2.659772
+  Full-time  |   2.506643   .4999187     5.01   0.000     1.524919    3.488366
+             |
+       _cons |   12.18293   .8044181    15.15   0.000     10.60325    13.76262
+-------------+----------------------------------------------------------------
+     sigma_u |  4.5540787
+     sigma_e |  3.5512651
+         rho |  .62185723   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(199, 625) = 4.62                    Prob > F = 0.0000
+
+Random-effects GLS regression                   Number of obs     =        829
+Group variable: household                       Number of groups  =        200
+
+R-squared:                                      Obs per group:
+     Within  = 0.1207                                         min =          1
+     Between = 0.6186                                         avg =        4.1
+     Overall = 0.4526                                         max =          6
+
+                                                Wald chi2(8)      =     362.40
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1112407   .0109254    10.18   0.000     .0898274     .132654
+  debt_ratio |  -5.294916   1.365903    -3.88   0.000    -7.972037   -2.617795
+    educ_yrs |   .6688349   .1062467     6.30   0.000     .4605952    .8770747
+             |
+  employment |
+  Part-time  |   2.833571   .4690946     6.04   0.000     1.914163     3.75298
+  Full-time  |    4.77089     .45747    10.43   0.000     3.874266    5.667515
+             |
+      region |
+    Midwest  |    .855073   .6683703     1.28   0.201    -.4549087    2.165055
+      South  |  -.7493144   .6413185    -1.17   0.243    -2.006276    .5076467
+       West  |   .6030836   .6603915     0.91   0.361    -.6912599    1.897427
+             |
+       _cons |  -.6410603   1.633084    -0.39   0.695    -3.841847    2.559726
+-------------+----------------------------------------------------------------
+     sigma_u |  2.5511989
+     sigma_e |  3.5512651
+         rho |  .34040701   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. use "`rows'", clear
+
+. tempfile fits
+
+. frame F_fit: quietly save "`fits'"
+
+. append using "`fits'"
+
+. order family data case quantity household year value
+
+. sort family data case quantity household year
+
+. count
+  16,573
+
+. tabulate case quantity if family == "row"
+
+             |             quantity
+        case |         e          u         xb |     Total
+-------------+---------------------------------+----------
+          fe |     1,729      1,729      1,729 |     5,187 
+        pool |     1,729          0      1,729 |     3,458 
+          re |     1,729      1,729      1,729 |     5,187 
+    re_plain |       900        900        900 |     2,700 
+-------------+---------------------------------+----------
+       Total |     6,087      4,358      6,087 |    16,532 
+
+. list if family == "fit", noobs sepby(data case) abbreviate(16)
+
+  +---------------------------------------------------------------------+
+  | family   data       case   quantity   household   year        value |
+  |---------------------------------------------------------------------|
+  |    fit      b         fe          N           .      .          900 |
+  |    fit      b         fe        N_g           .      .          150 |
+  |    fit      b         fe      _cons           .      .    10.826368 |
+  |    fit      b         fe        rho           .      .    .55971628 |
+  |    fit      b         fe    sigma_e           .      .    3.4471986 |
+  |    fit      b         fe    sigma_u           .      .    3.8867263 |
+  |---------------------------------------------------------------------|
+  |    fit      b       pool          N           .      .          900 |
+  |    fit      b       pool      _cons           .      .   -1.3947213 |
+  |---------------------------------------------------------------------|
+  |    fit      b         re          N           .      .          900 |
+  |    fit      b         re        N_g           .      .          150 |
+  |    fit      b         re      _cons           .      .    .14054162 |
+  |    fit      b         re        rho           .      .    .29362715 |
+  |    fit      b         re    sigma_e           .      .    3.4471986 |
+  |    fit      b         re    sigma_u           .      .    2.2225288 |
+  |    fit      b         re      theta           .      .    .46502624 |
+  |---------------------------------------------------------------------|
+  |    fit      b   re_plain          N           .      .          900 |
+  |    fit      b   re_plain        N_g           .      .          150 |
+  |    fit      b   re_plain      _cons           .      .    .14054162 |
+  |    fit      b   re_plain        rho           .      .    .29362715 |
+  |    fit      b   re_plain    sigma_e           .      .    3.4471986 |
+  |    fit      b   re_plain    sigma_u           .      .    2.2225288 |
+  |    fit      b   re_plain      theta           .      .    .46502624 |
+  |---------------------------------------------------------------------|
+  |    fit      u         fe          N           .      .          829 |
+  |    fit      u         fe        N_g           .      .          200 |
+  |    fit      u         fe      _cons           .      .    12.182935 |
+  |    fit      u         fe        rho           .      .    .62185723 |
+  |    fit      u         fe    sigma_e           .      .    3.5512651 |
+  |    fit      u         fe    sigma_u           .      .    4.5540787 |
+  |---------------------------------------------------------------------|
+  |    fit      u       pool          N           .      .          829 |
+  |    fit      u       pool      _cons           .      .   -1.9686778 |
+  |---------------------------------------------------------------------|
+  |    fit      u         re          N           .      .          829 |
+  |    fit      u         re        N_g           .      .          200 |
+  |    fit      u         re      _cons           .      .   -.64106028 |
+  |    fit      u         re        rho           .      .    .34040701 |
+  |    fit      u         re    sigma_e           .      .    3.5512651 |
+  |    fit      u         re    sigma_u           .      .    2.5511989 |
+  |    fit      u         re     thta_5           .      .    .29851293 |
+  |    fit      u         re    thta_50           .      .    .42874356 |
+  |    fit      u         re    thta_95           .      .     .5059254 |
+  |    fit      u         re   thta_max           .      .     .5059254 |
+  |    fit      u         re   thta_min           .      .     .1878467 |
+  +---------------------------------------------------------------------+
+
+. save "`refdir'/stata_panel_predict.dta"
+file validation/reference/stata_panel_predict.dta saved
+
+. log close pp
+      name:  pp
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/100_stata_panel_predict.log
+  log type:  text
+ closed on:   2 Dec 2026, 11:56:59
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

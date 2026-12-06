@@ -1,0 +1,974 @@
+---
+name:  nbreg
+title: Negative Binomial Regression
+jrs:   '1.1'
+
+items:
+    - name: modelFit
+      title: Model Fit
+      type: Table
+      rows: 1
+      clearWith: &fit
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+      columns:
+        - name: n
+          title: N
+          type: integer
+        - name: ll
+          title: Log likelihood
+          type: number
+        - name: r2
+          title: McFadden R²
+          type: number
+        - name: aic
+          title: AIC
+          type: number
+        - name: bic
+          title: BIC
+          type: number
+        - name: chi2
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: nclust
+          title: Clusters
+          type: integer
+          visible: (seType:cluster)
+
+    # One row per sample statistic (unweighted, and weighted with weights),
+    # one column per statistic, so that each column has its own type: the
+    # jamovi client sets one number of decimals per column, from its smallest
+    # value. The sample depends on the cluster variable when the standard
+    # errors are clustered (rows with it missing are dropped), so seType and
+    # cluster are listed
+    - name: outcomeSummary
+      title: Outcome Summary
+      type: Table
+      rows: 0
+      visible: (outcomeSummary)
+      clearWith: *fit
+      columns:
+        - name: sample
+          title: ''
+          type: text
+        - name: n
+          title: N
+          type: integer
+        - name: zeros
+          title: Zeros
+          type: integer
+        - name: zerosPct
+          title: Zeros %
+          type: number
+        - name: mean
+          title: Mean
+          type: number
+        - name: variance
+          title: Variance
+          type: number
+        - name: varMean
+          title: Variance/mean
+          type: number
+        - name: max
+          title: Maximum
+          type: number
+        - name: rate
+          title: Count per unit of exposure
+          type: number
+
+    # The Equation column is hidden while there is one equation (D5); the
+    # zero-inflated model of phase 2 adds the inflation rows
+    - name: coefs
+      title: Coefficients
+      type: Table
+      rows: 0
+      clearWith: &estimation
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+      columns:
+        - name: eq
+          title: Equation
+          type: text
+          combineBelow: true
+          visible: (zeroInflated)
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    # ln alpha and alpha, set apart from the coefficients as Stata sets
+    # /lnalpha and alpha apart (D4); no z or p
+    - name: dispersion
+      title: Dispersion
+      type: Table
+      rows: 2
+      clearWith: *estimation
+      columns:
+        - name: param
+          title: Parameter
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: odTest
+      title: Overdispersion Test
+      type: Table
+      rows: 1
+      clearWith: *fit
+      columns:
+        - name: test
+          title: Test
+          type: text
+        - name: chi2
+          title: χ̄²(01)
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    # The zero-inflated model against the same model without inflation on the
+    # same rows (COUNT_SPEC.md, Section 9, Z1, table 11; ZD4): three rows, the
+    # observed zeros, the zero-inflated fit and the fit without inflation
+    - name: zeroInflation
+      title: Zero Inflation
+      type: Table
+      rows: 3
+      visible: (zeroInflated && ziTable)
+      clearWith: *fit
+      columns:
+        - name: model
+          title: Model
+          type: text
+        - name: ll
+          title: Log likelihood
+          type: number
+        - name: aic
+          title: AIC
+          type: number
+        - name: bic
+          title: BIC
+          type: number
+        - name: zerosPct
+          title: Zeros %
+          type: number
+        - name: piBar
+          title: Average π
+          type: number
+        - name: lr
+          title: LR χ²
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: ziScore
+      title: Score Test for Zero Inflation
+      type: Table
+      rows: 0
+      visible: (ziScore)
+      clearWith:
+        - dep
+        - covs
+        - factors
+        - modelTerms
+        - transforms
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - ziScore
+      columns:
+        - name: term
+          title: ''
+          type: text
+        - name: z
+          title: z
+          type: number
+        - name: chi2
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: irr
+      title: Incidence-Rate Ratios
+      type: Table
+      rows: 0
+      visible: (irr)
+      clearWith: *estimation
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: IRR
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: ame
+      title: Average Marginal Effects
+      type: Table
+      rows: 0
+      visible: (ame)
+      clearWith: *estimation
+      columns: &effectColumns
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: mem
+      title: Marginal Effects at the Means
+      type: Table
+      rows: 0
+      visible: (mem)
+      clearWith: *estimation
+      columns: *effectColumns
+
+    - name: predMargins
+      title: Predictive Margins
+      type: Table
+      rows: 0
+      visible: (predMargins)
+      clearWith: *estimation
+      columns:
+        - name: factor
+          title: Factor
+          type: text
+          combineBelow: true
+        - name: level
+          title: Level
+          type: text
+        - name: est
+          title: Predicted count
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    # The rows depend on the data (the cap K, CD5), so they are added in
+    # .run()
+    - name: freqTable
+      title: Observed and Predicted Frequencies
+      type: Table
+      rows: 0
+      visible: (freqTable)
+      clearWith: *fit
+      columns:
+        - name: count
+          title: Count
+          type: text
+        - name: n
+          title: Observed N
+          type: integer
+        - name: pct
+          title: Observed %
+          type: number
+        - name: wpct
+          title: Weighted %
+          type: number
+        - name: pred
+          title: Predicted %
+          type: number
+
+    - name: cme
+      title: Conditional Marginal Effects
+      type: Table
+      rows: 0
+      visible: (cme)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: moderator
+          title: At
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: cmeDiff
+      title: Differences Between Conditional Effects
+      type: Table
+      rows: 0
+      visible: (cme && cmeDiff)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+        - cmeDiff
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: contrast
+          title: Difference
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: turningPoints
+      title: Turning Points
+      type: Table
+      rows: 0
+      visible: (turningPoints)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+        - turningPoints
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: est
+          title: Turning point
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: tpX
+          title: In units of x
+          type: number
+
+    - name: termTests
+      title: Tests of Model Terms
+      type: Table
+      rows: 0
+      visible: (termTests)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+        - termTests
+      columns:
+        - name: eq
+          title: Equation
+          type: text
+          combineBelow: true
+          visible: false
+        - name: term
+          title: Term
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: varTests
+      title: Tests of Each Variable
+      type: Table
+      rows: 0
+      visible: (varTests)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - seType
+        - cluster
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - ciWidth
+        - varTests
+      columns:
+        - name: term
+          title: Variable
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: genElas
+      title: Average Elasticities
+      type: Table
+      rows: 0
+      visible: (eyex || dyex || eydx)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - ciWidth
+        - eyex
+        - dyex
+        - eydx
+        - elasAt
+      columns:
+        - name: variable
+          title: Variable
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: linkTest
+      title: Link Test
+      type: Table
+      rows: 0
+      visible: (linkTest)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - linkTest
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: countsPlot
+      title: Observed and Predicted Counts
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .countsPlot
+      requiresData: false
+      visible: (countsPlot)
+      clearWith: *fit
+
+    - name: marginsPlot
+      title: Margins Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .marginsPlot
+      requiresData: false
+      visible: (marginsPlot)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpLines
+        - mpLineValues
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+        - mpBand
+        - mpRug
+
+    - name: mpTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (marginsPlot && mpTable)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpLines
+        - mpLineValues
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: number
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: effectPlot
+      title: Effect Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .effectPlot
+      requiresData: false
+      visible: (effectPlot)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+        - epBand
+
+    - name: epTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (effectPlot && epTable)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - exposure
+        - offset
+        - weights
+        - zeroInflated
+        - inflCovs
+        - inflFactors
+        - inflModelTerms
+        - inflLink
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    # 1.4.0 (IMPROVEMENTS_SPEC.md, Section 5.2): the Output columns, cleared only
+    # by the fit's options; titles and descriptions set in R
+    - name: meanOV
+      title: Predicted mean
+      type: Output
+      varTitle: Predicted mean
+      measureType: continuous
+      clearWith: *fit
+...

@@ -1,0 +1,136 @@
+"part","design","fit","quantity","n","pkg","ref","agree"
+"reference ridge search","B","logit_oim_","pkg_separation: fits searched / package converged and moved / reference moved / package converged",2,0,2,0
+"reference ridge search","B","probit_oim_","pkg_separation: fits searched / package converged and moved / reference moved / package converged",3,0,3,0
+"reference ridge search","C","C_nb2","pm40: fits searched / package converged and moved / reference moved / package converged",263,0,0,263
+"reference ridge search","C","C_poisson","pm40: fits searched / package converged and moved / reference moved / package converged",144,0,0,144
+"reference ridge search","A","logit_cluster_w","pm40: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","logit_oim_","pm40: fits searched / package converged and moved / reference moved / package converged",499,0,2,494
+"reference ridge search","A","logit_robust_","pm40: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","probit_oim_","pm40: fits searched / package converged and moved / reference moved / package converged",500,0,2,495
+"reference ridge search","C","C_nb2","random: fits searched / package converged and moved / reference moved / package converged",263,0,0,263
+"reference ridge search","C","C_poisson","random: fits searched / package converged and moved / reference moved / package converged",144,0,0,144
+"reference ridge search","A","logit_cluster_w","random: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","logit_oim_","random: fits searched / package converged and moved / reference moved / package converged",499,0,1,494
+"reference ridge search","A","logit_robust_","random: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","probit_oim_","random: fits searched / package converged and moved / reference moved / package converged",500,0,1,495
+"reference ridge search","C","C_nb2","separation: fits searched / package converged and moved / reference moved / package converged",263,0,0,263
+"reference ridge search","C","C_poisson","separation: fits searched / package converged and moved / reference moved / package converged",144,0,0,144
+"reference ridge search","A","logit_cluster_w","separation: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","logit_oim_","separation: fits searched / package converged and moved / reference moved / package converged",499,0,3,494
+"reference ridge search","A","logit_robust_","separation: fits searched / package converged and moved / reference moved / package converged",500,0,0,500
+"reference ridge search","B","probit_oim_","separation: fits searched / package converged and moved / reference moved / package converged",500,0,3,495
+"coverage","A","logit_cluster_","_cons",500,0.922,0.922,1
+"coverage","A","logit_cluster_w","_cons",500,0.92,0.92,1
+"coverage","B","logit_oim_","_cons",494,0.947368421052632,0.947368421052632,1
+"coverage","A","logit_robust_","_cons",500,0.726,0.726,1
+"coverage","B","logit_robust_","_cons",494,0.947368421052632,0.947368421052632,1
+"coverage","B","probit_oim_","_cons",495,0.94949494949495,0.94949494949495,1
+"coverage","B","probit_robust_","_cons",495,0.94949494949495,0.94949494949495,1
+"coverage","A","logit_cluster_","2.f1",500,0.944,0.944,1
+"coverage","A","logit_cluster_w","2.f1",500,0.952,0.952,1
+"coverage","B","logit_oim_","2.f1",494,0.947368421052632,0.947368421052632,1
+"coverage","A","logit_robust_","2.f1",500,0.966,0.966,1
+"coverage","B","logit_robust_","2.f1",494,0.945344129554656,0.945344129554656,1
+"coverage","B","probit_oim_","2.f1",495,0.945454545454545,0.945454545454545,1
+"coverage","B","probit_robust_","2.f1",495,0.945454545454545,0.945454545454545,1
+"coverage","A","logit_cluster_","3.f1",500,0.944,0.944,1
+"coverage","A","logit_cluster_w","3.f1",500,0.924,0.924,1
+"coverage","B","logit_oim_","3.f1",494,0.933198380566802,0.933198380566802,1
+"coverage","A","logit_robust_","3.f1",500,0.966,0.966,1
+"coverage","B","logit_robust_","3.f1",494,0.939271255060729,0.939271255060729,1
+"coverage","B","probit_oim_","3.f1",495,0.931313131313131,0.931313131313131,1
+"coverage","B","probit_robust_","3.f1",495,0.939393939393939,0.939393939393939,1
+"coverage","A","logit_cluster_","ame:2.f1",500,0.934,0.934,1
+"coverage","A","logit_cluster_w","ame:2.f1",500,0.946,0.946,1
+"coverage","B","logit_oim_","ame:2.f1",494,0.937246963562753,0.937246963562753,1
+"coverage","A","logit_robust_","ame:2.f1",500,0.944,0.944,1
+"coverage","B","logit_robust_","ame:2.f1",494,0.935222672064777,0.935222672064777,1
+"coverage","B","probit_oim_","ame:2.f1",495,0.933333333333333,0.933333333333333,1
+"coverage","B","probit_robust_","ame:2.f1",495,0.929292929292929,0.929292929292929,1
+"coverage","A","logit_cluster_","ame:3.f1",500,0.942,0.942,1
+"coverage","A","logit_cluster_w","ame:3.f1",500,0.928,0.928,1
+"coverage","B","logit_oim_","ame:3.f1",494,0.939271255060729,0.939271255060729,1
+"coverage","A","logit_robust_","ame:3.f1",500,0.902,0.902,1
+"coverage","B","logit_robust_","ame:3.f1",494,0.937246963562753,0.937246963562753,1
+"coverage","B","probit_oim_","ame:3.f1",495,0.903030303030303,0.903030303030303,1
+"coverage","B","probit_robust_","ame:3.f1",495,0.905050505050505,0.905050505050505,1
+"coverage","A","logit_cluster_","ame:x1",500,0.902,0.902,1
+"coverage","A","logit_cluster_w","ame:x1",500,0.898,0.898,1
+"coverage","B","logit_oim_","ame:x1",494,0.951417004048583,0.951417004048583,1
+"coverage","A","logit_robust_","ame:x1",500,0.752,0.752,1
+"coverage","B","logit_robust_","ame:x1",494,0.949392712550607,0.949392712550607,1
+"coverage","B","probit_oim_","ame:x1",495,0.767676767676768,0.767676767676768,1
+"coverage","B","probit_robust_","ame:x1",495,0.765656565656566,0.765656565656566,1
+"coverage","A","logit_cluster_","ame:x2",500,0.858,0.858,1
+"coverage","A","logit_cluster_w","ame:x2",500,0.872,0.872,1
+"coverage","B","logit_oim_","ame:x2",494,0.941295546558704,0.941295546558704,1
+"coverage","A","logit_robust_","ame:x2",500,0.512,0.512,1
+"coverage","B","logit_robust_","ame:x2",494,0.945344129554656,0.945344129554656,1
+"coverage","B","probit_oim_","ame:x2",495,0.856565656565657,0.856565656565657,1
+"coverage","B","probit_robust_","ame:x2",495,0.858585858585859,0.858585858585859,1
+"coverage","A","logit_cluster_","ame:x3",500,0.896,0.896,1
+"coverage","A","logit_cluster_w","ame:x3",500,0.904,0.904,1
+"coverage","A","logit_robust_","ame:x3",500,0.638,0.638,1
+"coverage","A","logit_cluster_","ame:x4",500,0.924,0.924,1
+"coverage","A","logit_cluster_w","ame:x4",500,0.934,0.934,1
+"coverage","A","logit_robust_","ame:x4",500,0.938,0.938,1
+"coverage","A","logit_cluster_","inflate:_cons",500,0.778,0.778,1
+"coverage","A","logit_cluster_w","inflate:_cons",500,0.828,0.828,1
+"coverage","B","logit_oim_","inflate:_cons",494,0.937246963562753,0.937246963562753,1
+"coverage","A","logit_robust_","inflate:_cons",500,0.792,0.792,1
+"coverage","B","logit_robust_","inflate:_cons",494,0.939271255060729,0.939271255060729,1
+"coverage","B","probit_oim_","inflate:_cons",495,0.347474747474747,0.347474747474747,1
+"coverage","B","probit_robust_","inflate:_cons",495,0.35959595959596,0.35959595959596,1
+"coverage","A","logit_cluster_","inflate:2.f1",500,0.928,0.928,1
+"coverage","A","logit_cluster_w","inflate:2.f1",500,0.942,0.942,1
+"coverage","B","logit_oim_","inflate:2.f1",494,0.961538461538462,0.961538461538462,1
+"coverage","A","logit_robust_","inflate:2.f1",500,0.944,0.944,1
+"coverage","B","logit_robust_","inflate:2.f1",494,0.963562753036437,0.963562753036437,1
+"coverage","B","probit_oim_","inflate:2.f1",495,0.961616161616162,0.961616161616162,1
+"coverage","B","probit_robust_","inflate:2.f1",495,0.961616161616162,0.961616161616162,1
+"coverage","A","logit_cluster_","inflate:3.f1",500,0.946,0.946,1
+"coverage","A","logit_cluster_w","inflate:3.f1",500,0.952,0.952,1
+"coverage","B","logit_oim_","inflate:3.f1",494,0.969635627530364,0.969635627530364,1
+"coverage","A","logit_robust_","inflate:3.f1",500,0.948,0.948,1
+"coverage","B","logit_robust_","inflate:3.f1",494,0.975708502024291,0.975708502024291,1
+"coverage","B","probit_oim_","inflate:3.f1",495,0.806060606060606,0.806060606060606,1
+"coverage","B","probit_robust_","inflate:3.f1",495,0.812121212121212,0.812121212121212,1
+"coverage","A","logit_cluster_","inflate:x2",500,0.924,0.924,1
+"coverage","A","logit_cluster_w","inflate:x2",500,0.93,0.93,1
+"coverage","B","logit_oim_","inflate:x2",494,0.937246963562753,0.937246963562753,1
+"coverage","A","logit_robust_","inflate:x2",500,0.934,0.934,1
+"coverage","B","logit_robust_","inflate:x2",494,0.927125506072874,0.927125506072874,1
+"coverage","B","probit_oim_","inflate:x2",495,0.258585858585859,0.258585858585859,1
+"coverage","B","probit_robust_","inflate:x2",495,0.290909090909091,0.290909090909091,1
+"coverage","A","logit_cluster_","inflate:x4",500,0.926,0.926,1
+"coverage","A","logit_cluster_w","inflate:x4",500,0.926,0.926,1
+"coverage","A","logit_robust_","inflate:x4",500,0.94,0.94,1
+"coverage","B","logit_oim_","lnalpha",494,0.925101214574899,0.925101214574899,1
+"coverage","B","logit_robust_","lnalpha",494,0.931174089068826,0.931174089068826,1
+"coverage","B","probit_oim_","lnalpha",495,0.921212121212121,0.921212121212121,1
+"coverage","B","probit_robust_","lnalpha",495,0.921212121212121,0.921212121212121,1
+"coverage","A","logit_cluster_","x1",500,0.924,0.924,1
+"coverage","A","logit_cluster_w","x1",500,0.906,0.906,1
+"coverage","B","logit_oim_","x1",494,0.953441295546559,0.953441295546559,1
+"coverage","A","logit_robust_","x1",500,0.938,0.938,1
+"coverage","B","logit_robust_","x1",494,0.949392712550607,0.949392712550607,1
+"coverage","B","probit_oim_","x1",495,0.953535353535354,0.953535353535354,1
+"coverage","B","probit_robust_","x1",495,0.951515151515152,0.951515151515152,1
+"coverage","A","logit_cluster_","x2",500,0.874,0.874,1
+"coverage","A","logit_cluster_w","x2",500,0.88,0.88,1
+"coverage","B","logit_oim_","x2",494,0.947368421052632,0.947368421052632,1
+"coverage","A","logit_robust_","x2",500,0.626,0.626,1
+"coverage","B","logit_robust_","x2",494,0.947368421052632,0.947368421052632,1
+"coverage","B","probit_oim_","x2",495,0.945454545454545,0.945454545454545,1
+"coverage","B","probit_robust_","x2",495,0.943434343434343,0.943434343434343,1
+"coverage","A","logit_cluster_","x3",500,0.896,0.896,1
+"coverage","A","logit_cluster_w","x3",500,0.898,0.898,1
+"coverage","A","logit_robust_","x3",500,0.638,0.638,1
+"starts_differ","C_nb2","C_nb2","starts_differ / ref / start B",263,0,0,0.26615969581749
+"starts_differ","C_poisson","C_poisson","starts_differ / ref / start B",144,0,0,0.125
+"starts_differ","A","logit_cluster_w","starts_differ / ref / start B",500,0,0,0.046
+"starts_differ","B","logit_oim_","starts_differ / ref / start B",494,0,0.00809716599190283,0.204453441295547
+"starts_differ","A","logit_robust_","starts_differ / ref / start B",500,0,0,0.02
+"starts_differ","B","probit_oim_","starts_differ / ref / start B",495,0.00404040404040404,0.0101010101010101,0.206060606060606
+"design C rejections at 5% (chibar2 01)","C","C_nb2","LR > 2.706 / boundary share",500,0.06,0.06,0.474
+"design C rejections at 5% (chibar2 01)","C","C_poisson","LR > 2.706 / boundary share",500,0.036,0.036,0.712

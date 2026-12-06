@@ -1,0 +1,306 @@
+title: Truncated Regression
+name: truncatedreg
+jus: '3.0'
+stage: 0
+compilerMode: tame
+children:
+  - type: VariableSupplier
+    persistentItems: false
+    stretchFactor: 1
+    children:
+      - type: TargetLayoutBox
+        label: Dependent Variable
+        children:
+          - type: VariablesListBox
+            name: dep
+            maxItemCount: 1
+            isTarget: true
+      - type: TargetLayoutBox
+        label: Covariates
+        children:
+          - type: VariablesListBox
+            name: covs
+            isTarget: true
+      - type: TargetLayoutBox
+        label: Factors
+        children:
+          - type: VariablesListBox
+            name: factors
+            isTarget: true
+      - type: TargetLayoutBox
+        label: Cluster Variable (Clustered SEs only)
+        children:
+          - type: VariablesListBox
+            name: cluster
+            maxItemCount: 1
+            isTarget: true
+      - type: TargetLayoutBox
+        label: Probability Weights (Robust and Clustered SEs only)
+        children:
+          - type: VariablesListBox
+            name: weights
+            maxItemCount: 1
+            isTarget: true
+  - type: CollapseBox
+    label: Model
+    collapsed: false
+    stretchFactor: 1
+    children:
+      - type: Supplier
+        name: modelSupplier
+        label: Predictors
+        persistentItems: true
+        higherOrders: true
+        stretchFactor: 1
+        format: term
+        children:
+          - type: TargetLayoutBox
+            transferAction: interactions
+            children:
+              - type: ListBox
+                name: modelTerms
+                isTarget: true
+                valueFilter: unique
+                template:
+                  type: TermLabel
+      - type: ListBox
+        name: transforms
+        showColumnHeaders: true
+        fullRowSelect: true
+        stretchFactor: 1
+        columns:
+          - name: var
+            label: Covariate
+            selectable: false
+            stretchFactor: 1
+            template:
+              type: VariableLabel
+          - name: fn
+            label: Transformation
+            selectable: false
+            stretchFactor: 0.5
+            template:
+              type: ComboBox
+  - type: LayoutBox
+    margin: large
+    children:
+      - type: Label
+        label: Truncation Limits
+        children:
+          - type: CheckBox
+            name: lowerOn
+            children:
+              - type: TextBox
+                name: lower
+                label: Lower value
+                format: number
+                enable: (lowerOn)
+          - type: CheckBox
+            name: upperOn
+            children:
+              - type: TextBox
+                name: upper
+                label: Upper value
+                format: number
+                enable: (upperOn)
+  - type: LayoutBox
+    margin: large
+    children:
+      - type: Label
+        label: Standard Errors
+        children:
+          - type: RadioButton
+            name: seType_oim
+            optionName: seType
+            optionPart: oim
+          - type: RadioButton
+            name: seType_robust
+            optionName: seType
+            optionPart: robust
+          - type: RadioButton
+            name: seType_cluster
+            optionName: seType
+            optionPart: cluster
+  - type: LayoutBox
+    margin: large
+    children:
+      - type: CheckBox
+        name: ci
+        children:
+          - type: TextBox
+            name: ciWidth
+            label: Confidence level
+            suffix: '%'
+            format: number
+            enable: (ci)
+      - type: CheckBox
+        name: outcomeSummary
+      - type: CheckBox
+        name: scale
+  - type: CollapseBox
+    label: Marginal Effects
+    collapsed: true
+    children:
+      - type: CheckBox
+        name: meXb
+      - type: CheckBox
+        name: meE
+      - type: CheckBox
+        name: mePr
+      - type: ComboBox
+        name: meType
+      - type: CheckBox
+        name: predMargins
+      - type: CheckBox
+        name: cme
+      - type: VariableSupplier
+        name: cmeSupplier
+        label: Variables in the model
+        populate: manual
+        persistentItems: false
+        stretchFactor: 1
+        format: variable
+        children:
+          - type: TargetLayoutBox
+            label: Focal variable
+            children:
+              - type: VariablesListBox
+                name: cmeFocal
+                maxItemCount: 1
+                isTarget: true
+          - type: TargetLayoutBox
+            label: Moderator
+            children:
+              - type: VariablesListBox
+                name: cmeModerator
+                maxItemCount: 1
+                isTarget: true
+      - type: TextBox
+        name: cmeValues
+        format: string
+        stretchFactor: 1
+        enable: (cme)
+      - type: CheckBox
+        name: cmeDiff
+        enable: (cme)
+      - type: CheckBox
+        name: turningPoints
+      - type: Label
+        label: Elasticities
+        children:
+          - type: CheckBox
+            name: eyex
+          - type: CheckBox
+            name: dyex
+          - type: CheckBox
+            name: eydx
+          - type: ComboBox
+            name: elasAt
+  - type: CollapseBox
+    label: Diagnostics
+    collapsed: true
+    children:
+      - type: CheckBox
+        name: linkTest
+  - type: CollapseBox
+    label: Tests
+    collapsed: true
+    children:
+      - type: CheckBox
+        name: termTests
+      - type: CheckBox
+        name: varTests
+  - type: CollapseBox
+    label: Plots
+    collapsed: true
+    children:
+      - type: CheckBox
+        name: marginsPlot
+      - type: VariableSupplier
+        name: mpSupplier
+        label: Variables in the model
+        populate: manual
+        persistentItems: false
+        stretchFactor: 1
+        format: variable
+        children:
+          - type: TargetLayoutBox
+            label: Horizontal axis
+            children:
+              - type: VariablesListBox
+                name: mpVar
+                maxItemCount: 1
+                isTarget: true
+          - type: TargetLayoutBox
+            label: Lines by
+            children:
+              - type: VariablesListBox
+                name: mpLines
+                maxItemCount: 1
+                isTarget: true
+      - type: TextBox
+        name: mpLineValues
+        format: string
+        enable: (marginsPlot)
+      - type: ComboBox
+        name: mpAt
+        enable: (marginsPlot)
+      - type: ComboBox
+        name: mpStat
+        enable: (marginsPlot)
+      - type: ComboBox
+        name: mpRange
+        enable: (marginsPlot)
+      - type: TextBox
+        name: mpMin
+        format: number
+        enable: (marginsPlot && mpRange:custom)
+      - type: TextBox
+        name: mpMax
+        format: number
+        enable: (marginsPlot && mpRange:custom)
+      - type: CheckBox
+        name: mpBand
+        enable: (marginsPlot)
+      - type: CheckBox
+        name: mpRug
+        enable: (marginsPlot)
+      - type: CheckBox
+        name: mpTable
+        enable: (marginsPlot)
+      - type: ActionButton
+        name: mpOpen
+        enable: (marginsPlot)
+      - type: CheckBox
+        name: effectPlot
+      - type: Label
+        label: Uses the Focal variable and Moderator under Marginal Effects
+      - type: ComboBox
+        name: epStat
+        enable: (effectPlot)
+      - type: ComboBox
+        name: epRange
+        enable: (effectPlot)
+      - type: TextBox
+        name: epMin
+        format: number
+        enable: (effectPlot && epRange:custom)
+      - type: TextBox
+        name: epMax
+        format: number
+        enable: (effectPlot && epRange:custom)
+      - type: CheckBox
+        name: epBand
+        enable: (effectPlot)
+      - type: CheckBox
+        name: epTable
+        enable: (effectPlot)
+      - type: ActionButton
+        name: epOpen
+        enable: (effectPlot)
+  - type: CollapseBox
+    label: Save
+    collapsed: true
+    children:
+      - type: Output
+        name: xbOV

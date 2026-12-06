@@ -1,0 +1,33 @@
+"model","case","spec","item","value"
+"logit","oim","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.14875762869697e-14
+"logit","oim","main","avg_slopes() against the AME, max rel diff, estimates",0.0159268067322596
+"logit","oim","main","avg_slopes() against the AME, max rel diff, SEs",0.00188685240295361
+"logit","robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.14875762869697e-14
+"logit","robust","main","avg_slopes() against the AME, max rel diff, estimates",0.0159268067322596
+"logit","robust","main","avg_slopes() against the AME, max rel diff, SEs",0.00192322288854628
+"logit","cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.14875762869697e-14
+"logit","cluster","main","max rel diff of SEs, vcovCL() on glm() (logit) against the hand variance",1.29760762741502e-11
+"logit","cluster","main","avg_slopes() against the AME, max rel diff, estimates",0.0159268067322596
+"logit","cluster","main","avg_slopes() against the AME, max rel diff, SEs",0.000957945053765927
+"logit","pw_robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.26404383212296e-12
+"logit","pw_robust","main","avg_slopes() against the AME, max rel diff, estimates",0.0133814909749508
+"logit","pw_robust","main","avg_slopes() against the AME, max rel diff, SEs",0.000394302962115835
+"logit","pw_cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.26404383212296e-12
+"logit","pw_cluster","main","max rel diff of SEs, vcovCL() on glm() (logit) against the hand variance",7.68152372158447e-13
+"logit","pw_cluster","main","avg_slopes() against the AME, max rel diff, estimates",0.0133814909749508
+"logit","pw_cluster","main","avg_slopes() against the AME, max rel diff, SEs",0.00199291988283571
+"probit","oim","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.29466908137887e-06
+"probit","oim","main","avg_slopes() against the AME, max rel diff, estimates",0.0126338200275286
+"probit","oim","main","avg_slopes() against the AME, max rel diff, SEs",0.000512530377137071
+"probit","robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.29466908137887e-06
+"probit","robust","main","avg_slopes() against the AME, max rel diff, estimates",0.0126338200275286
+"probit","robust","main","avg_slopes() against the AME, max rel diff, SEs",0.000608300424200643
+"probit","cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.29466908137887e-06
+"probit","cluster","main","avg_slopes() against the AME, max rel diff, estimates",0.0126338200275286
+"probit","cluster","main","avg_slopes() against the AME, max rel diff, SEs",0.000159209737888034
+"probit","pw_robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",4.15350601821789e-06
+"probit","pw_robust","main","avg_slopes() against the AME, max rel diff, estimates",0.00958082778269346
+"probit","pw_robust","main","avg_slopes() against the AME, max rel diff, SEs",0.000729438534405988
+"probit","pw_cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",4.15350601821789e-06
+"probit","pw_cluster","main","avg_slopes() against the AME, max rel diff, estimates",0.00958082778269346
+"probit","pw_cluster","main","avg_slopes() against the AME, max rel diff, SEs",0.000748768017697184

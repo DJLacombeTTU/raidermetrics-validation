@@ -1,0 +1,9 @@
+"se_type","slope","replications","package_coverage","reference_coverage","indicators_identical"
+"hc1","x1",500,0.934,0.934,TRUE
+"hc1","x2",500,0.728,0.728,TRUE
+"hc1","Middle income",500,0.956,0.956,TRUE
+"hc1","High income",500,0.944,0.944,TRUE
+"cluster","x1",500,0.924,0.924,TRUE
+"cluster","x2",500,0.916,0.916,TRUE
+"cluster","Middle income",500,0.956,0.956,TRUE
+"cluster","High income",500,0.914,0.914,TRUE

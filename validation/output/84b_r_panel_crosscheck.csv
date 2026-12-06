@@ -1,0 +1,4 @@
+"case","item","value"
+"cre_model","Mundlak's time-varying coefficients against fixed effects', largest relative difference",7.41876496019071e-12
+"cre_cluster","Mundlak's time-varying coefficients against fixed effects', largest relative difference",7.41876496019071e-12
+"fe_model","plm within (formula) against the fixed-effects reference, max rel diff of b",1.86545988056604e-12

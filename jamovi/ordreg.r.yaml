@@ -1,0 +1,800 @@
+---
+name:  ordreg
+title: Ordered Regression (Logit/Probit)
+jrs:   '1.1'
+
+items:
+    - name: modelFit
+      title: Model Fit
+      type: Table
+      rows: 1
+      clearWith: &fitOptions
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+      columns:
+        - name: n
+          title: N
+          type: integer
+        - name: ll
+          title: Log likelihood
+          type: number
+        - name: r2p
+          title: Pseudo R²
+          type: number
+        - name: chi2
+          title: LR χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: aic
+          title: AIC
+          type: number
+        - name: bic
+          title: BIC
+          type: number
+        - name: nclust
+          title: Clusters
+          type: integer
+          visible: (seType:cluster)
+
+    # The Threshold column is shown when the Vary box is not empty: a list
+    # option in a visible: rule is true when it has an element (jmvcore's
+    # ResultsElement$.update(), length(vis) > 0)
+    - name: coefs
+      title: Coefficients
+      type: Table
+      rows: 0
+      clearWith: &estimation
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+      columns:
+        - name: term
+          title: Term
+          type: text
+          combineBelow: true
+        - name: threshold
+          title: Threshold
+          type: text
+          visible: (vary)
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    # No z or p: a threshold's value depends on the arbitrary location of the
+    # latent scale (ORDINAL_SPEC OD5)
+    - name: thresholds
+      title: Thresholds
+      type: Table
+      rows: 0
+      clearWith: *estimation
+      columns:
+        - name: threshold
+          title: Threshold
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: oddsRatios
+      title: Odds Ratios
+      type: Table
+      rows: 0
+      visible: (oddsRatios && link:logit)
+      clearWith: *estimation
+      columns:
+        - name: term
+          title: Term
+          type: text
+          combineBelow: true
+        - name: threshold
+          title: Threshold
+          type: text
+          visible: (vary)
+        - name: est
+          title: Odds ratio
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: ame
+      title: Average Marginal Effects
+      type: Table
+      rows: 0
+      visible: (ame)
+      clearWith: *estimation
+      columns: &effectColumns
+        - name: term
+          title: Term
+          type: text
+          combineBelow: true
+        - name: outcome
+          title: Outcome
+          type: text
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: mem
+      title: Marginal Effects at the Means
+      type: Table
+      rows: 0
+      visible: (mem)
+      clearWith: *estimation
+      columns: *effectColumns
+
+    - name: predMargins
+      title: Predictive Margins
+      type: Table
+      rows: 0
+      visible: (predMargins)
+      clearWith: *estimation
+      columns:
+        - name: factor
+          title: Factor
+          type: text
+          combineBelow: true
+        - name: level
+          title: Level
+          type: text
+          combineBelow: true
+        - name: outcome
+          title: Outcome
+          type: text
+        - name: est
+          title: Predicted probability
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    # Shown only for logit with model-based SEs (ORDINAL_SPEC OD2); a weighted
+    # model-based fit is rejected, so the rule needs no term for weights
+    - name: brantTest
+      title: Brant Test
+      type: Table
+      rows: 0
+      visible: (brant && link:logit && seType:oim)
+      clearWith: *fitOptions
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: chi2
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: constraints
+      title: Test of the Proportional Odds Constraints
+      type: Table
+      rows: 1
+      visible: (vary)
+      clearWith: *fitOptions
+      columns:
+        - name: chi2
+          title: LR χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: cme
+      title: Conditional Marginal Effects
+      type: Table
+      rows: 0
+      visible: (cme)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: moderator
+          title: At
+          type: text
+        - name: eq
+          title: Outcome
+          type: text
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: cmeDiff
+      title: Differences Between Conditional Effects
+      type: Table
+      rows: 0
+      visible: (cme && cmeDiff)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+        - cmeDiff
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: contrast
+          title: Difference
+          type: text
+        - name: eq
+          title: Outcome
+          type: text
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: turningPoints
+      title: Turning Points
+      type: Table
+      rows: 0
+      visible: (turningPoints)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - turningPoints
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: est
+          title: Turning point
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: tpX
+          title: In units of x
+          type: number
+
+    - name: termTests
+      title: Tests of Model Terms
+      type: Table
+      rows: 0
+      visible: (termTests)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - termTests
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: varTests
+      title: Tests of Each Variable
+      type: Table
+      rows: 0
+      visible: (varTests)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - varTests
+      columns:
+        - name: term
+          title: Variable
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: genElas
+      title: Average Elasticities
+      type: Table
+      rows: 0
+      visible: (eyex || dyex || eydx)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - eyex
+        - dyex
+        - eydx
+        - elasAt
+      columns:
+        - name: variable
+          title: Variable
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: linkTest
+      title: Link Test
+      type: Table
+      rows: 0
+      visible: (linkTest)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - linkTest
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: marginsPlot
+      title: Margins Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .marginsPlot
+      requiresData: false
+      visible: (marginsPlot)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+        - mpBand
+        - mpRug
+        - mpPanels
+
+    - name: mpTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (marginsPlot && mpTable)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: number
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: effectPlot
+      title: Effect Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .effectPlot
+      requiresData: false
+      visible: (effectPlot)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+        - epBand
+
+    - name: epTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (effectPlot && epTable)
+      clearWith:
+        - dep
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - vary
+        - varyTerms
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    # 1.4.0 (IMPROVEMENTS_SPEC.md, Section 5.2): the Output columns, cleared only
+    # by the fit's options; titles and descriptions set in R
+    - name: probsOV
+      title: Predicted probabilities
+      type: Output
+      varTitle: Predicted probabilities
+      measureType: continuous
+      initInRun: true
+      clearWith: *fitOptions
+...

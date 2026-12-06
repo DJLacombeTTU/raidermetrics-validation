@@ -1,0 +1,1030 @@
+# clickthrough_intreg.yaml
+#
+# The click-through of TOBIT_SPEC.md, Section 7, "Interval regression items",
+# for Interval Regression, as data for uitest/run.mjs. Numeric checks name a
+# source on limreg_fit(), never a number, and a text that holds counts or
+# values from the data names an R source (text_source), the message of the
+# same model run headless with raidermetrics::intreg(). The bands are
+# sim_tobit's contrib_lo and contrib_hi; items 11 to 13 and 23 use data
+# generated at run time (the generated section, seeds 52561027 to 52561029).
+# Items 21 and 22 compute the bracket code in jamovi from contrib_pct, which
+# gives the bands' codes exactly (checked in I5: band 1 is contrib_pct = 0,
+# band 6 contrib_pct >= 15).
+
+analysis: Interval Regression
+menu: Econometrics
+spec: TOBIT_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  tob: read_omv("data/sim_tobit.omv")
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  run: 'function(data, ...) raidermetrics::intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "f1", ...)'
+  fit: 'function(data, ...) limreg_fit(data, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", ...)'
+  brk: 'function(data, code, ...) limreg_fit(data, NULL, c("x1", "x2"), "f1", model = "interval", bracketCode = code, cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, ...)'
+  # every statistic's AMEs or MEMs as tables, for numbers checks (from: the statistic)
+  me: 'function(fit, type) lapply(fit$margins, function(m) m[[type]])'
+  # The computed variables, as jamovi computes them: band, the bands' codes
+  # from contrib_pct (bandn its copy as data); fzn has a level (3) whose rows
+  # all have no lower bound; xc is positive only on the rows with no lower
+  # bound; c10 has 10 clusters
+  tobc: 'local({
+    d <- read_omv("data/sim_tobit.omv");
+    p <- d$contrib_pct;
+    row <- seq_len(nrow(d));
+    band <- ifelse(p <= 0, 1, ifelse(p <= 3, 2, ifelse(p <= 6, 3, ifelse(p <= 10, 4, ifelse(p < 15, 5, 6)))));
+    transform(d, band = band, bandn = band,
+      fzn = factor(ifelse(p == 0 & row %% 2 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+      xc = ifelse(p == 0, exp(x2), 0), c10 = cluster_id %% 10 + 1)
+  })'
+  r3d: 'append_rows(tob, contrib_lo = c(3, 10, 6), contrib_hi = c(6, 15, 10), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+
+generated:
+  # Item 11: 30 rows whose bounds, 0.5 to 2 either side, all hold the plane
+  # 1 + 0.5 x: interval_fit
+  sig0: 'local({ set.seed(52561027); n <- 30; x <- stats::rnorm(n); m <- 1 + 0.5 * x; data.frame(x = x, lo = m - stats::runif(n, 0.5, 2), hi = m + stats::runif(n, 0.5, 2)) })'
+  # Item 12: half-lines with one common bound, 0.6: scale_not_identified
+  common: 'local({ set.seed(52561028); n <- 200; x <- stats::rnorm(n); ys <- 1 + x + stats::rnorm(n); data.frame(x = x, lo = ifelse(ys > 0.6, 0.6, NA), hi = ifelse(ys > 0.6, NA, 0.6)) })'
+  # Item 13: current status data, the cut uniform on (-2, 4)
+  cs: 'local({ set.seed(52561029); n <- 500; x <- stats::rnorm(n); cc <- stats::runif(n, -2, 4); ys <- 1 + x + stats::rnorm(n); data.frame(x = x, lo = ifelse(ys > cc, cc, NA), hi = ifelse(ys > cc, NA, cc)) })'
+  # Item 23: the bands as text codes, which an import sorts alphabetically,
+  # with x1, x2 and f1 (also sorted by the import)
+  txt: 'local({ d <- read_omv("data/sim_tobit.omv"); p <- d$contrib_pct; b <- ifelse(p <= 0, 1, ifelse(p <= 3, 2, ifelse(p <= 6, 3, ifelse(p <= 10, 4, ifelse(p < 15, 5, 6))))); data.frame(band_txt = c("none", "0-3", "3-6", "6-10", "10-15", "15+")[b], x1 = d$x1, x2 = d$x2, f1 = as.character(d$f1)) })'
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_intreg: ../legacy_1_0_0_intreg.omv
+  legacy_1_1_0_intreg: ../legacy_1_1_0_intreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  u_pc: 'raidermetrics:::limreg_plot_context(u_f, tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", stats = "xb")'
+  u_mp: 'raidermetrics:::plot_margins_data(u_pc, "x1")$rows'
+  oim: fit(tob)
+  robust: fit(tob, seType = "robust")
+  cluster: fit(tob, seType = "cluster", cluster = "cluster_id")
+  pw_robust: fit(tob, seType = "robust", weights = "w")
+  pw_cluster: fit(tob, seType = "cluster", cluster = "cluster_id", weights = "w")
+  lo0: fit(tob, lower = 0)
+  two: fit(tob, lower = 0, upper = 15)
+  two_r: fit(tob, lower = 0, upper = 15, seType = "robust")
+  lo3: fit(tob, lower = 3, upper = 15)
+  ci90: fit(tob, lower = 0, upper = 15, ciWidth = 90)
+  nobound: fit(edit(edit(tob, "contrib_lo", 2, NA), "contrib_hi", 2, NA))
+  exact3: fit(edit(edit(tob, "contrib_lo", 1:3, 4), "contrib_hi", 1:3, 4))
+  fzn: limreg_fit(tobc, NULL, c("x1", "x2"), "fzn", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  c10: fit(tobc, seType = "cluster", cluster = "c10")
+  csfit: limreg_fit(cs, NULL, "x", model = "interval", lowerBound = "lo", upperBound = "hi")
+  band: brk(tobc, "band")
+  miss99: brk(edit(tobc, "bandn", 5, NA), "bandn")
+  txtw: limreg_fit(transform(txt, f1 = factor(f1)), NULL, c("x1", "x2"), "f1", model = "interval", bracketCode = "band_txt", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE)
+  xb: me(oim, "ame")
+  ame0: me(lo0, "ame")
+  ame: me(two, "ame")
+  mem: me(two, "mem")
+  ame_r: me(two_r, "ame")
+  ame3: me(lo3, "ame")
+  r3_add: limreg_fit(r3d, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  r3_filt: limreg_fit(r3f, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  r3_nox2: limreg_fit(r3d, NULL, "x1", "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_fint: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")), marginStats = "xb")'
+  x8_sq: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE, marginStats = "xb")'
+  x8_tr: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", transforms = list(x1 = "ihs"), marginStats = "xb")'
+  x8_hier: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_cme: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE, marginStats = "xb")'
+  x8_cmeu: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE, marginStats = "xb")'
+  x8_tests: 'limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE, marginStats = "xb")'
+  x8_legacy: 'limreg_fit(read_omv(legacy("legacy_1_0_0_intreg")), NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", seType = "robust")'
+  v_legacy: 'limreg_fit(read_omv(legacy("legacy_1_1_0_intreg")), NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi", seType = "robust", marginStats = "xb", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 88, 91, 92
+  # and 93's Stata references for the bundled bands (the plots and the
+  # elasticities with the Marginal Effects limits 0 and 15); the CM test's
+  # bootstrap p-value, and the bracket mode's CM statistic, from the module's
+  # own functions
+  v_fit: limreg_fit(tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi")
+  v_cm: raidermetrics:::limreg_diag_cm(raidermetrics:::limreg_diag_design(v_fit, tob, NULL, c("x1", "x2"), "f1", model = "interval", lowerBound = "contrib_lo", upperBound = "contrib_hi"), 499L, 12345L)
+  v_fitb: 'limreg_fit(tobc, NULL, c("x1", "x2"), "f1", model = "interval", bracketCode = "band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE)'
+  v_cmb: 'raidermetrics:::limreg_diag_cm(raidermetrics:::limreg_diag_design(v_fitb, tobc, NULL, c("x1", "x2"), "f1", model = "interval", bracketCode = "band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE), 499L, 12345L)'
+  sth: 'function(quantity, case = "oim", block = "het") st("stata_diag_limreg", family = "limreg", model = "interval", case = case, spec = "band", block = block, quantity = quantity)'
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "interval", case = "oim", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, eq, quantity = "b") st("stata_diag_grids", family = "interval", model = "intreg", case = "oim", spec = "bundled", block = block, eq = eq, term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, eq, quantity = "b") st("stata_diag_elas", family = "interval", model = "intreg", case = "oim", spec = "bundled", block = "el_avg", eq = eq, term = term, col = col, quantity = quantity)'
+setups:
+  # The model on the bands: contrib_lo and contrib_hi on x1, x2 and f1
+  model: &model
+    - open_library: Simulated 401(k) contributions
+    - analysis: Interval Regression
+    - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+  # The same with the margins' limits 0 and 15 set
+  limits: &limits
+    - expand: Marginal Effects
+    - checkbox: {Lower limit: true, Upper limit: true}
+    - text: {Lower value: 0, Upper value: 15}
+
+items:
+  - id: "1"
+    title: Defaults on the bands
+    steps:
+      - name: defaults
+        do: [*model]
+        check:
+          - {radio_checked: {seType: oim}}
+          - {selected: Outcome entered as, equals: Bounds in two variables}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: oim$fit$bic}
+          - {number: {table: modelFit, col: "LR χ²"}, source: oim$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: oim$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: oim$fit$chi2_p}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {note: modelFit, equals: "Likelihood-ratio test of the slopes against the model with the intercept only, σ estimated again."}
+          - {note: modelFit, equals: "AIC = -2ll + 2p and BIC = -2ll + p ln(N), where p counts the coefficients and σ."}
+          - {hidden: brackets}
+          - {visible: boundSummary}
+          - {text: {table: boundSummary, row: 1, col: Observations}, equals: "Exact value (lower = upper)"}
+          - {text: {table: boundSummary, row: 2, col: Observations}, equals: "Interval (both bounds)"}
+          - {text: {table: boundSummary, row: 3, col: Observations}, equals: "No lower bound"}
+          - {text: {table: boundSummary, row: 4, col: Observations}, equals: "No upper bound"}
+          - {number: {table: boundSummary, row: 1, col: N}, source: 'oim$summary$n[1]'}
+          - {number: {table: boundSummary, row: 2, col: N}, source: 'oim$summary$n[2]'}
+          - {number: {table: boundSummary, row: 3, col: N}, source: 'oim$summary$n[3]'}
+          - {number: {table: boundSummary, row: 4, col: N}, source: 'oim$summary$n[4]'}
+          - {number: {table: boundSummary, row: 3, col: "%"}, source: 'oim$summary$percent[3]'}
+          - {column_hidden: {table: boundSummary, col: Weighted %}}
+          - {note: boundSummary, equals: "Each row's y* lies between contrib_lo and contrib_hi; a missing bound means no bound on that side, and rows with both bounds missing are left out."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, equals: "y* = xb + e, with e normal, mean 0 and standard deviation σ. Each row's y* is known only to lie between contrib_lo and contrib_hi (an exact value when they are equal). The coefficients are effects on y*."}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information of the coefficients and ln σ together. They assume that the model holds: e normal with a constant variance. z tests and normal-based confidence intervals."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - {visible: scale}
+          - {number: {table: scale, row: ln σ, col: Estimate}, source: 'oim$scale$estimate[1]'}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'oim$scale$estimate[2]'}
+          - {number: {table: scale, row: "σ", col: SE}, source: 'oim$scale$se[2]'}
+          - {hidden: meXb}
+          - {hidden: meYstar}
+          - {hidden: meE}
+          - {hidden: mePr}
+          - {hidden: meCompare}
+          - {collapsed: Marginal Effects}
+          - {notice_count: 0}
+      - name: the statistics that need a limit disabled
+        do: [{expand: Marginal Effects}]
+        check:
+          - {expanded: Marginal Effects}
+          - {enabled: "Latent mean, E(y*)"}
+          - {disabled: "Observed mean, E(y)"}
+          - {disabled: "Mean between the limits, E(y | a < y < b)"}
+          - {disabled: "Probability between the limits, Pr(a < y < b)"}
+          - {disabled: Lower value}
+          - {disabled: Upper value}
+          - {disabled: Cut points}
+
+  - id: "2"
+    title: Each standard-error type
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {radio_checked: {seType: robust}}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'robust$scale$se[1]'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: "LR χ²"}}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They do not need the variance to be right, but the estimates themselves need the normal model with a constant variance: if it fails, the coefficients are biased whichever standard errors are chosen. They assume independent observations; for grouped observations choose Clustered. z tests and normal-based confidence intervals."}
+      - name: clustered on cluster_id
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: "σ", col: SE}, source: 'cluster$scale$se[2]'}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). They allow correlation within clusters but assume independent clusters, and, like robust standard errors, they do not correct the estimates if the normal model fails. z tests and normal-based confidence intervals."}
+          - {notice_count: 0}
+
+  - id: "3"
+    title: Probability weights
+    steps:
+      - name: weights with model-based, the default
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+      - name: weighted robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: pw_robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {note: modelFit, equals: "AIC and BIC are not shown with probability weights: they need a true likelihood."}
+          - {column_visible: {table: boundSummary, col: Weighted %}}
+          - {number: {table: boundSummary, row: 3, col: Weighted %}, source: 'pw_robust$summary$w_percent[3]'}
+          - {note: boundSummary, equals: "Weighted % weights each row by w (probability weights)."}
+          - {note: coefs, contains: "Estimates are weighted by w (probability weights)."}
+      - name: weighted clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, "f1: Middle income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'pw_cluster$scale$se[1]'}
+
+  - id: "4"
+    title: The marginal effects and their limits
+    steps:
+      - name: the latent mean alone
+        do: [*model, {expand: Marginal Effects}, {checkbox: {"Latent mean, E(y*)": true}}]
+        check:
+          - {visible: meXb}
+          - {hidden: meCompare}
+          - {table_title: meXb, equals: "Marginal Effects on the Latent Mean, E(y*)"}
+          - numbers: {table: meXb, fit: xb, from: xb, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meXb, fit: oim, from: coefs, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {note: meXb, equals: "E(y*) = xb, so these equal the coefficients."}
+      - name: the lower limit on at 0, the observed mean alone
+        do: [{checkbox: {"Latent mean, E(y*)": false, Lower limit: true}}, {text: {Lower value: 0}}, {checkbox: {"Observed mean, E(y)": true}}]
+        check:
+          - {enabled: "Observed mean, E(y)"}
+          - {enabled: "Mean between the limits, E(y | a < y < b)"}
+          - {enabled: "Probability between the limits, Pr(a < y < b)"}
+          - {visible: meYstar}
+          - {hidden: meXb}
+          - {table_title: meYstar, equals: "Marginal Effects on the Observed Mean, E(y)"}
+          - numbers: {table: meYstar, fit: ame0, from: ystar, rows: [x1, x2, "f1: High income"], cols: {Effect: estimate, SE: se, z: z}}
+          - {note: meYstar, equals: "E(y), where y is y* censored at the limits set under Marginal Effects: below 0 counted as 0."}
+          - {note: meYstar, equals: "The limits are those set under Marginal Effects, not the bounds of the data: each row's bounds describe what is known about that row, not a limit on y*."}
+          - {notice_count: 0}
+      - name: the mean between the limits alone
+        do: [{checkbox: {"Observed mean, E(y)": false, "Mean between the limits, E(y | a < y < b)": true}}]
+        check:
+          - {visible: meE}
+          - {hidden: meYstar}
+          - {table_title: meE, equals: "Marginal Effects on the Mean Between the Limits, E(y | y > 0)"}
+          - numbers: {table: meE, fit: ame0, from: e, rows: [x1, "f1: Middle income"], cols: {Effect: estimate, SE: se}}
+      - name: the probability alone
+        do: [{checkbox: {"Mean between the limits, E(y | a < y < b)": false, "Probability between the limits, Pr(a < y < b)": true}}]
+        check:
+          - {visible: mePr}
+          - {hidden: meE}
+          - {table_title: mePr, equals: "Marginal Effects on the Probability Between the Limits, Pr(y > 0)"}
+          - numbers: {table: mePr, fit: ame0, from: pr, rows: [x2, "f1: High income"], cols: {Effect: estimate, SE: se}}
+      - name: the upper limit on at 15, all four
+        do: [{checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true, "Mean between the limits, E(y | a < y < b)": true}}]
+        check:
+          - {visible: meXb}
+          - {visible: meYstar}
+          - {visible: meE}
+          - {visible: mePr}
+          - {visible: meCompare}
+          - {table_title: meE, equals: "Marginal Effects on the Mean Between the Limits, E(y | 0 < y < 15)"}
+          - {table_title: mePr, equals: "Marginal Effects on the Probability Between the Limits, Pr(0 < y < 15)"}
+          - numbers: {table: meYstar, fit: ame, from: ystar, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meE, fit: ame, from: e, rows: [x2], cols: {Effect: estimate, SE: se, Lower: lower}}
+          - numbers: {table: mePr, fit: ame, from: pr, rows: [x1, "f1: Middle income"], cols: {Effect: estimate, SE: se, p: p}}
+          - numbers: {table: meCompare, fit: ame, from: xb, rows: [x1], cols: {Latent mean: estimate}}
+          - numbers: {table: meCompare, fit: ame, from: ystar, rows: [x2], cols: {"E(y)": estimate}}
+          - numbers: {table: meCompare, fit: ame, from: e, rows: ["f1: High income"], cols: {"E(y | a < y < b)": estimate}}
+          - numbers: {table: meCompare, fit: ame, from: pr, rows: [x1], cols: {"Pr(a < y < b)": estimate}}
+          - {note: meYstar, equals: "E(y), where y is y* censored at the limits set under Marginal Effects: below 0 counted as 0, above 15 as 15."}
+          - {note: meCompare, equals: "One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies within the limits you set, and each is in its own units. The standard errors and tests are in each statistic's table."}
+          - {note: meCompare, equals: "Average marginal effects."}
+      - name: at the means
+        do: [{select: {Evaluated: At the means (MEM)}}]
+        watch: [coefs, modelFit]
+        check:
+          - numbers: {table: meYstar, fit: mem, from: ystar, rows: [x1], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mePr, fit: mem, from: pr, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - {note: meCompare, equals: "Marginal effects at the means."}
+          - {no_blank: [coefs, modelFit]}
+      - name: the lower limit moved to 3, the coefficients unchanged
+        do: [{select: {Evaluated: Averaged over the rows (AME)}}, {text: {Lower value: 3}}]
+        watch: [coefs, modelFit, boundSummary]
+        check:
+          - numbers: {table: meYstar, fit: ame3, from: ystar, rows: [x1, x2], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mePr, fit: ame3, from: pr, rows: [x1], cols: {Effect: estimate}}
+          - {table_title: meE, equals: "Marginal Effects on the Mean Between the Limits, E(y | 3 < y < 15)"}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}, kept: true}
+          - {no_blank: [coefs, modelFit, boundSummary]}
+      - name: the lower limit above the upper
+        do: [{text: {Lower value: 20}}]
+        check:
+          - {notice: "Under Marginal Effects, the lower limit (20) must be below the upper limit (15), so the effects on E(y), E(y | a < y < b) and Pr(a < y < b) are not shown.", type: warning}
+          - {hidden: meYstar}
+          - {hidden: meE}
+          - {hidden: mePr}
+          - {hidden: meCompare}
+          - {visible: meXb}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1], cols: {Estimate: estimate}}
+      - name: both limits off, a statistic still ticked
+        do: [{checkbox: {Lower limit: false, Upper limit: false}}]
+        check:
+          - {notice: "Tick Lower limit, Upper limit or both under Marginal Effects to see the effects on E(y), E(y | a < y < b) and Pr(a < y < b).", type: info}
+          - {disabled: "Observed mean, E(y)"}
+          - {hidden: meYstar}
+          - {visible: meXb}
+          - {no_error: true}
+
+  - id: "5"
+    title: The scale and the Bound Summary off and on
+    steps:
+      - name: model
+        do: [*model]
+        check:
+          - {visible: scale}
+          - {visible: boundSummary}
+      - name: off
+        do: [{checkbox: {"Scale (σ)": false, Bound summary: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {hidden: scale}
+          - {hidden: boundSummary}
+          - {no_blank: [coefs, modelFit]}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1], cols: {Estimate: estimate}}
+      - name: on again
+        do: [{checkbox: {"Scale (σ)": true, Bound summary: true}}]
+        check:
+          - {visible: scale}
+          - {visible: boundSummary}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'oim$scale$estimate[2]'}
+          - {number: {table: boundSummary, row: 4, col: N}, source: 'oim$summary$n[4]'}
+
+  - id: "6"
+    title: The bound variables in each other's boxes
+    steps:
+      - name: swapped
+        do:
+          - open_library: Simulated 401(k) contributions
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_hi], Upper Bound (Bounds in two variables): [contrib_lo], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::intreg(tob, lowerBound = "contrib_hi", upperBound = "contrib_lo", covs = c("x1", "x2"), factors = "f1"))'}
+
+  - id: "7"
+    title: A row with both bounds missing
+    steps:
+      - name: row 2's bounds cleared
+        do:
+          - *model
+          - clear_cells: {column: contrib_lo, rows: [2, 2]}
+          - clear_cells: {column: contrib_hi, rows: [2, 2]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: nobound$fit$n}
+          - {notice: "1 row was excluded because it has a missing value.", type: info}
+          - {number: {table: boundSummary, row: 2, col: N}, source: 'nobound$summary$n[2]'}
+          - numbers: {table: coefs, fit: nobound, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "8"
+    title: Rows with equal bounds
+    steps:
+      - name: rows 1 to 3 at exactly 4
+        do:
+          - *model
+          - set_cells: {column: contrib_lo, rows: [1, 3], value: 4}
+          - set_cells: {column: contrib_hi, rows: [1, 3], value: 4}
+        check:
+          - {no_error: true}
+          - {number: {table: boundSummary, row: 1, col: N}, source: 'exact3$summary$n[1]'}
+          - {number: {table: boundSummary, row: 2, col: N}, source: 'exact3$summary$n[2]'}
+          - numbers: {table: coefs, fit: exact3, from: coefs, rows: [Intercept, x1], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: exact3$fit$ll}
+
+  - id: "9"
+    title: A factor level whose rows all lack a lower bound
+    steps:
+      - name: fzn's level 3
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: fz, formula: "IF(contrib_pct == 0, IF(ROW() % 2 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fz, name: fzn, measure: nominal}
+          - reorder_levels: {column: fzn, order: ["1", "2", "3"]}
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [fzn]}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::intreg(tobc, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "fzn"))', type: warning}
+          - {notice_count: 1}
+          - {text: {table: coefs, row: "fzn: 3", col: Estimate}, equals: omitted}
+          - numbers: {table: coefs, fit: fzn, from: coefs, rows: [x1, "fzn: 2", Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: N}, source: fzn$fit$n}
+
+  - id: "10"
+    title: A covariate that splits the open rows off
+    steps:
+      - name: xc
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: xc, formula: "IF(contrib_pct == 0, EXP(x2), 0)"}
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2, xc], Factors: [f1]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::intreg(tobc, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2", "xc"), factors = "f1"))'}
+
+  - id: "11"
+    title: One plane within every row's bounds, on data generated at run time from seed 52561027
+    steps:
+      - name: sigma to 0
+        do:
+          - open_generated: sig0
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [lo], Upper Bound (Bounds in two variables): [hi], Covariates: [x]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::intreg(sig0, lowerBound = "lo", upperBound = "hi", covs = "x"))'}
+
+  - id: "12"
+    title: Half-lines with one common bound, on data generated at run time from seed 52561028
+    steps:
+      - name: sigma to infinity
+        do:
+          - open_generated: common
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [lo], Upper Bound (Bounds in two variables): [hi], Covariates: [x]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::intreg(common, lowerBound = "lo", upperBound = "hi", covs = "x"))'}
+
+  - id: "13"
+    title: Current status data, generated at run time from seed 52561029
+    steps:
+      - name: half-lines with varying bounds
+        do:
+          - open_generated: cs
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [lo], Upper Bound (Bounds in two variables): [hi], Covariates: [x]}
+        check:
+          - {no_error: true}
+          - {notice_count: 0}
+          - numbers: {table: coefs, fit: csfit, from: coefs, rows: [Intercept, x], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'csfit$scale$estimate[2]'}
+          - {number: {table: boundSummary, row: 1, col: N}, source: 'csfit$summary$n[1]'}
+          - {number: {table: boundSummary, row: 2, col: N}, source: 'csfit$summary$n[2]'}
+          - {number: {table: boundSummary, row: 3, col: N}, source: 'csfit$summary$n[3]'}
+          - {number: {table: boundSummary, row: 4, col: N}, source: 'csfit$summary$n[4]'}
+          - {number: {table: modelFit, col: "LR χ²"}, source: csfit$fit$chi2}
+
+  - id: "14"
+    title: Confidence level 90%, and the interval off
+    steps:
+      - name: 90%
+        do: [*model, *limits, {checkbox: {"Observed mean, E(y)": true}}, {text: {Confidence level: 90}}]
+        check:
+          - numbers: {table: coefs, fit: ci90, from: coefs, rows: [x1, "f1: High income"], cols: {Lower: lower, Upper: upper}}
+          - {number: {table: scale, row: "σ", col: Lower}, source: 'ci90$scale$lower[2]'}
+          - {number: {table: meYstar, row: x2, col: Lower}, source: 'ci90$margins$ystar$ame$lower[2]'}
+      - name: interval off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, scale, modelFit]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: scale, col: Upper}}
+          - {column_hidden: {table: meYstar, col: Lower}}
+          - {no_blank: [coefs, scale, modelFit]}
+
+  - id: "15"
+    title: Few clusters
+    steps:
+      - name: ten clusters
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: c10, formula: "cluster_id % 10 + 1"}
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [c10]}
+          - radio: {seType: cluster}
+        check:
+          - {notice: "There are only 10 clusters. With fewer than 30 clusters, clustered standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution.", type: warning}
+          - {number: {table: modelFit, col: Clusters}, source: c10$fit$n_clusters}
+          - numbers: {table: coefs, fit: c10, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "16"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated 401(k) contributions
+          - data_weights: w
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "17"
+    title: Syntax mode, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - *limits
+          - checkbox: {"Observed mean, E(y)": true}
+          - syntax_mode: true
+        check:
+          - {syntax: "raidermetrics::intreg(", contains: "lowerBound = contrib_lo"}
+          - {syntax: "raidermetrics::intreg(", contains: "meLowerOn = TRUE"}
+          - {syntax: "raidermetrics::intreg(", contains: "meLower = 0"}
+          - {syntax: "raidermetrics::intreg(", contains: "meUpper = 15"}
+          - {syntax: "raidermetrics::intreg(", contains: "meYstar = TRUE"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: coefs, row: '"cov:x1"', col: est, source: 'cf(two, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: '"cov:x1"', col: se, source: 'cf(two, "coefs", "x1", "se")'}
+                - {table: coefs, row: '"fac:2:f1:High income"', col: est, source: 'cf(two, "coefs", "f1: High income", "estimate")'}
+                - {table: scale, row: 2, col: est, source: 'two$scale$estimate[2]'}
+                - {table: modelFit, row: 1, col: ll, source: two$fit$ll}
+                - {table: modelFit, row: 1, col: chi2, source: two$fit$chi2}
+                - {table: boundSummary, row: 3, col: n, source: 'two$summary$n[3]'}
+                - {table: meYstar, row: '"cov:x2"', col: est, source: 'cf(ame, "ystar", "x2", "estimate")'}
+                - {table: meYstar, row: '"cov:x2"', col: se, source: 'cf(ame, "ystar", "x2", "se")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::intreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Heteroskedasticity test: true}}, *limits, {checkbox: {"Latent mean, E(y*)": true, "Semi-elasticity (dy/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::intreg(", contains: "hetTest = TRUE"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: hetTest, row: 1, col: chi2, source: 'sth("lr")'}
+                - {table: elXb, row: 1, col: est, source: 'ste("x1", "dyex", "xb")'}
+
+  - id: "18"
+    title: Save and reopen
+    steps:
+      - name: saved
+        do: [*model, {radio: {seType: robust}}, *limits, {checkbox: {"Observed mean, E(y)": true, "Probability between the limits, Pr(a < y < b)": true}}]
+        check:
+          - {no_error: true}
+          - {visible: meCompare}
+      # The save in a step of its own, after the analysis has settled: the
+      # file holds the results jamovi shows when it is saved
+      - name: save
+        do: [{save_as: intreg_saved.omv}]
+        check:
+          - {title_contains: intreg_saved}
+      - name: reopened
+        do: [{reopen: intreg_saved.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'cf(two_r, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'cf(two_r, "coefs", "x1", "se")'}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'two_r$scale$se[1]'}
+          - {number: {table: boundSummary, row: 2, col: N}, source: 'two_r$summary$n[2]'}
+          - {number: {table: meYstar, row: x2, col: SE}, source: 'cf(ame_r, "ystar", "x2", "se")'}
+          - {number: {table: meCompare, row: x1, col: "Pr(a < y < b)"}, source: 'cf(ame_r, "pr", "x1", "estimate")'}
+      - name: the options restored
+        do: [{edit_analysis: Interval Regression}]
+        check:
+          - {radio_checked: {seType: robust}}
+
+  - id: "19"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data, Simulated multinomial data, Simulated stock shares, Simulated late payments, Simulated 401(k) contributions, Simulated advisory clients]}
+      - name: the entry's description names interval regression (I1-D12)
+        do: [{show_library: true}]
+        check:
+          - {library_description: Simulated 401(k) contributions, contains: "Tobit and interval regression: 401(k) contributions"}
+      - name: Simulated 401(k) contributions
+        do: [{open_library: Simulated 401(k) contributions}]
+        check:
+          - {columns: [contrib_pct, contrib_lo, contrib_hi, x1, x2, f1, cluster_id, w]}
+          - {measure: contrib_lo, equals: continuous}
+          - {measure: contrib_hi, equals: continuous}
+
+  - id: "20"
+    title: Everything on (timed)
+    steps:
+      - name: every table on, model-based
+        do:
+          - *model
+          - *limits
+          - checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true, "Mean between the limits, E(y | a < y < b)": true, "Probability between the limits, Pr(a < y < b)": true}
+        check:
+          - {visible: meCompare}
+          - numbers: {table: mePr, fit: ame, from: pr, rows: [x2], cols: {Effect: estimate, SE: se}}
+      - name: robust, timed from the click
+        do: [{radio: {seType: robust}}]
+        timed: true
+        check:
+          - {timing: true}
+          - numbers: {table: meYstar, fit: ame_r, from: ystar, rows: [x1], cols: {Effect: estimate, SE: se}}
+
+  - id: "21"
+    title: Bracket mode on the bands (I1-D13)
+    steps:
+      - name: the bands' codes, cut points 0, 3, 6, 10, 15, both ends open
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: band, formula: "IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))"}
+          - analysis: Interval Regression
+          - select: {Outcome entered as: Bracket codes with cut points}
+          - assign: {Bracket Code (Bracket codes with cut points): [band], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Cut points: "0, 3, 6, 10, 15"}
+          - checkbox: {Lowest bracket has no lower bound: true}
+        check:
+          - {no_error: true}
+          - {notice_count: 0}
+          - {selected: Outcome entered as, equals: Bracket codes with cut points}
+          - {enabled: Cut points}
+          - {visible: brackets}
+          - {text: {table: brackets, row: 1, col: Code}, equals: "1"}
+          - {text: {table: brackets, row: 6, col: Code}, equals: "6"}
+          - {column_hidden: {table: brackets, col: Label}}
+          - {number: {table: brackets, row: 2, col: Lower}, source: 'band$brackets$lower[2]'}
+          - {number: {table: brackets, row: 2, col: Upper}, source: 'band$brackets$upper[2]'}
+          - {number: {table: brackets, row: 1, col: N}, source: 'band$brackets$n[1]'}
+          - {number: {table: brackets, row: 4, col: N}, source: 'band$brackets$n[4]'}
+          - {number: {table: brackets, row: 6, col: "%"}, source: 'band$brackets$percent[6]'}
+          - {note: brackets, equals: "Each value of band is one bracket, taken in increasing order of the codes, or for a text variable in the order of its levels, so that the first is the lowest bracket. A blank Lower or Upper means no bound on that side. Check that the order matches the brackets."}
+          - {note: boundSummary, equals: "Each row's y* lies within its bracket of band; rows with the code missing are left out."}
+          - {number: {table: boundSummary, row: 3, col: N}, source: 'band$summary$n[3]'}
+          # the coefficients of item 1 (the bounds), exactly the same fit
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {note: coefs, equals: "y* = xb + e, with e normal, mean 0 and standard deviation σ. Each row's y* is known only to lie within the bracket that its value of band gives. The coefficients are effects on y*."}
+
+  - id: "22"
+    title: An unset code 99, then 99 set as missing
+    steps:
+      - name: row 5's code 99
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: band, formula: "IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))"}
+          - copy_to_data: {from: band, name: bandn, measure: nominal}
+          - set_cells: {column: bandn, rows: [5, 5], value: 99}
+          - analysis: Interval Regression
+          - select: {Outcome entered as: Bracket codes with cut points}
+          - assign: {Bracket Code (Bracket codes with cut points): [bandn], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Cut points: "0, 3, 6, 10, 15"}
+          - checkbox: {Lowest bracket has no lower bound: true}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::intreg(edit(tobc, "bandn", 5, 99), boundsMode = "brackets", bracketCode = "bandn", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, covs = c("x1", "x2"), factors = "f1"))'}
+      - name: 99 set as missing in the setup
+        do:
+          - missing_values: {column: bandn, values: [99]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: miss99$fit$n}
+          - {notice: "1 row was excluded because it has a missing value.", type: info}
+          - {number: {table: brackets, row: 5, col: N}, source: 'miss99$brackets$n[5]'}
+          - numbers: {table: coefs, fit: miss99, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "23"
+    title: A text code in alphabetical order, then the levels reordered
+    steps:
+      - name: the WARNING, and the brackets in the import's order
+        do:
+          - open_generated: txt
+          - analysis: Interval Regression
+          - select: {Outcome entered as: Bracket codes with cut points}
+          - assign: {Bracket Code (Bracket codes with cut points): [band_txt], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Cut points: "0, 3, 6, 10, 15"}
+          - checkbox: {Lowest bracket has no lower bound: true}
+        check:
+          - {notice: "'band_txt' is a text variable. Text levels are sorted alphabetically when data are imported, so the brackets follow that order unless it was changed in the variable's setup. Check the order in the Brackets table.", type: warning}
+          - {text: {table: brackets, row: 1, col: Code}, equals: "0-3"}
+          - {text: {table: brackets, row: 6, col: Code}, equals: none}
+          - {number: {table: brackets, row: 1, col: N}, source: 'txtw$brackets$n[1]'}
+          - {number: {table: brackets, row: 6, col: N}, source: 'txtw$brackets$n[6]'}
+          - numbers: {table: coefs, fit: txtw, from: coefs, rows: [x1, x2], cols: {Estimate: estimate}}
+      - name: the levels reordered in the setup
+        do:
+          - reorder_levels: {column: band_txt, order: [none, "0-3", "3-6", "6-10", "10-15", "15+"]}
+          - reorder_levels: {column: f1, order: [Low income, Middle income, High income]}
+        check:
+          - {no_error: true}
+          - {text: {table: brackets, row: 1, col: Code}, equals: none}
+          - {text: {table: brackets, row: 6, col: Code}, equals: "15+"}
+          - {number: {table: brackets, row: 1, col: N}, source: 'band$brackets$n[1]'}
+          - {number: {table: brackets, row: 6, col: N}, source: 'band$brackets$n[6]'}
+          # the fit of item 21 (and item 1), exactly
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated 401(k) contributions
+          - rename: {x1: "x one"}
+          - analysis: Interval Regression
+          - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(oim, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {contrib_lo: 3, contrib_hi: 6, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {contrib_lo: 10, contrib_hi: 15, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {contrib_lo: 6, contrib_hi: 10, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: [contrib_lo, contrib_hi]}]
+        check:
+          - {error: "Argument 'lowerBound' contains 'contrib_lo' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(tob$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_intreg reopened
+        do: [{open_legacy: legacy_1_0_0_intreg}, {edit_analysis: Interval Regression}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V7)
+  # is V7's
+  - id: "V1"
+    title: 1.2.0, the heteroskedasticity test
+    steps:
+      - name: the bands, the LR form
+        do: [*model, {expand: Diagnostics}, {checkbox: {Heteroskedasticity test: true}}]
+        check:
+          - {text: {table: hetTest, row: 1, col: Test}, equals: Likelihood ratio}
+          - {number: {table: hetTest, row: 1, col: "χ²"}, source: 'sth("lr")'}
+          - {number: {table: hetTest, row: 1, col: p}, source: 'sth("p")'}
+          - {note: hetTest, equals: "Against σ varying with the predictors, σᵢ = σ exp(zᵢ′γ). Unlike linear regression, interval regression estimates are inconsistent when σ is not constant."}
+  - id: "V2"
+    title: 1.2.0, the normality test, two bound variables then bracket codes (V0-D)
+    steps:
+      - name: the bands as two bound variables
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Normality test (conditional moment)": true}}]
+        check:
+          - {number: {table: cmTest, row: 1, col: CM}, source: 'sth("cm", block = "cm")'}
+          - {number: {table: cmTest, row: 1, col: p (bootstrap)}, source: 'v_cm$p'}
+      - name: bracket codes with cut points
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: band, formula: "IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))"}
+          - analysis: Interval Regression
+          - select: {Outcome entered as: Bracket codes with cut points}
+          - assign: {Bracket Code (Bracket codes with cut points): [band], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Cut points: "0, 3, 6, 10, 15"}
+          - checkbox: {Lowest bracket has no lower bound: true}
+          - expand: Diagnostics
+          - checkbox: {"Normality test (conditional moment)": true}
+        check:
+          - {number: {table: cmTest, row: 1, col: CM}, source: 'v_cmb$stat'}
+          - {number: {table: cmTest, row: 1, col: p (bootstrap)}, source: 'v_cmb$p'}
+  - id: "V3"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V4"
+    title: 1.2.0, the margins plot with the Marginal Effects limits, and its Notice without them
+    steps:
+      - name: the observed mean without limits
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}, {select: {Statistic: Observed mean}}]
+        check:
+          - {image_absent: marginsPlot}
+          - {notice: "Tick Lower limit, Upper limit or both under Marginal Effects to see the effects on E(y), E(y | a < y < b) and Pr(a < y < b)."}
+          - {hidden: mpTable}
+      - name: the limits 0 and 15
+        do: [*limits]
+        check:
+          - {image_drawn: marginsPlot}
+          - {no_notice: "Tick Lower limit, Upper limit or both under Marginal Effects to see the effects on E(y), E(y | a < y < b) and Pr(a < y < b)."}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, "ystar")'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "ystar", "se")'}
+  - id: "V5"
+    title: 1.2.0, the effect plot
+    steps:
+      - name: x1 across x2, the latent mean
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "xb")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "xb", "se")'}
+      - name: the limits 0 and 15, the observed mean
+        do: [*limits, {select: {"Statistic#2": Observed mean}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "ystar")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "ystar", "se")'}
+  - id: "V6"
+    title: 1.2.0, the elasticities, with the limits
+    steps:
+      - name: the latent and observed means, the three kinds
+        do: [*model, *limits, {checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true, Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: elXb, row: [x1, dy/ex], col: Estimate}, source: 'ste("x1", "dyex", "xb")'}
+          - {number: {table: elYstar, row: [x1, ey/ex], col: Estimate}, source: 'ste("x1", "eyex", "ystar")'}
+          - {number: {table: elYstar, row: [x2, dy/ex], col: SE}, source: 'ste("x2", "dyex", "ystar", "se")'}
+  - id: "V7"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_intreg reopened
+        do: [{open_legacy: legacy_1_1_0_intreg}, {edit_analysis: Interval Regression}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: hetTest}
+          - {hidden: cmTest}
+          - {hidden: linkTest}
+          - {hidden: elXb}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the linear prediction saved
+    steps:
+      - name: Linear prediction ticked
+        do: [*model, {expand: Save}, {checkbox: {Linear prediction: true}}]
+        check:
+          - column:
+              name: Linear prediction (contrib_lo, contrib_hi)
+              rows: {1: 'at_row(u_f, 1)', 2000: 'at_row(u_f, 2000)'}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data (the latent mean)
+    steps:
+      - name: the margins plot on x1, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Interval Regression"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Interval Regression"
+          - columns: [x1, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 50: 'u_mp$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_mp$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated 401(k) contributions

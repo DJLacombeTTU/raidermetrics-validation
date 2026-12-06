@@ -1,0 +1,22 @@
+*.sh text eol=lf
+*.csv text eol=lf
+validation/reference/** -text
+data/** -text
+# Files that the jamovi compiler copies into the .jmo byte for byte (R CMD
+# INSTALL copies DESCRIPTION, NAMESPACE, LICENSE and NEWS.md, and README.md
+# under R 4.6; the compiler embeds jamovi/js/*.js in ui/<analysis>.js): LF in
+# every checkout, so a fresh clone with core.autocrlf=true builds the same module
+DESCRIPTION text eol=lf
+NAMESPACE text eol=lf
+LICENSE text eol=lf
+NEWS.md text eol=lf
+README.md text eol=lf
+jamovi/js/*.js text eol=lf
+# The jamovi compiler's generated files (R/*.h.R and jamovi/0000.yaml, which
+# jmvtools::prepare() and every build rewrite with LF) and the analyses' YAML:
+# LF in every checkout, so a fresh clone with core.autocrlf=true does not list
+# them as modified after a build (R4 of 1.0.0, O3)
+R/*.h.R text eol=lf
+jamovi/*.yaml text eol=lf
+# The bundled data hash list: LF in every checkout, so sha256sum -c reads it as committed (1.1.0 gate, finding 7)
+validation/bundled_data_SHA256SUMS text eol=lf

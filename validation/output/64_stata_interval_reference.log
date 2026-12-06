@@ -1,0 +1,1663 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  tr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/64_stata_interval_reference.log
+  log type:  text
+ opened on:   9 Nov 2026, 10:02:53
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run  9 Nov 2026 10:02:53
+
+. display "Tolerances: `TOL'; data folder `datadir'; reference folder `refdir'"
+Tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); data folder validation/data; reference folder validation/reference
+
+. which intreg
+C:\Program Files\Stata19\ado\base\i\intreg.ado
+*! version 3.8.1  09may2024
+
+. do validation/57a_stata_tobit_ml.do
+
+. * 57a_stata_tobit_ml.do
+. *
+. * The Stata ml evaluator for censored and truncated normal regression
+. * (TOBIT_SPEC.md, Section 4, "The evaluator limml"): it polishes every Stata
+. * reference of script 58, and is the judged Stata reference of script 57
+. * (COUNT_SPEC's cntml approach). It defines programs only and writes nothing;
+. * scripts 57 and 58 run it with
+. *   do validation/57a_stata_tobit_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * The model (TOBIT_SPEC.md, Section 1, "The general form"): y* = xb + e,
+. * e ~ N(0, sigma^2), s = ln sigma (equation 2, a constant). Row i has an
+. * observation interval [lo, hi] (lo = hi: a point; lo missing: -infinity;
+. * hi missing: +infinity) and a truncation interval (ta, tb) (missing:
+. * infinite). Its log likelihood:
+. *   point     lnnormalden(z) - s, z = (y - mu)/sigma
+. *   interval  ln{Phi(zh) - Phi(zl)}, [lo, hi] intersected with (ta, tb)
+. *   minus     ln{Phi(ztb) - Phi(zta)} (0 without truncation)
+. * ln{Phi(zh) - Phi(zl)} is computed as a difference of upper-tail
+. * probabilities when zl > 0 and of lower-tail ones otherwise. Derivatives in
+. * (mu, s), with r = phi(z)/P and the z-terms 0 at an infinite bound:
+. *   interval  g_mu = -(r_h - r_l)/sigma, g_s = -(z_h r_h - z_l r_l),
+. *             h_mumu = -(z_h r_h - z_l r_l)/sigma^2 - g_mu^2,
+. *             h_mus = (r_h - r_l)/sigma - (z_h^2 r_h - z_l^2 r_l)/sigma - g_mu g_s,
+. *             h_ss = (1 - z_h^2) z_h r_h - (1 - z_l^2) z_l r_l - g_s^2
+. *   point     g_mu = z/sigma, g_s = z^2 - 1, h_mumu = -1/sigma^2,
+. *             h_mus = -2z/sigma, h_ss = -2z^2
+. *
+. * limml y [xvars] [pweight] [if] [in], lo(varname) hi(varname) ta(varname)
+. *       tb(varname) [vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() (in limml's parameterization, ln sigma last) when given, otherwise
+. *   from OLS on the rows seen as points, ln sigma the log root mean square
+. *   residual; then, as cntml, up to five plain Newton steps b + g V from an
+. *   OIM evaluation (weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and the requested fit at the
+. *   final b with iterate(0). Equations: the outcome's (named after it) and
+. *   lnsigma. It posts e(cmd) "limml", e(max_gradient), e(std_gradient),
+. *   e(polish_steps), e(ml_rc) and e(ml_converged) (ml's own; r(430) is
+. *   accepted), and e(converged) = 1 only when the standardized gradient is
+. *   below 1e-10.
+. 
+. * log P(lo < y* < hi) and its derivatives, for variables lo and hi (missing:
+. * infinite), into the variables lp gm gs hmm hms hss
+. capture program drop limml_iv
+
+. program define limml_iv
+  1.     version 19
+  2.     args lo hi mu sig lp gm gs hmm hms hss
+  3.     tempvar zl zu rl ru zl0 zu0
+  4.     quietly {
+  5.         generate double `zl' = (`lo' - `mu') / `sig' if $ML_samp
+  6.         generate double `zu' = (`hi' - `mu') / `sig' if $ML_samp
+  7.         replace `lp' = cond(missing(`zl') & missing(`zu'), 0, ///
+>             cond(missing(`zl'), lnnormal(`zu'), ///
+>             cond(missing(`zu'), lnnormal(-`zl'), ///
+>             cond(`zl' > 0, lnnormal(-`zl') + ln1m(exp(lnnormal(-`zu') - lnnormal(-`zl'))), ///
+>                 lnnormal(`zu') + ln1m(exp(lnnormal(`zl') - lnnormal(`zu'))))))) if $ML_samp
+  8.         generate double `rl' = cond(missing(`zl'), 0, exp(lnnormalden(`zl') - `lp')) if $ML_samp
+  9.         generate double `ru' = cond(missing(`zu'), 0, exp(lnnormalden(`zu') - `lp')) if $ML_samp
+ 10.         generate double `zl0' = cond(missing(`zl'), 0, `zl') if $ML_samp
+ 11.         generate double `zu0' = cond(missing(`zu'), 0, `zu') if $ML_samp
+ 12.         replace `gm' = -(`ru' - `rl') / `sig' if $ML_samp
+ 13.         replace `gs' = -(`zu0' * `ru' - `zl0' * `rl') if $ML_samp
+ 14.         replace `hmm' = -(`zu0' * `ru' - `zl0' * `rl') / `sig'^2 - `gm'^2 if $ML_samp
+ 15.         replace `hms' = (`ru' - `rl') / `sig' - (`zu0'^2 * `ru' - `zl0'^2 * `rl') / `sig' - `gm' * `gs' if $ML_samp
+ 16.         replace `hss' = (1 - `zu0'^2) * `zu0' * `ru' - (1 - `zl0'^2) * `zl0' * `rl' - `gs'^2 if $ML_samp
+ 17.     }
+ 18. end
+
+. 
+. capture program drop limml_lf2
+
+. program define limml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar mu pt lo hi z lp gm gs hmm hms hss tlp tgm tgs thmm thms thss h11 h12 h22
+  4.     tempname s
+  5.     mleval `mu' = `b', eq(1)
+  6.     mleval `s' = `b', eq(2) scalar
+  7.     local sig = exp(scalar(`s'))
+  8.     quietly {
+  9.         generate byte `pt' = ($LIM_LO == $LIM_HI) & !missing($LIM_LO) if $ML_samp
+ 10.         * an interval row's bounds, intersected with the truncation interval;
+.         * max() and min() ignore a missing argument
+.         generate double `lo' = cond(`pt', ., max($LIM_LO, $LIM_TA)) if $ML_samp
+ 11.         generate double `hi' = cond(`pt', ., min($LIM_HI, $LIM_TB)) if $ML_samp
+ 12.         replace `lo' = . if `pt' == 0 & missing($LIM_LO) & missing($LIM_TA)
+ 13.         replace `hi' = . if `pt' == 0 & missing($LIM_HI) & missing($LIM_TB)
+ 14.         foreach v in lp gm gs hmm hms hss tlp tgm tgs thmm thms thss {
+ 15.             generate double ``v'' = 0 if $ML_samp
+ 16.         }
+ 17.         limml_iv `lo' `hi' `mu' `sig' `lp' `gm' `gs' `hmm' `hms' `hss'
+ 18.         limml_iv $LIM_TA $LIM_TB `mu' `sig' `tlp' `tgm' `tgs' `thmm' `thms' `thss'
+ 19.         generate double `z' = ($ML_y1 - `mu') / `sig' if $ML_samp
+ 20.         replace `lnfj' = cond(`pt', lnnormalden(`z') - scalar(`s'), `lp') - `tlp'
+ 21.         if (`todo' == 0) exit
+ 22.         replace `g1' = cond(`pt', `z' / `sig', `gm') - `tgm'
+ 23.         replace `g2' = cond(`pt', `z'^2 - 1, `gs') - `tgs'
+ 24.         if (`todo' == 1) exit
+ 25.         generate double `h11' = cond(`pt', -1 / `sig'^2, `hmm') - `thmm' if $ML_samp
+ 26.         generate double `h12' = cond(`pt', -2 * `z' / `sig', `hms') - `thms' if $ML_samp
+ 27.         generate double `h22' = cond(`pt', -2 * `z'^2, `hss') - `thss' if $ML_samp
+ 28.         tempname d11 d12 d22
+ 29.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 30.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 31.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 32.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 33.     }
+ 34. end
+
+. 
+. capture program drop limml
+
+. program define limml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], LO(varname) HI(varname) TA(varname) TB(varname) [VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     global LIM_LO `lo'
+  5.     global LIM_HI `hi'
+  6.     global LIM_TA `ta'
+  7.     global LIM_TB `tb'
+  8.     marksample touse
+  9.     local wexp ""
+ 10.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 11.     local eqs "(`y': `y' = `xs') /lnsigma"
+ 12.     local mlspec "lf2 limml_lf2 `eqs' `wexp' if `touse', `vce'"
+ 13.     ml model `mlspec'
+ 14.     if "`from'" != "" {
+ 15.         ml init `from', copy
+ 16.     }
+ 17.     else {
+ 18.         tempvar pt
+ 19.         quietly generate byte `pt' = (`lo' == `hi') & !missing(`lo') if `touse'
+ 20.         quietly regress `y' `xs' if `touse' & `pt'
+ 21.         tempname b0
+ 22.         matrix `b0' = (e(b), ln(sqrt(e(rss) / e(N))))
+ 23.         ml model `mlspec'
+ 24.         ml init `b0', copy
+ 25.     }
+ 26.     capture noisily ml maximize, `tolopts'
+ 27.     local mlrc = _rc
+ 28.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 29.     local conv0 = e(converged)
+ 30.     local ic0 = e(ic)
+ 31.     local polish_steps = 0
+ 32.     tempname b1 g1 V1
+ 33.     local hw ""
+ 34.     if "`weight'" != "" local hw "[iweight`exp']"
+ 35.     local hspec "lf2 limml_lf2 `eqs' `hw' if `touse'"
+ 36.     forvalues r = 0/5 {
+ 37.         matrix `b1' = e(b)
+ 38.         quietly ml model `hspec'
+ 39.         quietly ml init `b1', copy
+ 40.         quietly ml maximize, iterate(0)
+ 41.         matrix `g1' = e(gradient)
+ 42.         matrix `V1' = e(V)
+ 43.         mata: st_numscalar("LIM_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 44.         mata: st_numscalar("LIM_GMAX", max(abs(st_matrix("`g1'"))))
+ 45.         local sg = scalar(LIM_SG)
+ 46.         local gmax = scalar(LIM_GMAX)
+ 47.         if `sg' < 1e-10 | `r' == 5 {
+ 48.             quietly ml model `mlspec'
+ 49.             quietly ml init `b1', copy
+ 50.             quietly ml maximize, iterate(0)
+ 51.             continue, break
+ 52.         }
+ 53.         matrix `b1' = `b1' + `g1' * `V1'
+ 54.         quietly ml model `mlspec'
+ 55.         quietly ml init `b1', copy
+ 56.         quietly ml maximize, iterate(0)
+ 57.         local polish_steps = `r' + 1
+ 58.     }
+ 59.     ereturn scalar max_gradient = `gmax'
+ 60.     ereturn scalar std_gradient = `sg'
+ 61.     ereturn scalar converged = (`sg' < 1e-10)
+ 62.     ereturn scalar ml_rc = `mlrc'
+ 63.     ereturn scalar ml_converged = `conv0'
+ 64.     ereturn scalar ic = `ic0'
+ 65.     ereturn scalar polish_steps = `polish_steps'
+ 66.     ereturn local cmd "limml"
+ 67. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_ref
+
+. frame create F_ref str24 family str10 model str16 case str40 term str40 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop rpost
+
+. program define rpost
+  1.     args family model case term col quantity value strvalue
+  2.     frame post F_ref ("`family'") ("`model'") ("`case'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * A term's name without its equation; /lnsigma, /var(e.y) and /sigma as
+. * "lnsigma"
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "lnsigma|var\(e\.|sigma") local nm "lnsigma"
+  4.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  5.     return local name "`nm'"
+  6. end
+
+. 
+. capture program drop post_rt
+
+. program define post_rt
+  1.     args family model case T V
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             rpost `family' `model' `case' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13.     if "`V'" != "" {
+ 14.         local names : colfullnames `V'
+ 15.         local k = colsof(`V')
+ 16.         forvalues i = 1/`k' {
+ 17.             forvalues j = 1/`k' {
+ 18.                 local ti : word `i' of `names'
+ 19.                 local tj : word `j' of `names'
+ 20.                 canon `ti'
+ 21.                 local ni "`r(name)'"
+ 22.                 canon `tj'
+ 23.                 rpost `family' `model' `case' "`ni'" "`r(name)'" V `V'[`i',`j']
+ 24.             }
+ 25.         }
+ 26.     }
+ 27. end
+
+. 
+. * Fit with intreg and polish with limml. Arguments: data (band, mix, cs),
+. * case ("" for the intercept-only fit), intreg's options, limml's options,
+. * then the varlist with weights and if. Leaves limml's e() in place; returns
+. * r(ll). intreg's lnsigma:_cons is limml's ln sigma, so its e(b) is limml's
+. * start as it is.
+. capture program drop polish
+
+. program define polish, rclass
+  1.     gettoken data 0 : 0
+  2.     gettoken case 0 : 0
+  3.     gettoken copts 0 : 0
+  4.     gettoken mopts 0 : 0
+  5.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+  6.     gettoken y rest : 0
+  7.     capture noisily intreg lo hi `rest', `copts' `TOL'
+  8.     local crc = _rc
+  9.     assert inlist(`crc', 0, 430)
+ 10.     confirm matrix e(b)
+ 11.     local cconv = e(converged)
+ 12.     local cll = e(ll)
+ 13.     local cchi2 = e(chi2)
+ 14.     local cchi2type "`e(chi2type)'"
+ 15.     local nunc = e(N_unc)
+ 16.     local nlc = e(N_lc)
+ 17.     local nrc = e(N_rc)
+ 18.     local nint = e(N_int)
+ 19.     tempname BC
+ 20.     matrix `BC' = e(b)
+ 21.     estimates store CMD_FIT
+ 22.     quietly limml `0', `mopts' tolopts(`TOL') from(`BC')
+ 23.     local conv = e(converged)
+ 24.     local d_ll = reldif(e(ll), `cll')
+ 25.     tempname BP
+ 26.     matrix `BP' = e(b)
+ 27.     local d_b = mreldif(`BP', `BC')
+ 28.     display as result "  polish (`data' `case'): limml converged " `conv' ", polish steps " e(polish_steps) ", standardized gradient " %9.3e e(std_gradient) ///
+>         "; against intreg (rc `crc'): ll " %9.3e `d_ll' ", b " %9.3e `d_b'
+ 29.     assert `conv' == 1 & `d_ll' < 1e-10
+ 30.     if "`case'" != "" {
+ 31.         rpost behavior `data' `case' "" "" command_rc `crc'
+ 32.         rpost behavior `data' `case' "" "" command_converged `cconv'
+ 33.         rpost behavior `data' `case' "" "" command_ll `cll'
+ 34.         rpost behavior `data' `case' "" "" command_chi2 `cchi2'
+ 35.         rpost behavior `data' `case' "" "" command_chi2type . "`cchi2type'"
+ 36.         rpost behavior `data' `case' "" "" command_N_unc `nunc'
+ 37.         rpost behavior `data' `case' "" "" command_N_lc `nlc'
+ 38.         rpost behavior `data' `case' "" "" command_N_rc `nrc'
+ 39.         rpost behavior `data' `case' "" "" command_N_int `nint'
+ 40.         rpost behavior `data' `case' "" "" mreldif_b_command `d_b'
+ 41.         rpost behavior `data' `case' "" "" reldif_ll_command `d_ll'
+ 42.         foreach s in std_gradient max_gradient polish_steps ml_rc ml_converged ic {
+ 43.             rpost behavior `data' `case' "" "" `s' e(`s')
+ 44.         }
+ 45.     }
+ 46.     return scalar ll = e(ll)
+ 47. end
+
+. 
+. mata:
+------------------------------------------------- mata (type end to exit) -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+: real colvector lim_logdiff(real colvector zl, real colvector zu)
+> {
+>     real colvector out
+>     real scalar i
+>     out = J(rows(zl), 1, .)
+>     for (i = 1; i <= rows(zl); i++) {
+>         if (zl[i] >= . & zu[i] >= .) out[i] = 0
+>         else if (zl[i] >= .) out[i] = lnnormal(zu[i])
+>         else if (zu[i] >= .) out[i] = lnnormal(-zl[i])
+>         else if (zl[i] > 0) out[i] = lnnormal(-zl[i]) + ln1m(exp(lnnormal(-zu[i]) - lnnormal(-zl[i])))
+>         else out[i] = lnnormal(zu[i]) + ln1m(exp(lnnormal(zl[i]) - lnnormal(zu[i])))
+>     }
+>     return(out)
+> }
+
+: 
+: // The statistic and its derivatives in (mu, s); a, b missing for infinite
+: void lim_stat(string scalar stat, real colvector mu, real scalar sig, real scalar a, real scalar b,
+>               real colvector m, real colvector mmu, real colvector ms, real colvector mmumu, real colvector mmus)
+> {
+>     real scalar n
+>     real colvector aa, bb, logP, P, ra, rb, a0, b0, lam, Bp, Qp, Bmp, Bsp, lmu, ls, ta, tb
+>     n = rows(mu)
+>     aa = (a >= . ? J(n, 1, .) : (a :- mu) :/ sig)
+>     bb = (b >= . ? J(n, 1, .) : (b :- mu) :/ sig)
+>     logP = lim_logdiff(aa, bb)
+>     P = exp(logP)
+>     ra = (a >= . ? J(n, 1, 0) : exp(lnnormalden(aa) - logP))
+>     rb = (b >= . ? J(n, 1, 0) : exp(lnnormalden(bb) - logP))
+>     a0 = (a >= . ? J(n, 1, 0) : aa)
+>     b0 = (b >= . ? J(n, 1, 0) : bb)
+>     lam = ra - rb
+>     Bp = a0 :* ra - b0 :* rb
+>     Qp = a0:^2 :* ra - b0:^2 :* rb
+>     Bmp = ((a0:^2 :- 1) :* ra - (b0:^2 :- 1) :* rb) :/ sig
+>     Bsp = (a0:^3 - a0) :* ra - (b0:^3 - b0) :* rb
+>     if (stat == "xb") {
+>         m = mu; mmu = J(n, 1, 1); ms = J(n, 1, 0); mmumu = J(n, 1, 0); mmus = J(n, 1, 0)
+>     }
+>     else if (stat == "pr") {
+>         m = P; mmu = P :* lam :/ sig; ms = P :* Bp; mmumu = P :* Bp :/ sig^2; mmus = P :* (Qp - lam) :/ sig
+>     }
+>     else if (stat == "e") {
+>         lmu = (Bp - lam:^2) :/ sig
+>         ls = Qp - lam :* Bp
+>         m = mu + sig :* lam
+>         mmu = 1 :+ Bp - lam:^2
+>         ms = sig :* (lam + ls)
+>         mmumu = Bmp - Bp :* lam :/ sig - 2 :* lam :* lmu
+>         mmus = Bsp - Bp:^2 - 2 :* lam :* ls
+>     }
+>     else {
+>         ta = (a >= . ? J(n, 1, 0) : a :* normal(aa))
+>         tb = (b >= . ? J(n, 1, 0) : b :* normal(-bb))
+>         m = ta + tb + P :* mu + sig :* P :* lam
+>         mmu = P; ms = sig :* P :* lam; mmumu = P :* lam :/ sig; mmus = P :* Bp
+>     }
+> }
+
+: 
+: // Margins: est (row) and their V. X n x k (the base level's column 0), b
+: // 1 x (k + 1) (ln sigma last), w weights, limits a, bb; cont and fac the
+: // column indices of the covariates and of the non-reference levels
+: void lim_marg(string scalar stat, string scalar type, real rowvector b, real matrix V, real matrix X, real colvector w,
+>               real scalar a, real scalar bb, real rowvector cont, real rowvector fac, string scalar estname, string scalar vname)
+> {
+>     real scalar k, sig, W, j, c
+>     real colvector beta, wu, m, mmu, ms, mmumu, mmus, m1, m1mu, m1s, d1, d2, e0, e0mu, e0s, e0mumu, e0mus
+>     real matrix Xu, X0, X1, Jm
+>     real rowvector est
+>     k = cols(X)
+>     beta = b[1, 1..k]'
+>     sig = exp(b[1, k + 1])
+>     W = sum(w)
+>     if (type == "mem") {
+>         Xu = colsum(X :* w) :/ W
+>         wu = 1
+>     }
+>     else {
+>         Xu = X
+>         wu = w
+>     }
+>     est = J(1, 0, .)
+>     Jm = J(0, k + 1, .)
+>     lim_stat(stat, Xu * beta, sig, a, bb, m, mmu, ms, mmumu, mmus)
+>     if (type == "avg") {
+>         est = sum(wu :* m) / sum(wu)
+>         Jm = (colsum(wu :* mmu :* Xu) :/ sum(wu), sum(wu :* ms) / sum(wu))
+>     }
+>     else {
+>         for (j = 1; j <= cols(cont); j++) {
+>             c = cont[j]
+>             est = est, sum(wu :* mmu) / sum(wu) * beta[c]
+>             Jm = Jm \ ((colsum(wu :* mmumu :* Xu) :/ sum(wu)) :* beta[c] + (sum(wu :* mmu) / sum(wu)) :* ((1..k) :== c), sum(wu :* mmus) / sum(wu) * beta[c])
+>         }
+>         X0 = Xu
+>         X0[., fac] = J(rows(Xu), cols(fac), 0)
+>         lim_stat(stat, X0 * beta, sig, a, bb, e0, e0mu, e0s, e0mumu, e0mus)
+>         for (j = 1; j <= cols(fac); j++) {
+>             X1 = X0
+>             X1[., fac[j]] = J(rows(Xu), 1, 1)
+>             lim_stat(stat, X1 * beta, sig, a, bb, m1, m1mu, m1s, d1, d2)
+>             est = est, sum(wu :* (m1 - e0)) / sum(wu)
+>             Jm = Jm \ (colsum(wu :* (m1mu :* X1 - e0mu :* X0)) :/ sum(wu), sum(wu :* (m1s - e0s)) / sum(wu))
+>         }
+>     }
+>     st_matrix(estname, est)
+>     st_matrix(vname, Jm * V * Jm')
+> }
+note: variable m may be used before set.
+note: variable mmu may be used before set.
+note: variable ms may be used before set.
+note: variable mmumu may be used before set.
+note: variable mmus may be used before set.
+note: variable m1 may be used before set.
+note: variable m1mu may be used before set.
+note: variable m1s may be used before set.
+note: variable d1 may be used before set.
+note: variable d2 may be used before set.
+note: variable e0 may be used before set.
+note: variable e0mu may be used before set.
+note: variable e0s may be used before set.
+note: variable e0mumu may be used before set.
+note: variable e0mus may be used before set.
+
+: end
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+. 
+. * Post a Mata margin: est E (row) and V MV, with the term names in local terms
+. capture program drop post_marg
+
+. program define post_marg
+  1.     args family model case E MV terms
+  2.     local k = colsof(`E')
+  3.     forvalues i = 1/`k' {
+  4.         local ti : word `i' of `terms'
+  5.         rpost `family' `model' `case' "`ti'" "" b `=`E'[1, `i']'
+  6.         rpost `family' `model' `case' "`ti'" "" se `=sqrt(`MV'[`i', `i'])'
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `terms'
+  9.             rpost `family' `model' `case' "`ti'" "`tj'" V `=`MV'[`i', `j']'
+ 10.         }
+ 11.     }
+ 12. end
+
+. 
+. * ------------------------------------------------------------------ the fits
+. foreach data in band mix cs {
+  2.     if "`data'" == "band" {
+  3.         use "validation/data/sim_tobit.dta", clear
+  4.         rename (contrib_lo contrib_hi) (lo hi)
+  5.         local cases oim robust cluster pw_robust pw_cluster
+  6.         local lims two lower upper
+  7.     }
+  8.     else {
+  9.         use "`datadir'/sim_interval.dta", clear
+ 10.         rename (`data'_lo `data'_hi) (lo hi)
+ 11.         local cases oim robust cluster pw_robust pw_cluster
+ 12.         if "`data'" == "cs" local cases oim robust
+ 13.         local lims two
+ 14.     }
+ 15.     keep lo hi x1 x2 f1 cluster_id w
+ 16.     generate double y = cond(missing(lo), hi, lo)
+ 17.     generate double ta = .
+ 18.     generate double tb = .
+ 19.     generate byte d1 = 0
+ 20.     generate byte d2 = f1 == 2
+ 21.     generate byte d3 = f1 == 3
+ 22.     generate byte one = 1
+ 23.     tempfile base
+ 24.     save `base'
+ 25.     foreach c of local cases {
+ 26.         display as text _n "================ `data' `c'"
+ 27.         use `base', clear
+ 28.         local wexp ""
+ 29.         local wv "one"
+ 30.         if strpos("`c'", "pw_") {
+ 31.             local wexp "[pweight = w]"
+ 32.             local wv "w"
+ 33.         }
+ 34.         local vce "vce(oim)"
+ 35.         if strpos("`c'", "robust") local vce "vce(robust)"
+ 36.         if strpos("`c'", "cluster") local vce "vce(cluster cluster_id)"
+ 37.         local mopts "lo(lo) hi(hi) ta(ta) tb(tb) `vce'"
+ 38.         * the intercept-only model, polished, then the model
+.         polish `data' "" "`vce'" "`mopts'" y `wexp'
+ 39.         local ll0 = r(ll)
+ 40.         polish `data' `c' "`vce'" "`mopts'" y x1 x2 i.f1 `wexp'
+ 41.         local ll = r(ll)
+ 42.         tempname B V T E MV
+ 43.         matrix `B' = e(b)
+ 44.         matrix `V' = e(V)
+ 45.         quietly ereturn display
+ 46.         matrix `T' = r(table)
+ 47.         post_rt coef `data' `c' `T'
+ 48.         post_rt vcov `data' `c' `T' `V'
+ 49.         local p = colsof(`B')
+ 50.         local ls = `B'[1, `p']
+ 51.         local sls = sqrt(`V'[`p', `p'])
+ 52.         * every expression is evaluated before rpost sees it: args splits on spaces
+.         rpost scale `data' `c' sigma "" b `=exp(`ls')'
+ 53.         rpost scale `data' `c' sigma "" se `=exp(`ls') * `sls''
+ 54.         rpost scale `data' `c' sigma "" ll `=exp(`ls' - invnormal(0.975) * `sls')'
+ 55.         rpost scale `data' `c' sigma "" ul `=exp(`ls' + invnormal(0.975) * `sls')'
+ 56.         rpost fit `data' `c' "" "" N e(N)
+ 57.         rpost fit `data' `c' "" "" N_clust e(N_clust)
+ 58.         quietly summarize `wv' if e(sample), meanonly
+ 59.         local W = r(sum)
+ 60.         rpost fit `data' `c' "" "" sum_w `W'
+ 61.         rpost fit `data' `c' "" "" ll `ll'
+ 62.         rpost fit `data' `c' "" "" ll_0 `ll0'
+ 63.         if "`vce'" == "vce(oim)" & "`wexp'" == "" {
+ 64.             local lr = 2 * (`ll' - `ll0')
+ 65.             rpost fit `data' `c' "" "" test_chi2 `lr'
+ 66.             rpost fit `data' `c' "" "" test_df 4
+ 67.             rpost fit `data' `c' "" "" test_p `=chi2tail(4, `lr')'
+ 68.             rpost fit `data' `c' "" "" test_type . "LR"
+ 69.         }
+ 70.         else {
+ 71.             mata: b_ = st_matrix("`B'"); V_ = st_matrix("`V'"); s_ = (1, 2, 4, 5); ///
+>                 st_numscalar("WALD_", b_[s_] * invsym(V_[s_, s_]) * b_[s_]')
+ 72.             rpost fit `data' `c' "" "" test_chi2 scalar(WALD_)
+ 73.             rpost fit `data' `c' "" "" test_df 4
+ 74.             rpost fit `data' `c' "" "" test_p `=chi2tail(4, scalar(WALD_))'
+ 75.             rpost fit `data' `c' "" "" test_type . "Wald"
+ 76.         }
+ 77.         if "`wexp'" == "" {
+ 78.             local np = e(rank)
+ 79.             rpost fit `data' `c' "" "" aic `=-2 * `ll' + 2 * `np''
+ 80.             rpost fit `data' `c' "" "" bic `=-2 * `ll' + ln(e(N)) * `np''
+ 81.             rpost fit `data' `c' "" "" ic_df `np'
+ 82.         }
+ 83.         * the Bound Summary
+.         tempvar g
+ 84.         quietly generate byte `g' = cond(lo == hi & !missing(lo), 1, cond(!missing(lo) & !missing(hi), 2, cond(missing(lo), 3, 4))) if e(sample)
+ 85.         forvalues j = 1/4 {
+ 86.             local nm : word `j' of exact interval no_lower no_upper
+ 87.             quietly count if `g' == `j'
+ 88.             rpost summary `data' `c' "`nm'" "" n r(N)
+ 89.             quietly summarize `wv' if `g' == `j', meanonly
+ 90.             rpost summary `data' `c' "`nm'" "" wshare `=cond(r(N) > 0, r(sum), 0) / `W''
+ 91.         }
+ 92.         * the margins in Mata (b and V of limml: x1 x2 1b.f1 2.f1 3.f1 _cons lnsigma)
+.         local bn : colnames `B'
+ 93.         assert "`bn'" == "x1 x2 1b.f1 2.f1 3.f1 _cons lnsigma"
+ 94.         preserve
+ 95.         quietly keep if e(sample)
+ 96.         mata: X_ = st_data(., ("x1", "x2", "d1", "d2", "d3", "one")); w_ = st_data(., "`wv'")
+ 97.         foreach lm of local lims {
+ 98.             local L = cond("`lm'" == "upper", ., 0)
+ 99.             local U = cond("`lm'" == "lower", ., 15)
+100.             foreach st in xb ystar e pr {
+101.                 foreach ty in ame mem avg {
+102.                     mata: lim_marg("`st'", "`ty'", st_matrix("`B'"), st_matrix("`V'"), X_, w_, `L', `U', (1, 2), (4, 5), "`E'", "`MV'")
+103.                     local terms = cond("`ty'" == "avg", "_cons", "x1 x2 2.f1 3.f1")
+104.                     post_marg m_`lm'_`st'_`ty' `data' `c' `E' `MV' "`terms'"
+105.                     if "`ty'" == "mem" {
+106.                         foreach v in x1 x2 l1 l2 l3 {
+107.                             if substr("`v'", 1, 1) == "l" {
+108.                                 local l = substr("`v'", 2, 1)
+109.                                 tempvar ind
+110.                                 quietly generate byte `ind' = f1 == `l'
+111.                                 quietly summarize `ind' [aweight = `wv']
+112.                                 rpost m_`lm'_`st'_`ty' `data' `c' "`l'.f1" "" at r(mean)
+113.                                 drop `ind'
+114.                             }
+115.                             else {
+116.                                 quietly summarize `v' [aweight = `wv']
+117.                                 rpost m_`lm'_`st'_`ty' `data' `c' "`v'" "" at r(mean)
+118.                             }
+119.                         }
+120.                     }
+121.                 }
+122.             }
+123.         }
+124.         restore
+125.         * Stata's margins on intreg's own fit at (0, 15), as behavior
+.         estimates restore CMD_FIT
+126.         foreach st in xb ystar e pr {
+127.             local pr "predict(`st'(0, 15))"
+128.             if "`st'" == "xb" local pr "predict(xb)"
+129.             foreach ty in ame mem {
+130.                 local at = cond("`ty'" == "mem", "atmeans", "")
+131.                 capture quietly margins, dydx(*) `pr' `at'
+132.                 if _rc continue
+133.                 matrix `E' = r(b)
+134.                 matrix `MV' = r(V)
+135.                 local mn : colnames `E'
+136.                 local k = colsof(`E')
+137.                 forvalues i = 1/`k' {
+138.                     local ti : word `i' of `mn'
+139.                     rpost mbeh_two_`st'_`ty' `data' `c' "`ti'" "" b `=`E'[1, `i']'
+140.                     rpost mbeh_two_`st'_`ty' `data' `c' "`ti'" "" se `=sqrt(`MV'[`i', `i'])'
+141.                 }
+142.             }
+143.         }
+144.         display as text "  ll " %21.0g `ll' ", ll_0 " %21.0g `ll0' ", sigma " %12.8f exp(`ls')
+145.     }
+146. }
+(2,000 missing values generated)
+(2,000 missing values generated)
+file %USERPROFILE%\AppData\Local\Temp\ST_1bd00_000001.tmp saved as .dta format
+
+================ band oim
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -3674.6758  
+Iteration 1:  Log likelihood = -3462.9962  
+Iteration 2:  Log likelihood = -3450.0364  
+Iteration 3:  Log likelihood = -3450.0176  
+Iteration 4:  Log likelihood = -3450.0176  
+Iteration 5:  Log likelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -3450.0176  
+Iteration 1:  Log likelihood = -3450.0176  (backed up)
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   583
+                                                        Right-censored =   171
+                                                        Interval-cens. = 1,246
+
+                                                     LR chi2(0)        = -0.00
+Log likelihood = -3450.0176                          Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   4.314914   .1871327    23.06   0.000     3.948141    4.681688
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.057556   .0224615    91.60   0.000     2.013532     2.10158
+-------------+----------------------------------------------------------------
+       sigma |   7.826818   .1758021                      7.489726     8.17908
+------------------------------------------------------------------------------
+  polish (band ): limml converged 1, polish steps 0, standardized gradient  3.51e-14; against intreg (rc 0): ll  1.32e-16, b  1.17e-15
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -3674.6758  
+Iteration 1:  Log likelihood = -3462.9962  
+Iteration 2:  Log likelihood = -3450.0364  
+Iteration 3:  Log likelihood = -3450.0176  
+Iteration 4:  Log likelihood = -3450.0176  
+Iteration 5:  Log likelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -3517.3762  
+Iteration 1:  Log likelihood = -3293.4626  
+Iteration 2:  Log likelihood = -3282.4252  
+Iteration 3:  Log likelihood = -3282.4018  
+Iteration 4:  Log likelihood = -3282.4018  
+Iteration 5:  Log likelihood = -3282.4018  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    583
+                                                       Right-censored =    171
+                                                       Interval-cens. =  1,246
+
+                                                    LR chi2(4)        = 335.23
+Log likelihood = -3282.4018                         Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.785899   .1709847    10.44   0.000     1.450776    2.121023
+            x2 |  -1.853275     .13025   -14.23   0.000    -2.108561    -1.59799
+               |
+            f1 |
+Middle income  |   1.630485   .3947913     4.13   0.000     .8567082    2.404262
+  High income  |   2.968743   .4351076     6.82   0.000     2.115947    3.821538
+               |
+         _cons |   2.792424   .2741195    10.19   0.000     2.255159    3.329688
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.966675    .022361    87.95   0.000     1.922849    2.010502
+---------------+----------------------------------------------------------------
+         sigma |   7.146876   .1598113                      6.840416    7.467065
+--------------------------------------------------------------------------------
+  polish (band oim): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  0.00e+00, b  1.12e-16
+(results CMD_FIT are active now)
+  ll -3282.401750764828193, ll_0 -3450.017642415613864, sigma   7.14687580
+
+================ band robust
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -3674.6758  
+Iteration 1:  Log pseudolikelihood = -3462.9962  
+Iteration 2:  Log pseudolikelihood = -3450.0364  
+Iteration 3:  Log pseudolikelihood = -3450.0176  
+Iteration 4:  Log pseudolikelihood = -3450.0176  
+Iteration 5:  Log pseudolikelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -3450.0176  
+Iteration 1:  Log pseudolikelihood = -3450.0176  (backed up)
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   583
+                                                        Right-censored =   171
+                                                        Interval-cens. = 1,246
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -3450.0176                    Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   4.314914    .187338    23.03   0.000     3.947738     4.68209
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.057556   .0224423    91.68   0.000      2.01357    2.101542
+-------------+----------------------------------------------------------------
+       sigma |   7.826818   .1756521                      7.490008    8.178773
+------------------------------------------------------------------------------
+  polish (band ): limml converged 1, polish steps 0, standardized gradient  3.51e-14; against intreg (rc 0): ll  1.32e-16, b  1.17e-15
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -3674.6758  
+Iteration 1:  Log pseudolikelihood = -3462.9962  
+Iteration 2:  Log pseudolikelihood = -3450.0364  
+Iteration 3:  Log pseudolikelihood = -3450.0176  
+Iteration 4:  Log pseudolikelihood = -3450.0176  
+Iteration 5:  Log pseudolikelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -3517.3762  
+Iteration 1:  Log pseudolikelihood = -3293.4626  
+Iteration 2:  Log pseudolikelihood = -3282.4252  
+Iteration 3:  Log pseudolikelihood = -3282.4018  
+Iteration 4:  Log pseudolikelihood = -3282.4018  
+Iteration 5:  Log pseudolikelihood = -3282.4018  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    583
+                                                       Right-censored =    171
+                                                       Interval-cens. =  1,246
+
+                                                    Wald chi2(4)      = 328.81
+Log pseudolikelihood = -3282.4018                   Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.785899   .1735452    10.29   0.000     1.445757    2.126042
+            x2 |  -1.853275   .1272543   -14.56   0.000    -2.102689   -1.603862
+               |
+            f1 |
+Middle income  |   1.630485   .3960605     4.12   0.000     .8542208    2.406749
+  High income  |   2.968743   .4362792     6.80   0.000     2.113651    3.823834
+               |
+         _cons |   2.792424   .2875159     9.71   0.000     2.228903    3.355944
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.966675    .022298    88.20   0.000     1.922972    2.010379
+---------------+----------------------------------------------------------------
+         sigma |   7.146876   .1593608                      6.841261    7.466143
+--------------------------------------------------------------------------------
+  polish (band robust): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  0.00e+00, b  1.12e-16
+(results CMD_FIT are active now)
+  ll -3282.401750764828193, ll_0 -3450.017642415613864, sigma   7.14687580
+
+================ band cluster
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -3674.6758  
+Iteration 1:  Log pseudolikelihood = -3462.9962  
+Iteration 2:  Log pseudolikelihood = -3450.0364  
+Iteration 3:  Log pseudolikelihood = -3450.0176  
+Iteration 4:  Log pseudolikelihood = -3450.0176  
+Iteration 5:  Log pseudolikelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -3450.0176  
+Iteration 1:  Log pseudolikelihood = -3450.0176  (backed up)
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   583
+                                                        Right-censored =   171
+                                                        Interval-cens. = 1,246
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -3450.0176                    Prob > chi2       =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   4.314914   .7949246     5.43   0.000     2.756891    5.872938
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.057556   .0431266    47.71   0.000     1.973029    2.142083
+-------------+----------------------------------------------------------------
+       sigma |   7.826818    .337544                      7.192432    8.517157
+------------------------------------------------------------------------------
+  polish (band ): limml converged 1, polish steps 0, standardized gradient  3.51e-14; against intreg (rc 0): ll  1.32e-16, b  1.17e-15
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -3674.6758  
+Iteration 1:  Log pseudolikelihood = -3462.9962  
+Iteration 2:  Log pseudolikelihood = -3450.0364  
+Iteration 3:  Log pseudolikelihood = -3450.0176  
+Iteration 4:  Log pseudolikelihood = -3450.0176  
+Iteration 5:  Log pseudolikelihood = -3450.0176  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -3517.3762  
+Iteration 1:  Log pseudolikelihood = -3293.4626  
+Iteration 2:  Log pseudolikelihood = -3282.4252  
+Iteration 3:  Log pseudolikelihood = -3282.4018  
+Iteration 4:  Log pseudolikelihood = -3282.4018  
+Iteration 5:  Log pseudolikelihood = -3282.4018  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    583
+                                                       Right-censored =    171
+                                                       Interval-cens. =  1,246
+
+                                                    Wald chi2(4)      = 115.50
+Log pseudolikelihood = -3282.4018                   Prob > chi2       = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.785899   .1912831     9.34   0.000     1.410991    2.160807
+            x2 |  -1.853275   .2765188    -6.70   0.000    -2.395242   -1.311308
+               |
+            f1 |
+Middle income  |   1.630485   .4000819     4.08   0.000     .8463388    2.414631
+  High income  |   2.968743   .5309674     5.59   0.000     1.928066     4.00942
+               |
+         _cons |   2.792424   .7993118     3.49   0.000     1.225801    4.359046
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.966675   .0503455    39.06   0.000        1.868    2.065351
+---------------+----------------------------------------------------------------
+         sigma |   7.146876   .3598129                      6.475333    7.888063
+--------------------------------------------------------------------------------
+  polish (band cluster): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  0.00e+00, b  1.12e-16
+(results CMD_FIT are active now)
+  ll -3282.401750764828193, ll_0 -3450.017642415613864, sigma   7.14687580
+
+================ band pw_robust
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -8604.2439  
+Iteration 1:  Log pseudolikelihood =  -8155.692  
+Iteration 2:  Log pseudolikelihood = -8130.0546  
+Iteration 3:  Log pseudolikelihood = -8129.9994  
+Iteration 4:  Log pseudolikelihood = -8129.9994  
+Iteration 5:  Log pseudolikelihood = -8129.9994  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -8129.9994  
+Iteration 1:  Log pseudolikelihood = -8129.9994  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   583
+                                                        Right-censored =   171
+                                                        Interval-cens. = 1,246
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -8129.9994                    Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    5.04732   .2040356    24.74   0.000     4.647417    5.447222
+-------------+----------------------------------------------------------------
+    /lnsigma |    2.05967    .025173    81.82   0.000     2.010332    2.109008
+-------------+----------------------------------------------------------------
+       sigma |   7.843382   .1974411                      7.465796    8.240065
+------------------------------------------------------------------------------
+  polish (band ): limml converged 1, polish steps 0, standardized gradient  1.75e-14; against intreg (rc 0): ll  0.00e+00, b  4.41e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -8604.2439  
+Iteration 1:  Log pseudolikelihood =  -8155.692  
+Iteration 2:  Log pseudolikelihood = -8130.0546  
+Iteration 3:  Log pseudolikelihood = -8129.9994  
+Iteration 4:  Log pseudolikelihood = -8129.9994  
+Iteration 5:  Log pseudolikelihood = -8129.9994  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -8218.7823  
+Iteration 1:  Log pseudolikelihood = -7743.8597  
+Iteration 2:  Log pseudolikelihood = -7722.0861  
+Iteration 3:  Log pseudolikelihood =  -7722.024  
+Iteration 4:  Log pseudolikelihood =  -7722.024  
+Iteration 5:  Log pseudolikelihood =  -7722.024  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    583
+                                                       Right-censored =    171
+                                                       Interval-cens. =  1,246
+
+                                                    Wald chi2(4)      = 269.68
+Log pseudolikelihood = -7722.024                    Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.765474   .2055011     8.59   0.000     1.362699    2.168248
+            x2 |  -1.902986   .1424351   -13.36   0.000    -2.182154   -1.623819
+               |
+            f1 |
+Middle income  |   1.668637   .4357339     3.83   0.000     .8146145     2.52266
+  High income  |   2.952426   .4883035     6.05   0.000     1.995369    3.909484
+               |
+         _cons |   2.824579   .3082195     9.16   0.000      2.22048    3.428678
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.965192   .0245854    79.93   0.000     1.917005    2.013378
+---------------+----------------------------------------------------------------
+         sigma |   7.136279   .1754486                       6.80056    7.488572
+--------------------------------------------------------------------------------
+  polish (band pw_robust): limml converged 1, polish steps 0, standardized gradient  1.22e-14; against intreg (rc 0): ll  0.00e+00, b  1.16e-16
+(results CMD_FIT are active now)
+  ll -7722.023990616826268, ll_0 -8129.999396330647869, sigma   7.13627930
+
+================ band pw_cluster
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -8604.2439  
+Iteration 1:  Log pseudolikelihood =  -8155.692  
+Iteration 2:  Log pseudolikelihood = -8130.0546  
+Iteration 3:  Log pseudolikelihood = -8129.9994  
+Iteration 4:  Log pseudolikelihood = -8129.9994  
+Iteration 5:  Log pseudolikelihood = -8129.9994  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -8129.9994  
+Iteration 1:  Log pseudolikelihood = -8129.9994  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   583
+                                                        Right-censored =   171
+                                                        Interval-cens. = 1,246
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -8129.9994                    Prob > chi2       =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    5.04732    .818838     6.16   0.000     3.442427    6.652213
+-------------+----------------------------------------------------------------
+    /lnsigma |    2.05967   .0449781    45.79   0.000     1.971515    2.147826
+-------------+----------------------------------------------------------------
+       sigma |   7.843382   .3527806                      7.181546    8.566212
+------------------------------------------------------------------------------
+  polish (band ): limml converged 1, polish steps 0, standardized gradient  1.75e-14; against intreg (rc 0): ll  0.00e+00, b  4.41e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -8604.2439  
+Iteration 1:  Log pseudolikelihood =  -8155.692  
+Iteration 2:  Log pseudolikelihood = -8130.0546  
+Iteration 3:  Log pseudolikelihood = -8129.9994  
+Iteration 4:  Log pseudolikelihood = -8129.9994  
+Iteration 5:  Log pseudolikelihood = -8129.9994  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -8218.7823  
+Iteration 1:  Log pseudolikelihood = -7743.8597  
+Iteration 2:  Log pseudolikelihood = -7722.0861  
+Iteration 3:  Log pseudolikelihood =  -7722.024  
+Iteration 4:  Log pseudolikelihood =  -7722.024  
+Iteration 5:  Log pseudolikelihood =  -7722.024  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    583
+                                                       Right-censored =    171
+                                                       Interval-cens. =  1,246
+
+                                                    Wald chi2(4)      =  94.80
+Log pseudolikelihood = -7722.024                    Prob > chi2       = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.765474   .2220339     7.95   0.000     1.330295    2.200652
+            x2 |  -1.902986   .2963222    -6.42   0.000    -2.483767   -1.322206
+               |
+            f1 |
+Middle income  |   1.668637   .4472351     3.73   0.000     .7920726    2.545202
+  High income  |   2.952426   .5569041     5.30   0.000     1.860914    4.043939
+               |
+         _cons |   2.824579   .8248086     3.42   0.001     1.207984    4.441175
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.965192   .0547008    35.93   0.000      1.85798    2.072403
+---------------+----------------------------------------------------------------
+         sigma |   7.136279   .3903598                      6.410774     7.94389
+--------------------------------------------------------------------------------
+  polish (band pw_cluster): limml converged 1, polish steps 0, standardized gradient  1.22e-14; against intreg (rc 0): ll  0.00e+00, b  1.16e-16
+(results CMD_FIT are active now)
+  ll -7722.023990616826268, ll_0 -8129.999396330647869, sigma   7.13627930
+(2,000 missing values generated)
+(2,000 missing values generated)
+file %USERPROFILE%\AppData\Local\Temp\ST_1bd00_000007.tmp saved as .dta format
+
+================ mix oim
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -2415.2038  
+Iteration 1:  Log likelihood = -2400.2939  
+Iteration 2:  Log likelihood = -2400.2898  
+Iteration 3:  Log likelihood = -2400.2898  
+Iteration 4:  Log likelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -2400.2898  
+Iteration 1:  Log likelihood = -2400.2898  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =   307
+                                                         Left-censored =   442
+                                                        Right-censored =   455
+                                                        Interval-cens. =   796
+
+                                                     LR chi2(0)        =  0.00
+Log likelihood = -2400.2898                          Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    4.88318   .2103289    23.22   0.000     4.470943    5.295417
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.046693   .0224654    91.10   0.000     2.002661    2.090724
+-------------+----------------------------------------------------------------
+       sigma |   7.742252   .1739328                      7.408746    8.090771
+------------------------------------------------------------------------------
+  polish (mix ): limml converged 1, polish steps 0, standardized gradient  7.21e-15; against intreg (rc 0): ll  0.00e+00, b  3.02e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -2415.2038  
+Iteration 1:  Log likelihood = -2400.2939  
+Iteration 2:  Log likelihood = -2400.2898  
+Iteration 3:  Log likelihood = -2400.2898  
+Iteration 4:  Log likelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -2298.9186  
+Iteration 1:  Log likelihood = -2271.4744  
+Iteration 2:  Log likelihood = -2271.4538  
+Iteration 3:  Log likelihood = -2271.4538  
+Iteration 4:  Log likelihood = -2271.4538  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =    307
+                                                        Left-censored =    442
+                                                       Right-censored =    455
+                                                       Interval-cens. =    796
+
+                                                    LR chi2(4)        = 257.67
+Log likelihood = -2271.4538                         Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.962678   .1889139    10.39   0.000     1.592414    2.332943
+            x2 |  -1.816117    .140629   -12.91   0.000    -2.091745    -1.54049
+               |
+            f1 |
+Middle income  |   1.197912   .4423348     2.71   0.007     .3309519    2.064872
+  High income  |   1.968436   .4876997     4.04   0.000     1.012562    2.924309
+               |
+         _cons |   3.813158   .2960107    12.88   0.000     3.232987    4.393328
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.934426   .0227448    85.05   0.000     1.889847    1.979005
+---------------+----------------------------------------------------------------
+         sigma |    6.92007   .1573959                      6.618355     7.23554
+--------------------------------------------------------------------------------
+  polish (mix oim): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  2.00e-16, b  7.07e-16
+(results CMD_FIT are active now)
+  ll -2271.453830053540059, ll_0 -2400.289785623553144, sigma   6.92006999
+
+================ mix robust
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -2415.2038  
+Iteration 1:  Log pseudolikelihood = -2400.2939  
+Iteration 2:  Log pseudolikelihood = -2400.2898  
+Iteration 3:  Log pseudolikelihood = -2400.2898  
+Iteration 4:  Log pseudolikelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -2400.2898  
+Iteration 1:  Log pseudolikelihood = -2400.2898  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =   307
+                                                         Left-censored =   442
+                                                        Right-censored =   455
+                                                        Interval-cens. =   796
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -2400.2898                    Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    4.88318   .2102519    23.23   0.000     4.471094    5.295266
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.046693   .0226934    90.19   0.000     2.002214    2.091171
+-------------+----------------------------------------------------------------
+       sigma |   7.742252   .1756979                      7.405437    8.094387
+------------------------------------------------------------------------------
+  polish (mix ): limml converged 1, polish steps 0, standardized gradient  7.21e-15; against intreg (rc 0): ll  0.00e+00, b  3.02e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -2415.2038  
+Iteration 1:  Log pseudolikelihood = -2400.2939  
+Iteration 2:  Log pseudolikelihood = -2400.2898  
+Iteration 3:  Log pseudolikelihood = -2400.2898  
+Iteration 4:  Log pseudolikelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -2298.9186  
+Iteration 1:  Log pseudolikelihood = -2271.4744  
+Iteration 2:  Log pseudolikelihood = -2271.4538  
+Iteration 3:  Log pseudolikelihood = -2271.4538  
+Iteration 4:  Log pseudolikelihood = -2271.4538  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =    307
+                                                        Left-censored =    442
+                                                       Right-censored =    455
+                                                       Interval-cens. =    796
+
+                                                    Wald chi2(4)      = 260.25
+Log pseudolikelihood = -2271.4538                   Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.962678   .1937636    10.13   0.000     1.582909    2.342448
+            x2 |  -1.816117   .1422315   -12.77   0.000    -2.094886   -1.537349
+               |
+            f1 |
+Middle income  |   1.197912   .4429404     2.70   0.007     .3297649     2.06606
+  High income  |   1.968436   .4868321     4.04   0.000     1.014262    2.922609
+               |
+         _cons |   3.813158   .2945092    12.95   0.000      3.23593    4.390385
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.934426   .0226555    85.38   0.000     1.890022     1.97883
+---------------+----------------------------------------------------------------
+         sigma |    6.92007   .1567777                      6.619514    7.234273
+--------------------------------------------------------------------------------
+  polish (mix robust): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  2.00e-16, b  7.07e-16
+(results CMD_FIT are active now)
+  ll -2271.453830053540059, ll_0 -2400.289785623553144, sigma   6.92006999
+
+================ mix cluster
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -2415.2038  
+Iteration 1:  Log pseudolikelihood = -2400.2939  
+Iteration 2:  Log pseudolikelihood = -2400.2898  
+Iteration 3:  Log pseudolikelihood = -2400.2898  
+Iteration 4:  Log pseudolikelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -2400.2898  
+Iteration 1:  Log pseudolikelihood = -2400.2898  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =   307
+                                                         Left-censored =   442
+                                                        Right-censored =   455
+                                                        Interval-cens. =   796
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -2400.2898                    Prob > chi2       =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    4.88318    .628668     7.77   0.000     3.651013    6.115347
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.046693   .0337081    60.72   0.000     1.980626    2.112759
+-------------+----------------------------------------------------------------
+       sigma |   7.742252   .2609764                      7.247278    8.271032
+------------------------------------------------------------------------------
+  polish (mix ): limml converged 1, polish steps 0, standardized gradient  7.21e-15; against intreg (rc 0): ll  0.00e+00, b  3.02e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -2415.2038  
+Iteration 1:  Log pseudolikelihood = -2400.2939  
+Iteration 2:  Log pseudolikelihood = -2400.2898  
+Iteration 3:  Log pseudolikelihood = -2400.2898  
+Iteration 4:  Log pseudolikelihood = -2400.2898  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -2298.9186  
+Iteration 1:  Log pseudolikelihood = -2271.4744  
+Iteration 2:  Log pseudolikelihood = -2271.4538  
+Iteration 3:  Log pseudolikelihood = -2271.4538  
+Iteration 4:  Log pseudolikelihood = -2271.4538  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =    307
+                                                        Left-censored =    442
+                                                       Right-censored =    455
+                                                       Interval-cens. =    796
+
+                                                    Wald chi2(4)      = 170.13
+Log pseudolikelihood = -2271.4538                   Prob > chi2       = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.962678   .1968962     9.97   0.000     1.576769    2.348588
+            x2 |  -1.816117   .2332053    -7.79   0.000    -2.273192   -1.359043
+               |
+            f1 |
+Middle income  |   1.197912   .3350623     3.58   0.000     .5412021    1.854622
+  High income  |   1.968436    .439814     4.48   0.000     1.106416    2.830455
+               |
+         _cons |   3.813158    .534075     7.14   0.000      2.76639    4.859926
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.934426   .0314844    61.44   0.000     1.872718    1.996134
+---------------+----------------------------------------------------------------
+         sigma |    6.92007   .2178743                      6.505953    7.360546
+--------------------------------------------------------------------------------
+  polish (mix cluster): limml converged 1, polish steps 0, standardized gradient  3.74e-15; against intreg (rc 0): ll  2.00e-16, b  7.07e-16
+(results CMD_FIT are active now)
+  ll -2271.453830053540059, ll_0 -2400.289785623553144, sigma   6.92006999
+
+================ mix pw_robust
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -5555.5325  
+Iteration 1:  Log pseudolikelihood = -5523.6988  
+Iteration 2:  Log pseudolikelihood = -5523.6819  
+Iteration 3:  Log pseudolikelihood = -5523.6819  
+Iteration 4:  Log pseudolikelihood = -5523.6819  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -5523.6819  
+Iteration 1:  Log pseudolikelihood = -5523.6819  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =   307
+                                                         Left-censored =   442
+                                                        Right-censored =   455
+                                                        Interval-cens. =   796
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -5523.6819                    Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    5.68874   .2380611    23.90   0.000     5.222149    6.155331
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.050033   .0250803    81.74   0.000     2.000876    2.099189
+-------------+----------------------------------------------------------------
+       sigma |   7.768156   .1948275                      7.395535    8.159552
+------------------------------------------------------------------------------
+  polish (mix ): limml converged 1, polish steps 0, standardized gradient  5.98e-15; against intreg (rc 0): ll  0.00e+00, b  0.00e+00
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -5555.5325  
+Iteration 1:  Log pseudolikelihood = -5523.6988  
+Iteration 2:  Log pseudolikelihood = -5523.6819  
+Iteration 3:  Log pseudolikelihood = -5523.6819  
+Iteration 4:  Log pseudolikelihood = -5523.6819  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood =  -5254.112  
+Iteration 1:  Log pseudolikelihood = -5185.4331  
+Iteration 2:  Log pseudolikelihood = -5185.3535  
+Iteration 3:  Log pseudolikelihood = -5185.3535  
+Iteration 4:  Log pseudolikelihood = -5185.3535  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =    307
+                                                        Left-censored =    442
+                                                       Right-censored =    455
+                                                       Interval-cens. =    796
+
+                                                    Wald chi2(4)      = 238.86
+Log pseudolikelihood = -5185.3535                   Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   2.101677   .2205091     9.53   0.000     1.669487    2.533867
+            x2 |  -1.842304   .1552926   -11.86   0.000    -2.146672   -1.537936
+               |
+            f1 |
+Middle income  |   1.595249   .4857707     3.28   0.001     .6431563    2.547343
+  High income  |   2.488079   .5332802     4.67   0.000     1.442869    3.533289
+               |
+         _cons |   3.537498   .3164859    11.18   0.000     2.917197    4.157799
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.924452   .0238797    80.59   0.000     1.877648    1.971255
+---------------+----------------------------------------------------------------
+         sigma |    6.85139   .1636094                       6.53811    7.179681
+--------------------------------------------------------------------------------
+  polish (mix pw_robust): limml converged 1, polish steps 0, standardized gradient  5.49e-15; against intreg (rc 0): ll  1.75e-16, b  1.16e-10
+(results CMD_FIT are active now)
+  ll -5185.353524910850865, ll_0 -5523.681870591854931, sigma   6.85138995
+
+================ mix pw_cluster
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -5555.5325  
+Iteration 1:  Log pseudolikelihood = -5523.6988  
+Iteration 2:  Log pseudolikelihood = -5523.6819  
+Iteration 3:  Log pseudolikelihood = -5523.6819  
+Iteration 4:  Log pseudolikelihood = -5523.6819  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -5523.6819  
+Iteration 1:  Log pseudolikelihood = -5523.6819  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =   307
+                                                         Left-censored =   442
+                                                        Right-censored =   455
+                                                        Interval-cens. =   796
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -5523.6819                    Prob > chi2       =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |    5.68874   .6054019     9.40   0.000     4.502174    6.875306
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.050033   .0357585    57.33   0.000     1.979948    2.120118
+-------------+----------------------------------------------------------------
+       sigma |   7.768156   .2777773                      7.242363    8.332122
+------------------------------------------------------------------------------
+  polish (mix ): limml converged 1, polish steps 0, standardized gradient  5.98e-15; against intreg (rc 0): ll  0.00e+00, b  0.00e+00
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -5555.5325  
+Iteration 1:  Log pseudolikelihood = -5523.6988  
+Iteration 2:  Log pseudolikelihood = -5523.6819  
+Iteration 3:  Log pseudolikelihood = -5523.6819  
+Iteration 4:  Log pseudolikelihood = -5523.6819  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood =  -5254.112  
+Iteration 1:  Log pseudolikelihood = -5185.4331  
+Iteration 2:  Log pseudolikelihood = -5185.3535  
+Iteration 3:  Log pseudolikelihood = -5185.3535  
+Iteration 4:  Log pseudolikelihood = -5185.3535  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =    307
+                                                        Left-censored =    442
+                                                       Right-censored =    455
+                                                       Interval-cens. =    796
+
+                                                    Wald chi2(4)      = 188.00
+Log pseudolikelihood = -5185.3535                   Prob > chi2       = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   2.101677   .2334826     9.00   0.000      1.64406    2.559295
+            x2 |  -1.842304    .224309    -8.21   0.000    -2.281941   -1.402666
+               |
+            f1 |
+Middle income  |   1.595249   .4003614     3.98   0.000     .8105556    2.379943
+  High income  |   2.488079   .4695632     5.30   0.000     1.567752    3.408406
+               |
+         _cons |   3.537498   .5405214     6.54   0.000     2.478096    4.596901
+---------------+----------------------------------------------------------------
+      /lnsigma |   1.924452   .0337816    56.97   0.000     1.858241    1.990662
+---------------+----------------------------------------------------------------
+         sigma |    6.85139   .2314507                      6.412447     7.32038
+--------------------------------------------------------------------------------
+  polish (mix pw_cluster): limml converged 1, polish steps 0, standardized gradient  5.49e-15; against intreg (rc 0): ll  1.75e-16, b  1.16e-10
+(results CMD_FIT are active now)
+  ll -5185.353524910850865, ll_0 -5523.681870591854931, sigma   6.85138995
+(2,000 missing values generated)
+(2,000 missing values generated)
+file %USERPROFILE%\AppData\Local\Temp\ST_1bd00_00000d.tmp saved as .dta format
+
+================ cs oim
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -956.85355  
+Iteration 1:  Log likelihood = -955.02028  
+Iteration 2:  Log likelihood = -955.01704  
+Iteration 3:  Log likelihood = -955.01704  
+Iteration 4:  Log likelihood = -955.01704  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -955.01704  
+Iteration 1:  Log likelihood = -955.01704  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   996
+                                                        Right-censored = 1,004
+                                                        Interval-cens. =     0
+
+                                                     LR chi2(0)        =  0.00
+Log likelihood = -955.01704                          Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   4.920514   .2453167    20.06   0.000     4.439702    5.401325
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.008171   .0415675    48.31   0.000       1.9267    2.089642
+-------------+----------------------------------------------------------------
+       sigma |   7.449681   .3096648                      6.866815    8.082022
+------------------------------------------------------------------------------
+  polish (cs ): limml converged 1, polish steps 0, standardized gradient  2.20e-15; against intreg (rc 0): ll  0.00e+00, b  1.50e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log likelihood = -956.85355  
+Iteration 1:  Log likelihood = -955.02028  
+Iteration 2:  Log likelihood = -955.01704  
+Iteration 3:  Log likelihood = -955.01704  
+Iteration 4:  Log likelihood = -955.01704  
+
+Fitting full model:
+
+Iteration 0:  Log likelihood = -969.97679  
+Iteration 1:  Log likelihood = -865.38745  
+Iteration 2:  Log likelihood =  -863.8835  
+Iteration 3:  Log likelihood = -863.88055  
+Iteration 4:  Log likelihood = -863.88055  
+Iteration 5:  Log likelihood = -863.88055  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    996
+                                                       Right-censored =  1,004
+                                                       Interval-cens. =      0
+
+                                                    LR chi2(4)        = 182.27
+Log likelihood = -863.88055                         Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.847932   .2385042     7.75   0.000     1.380472    2.315391
+            x2 |  -1.902834   .1830141   -10.40   0.000    -2.261535   -1.544133
+               |
+            f1 |
+Middle income  |   1.141726   .5399435     2.11   0.034     .0834564    2.199996
+  High income  |   2.506717   .6047369     4.15   0.000     1.321455     3.69198
+               |
+         _cons |   3.717533   .3661594    10.15   0.000     2.999874    4.435193
+---------------+----------------------------------------------------------------
+      /lnsigma |    1.91266   .0417961    45.76   0.000     1.830741    1.994578
+---------------+----------------------------------------------------------------
+         sigma |   6.771073   .2830043                      6.238506    7.349104
+--------------------------------------------------------------------------------
+  polish (cs oim): limml converged 1, polish steps 0, standardized gradient  2.39e-15; against intreg (rc 0): ll  0.00e+00, b  4.15e-16
+(results CMD_FIT are active now)
+  ll -863.8805451395546697, ll_0 -955.0170408326293909, sigma   6.77107313
+
+================ cs robust
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -956.85355  
+Iteration 1:  Log pseudolikelihood = -955.02028  
+Iteration 2:  Log pseudolikelihood = -955.01704  
+Iteration 3:  Log pseudolikelihood = -955.01704  
+Iteration 4:  Log pseudolikelihood = -955.01704  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -955.01704  
+Iteration 1:  Log pseudolikelihood = -955.01704  
+
+Interval regression                                  Number of obs     = 2,000
+                                                            Uncensored =     0
+                                                         Left-censored =   996
+                                                        Right-censored = 1,004
+                                                        Interval-cens. =     0
+
+                                                     Wald chi2(0)      =     .
+Log pseudolikelihood = -955.01704                    Prob > chi2       =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+             | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   4.920514   .2453711    20.05   0.000     4.439595    5.401432
+-------------+----------------------------------------------------------------
+    /lnsigma |   2.008171   .0423248    47.45   0.000     1.925216    2.091126
+-------------+----------------------------------------------------------------
+       sigma |   7.449681    .315306                      6.856631    8.094026
+------------------------------------------------------------------------------
+  polish (cs ): limml converged 1, polish steps 0, standardized gradient  2.20e-15; against intreg (rc 0): ll  0.00e+00, b  1.50e-16
+
+Fitting constant-only model:
+
+Iteration 0:  Log pseudolikelihood = -956.85355  
+Iteration 1:  Log pseudolikelihood = -955.02028  
+Iteration 2:  Log pseudolikelihood = -955.01704  
+Iteration 3:  Log pseudolikelihood = -955.01704  
+Iteration 4:  Log pseudolikelihood = -955.01704  
+
+Fitting full model:
+
+Iteration 0:  Log pseudolikelihood = -969.97679  
+Iteration 1:  Log pseudolikelihood = -865.38745  
+Iteration 2:  Log pseudolikelihood =  -863.8835  
+Iteration 3:  Log pseudolikelihood = -863.88055  
+Iteration 4:  Log pseudolikelihood = -863.88055  
+Iteration 5:  Log pseudolikelihood = -863.88055  
+
+Interval regression                                 Number of obs     =  2,000
+                                                           Uncensored =      0
+                                                        Left-censored =    996
+                                                       Right-censored =  1,004
+                                                       Interval-cens. =      0
+
+                                                    Wald chi2(4)      = 164.59
+Log pseudolikelihood = -863.88055                   Prob > chi2       = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+               | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   1.847932   .2355999     7.84   0.000     1.386164    2.309699
+            x2 |  -1.902834   .1821456   -10.45   0.000    -2.259833   -1.545835
+               |
+            f1 |
+Middle income  |   1.141726   .5394544     2.12   0.034     .0844149    2.199037
+  High income  |   2.506717   .5989977     4.18   0.000     1.332703    3.680731
+               |
+         _cons |   3.717533    .370828    10.02   0.000     2.990724    4.444343
+---------------+----------------------------------------------------------------
+      /lnsigma |    1.91266    .041848    45.70   0.000     1.830639     1.99468
+---------------+----------------------------------------------------------------
+         sigma |   6.771073   .2833559                      6.237871    7.349852
+--------------------------------------------------------------------------------
+  polish (cs robust): limml converged 1, polish steps 0, standardized gradient  2.39e-15; against intreg (rc 0): ll  0.00e+00, b  4.15e-16
+(results CMD_FIT are active now)
+  ll -863.8805451395546697, ll_0 -955.0170408326293909, sigma   6.77107313
+
+. 
+. frame F_ref {
+.     compress
+  variable family was str24 now str18
+  variable model was str10 now str4
+  variable case was str16 now str10
+  variable term was str40 now str8
+  variable col was str40 now str7
+  variable quantity was str24 now str17
+  variable strvalue was str244 now str4
+  (2,628,120 bytes saved)
+.     save "`refdir'/stata_limreg_interval.dta"
+file validation/reference/stata_limreg_interval.dta saved
+.     display as text "wrote `refdir'/stata_limreg_interval.dta: " _N " rows"
+wrote validation/reference/stata_limreg_interval.dta: 7964 rows
+. }
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  9 Nov 2026 10:03:41
+
+. log close tr
+      name:  tr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/64_stata_interval_reference.log
+  log type:  text
+ closed on:   9 Nov 2026, 10:03:41
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,1616 @@
+# clickthrough_nbreg.yaml
+#
+# The click-through of COUNT_SPEC.md, Section 7, for Negative Binomial
+# Regression (NB2), as data for uitest/run.mjs. The format is that of
+# clickthrough_poissonreg.yaml: numeric checks name a source on
+# countreg_fit(), never a number, and a text that holds counts or values from
+# the data names an R source (text_source), the message of the same model run
+# headless with raidermetrics::nbreg(). The computed variables are those of
+# clickthrough_poissonreg.yaml, with the same formulas.
+
+analysis: Negative Binomial Regression
+menu: Econometrics
+spec: COUNT_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  cnt: read_omv("data/sim_count.omv")
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  fnote: 'function(table, start) { n <- unname(vapply(table$notes, function(x) x$note, "")); n <- n[startsWith(n, start)]; if (length(n) != 1) stop("fnote(): ", length(n), " notes start with ", start); n }'
+  # 1.3.0's items: the one Notice of a headless call that starts with
+  # `start`, and the one footnote of a table that contains `part`
+  notice1: 'function(res, start) { n <- notices(res); n <- n[startsWith(n, start)]; if (length(n) != 1) stop("notice1(): ", length(n), " Notices start with ", start); n }'
+  fhas: 'function(table, part) { n <- unname(vapply(table$notes, function(x) x$note, "")); n <- n[grepl(part, n, fixed = TRUE)]; if (length(n) != 1) stop("fhas(): ", length(n), " notes contain ", part); n }'
+  # A value of the score test's table (countreg_fit()'s ziscore$table), by
+  # the row's label and the column
+  zsr: 'function(fit, label, col) { t <- fit$ziscore$table; i <- which(t$label == label); if (length(i) != 1) stop("zsr(): ", length(i), " rows labelled ", label); t[[col]][i] }'
+  run: 'function(data, ...) raidermetrics::nbreg(data, dep = "late_payments", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed", ...)'
+  # The computed variables, as jamovi computes them (formulas in
+  # clickthrough_poissonreg.yaml)
+  cntc: 'local({
+    d <- read_omv("data/sim_count.omv");
+    row <- seq_len(nrow(d));
+    es <- exp(0.5 * d$x1 - 0.4 * d$x2 + ifelse(d$f1 == "Middle income", 0.3, ifelse(d$f1 == "High income", 0.6, 0)));
+    transform(d, lnm = log(months_observed), e0 = ifelse(row == 1, 0, months_observed),
+      fzn = factor(ifelse(late_payments == 0 & row %% 2 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+      frn = factor(ifelse(late_payments == 0 & row %% 2 == 0, 1, ifelse(x1 > 0, 3, 2)), levels = 1:3),
+      xp = ifelse(late_payments == 0, exp(x2), 0), yh = late_payments / 2,
+      ydet = floor(months_observed * 2 / (21 * mean(es)) * es + 0.5), c10 = cluster_id %% 10 + 1)
+  })'
+  # The zero-inflated model's items (Z1 to Z14; COUNT_SPEC.md, Section 9, Z1,
+  # "Click-through items"): the headless analysis of late_payments_zi on x1,
+  # x2 and f1 with the exposure and x2 and f1 in the inflation equation, any
+  # option replaced or removed (NULL) by the arguments
+  runz: 'function(data, ...) do.call(raidermetrics::nbreg, c(list(data), utils::modifyList(list(dep = "late_payments_zi", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1"), list(...))))'
+  # The computed variables of the zero-inflated items (formulas in
+  # clickthrough_poissonreg.yaml)
+  cntz: 'local({
+    d <- read_omv("data/sim_count.omv");
+    row <- seq_len(nrow(d));
+    es <- exp(0.5 * d$x1 - 0.4 * d$x2 + ifelse(d$f1 == "Middle income", 0.3, ifelse(d$f1 == "High income", 0.6, 0)));
+    transform(d, fz3n = factor(ifelse(late_payments_zi == 0 & row %% 3 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+      fpn = factor(ifelse(late_payments_zi > 0 & row %% 5 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+      xz = ifelse(late_payments_zi == 0, exp(x2), 0), ynz = late_payments_zi + 1,
+      ydet = floor(months_observed * 2 / (21 * mean(es)) * es + 0.5))
+  })'
+  # The file saved under 0.7.0 (item Z13), read only
+  cnt070: read_omv(legacy("count_070"))
+  # Item Y12: the zeros of late_payments kept in the first 10 rows only (fewer
+  # than 10 zeros, the guard), as jamovi computes it:
+  #   yfz = IF(ROW() > 10, IF(late_payments == 0, 1, late_payments), late_payments)
+  cntg: 'transform(cnt, yfz = ifelse(seq_len(nrow(cnt)) > 10 & late_payments == 0, 1, late_payments))'
+  # Item Y13: w's cells in rows 1 to 5 cleared
+  cnte: edit(cnt, "w", 1:5, NA)
+
+# A file saved by an earlier version (opened from a copy), as in
+# clickthrough_poissonreg.yaml
+  r3d: 'append_rows(cnt, late_payments = c(2, 0, 5), months_observed = c(12, 24, 30), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+legacy:
+  legacy_1_0_0_nbreg: ../legacy_1_0_0_nbreg.omv
+  legacy_1_1_0_nbreg: ../legacy_1_1_0_nbreg.omv
+  count_070: ../count_070.omv
+  # Saved at Y5 from the release-1.2.1 build (EXTENSIONS_SPEC.md, Section
+  # 9.2): zero-inflated, x2 IHS, x2 and f1 in the inflation equation
+  legacy_1_2_1_nbreg_zi: ../legacy_1_2_1_nbreg_zi.omv
+
+# Data made at run time (expected.R writes each to the run's folder; the
+# runner's open_generated imports it)
+generated:
+  # Item Y14: NB1 data, Var(y) = (1 + 1.5) E(y), so that the score test's
+  # baseline is NB1; z1 a candidate unrelated to the zeros
+  nb1g: 'local({ set.seed(55301027); n <- 1000; g <- data.frame(x1 = stats::rnorm(n), x2 = stats::rnorm(n), z1 = stats::rnorm(n)); mu <- exp(1 + 0.4 * g$x1 - 0.3 * g$x2); g$y <- stats::rnbinom(n, size = mu / 1.5, mu = mu); g })'
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "oim")
+  u_pc: 'raidermetrics:::countreg_plot_context(u_f, cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "oim")'
+  u_ep: 'raidermetrics:::plot_effect_data(u_pc, "x1", "x2")$rows'
+  # 1.4.0's item U4 (decision 10, IMPROVEMENTS_SPEC.md, Section 9.1; written in U5): the
+  # model without x2
+  u_f4: countreg_fit(cnt, "late_payments", "x1", "f1", exposure = "months_observed", model = "nb2", seType = "oim")
+  u_fz: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "oim", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  oim: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  robust: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust")
+  cluster: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "cluster", cluster = "cluster_id")
+  pw_robust: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust", weights = "w")
+  pw_cluster: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "cluster", cluster = "cluster_id", weights = "w")
+  offset: countreg_fit(cntc, "late_payments", c("x1", "x2"), "f1", offset = "lnm", model = "nb2")
+  ci90: countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", ciWidth = 90)
+  fzn: countreg_fit(cntc, "late_payments", c("x1", "x2"), "fzn", exposure = "months_observed", model = "nb2")
+  frn: countreg_fit(cntc, "late_payments", c("x1", "x2"), "frn", exposure = "months_observed", model = "nb2")
+  ydet: countreg_fit(cntc, "ydet", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  c10: countreg_fit(cntc, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "cluster", cluster = "c10")
+  # The zero-inflated items' fits (zi_*) and headless analyses (rz_*)
+  zi: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  zi_robust: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  zi_cluster: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "cluster", cluster = "cluster_id", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  zi_pw: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust", weights = "w", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  zi_probit: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1", inflLink = "probit")
+  zi_icons: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE)
+  zi_infonly: countreg_fit(cnt, "late_payments_zi", "x1", "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  zi_fz3: countreg_fit(cntz, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "fz3n")
+  zi_ydet: countreg_fit(cntz, "ydet", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  plain_zi: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  plain_ydet: countreg_fit(cntz, "ydet", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  l_plain: countreg_fit(cnt070, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  l_zi: countreg_fit(cnt070, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1")
+  rz: runz(cnt)
+  rz_robust: runz(cnt, seType = "robust")
+  rz_cluster: runz(cnt, seType = "cluster", cluster = "cluster_id")
+  rz_pw: runz(cnt, seType = "robust", weights = "w")
+  rz_probit: runz(cnt, inflLink = "probit")
+  rz_icons: runz(cnt, inflCovs = NULL, inflFactors = NULL)
+  rz_off: runz(cnt, zeroInflated = FALSE)
+  rz_fz3: runz(cntz, inflFactors = "fz3n")
+  rz_ydet: runz(cntz, dep = "ydet")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", transforms = list(x1 = "ihs"))'
+  x8_hier: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'countreg_fit(cnt, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'countreg_fit(read_omv(legacy("legacy_1_0_0_nbreg")), "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust")'
+  # 1.3.0's targeted item (EXTENSIONS_SPEC.md, Section 8.4; Y4): the score
+  # test's checkbox with Zero-inflated model off and on
+  y4_zs: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", inflCovs = "x2", inflFactors = "f1", ziScore = TRUE)'
+  y4_zsz: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", inflCovs = "x2", inflFactors = "f1", ziScore = TRUE, zeroInflated = TRUE)'
+  # Section 9.1's items (Y5). No NB2 zero-inflated model with an inflation
+  # square has a maximum on sim_count (Y4's choice H), so Y2 checks the
+  # rejection; Y3's covariate in both equations is x2, with w removed first
+  # (x1 in both with IHS has no maximum, nor x2 IHS beside w, untransformed,
+  # IHS or log). y5r_* are the same models run headless, for texts
+  y5_ip: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = c("x2", "w"), inflFactors = "f1", inflModelTerms = list("x2", "f1", "w", c("x2", "w")))'
+  y5_tw: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = c("x2", "w"), inflFactors = "f1", transforms = list(w = "ihs"))'
+  y5_tx2: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1", transforms = list(x2 = "ihs"))'
+  y5_hier: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = c("x2", "w"), inflFactors = "f1", inflModelTerms = list("x2", "f1", c("x2", "w")))'
+  y5r_hier: 'runz(cnt, inflCovs = c("x2", "w"), inflModelTerms = list("x2", "f1", c("x2", "w")))'
+  y5_cme: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = c("x2", "w"), inflFactors = "f1", inflModelTerms = list("x2", "f1", "w", c("x2", "w")), cme = list(focal = "x2", moderator = "w"), cmeDiff = TRUE)'
+  y5_tests: 'countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = c("x2", "w"), inflFactors = "f1", termTests = TRUE, varTests = TRUE)'
+  y5r_tests: 'runz(cnt, inflCovs = c("x2", "w"), termTests = TRUE, varTests = TRUE)'
+  y5_legacy: 'countreg_fit(read_omv(legacy("legacy_1_2_1_nbreg_zi")), "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", zeroInflated = TRUE, inflCovs = "x2", inflFactors = "f1", transforms = list(x2 = "ihs"))'
+  # The score test's items (Y9 to Y15)
+  y5r_zs: 'runz(cnt, zeroInflated = FALSE, ziScore = TRUE)'
+  y5r_zsz: 'runz(cnt, ziScore = TRUE)'
+  y5r_zsrob: 'runz(cnt, zeroInflated = FALSE, ziScore = TRUE, seType = "robust")'
+  y5r_zspw: 'runz(cnt, zeroInflated = FALSE, ziScore = TRUE, seType = "robust", weights = "w")'
+  y5_rob: countreg_fit(cnt, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust")
+  y5_guard: 'countreg_fit(cntg, "yfz", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", inflCovs = "x2", inflFactors = "f1", ziScore = TRUE)'
+  y5r_guard: 'raidermetrics::nbreg(cntg, dep = "yfz", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed", inflCovs = "x2", inflFactors = "f1", ziScore = TRUE)'
+  y5_rows: 'countreg_fit(cnte, "late_payments_zi", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", inflCovs = c("x2", "w"), inflFactors = "f1", ziScore = TRUE)'
+  y5r_rows: 'runz(cnte, zeroInflated = FALSE, inflCovs = c("x2", "w"), ziScore = TRUE)'
+  y5_nb1: 'countreg_fit(nb1g, "y", c("x1", "x2"), character(0), model = "nb2", inflCovs = "z1", ziScore = TRUE)'
+  y5r_nb1: 'raidermetrics::nbreg(nb1g, dep = "y", covs = c("x1", "x2"), inflCovs = "z1", ziScore = TRUE)'
+  v_legacy: 'countreg_fit(read_omv(legacy("legacy_1_1_0_nbreg")), "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2", seType = "robust", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+# The model unless an item says otherwise: late_payments on x1, x2 and f1,
+# with months_observed as the exposure, Model-based (the default, not clicked)
+  r3_add: countreg_fit(r3d, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  r3_filt: countreg_fit(r3f, "late_payments", c("x1", "x2"), "f1", exposure = "months_observed", model = "nb2")
+  r3_nox2: countreg_fit(r3d, "late_payments", "x1", "f1", exposure = "months_observed", model = "nb2")
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 91, 92 and
+  # 93's Stata references for the bundled model at model-based SEs (the
+  # default), with the exposure; ZINB's with x2 and f1 in the inflation
+  # equation
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "nb2", case = "oim", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, quantity = "b", family = "count", model = "nb2") st("stata_diag_grids", family = family, model = model, case = "oim", spec = "bundled", block = block, eq = "", term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  stc: 'function(k, col = "pr", family = "count", model = "nb2") st("stata_diag_grids", family = family, model = model, case = "oim", spec = "bundled", block = "cnt", eq = "", term = as.character(k), col = col, quantity = "b")'
+  ste: 'function(term, col, quantity = "b") st("stata_diag_elas", family = "count", model = "nb2", case = "oim", spec = "bundled", block = "el_avg", eq = "", term = term, col = col, quantity = quantity)'
+setups:
+  model: &model
+    - open_library: Simulated late payments
+    - analysis: Negative Binomial Regression
+    - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+  # The zero-inflated items' model: late_payments_zi in place of
+  # late_payments, Zero-inflated model off
+  zibase: &zibase
+    - open_library: Simulated late payments
+    - analysis: Negative Binomial Regression
+    - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+  # Zero-inflated model on, with x2 and f1 moved into the inflation boxes from
+  # the Zero Inflation section's own variable list (the panel's second
+  # supplier)
+  # supplier 3 is Zero Inflation's: from 1.1.0 the Model Builder's
+  # Predictors list is the panel's second supplier (X8)
+  zion: &zion
+    - expand: Zero Inflation
+    - checkbox: {Zero-inflated model: true}
+    - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+    - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated late payments
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {radio_checked: {seType: oim}}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {number: {table: modelFit, col: "McFadden R²"}, source: oim$fit$r2_mcfadden}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: oim$fit$bic}
+          - {number: {table: modelFit, col: "LR χ²"}, source: oim$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: oim$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: oim$fit$chi2_p}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {note: modelFit, equals: "Likelihood-ratio test of the slopes against the model with the intercept only and the same exposure, χ² on the number of slopes."}
+          - {note: modelFit, equals: "McFadden's pseudo R² = 1 - ll/ll0, where ll0 is the log likelihood of the negative binomial model with the intercept only, its α estimated again."}
+          - {note: modelFit, equals: "AIC = -2ll + 2p and BIC = -2ll + p ln(N), where p counts the coefficients and α."}
+          - {visible: outcomeSummary}
+          - {number: {table: outcomeSummary, row: 1, col: N}, source: oim$outcome_summary$n}
+          - {number: {table: outcomeSummary, row: 1, col: Zeros}, source: oim$outcome_summary$zeros}
+          - {number: {table: outcomeSummary, row: 1, col: Variance/mean}, source: oim$outcome_summary$var_mean}
+          - {number: {table: outcomeSummary, row: 1, col: Count per unit of months_observed}, source: oim$outcome_summary$rate}
+          - {note: outcomeSummary, equals: "The rows used to fit the model. A variance much larger than the mean suggests overdispersion, but these are unconditional; the test of α = 0 checks the variance given the predictors."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se, z: z}}
+          - {column_hidden: {table: coefs, col: Equation}}
+          - {note: coefs, equals: "The model is for the expected count of 'late_payments': E(late_payments | predictors) = months_observed × exp(xb)."}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information of the coefficients and ln α together. They assume that the variance of 'late_payments' given the predictors is E + αE², with E the predicted mean. z tests and normal-based confidence intervals."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - {visible: dispersion}
+          - {number: {table: dispersion, row: ln α, col: Estimate}, source: 'oim$dispersion$estimate[1]'}
+          - {number: {table: dispersion, row: ln α, col: SE}, source: 'oim$dispersion$se[1]'}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'oim$dispersion$estimate[2]'}
+          - {number: {table: dispersion, row: "α", col: SE}, source: 'oim$dispersion$se[2]'}
+          - {number: {table: dispersion, row: "α", col: Lower}, source: 'oim$dispersion$lower[2]'}
+          - {note: dispersion, equals: "Var(late_payments | predictors) = E + αE², with E the predicted mean; α = 0 is the Poisson model."}
+          - {note: dispersion, equals: "α's standard error is by the delta method, and its interval is exp() of ln α's."}
+          - {visible: odTest}
+          - {text: {table: odTest, row: 1, col: Test}, equals: "Likelihood ratio, α = 0"}
+          - {number: {table: odTest, row: 1, col: "χ̄²(01)"}, source: oim$fit$lr_alpha}
+          - {number: {table: odTest, row: 1, col: p}, source: oim$fit$lr_alpha_p}
+          - {note: odTest, equals: "Compares this model with the Poisson model. Because α cannot be negative, the p-value is half the χ²(1) upper tail."}
+          - {visible: irr}
+          - numbers: {table: irr, fit: oim, from: irr, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {IRR: estimate, SE: se}}
+          - {visible: ame}
+          - numbers: {table: ame, fit: oim, from: ame, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {hidden: freqTable}
+          - {collapsed: Marginal Effects}
+          - {notice_count: 0}
+
+  - id: "2"
+    title: Each standard-error type
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {radio_checked: {seType: robust}}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: ln α, col: SE}, source: 'robust$dispersion$se[1]'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: "LR χ²"}}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They allow any variance of 'late_payments' given the predictors, but assume that the observations are independent; for grouped observations choose Clustered. z tests and normal-based confidence intervals."}
+      - name: clustered on cluster_id
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: ln α, col: SE}, source: 'cluster$dispersion$se[1]'}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). They allow any variance and any correlation within clusters, but assume that the clusters are independent. z tests and normal-based confidence intervals."}
+          - {notice_count: 0}
+
+  - id: "3"
+    title: Probability weights
+    steps:
+      - name: weights with model-based, the default
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+      - name: weighted robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'pw_robust$dispersion$estimate[2]'}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {note: modelFit, text_source: 'fnote(run(cnt, seType = "robust", weights = "w")$modelFit, "Sum of weights")'}
+          - {number: {table: outcomeSummary, row: Weighted, col: Variance}, source: pw_robust$outcome_summary$w_variance}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They allow any variance of 'late_payments' given the predictors, but assume that the observations are independent; for grouped observations choose Clustered. z tests and normal-based confidence intervals. Estimates are weighted by w (probability weights)."}
+      - name: weighted clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: ln α, col: SE}, source: 'pw_cluster$dispersion$se[1]'}
+          - {number: {table: modelFit, col: Clusters}, source: pw_cluster$fit$n_clusters}
+
+  - id: "4"
+    title: An offset in place of the exposure, and both set
+    steps:
+      - name: the offset ln(months)
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: lnm, formula: "LN(months_observed)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Offset (or Exposure, not both)": [lnm]}
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: offset, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: ln α, col: Estimate}, source: 'offset$dispersion$estimate[1]'}
+          - {number: {table: modelFit, col: Log likelihood}, source: offset$fit$ll}
+          - {note: modelFit, equals: "Likelihood-ratio test of the slopes against the model with the intercept only and the same offset, χ² on the number of slopes."}
+          - {note: coefs, equals: "The model is for the expected count of 'late_payments': E(late_payments | predictors) = exp(lnm + xb)."}
+      - name: both set
+        do: [{assign: {"Exposure (or Offset, not both)": [months_observed]}}]
+        check:
+          - {error: "Use an exposure or an offset, not both. An exposure e is the same as an offset of ln(e)."}
+
+  - id: "5"
+    title: An exposure with a zero
+    steps:
+      - name: e0 as the exposure
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: e0, formula: "IF(ROW() == 1, 0, months_observed)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [e0]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::nbreg(cntc, dep = "late_payments", covs = c("x1", "x2"), factors = "f1", exposure = "e0"))'}
+
+  - id: "6"
+    title: The optional tables on and off
+    steps:
+      - name: model
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {visible: irr}
+          - {visible: ame}
+      - name: MEMs and predictive margins on, IRRs and AMEs off
+        do: [{checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true, Incidence-rate ratios: false, Average marginal effects: false}}]
+        watch: [coefs, modelFit, dispersion, odTest, outcomeSummary]
+        check:
+          - {visible: mem}
+          - {visible: predMargins}
+          - {hidden: irr}
+          - {hidden: ame}
+          - numbers: {table: mem, fit: oim, from: mem, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: oim, from: pred_margins, rows: [Low income, Middle income, High income], cols: {Predicted count: estimate, SE: se}}
+          - {no_blank: [coefs, modelFit, dispersion, odTest, outcomeSummary]}
+      - name: outcome summary off, IRRs back on
+        do: [{checkbox: {Outcome summary: false, Incidence-rate ratios: true}}]
+        watch: [coefs, dispersion, mem]
+        check:
+          - {hidden: outcomeSummary}
+          - numbers: {table: irr, fit: oim, from: irr, rows: [x1], cols: {IRR: estimate}}
+          - {no_blank: [coefs, dispersion, mem]}
+
+      # With no factors the table would have no rows: it is hidden, and the
+      # explanation is a Notice (jamovi shows no footnote on a table with no
+      # rows; CONVENTIONS 5)
+      - name: no factors
+        do: [{unassign: {Factors: [f1]}}]
+        check:
+          - {no_error: true}
+          - {hidden: predMargins}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+      # With no predictors the two marginal-effects tables would have no
+      # rows: both are hidden, with one Notice while either checkbox is on
+      - name: no predictors
+        do: [{unassign: {Covariates: [x1, x2]}}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - {no_error: true}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {notice: "With no predictors there are no marginal effects.", type: info}
+      - name: marginal effects off
+        do: [{checkbox: {Average marginal effects: false, Marginal effects at the means: false}}]
+        check:
+          - {no_error: true}
+          - {no_notice: "With no predictors there are no marginal effects."}
+
+  - id: "7"
+    title: The frequency table, with and without weights
+    steps:
+      - name: unweighted
+        do: [*model, {checkbox: {Observed and predicted frequencies: true}}]
+        check:
+          - {visible: freqTable}
+          - {text: {table: freqTable, row: 1, col: Count}, equals: "0"}
+          - {number: {table: freqTable, row: 1, col: Observed N}, source: 'oim$freq$table$n[1]'}
+          - {number: {table: freqTable, row: 1, col: Observed %}, source: '100 * oim$freq$table$observed[1]'}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * oim$freq$table$predicted[1]'}
+          - {number: {table: freqTable, row: 2, col: Predicted %}, source: '100 * oim$freq$table$predicted[2]'}
+          - {text: {table: freqTable, row: last, col: Count}, equals: from_source, text_source: 'paste(oim$freq$K, "or more")'}
+          - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(oim$freq$table$predicted, 1)'}
+          - {column_hidden: {table: freqTable, col: Weighted %}}
+      - name: weighted, robust
+        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {column_visible: {table: freqTable, col: Weighted %}}
+          - {number: {table: freqTable, row: 1, col: Weighted %}, source: '100 * pw_robust$freq$table$observed[1]'}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * pw_robust$freq$table$predicted[1]'}
+          - {text: {table: freqTable, row: last, col: Count}, equals: from_source, text_source: 'paste(pw_robust$freq$K, "or more")'}
+          - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(pw_robust$freq$table$predicted, 1)'}
+
+  - id: "8"
+    title: The Dispersion table, and the test's blank row under Robust
+    steps:
+      - name: model-based
+        do: [*model]
+        check:
+          - {number: {table: dispersion, row: "α", col: Upper}, source: 'oim$dispersion$upper[2]'}
+          - {number: {table: dispersion, row: ln α, col: Lower}, source: 'oim$dispersion$lower[1]'}
+          - {column_hidden: {table: dispersion, col: z}}
+          - {number: {table: odTest, row: 1, col: "χ̄²(01)"}, source: oim$fit$lr_alpha}
+      - name: robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {text: {table: odTest, row: 1, col: "χ̄²(01)"}, equals: ""}
+          - {text: {table: odTest, row: 1, col: p}, equals: ""}
+          - {note: odTest, equals: "Not shown with robust or clustered standard errors or with probability weights: the test assumes the negative binomial model holds exactly."}
+          - {number: {table: dispersion, row: "α", col: SE}, source: 'robust$dispersion$se[2]'}
+
+  - id: "9"
+    title: A factor level all at 0, and the reference level all at 0
+    steps:
+      - name: a level with only rows at 0
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: fz, formula: "IF(late_payments == 0, IF(ROW() % 2 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fz, name: fzn, measure: nominal}
+          - reorder_levels: {column: fzn, order: ["1", "2", "3"]}
+          - compute: {name: fr1, formula: "IF(late_payments == 0, IF(ROW() % 2 == 0, 1, IF(x1 > 0, 3, 2)), IF(x1 > 0, 3, 2))"}
+          - copy_to_data: {from: fr1, name: frn, measure: nominal}
+          - reorder_levels: {column: frn, order: ["1", "2", "3"]}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [fzn], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::nbreg(cntc, dep = "late_payments", covs = c("x1", "x2"), factors = "fzn", exposure = "months_observed"))', type: warning}
+          - {notice_count: 1}
+          - {text: {table: coefs, row: "fzn: 3", col: Estimate}, equals: omitted}
+          - numbers: {table: coefs, fit: fzn, from: coefs, rows: [x1, "fzn: 2", Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: the reference level with only rows at 0
+        do: [{unassign: {Factors: [fzn]}}, {assign: {Factors: [frn]}}]
+        check:
+          - {notice_count: 2}
+          - {notice: from_source, text_source: 'notices(raidermetrics::nbreg(cntc, dep = "late_payments", covs = c("x1", "x2"), factors = "frn", exposure = "months_observed"))[1]', type: warning}
+          - {notice: "The first level of frn was left out because all of its rows have 'late_payments' = 0, so 2 is the reference level.", type: info}
+          - numbers: {table: coefs, fit: frn, from: coefs, rows: [x1, "frn: 3", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "10"
+    title: A covariate that splits the zeros off
+    steps:
+      - name: xp
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: xp, formula: "IF(late_payments == 0, EXP(x2), 0)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2, xp], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::nbreg(cntc, dep = "late_payments", covs = c("x1", "x2", "xp"), factors = "f1", exposure = "months_observed"))'}
+
+  - id: "11"
+    title: An outcome that is not a count
+    steps:
+      - name: late_payments / 2
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: yh, formula: "late_payments / 2"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [yh], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::nbreg(cntc, dep = "yh", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed"))'}
+
+  - id: "12"
+    title: No overdispersion, y_det (the boundary)
+    steps:
+      - name: ydet
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: es, formula: 'EXP(0.5 * x1 - 0.4 * x2 + IF(f1 == "Middle income", 0.3, IF(f1 == "High income", 0.6, 0)))'}
+          - compute: {name: ydet, formula: "FLOOR(months_observed * 2 / (21 * VMEAN(es)) * es + 0.5)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [ydet], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - {no_error: true}
+          - {notice: "The data show no overdispersion: the negative binomial likelihood is largest at α = 0, the Poisson model, so the estimates are the Poisson estimates. Poisson Regression gives the same coefficients.", type: info}
+          - {notice_count: 1}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'ydet$dispersion$estimate[2]'}
+          - {text: {table: dispersion, row: ln α, col: Estimate}, equals: ""}
+          - {text: {table: dispersion, row: "α", col: SE}, equals: ""}
+          - {note: dispersion, equals: "The likelihood is largest at α = 0, the Poisson model, so the estimates are the Poisson estimates."}
+          - {number: {table: odTest, row: 1, col: "χ̄²(01)"}, source: ydet$fit$lr_alpha}
+          - {number: {table: odTest, row: 1, col: p}, source: ydet$fit$lr_alpha_p}
+          - numbers: {table: coefs, fit: ydet, from: coefs, rows: [x1, x2, "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "13"
+    title: Confidence level 90%, and the interval off
+    steps:
+      - name: 90%
+        do: [*model, {text: {Confidence level: 90}}]
+        check:
+          - numbers: {table: coefs, fit: ci90, from: coefs, rows: [x1, "f1: High income"], cols: {Lower: lower, Upper: upper}}
+          - {number: {table: dispersion, row: "α", col: Lower}, source: 'ci90$dispersion$lower[2]'}
+          - {number: {table: dispersion, row: ln α, col: Upper}, source: 'ci90$dispersion$upper[1]'}
+          - numbers: {table: ame, fit: ci90, from: ame, rows: [x2], cols: {Lower: lower, Upper: upper}}
+      - name: interval off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, dispersion, modelFit]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: dispersion, col: Upper}}
+          - {column_hidden: {table: irr, col: Lower}}
+          - {no_blank: [coefs, dispersion, modelFit]}
+
+  - id: "14"
+    title: Few clusters
+    steps:
+      - name: ten clusters
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: c10, formula: "cluster_id % 10 + 1"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed], Cluster Variable (Clustered SEs only): [c10]}
+          - radio: {seType: cluster}
+        check:
+          - {notice: from_source, text_source: 'notices(raidermetrics::nbreg(cntc, dep = "late_payments", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed", seType = "cluster", cluster = "c10"))', type: warning}
+          - {number: {table: modelFit, col: Clusters}, source: c10$fit$n_clusters}
+          - numbers: {table: coefs, fit: c10, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "15"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated late payments
+          - data_weights: w
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "16"
+    title: Syntax mode, the default, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - syntax_mode: true
+        check:
+          - {syntax: "raidermetrics::nbreg(", contains: 'seType = "oim"'}
+          - {syntax: "raidermetrics::nbreg(", contains: "exposure = months_observed"}
+          - syntax_run:
+              data: data/sim_count.omv
+              numbers:
+                - {table: coefs, row: '"cov:x1"', col: est, source: 'cf(oim, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: '"cov:x1"', col: se, source: 'cf(oim, "coefs", "x1", "se")'}
+                - {table: coefs, row: '"fac:2:f1:High income"', col: est, source: 'cf(oim, "coefs", "f1: High income", "estimate")'}
+                - {table: dispersion, row: 2, col: est, source: 'oim$dispersion$estimate[2]'}
+                - {table: dispersion, row: 1, col: se, source: 'oim$dispersion$se[1]'}
+                - {table: odTest, row: 1, col: chi2, source: oim$fit$lr_alpha}
+                - {table: modelFit, row: 1, col: ll, source: oim$fit$ll}
+                - {table: modelFit, row: 1, col: aic, source: oim$fit$aic}
+                - {table: irr, row: '"cov:x2"', col: est, source: 'cf(oim, "irr", "x2", "estimate")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::nbreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_count.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}, {expand: "Marginal Effects"}, {checkbox: {"Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::nbreg(", contains: "linkTest = TRUE"}
+          - syntax_run:
+              data: data/sim_count.omv
+              numbers:
+                - {table: linkTest, row: 1, col: est, source: 'stl("_hat", "b")'}
+                - {table: genElas, row: 1, col: est, source: 'ste("x1", "eyex")'}
+
+  - id: "17"
+    title: The Data Library, and save and reopen
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data, Simulated multinomial data, Simulated stock shares, Simulated late payments]}
+      - name: Simulated late payments
+        do: [{open_library: Simulated late payments}]
+        check:
+          - {columns: [late_payments, late_payments_zi, months_observed, x1, x2, f1, cluster_id, w]}
+          - {measure: late_payments, equals: continuous}
+          - {measure: months_observed, equals: continuous}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+      - name: saved
+        do:
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - radio: {seType: robust}
+          - checkbox: {Observed and predicted frequencies: true}
+        check:
+          - {no_error: true}
+      # The save in a step of its own, after the analysis has settled: the
+      # file holds the results jamovi shows when it is saved
+      - name: save
+        do: [{save_as: nbreg_saved.omv}]
+        check:
+          - {title_contains: nbreg_saved}
+      - name: reopened
+        do: [{reopen: nbreg_saved.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'cf(robust, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'cf(robust, "coefs", "x1", "se")'}
+          - {number: {table: dispersion, row: ln α, col: SE}, source: 'robust$dispersion$se[1]'}
+          - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(robust$freq$table$predicted, 1)'}
+      - name: the options restored
+        do: [{edit_analysis: Negative Binomial Regression}]
+        check:
+          - {radio_checked: {seType: robust}}
+
+  - id: "18"
+    title: Everything on (timed)
+    steps:
+      - name: every table on, model-based
+        do:
+          - *model
+          - checkbox: {Observed and predicted frequencies: true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+        check:
+          - {visible: freqTable}
+          - {visible: predMargins}
+          - numbers: {table: mem, fit: oim, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+      - name: robust, timed from the click
+        do: [{radio: {seType: robust}}]
+        timed: true
+        check:
+          - {timing: NB2 with every table on, n = 2000}
+          - {no_error: true}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: robust, from: ame, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: robust, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: robust, from: pred_margins, rows: [Middle income], cols: {Predicted count: estimate, SE: se}}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * robust$freq$table$predicted[1]'}
+
+  # ---- The zero-inflated model (COUNT_SPEC.md, Section 9, Z1, "Click-through
+  # items"; Z5). Numbers name a source on countreg_fit(); every text (a
+  # footnote, Notice, error or label) is the same model's run headless
+  # (text_source), never typed. Rows of the coefficient table are found by
+  # [equation, term].
+
+  - id: "Z1"
+    title: Zero-inflated model with x2 and f1 in the inflation equation
+    steps:
+      - name: without inflation
+        do: [*zibase, {expand: Zero Inflation}]
+        check:
+          - {radio_checked: {seType: oim}}
+          - {radio_checked: {inflLink: logit}}
+          - {disabled: Zero inflation comparison}
+          - {column_hidden: {table: coefs, col: Equation}}
+          - {hidden: zeroInflation}
+      - name: zero-inflated, x2 and f1
+        do: *zion
+        check:
+          - {radio_checked: {seType: oim}}
+          - {enabled: Zero inflation comparison}
+          - {box: Inflation covariates, equals: [x2]}
+          - {box: Inflation factors, equals: [f1]}
+          - {column_visible: {table: coefs, col: Equation}}
+          - {text: {table: coefs, row: 1, col: Equation}, equals: from_source, text_source: 'rz$coefs$asDF$eq[1]'}
+          - {text: {table: coefs, row: [Inflation, Intercept], col: Equation}, equals: from_source, text_source: 'rz$coefs$asDF$eq[6]'}
+          - numbers: {table: coefs, fit: zi, from: coefs, outcome_first: true, rows: [[Count, Intercept], [Count, x1], [Count, x2], [Count, "f1: Middle income"], [Count, "f1: High income"], [Inflation, Intercept], [Inflation, x2], [Inflation, "f1: Middle income"], [Inflation, "f1: High income"]], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, text_source: 'fnote(rz$coefs, "The model is for")'}
+          - {note: coefs, text_source: 'fnote(rz$coefs, "Inflation:")'}
+          - {note: coefs, text_source: 'fnote(rz$coefs, "Model-based standard errors")'}
+          - {note: coefs, text_source: 'fnote(rz$coefs, "Reference level of f1 in the inflation equation")'}
+          - {number: {table: modelFit, col: N}, source: zi$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: zi$fit$ll}
+          - {number: {table: modelFit, col: "McFadden R²"}, source: zi$fit$r2_mcfadden}
+          - {number: {table: modelFit, col: AIC}, source: zi$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: zi$fit$bic}
+          - {number: {table: modelFit, col: "LR χ²"}, source: zi$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: zi$fit$chi2_df}
+          - {note: modelFit, text_source: 'fnote(rz$modelFit, "Likelihood-ratio test")'}
+          - {note: modelFit, text_source: 'fnote(rz$modelFit, "McFadden")'}
+          - {note: modelFit, text_source: 'fnote(rz$modelFit, "AIC")'}
+          - {note: outcomeSummary, text_source: 'fnote(rz$outcomeSummary, "The rows used")'}
+          - {number: {table: dispersion, row: "ln α", col: Estimate}, source: 'zi$dispersion$estimate[1]'}
+          - {number: {table: dispersion, row: "ln α", col: SE}, source: 'zi$dispersion$se[1]'}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'zi$dispersion$estimate[2]'}
+          - {number: {table: dispersion, row: "α", col: SE}, source: 'zi$dispersion$se[2]'}
+          - {visible: zeroInflation}
+          - {text: {table: zeroInflation, row: 1, col: Model}, equals: from_source, text_source: 'rz$zeroInflation$asDF$model[1]'}
+          - {number: {table: zeroInflation, row: 1, col: Zeros %}, source: 100 * zi$fit$zeros_obs}
+          - {number: {table: zeroInflation, row: 2, col: Log likelihood}, source: zi$fit$ll}
+          - {number: {table: zeroInflation, row: 2, col: AIC}, source: zi$fit$aic}
+          - {number: {table: zeroInflation, row: 2, col: BIC}, source: zi$fit$bic}
+          - {number: {table: zeroInflation, row: 2, col: Zeros %}, source: 100 * zi$fit$zeros_zi}
+          - {number: {table: zeroInflation, row: 2, col: Average π}, source: zi$fit$pi_bar}
+          - {number: {table: zeroInflation, row: 2, col: LR χ²}, source: zi$fit$lr_zi}
+          - {text: {table: zeroInflation, row: 2, col: p}, equals: ""}
+          - {number: {table: zeroInflation, row: 3, col: Log likelihood}, source: zi$fit$ll_plain}
+          - {number: {table: zeroInflation, row: 3, col: BIC}, source: zi$fit$bic_plain}
+          - {number: {table: zeroInflation, row: 3, col: Zeros %}, source: 100 * zi$fit$zeros_plain}
+          - {note: zeroInflation, text_source: 'fnote(rz$zeroInflation, "Compares the model")'}
+          - {note: zeroInflation, text_source: 'fnote(rz$zeroInflation, "No p-value")'}
+          - numbers: {table: irr, fit: zi, from: irr, rows: [Intercept, x1, x2, "f1: High income"], cols: {IRR: estimate, SE: se}}
+          - {note: irr, text_source: 'fnote(rz$irr, "Incidence-rate ratios")'}
+          - {notice_count: 0}
+
+  - id: "Z2"
+    title: The intercept alone in the inflation equation, model-based
+    steps:
+      - name: inflation boxes emptied
+        do: [*zibase, *zion, {unassign: {Inflation covariates: [x2], Inflation factors: [f1]}}]
+        check:
+          - {radio_checked: {seType: oim}}
+          - numbers: {table: coefs, fit: zi_icons, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, Intercept]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: zeroInflation, row: 2, col: LR χ²}, source: zi_icons$fit$lr_zi}
+          - {number: {table: zeroInflation, row: 2, col: p}, source: zi_icons$fit$lr_zi_p}
+          - {number: {table: zeroInflation, row: 2, col: Average π}, source: zi_icons$fit$pi_bar}
+          - {note: zeroInflation, text_source: 'fnote(rz_icons$zeroInflation, "Likelihood-ratio test of no zero inflation")'}
+          - {number: {table: modelFit, col: "LR χ²"}, source: zi_icons$fit$chi2}
+
+  - id: "Z3"
+    title: The probit link
+    steps:
+      - name: probit
+        do: [*zibase, *zion, {radio: {inflLink: probit}}]
+        check:
+          - {radio_checked: {inflLink: probit}}
+          - numbers: {table: coefs, fit: zi_probit, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, Intercept], [Inflation, x2], [Inflation, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - {note: coefs, text_source: 'fnote(rz_probit$coefs, "The model is for")'}
+          - {note: coefs, text_source: 'fnote(rz_probit$coefs, "Inflation:")'}
+          - {number: {table: zeroInflation, row: 2, col: Log likelihood}, source: zi_probit$fit$ll}
+          - {number: {table: zeroInflation, row: 2, col: Average π}, source: zi_probit$fit$pi_bar}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'zi_probit$dispersion$estimate[2]'}
+
+  - id: "Z4"
+    title: Each standard-error type, and probability weights
+    steps:
+      - name: clustered on cluster_id
+        do: [*zibase, *zion, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: zi_cluster, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: zi_cluster$fit$n_clusters}
+          - {note: coefs, text_source: 'fnote(rz_cluster$coefs, "Cluster-robust")'}
+          - {text: {table: zeroInflation, row: 2, col: LR χ²}, equals: ""}
+          - {note: zeroInflation, text_source: 'fnote(rz_cluster$zeroInflation, "The likelihood-ratio test is not shown")'}
+          - {text: {table: odTest, row: 1, col: "χ̄²(01)"}, equals: ""}
+      - name: robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - numbers: {table: coefs, fit: zi_robust, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {note: coefs, text_source: 'fnote(rz_robust$coefs, "Robust standard errors")'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: zi_robust$fit$chi2}
+          - {note: odTest, text_source: 'fnote(rz_robust$odTest, "Not shown")'}
+      - name: robust with weights
+        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - numbers: {table: coefs, fit: zi_pw, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: zeroInflation, row: 2, col: Log pseudolikelihood}, source: zi_pw$fit$ll}
+          - {number: {table: zeroInflation, row: 1, col: Zeros %}, source: 100 * zi_pw$fit$zeros_obs}
+          - {text: {table: zeroInflation, row: 2, col: AIC}, equals: ""}
+          - {text: {table: zeroInflation, row: 3, col: BIC}, equals: ""}
+          - {text: {table: zeroInflation, row: 2, col: LR χ²}, equals: ""}
+          - {note: zeroInflation, text_source: 'fnote(rz_pw$zeroInflation, "Compares the model")'}
+          - {note: zeroInflation, text_source: 'fnote(rz_pw$zeroInflation, "Not shown with probability weights")'}
+          - {note: coefs, text_source: 'fnote(rz_pw$coefs, "Robust standard errors")'}
+
+  - id: "Z5"
+    title: The checkbox off with the inflation boxes filled
+    steps:
+      - name: zero-inflated
+        do: [*zibase, *zion]
+        check:
+          - {visible: zeroInflation}
+      - name: checkbox off
+        do: [{checkbox: {Zero-inflated model: false}}]
+        check:
+          - {notice: from_source, text_source: 'notices(rz_off)', type: info}
+          - {notice_count: 1}
+          - {disabled: Zero inflation comparison}
+          - {column_hidden: {table: coefs, col: Equation}}
+          - {hidden: zeroInflation}
+          - numbers: {table: coefs, fit: plain_zi, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: plain_zi$fit$ll}
+          - {number: {table: odTest, row: 1, col: "χ̄²(01)"}, source: plain_zi$fit$lr_alpha}
+          - {text: {table: odTest, row: 1, col: Test}, equals: from_source, text_source: 'rz_off$odTest$asDF$test'}
+          - {note: dispersion, text_source: 'fnote(rz_off$dispersion, "Var(")'}
+
+  - id: "Z6"
+    title: An inflation level all at 0, a level all above 0, and a covariate that separates the zeros
+    steps:
+      - name: fz3n, a level whose rows are all 0
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: fz3, formula: "IF(late_payments_zi == 0, IF(ROW() % 3 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fz3, name: fz3n, measure: nominal}
+          - reorder_levels: {column: fz3n, order: ["1", "2", "3"]}
+          - compute: {name: fp, formula: "IF(late_payments_zi > 0, IF(ROW() % 5 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fp, name: fpn, measure: nominal}
+          - reorder_levels: {column: fpn, order: ["1", "2", "3"]}
+          - compute: {name: xz, formula: "IF(late_payments_zi == 0, EXP(x2), 0)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - expand: Zero Inflation
+          - checkbox: {Zero-inflated model: true}
+          - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+          - assign_from: {supplier: 3, box: Inflation factors, vars: [fz3n]}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(rz_fz3)', type: warning}
+          - {notice_count: 1}
+          - {text: {table: coefs, row: [Inflation, "fz3n: 3"], col: Estimate}, equals: from_source, text_source: 'rz_fz3$coefs$getCell(rowKey = "eq:inflate|fac:4:fz3n:3", "est")$value'}
+          - numbers: {table: coefs, fit: zi_fz3, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2], [Inflation, "fz3n: 2"]], cols: {Estimate: estimate, SE: se}}
+      - name: fpn, a level whose rows are all above 0
+        do: [{unassign: {Inflation factors: [fz3n]}}, {assign_from: {supplier: 3, box: Inflation factors, vars: [fpn]}}]
+        check:
+          - {error: from_source, text_source: 'msg(runz(cntz, inflFactors = "fpn"))'}
+      - name: xz, a covariate that separates the zeros
+        do: [{unassign: {Inflation factors: [fpn]}}, {assign_from: {supplier: 3, box: Inflation covariates, vars: [xz]}}]
+        check:
+          - {error: from_source, text_source: 'msg(runz(cntz, inflCovs = c("x2", "xz"), inflFactors = NULL))'}
+
+  - id: "Z7"
+    title: No zeros
+    steps:
+      - name: late_payments_zi + 1
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: ynz, formula: "late_payments_zi + 1"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [ynz], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - *zion
+        check:
+          - {error: from_source, text_source: 'msg(runz(cntz, dep = "ynz"))'}
+
+  - id: "Z8"
+    title: An outcome without excess zeros has no maximum, and the full boundary
+    steps:
+      # late_payments has no excess zeros beyond NB2 (COUNT_SPEC Section 9, Z0
+      # c): with x2 and f1 in the inflation equation the likelihood has no
+      # maximum, and the terms are named (Intercept and f1: Middle income;
+      # the remedy names f1)
+      - name: late_payments with x2 and f1
+        do:
+          - open_library: Simulated late payments
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - *zion
+        check:
+          - {error: from_source, text_source: 'msg(runz(cnt, dep = "late_payments"))'}
+      # ydet, underdispersed: alpha = 0 and pi -> 0, so the model reported is
+      # NB2 at alpha = 0, the Poisson fit (Z1, step 6; CD9)
+      - name: ydet, the full boundary
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: es, formula: 'EXP(0.5 * x1 - 0.4 * x2 + IF(f1 == "Middle income", 0.3, IF(f1 == "High income", 0.6, 0)))'}
+          - compute: {name: ydet, formula: "FLOOR(months_observed * 2 / (21 * VMEAN(es)) * es + 0.5)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [ydet], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - *zion
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(rz_ydet)[1]', type: info}
+          - {notice: from_source, text_source: 'notices(rz_ydet)[2]', type: info}
+          - {notice_count: 2}
+          - numbers: {table: coefs, fit: plain_ydet, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {text: {table: coefs, row: [Inflation, x2], col: Estimate}, equals: ""}
+          - {note: coefs, text_source: 'fnote(rz_ydet$coefs, "The inflation equation")'}
+          - {number: {table: modelFit, col: Log likelihood}, source: plain_ydet$fit$ll}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'plain_ydet$dispersion$estimate[2]'}
+          - {text: {table: odTest, row: 1, col: Test}, equals: from_source, text_source: 'rz_ydet$odTest$asDF$test'}
+          - {number: {table: zeroInflation, row: 2, col: Average π}, source: zi_ydet$fit$pi_bar}
+          - {number: {table: zeroInflation, row: 2, col: LR χ²}, source: zi_ydet$fit$lr_zi}
+
+  - id: "Z9"
+    title: The overdispersion test against the zero-inflated Poisson model, and the dispersion
+    steps:
+      - name: zero-inflated, model-based
+        do: [*zibase, *zion]
+        check:
+          - {text: {table: odTest, row: 1, col: Test}, equals: from_source, text_source: 'rz$odTest$asDF$test'}
+          - {number: {table: odTest, row: 1, col: "χ̄²(01)"}, source: zi$fit$lr_alpha}
+          - {number: {table: odTest, row: 1, col: p}, source: zi$fit$lr_alpha_p}
+          - {note: odTest, text_source: 'fnote(rz$odTest, "Compares this model")'}
+          - {note: dispersion, text_source: 'fnote(rz$dispersion, "Var(")'}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'zi$dispersion$estimate[2]'}
+          - {number: {table: dispersion, row: "α", col: SE}, source: 'zi$dispersion$se[2]'}
+          - {number: {table: dispersion, row: "α", col: Lower}, source: 'zi$dispersion$lower[2]'}
+          - {number: {table: dispersion, row: "α", col: Upper}, source: 'zi$dispersion$upper[2]'}
+          - {number: {table: dispersion, row: "ln α", col: Lower}, source: 'zi$dispersion$lower[1]'}
+
+  - id: "Z10"
+    title: Marginal effects and predictive margins with inflation, off, and a variable only in the inflation equation
+    steps:
+      - name: zero-inflated, every margin on
+        do: [*zibase, *zion, {expand: Marginal Effects}, {checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}}]
+        check:
+          - numbers: {table: ame, fit: zi, from: ame, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: zi, from: mem, rows: [x1, x2, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: zi, from: pred_margins, rows: [Low income, Middle income, High income], cols: {Predicted count: estimate, SE: se}}
+          - {note: ame, text_source: 'fnote(rz$ame, "Effects on the expected count")'}
+          - {note: mem, text_source: 'fnote(rz$mem, "Evaluated at the means")'}
+          - {note: predMargins, text_source: 'fnote(rz$predMargins, "The average predicted count")'}
+      - name: inflation off
+        do: [{checkbox: {Zero-inflated model: false}}]
+        check:
+          - numbers: {table: ame, fit: plain_zi, from: ame, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: plain_zi, from: mem, rows: [x2], cols: {Effect: estimate}}
+          - numbers: {table: predMargins, fit: plain_zi, from: pred_margins, rows: [Middle income], cols: {Predicted count: estimate}}
+      - name: inflation on, x2 only in the inflation equation
+        do: [{checkbox: {Zero-inflated model: true}}, {unassign: {Covariates: [x2]}}]
+        check:
+          - numbers: {table: ame, fit: zi_infonly, from: ame, rows: [x1, x2, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: zi_infonly, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: coefs, fit: zi_infonly, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate}}
+
+  - id: "Z11"
+    title: The frequency table with inflation
+    steps:
+      - name: frequencies on
+        do: [*zibase, *zion, {checkbox: {Observed and predicted frequencies: true}}]
+        check:
+          - {visible: freqTable}
+          - {number: {table: freqTable, row: 1, col: Observed %}, source: '100 * zi$freq$table$observed[1]'}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * zi$freq$table$predicted[1]'}
+          - {number: {table: freqTable, row: 2, col: Predicted %}, source: '100 * zi$freq$table$predicted[2]'}
+          - {text: {table: freqTable, row: last, col: Count}, equals: from_source, text_source: 'paste(zi$freq$K, "or more")'}
+          - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(zi$freq$table$predicted, 1)'}
+          - {note: freqTable, text_source: 'fnote(rz$freqTable, "Predicted %")'}
+
+  - id: "Z12"
+    title: Syntax mode with inflation, run in R
+    steps:
+      - name: syntax run
+        do: [*zibase, {syntax_mode: true}, *zion]
+        check:
+          - {syntax: "raidermetrics::nbreg(", contains: "zeroInflated = TRUE"}
+          - {syntax: "raidermetrics::nbreg(", contains: "inflCovs = x2"}
+          - {syntax: "raidermetrics::nbreg(", contains: "inflFactors = f1"}
+          - {syntax: "raidermetrics::nbreg(", contains: 'inflLink = "logit"'}
+          - syntax_run:
+              data: data/sim_count.omv
+              numbers:
+                - {table: coefs, row: '"eq:inflate|cov:x2"', col: est, source: 'ot(zi, "coefs", "x2", "Inflation")'}
+                - {table: coefs, row: '"eq:inflate|cov:x2"', col: se, source: 'ot(zi, "coefs", "x2", "Inflation", "se")'}
+                - {table: coefs, row: '"cov:x2"', col: est, source: 'ot(zi, "coefs", "x2", "Count")'}
+                - {table: modelFit, row: 1, col: ll, source: zi$fit$ll}
+                - {table: dispersion, row: 2, col: est, source: 'zi$dispersion$estimate[2]'}
+                - {table: zeroInflation, row: 2, col: ll, source: zi$fit$ll}
+                - {table: zeroInflation, row: 2, col: lr, source: zi$fit$lr_zi}
+                - {table: zeroInflation, row: 3, col: ll, source: zi$fit$ll_plain}
+                - {table: odTest, row: 1, col: chi2, source: zi$fit$lr_alpha}
+
+  - id: "Z13"
+    title: A file saved under 0.7.0, then inflation on, saved and reopened
+    steps:
+      - name: the 0.7.0 file
+        do: [{open_legacy: count_070}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: l_plain, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: l_plain$fit$ll}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'l_plain$dispersion$estimate[2]'}
+          - {column_hidden: {table: coefs, col: Equation}}
+          - {hidden: zeroInflation}
+      - name: inflation on
+        do: [{edit_analysis: Negative Binomial Regression}, *zion]
+        check:
+          - numbers: {table: coefs, fit: l_zi, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: zeroInflation, row: 2, col: Log likelihood}, source: l_zi$fit$ll}
+      - name: save
+        do: [{save_as: count_zinb_080.omv}]
+        check:
+          - {title_contains: count_zinb_080}
+      - name: reopened
+        do: [{reopen: count_zinb_080.omv}]
+        check:
+          - numbers: {table: coefs, fit: l_zi, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, Intercept], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: zeroInflation, row: 2, col: LR χ²}, source: l_zi$fit$lr_zi}
+          - {number: {table: modelFit, col: Log likelihood}, source: l_zi$fit$ll}
+      - name: the options restored
+        do: [{edit_analysis: Negative Binomial Regression}, {expand: Zero Inflation}]
+        check:
+          - {box: Inflation covariates, equals: [x2]}
+          - {box: Inflation factors, equals: [f1]}
+          - {radio_checked: {inflLink: logit}}
+          - {enabled: Zero inflation comparison}
+
+  - id: "Z14"
+    title: Every table on, inflation turned on (timed)
+    steps:
+      - name: every table on, the inflation boxes filled, inflation off
+        do:
+          - *zibase
+          - checkbox: {Observed and predicted frequencies: true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+          - expand: Zero Inflation
+          - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+          - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+        check:
+          - {notice: from_source, text_source: 'notices(rz_off)', type: info}
+      - name: zero-inflated, timed from the click
+        do: [{checkbox: {Zero-inflated model: true}}]
+        timed: true
+        check:
+          - {timing: Zero-inflated negative binomial with every table on, n = 2000}
+          - {no_error: true}
+          - numbers: {table: coefs, fit: zi, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: mem, fit: zi, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * zi$freq$table$predicted[1]'}
+          - {number: {table: zeroInflation, row: 2, col: Log likelihood}, source: zi$fit$ll}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated late payments
+          - rename: {x1: "x one"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments], Covariates: ["x one", x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(oim, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {late_payments: 2, months_observed: 12, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {late_payments: 0, months_observed: 24, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {late_payments: 5, months_observed: 30, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: late_payments}]
+        check:
+          - {error: "Argument 'dep' contains 'late_payments' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable (a count): [late_payments]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(cnt$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_nbreg reopened
+        do: [{open_legacy: legacy_1_0_0_nbreg}, {edit_analysis: Negative Binomial Regression}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V7)
+  # is V7's
+  - id: "V1"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: SE}, source: 'stl("_hatsq", "se")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V2"
+    title: 1.2.0, the counts plot draws the frequency table
+    steps:
+      - name: the counts plot and the table
+        do: [*model, {expand: Plots}, {checkbox: {Observed and predicted counts: true, Observed and predicted frequencies: true}}]
+        check:
+          - {image_drawn: countsPlot}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * stc(0)'}
+          - {number: {table: freqTable, row: 3, col: Predicted %}, source: '100 * stc(2)'}
+          - {no_error: true}
+  - id: "V3"
+    title: 1.2.0, the margins plot
+    steps:
+      - name: x1
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "se")'}
+  - id: "V4"
+    title: 1.2.0, the effect plot
+    steps:
+      - name: x1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1)'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "se")'}
+  - id: "V5"
+    title: 1.2.0, the elasticities
+    steps:
+      - name: the three kinds
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: [x1, ey/ex], col: Estimate}, source: 'ste("x1", "eyex")'}
+          - {number: {table: genElas, row: [x1, ey/ex], col: SE}, source: 'ste("x1", "eyex", "se")'}
+          - {number: {table: genElas, row: [x2, dy/ex], col: Estimate}, source: 'ste("x2", "dyex")'}
+  - id: "V6"
+    title: 1.2.0, ZINB, the counts plot and the margins plot
+    steps:
+      - name: zero-inflated, x2 and f1 inflating
+        do: [*zibase, *zion, {expand: Plots}, {checkbox: {Observed and predicted counts: true, Margins plot: true, Table of plotted values: true, Observed and predicted frequencies: true}}, {assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: countsPlot}
+          - {image_drawn: marginsPlot}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * stc(0, family = "zi", model = "zinb")'}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, family = "zi", model = "zinb")'}
+          - {number: {table: mpTable, row: 25, col: SE}, source: 'stg("mp", 25, "se", family = "zi", model = "zinb")'}
+          - {no_error: true}
+  - id: "V7"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_nbreg reopened
+        do: [{open_legacy: legacy_1_1_0_nbreg}, {edit_analysis: Negative Binomial Regression}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: linkTest}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: countsPlot}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+
+  # 1.3.0's items (EXTENSIONS_SPEC.md, Section 9.1), written in Y5; Y9 is
+  # the targeted item of Section 8.4 (rule 8 from 1.1.0), written in Y4, with
+  # the always-shown footnotes added in Y5
+  - id: "Y1"
+    title: 1.3.0, the inflation Model Builder - an interaction, a removed variable taking its terms
+    steps:
+      - name: w added to the inflation covariates, its main effect appended
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}]
+        check:
+          - {box: Inflation covariates, equals: [x2, w]}
+          - {supplier: Inflation predictors, equals: [x2, w, f1]}
+          - {box: Inflation Model Terms, equals: [x2, f1, w]}
+          - {no_error: true}
+      - name: x2 x w by Interaction in the inflation builder
+        do: [{infl_interaction: [x2, w]}]
+        check:
+          - {box: Inflation Model Terms, equals: [x2, f1, w, "x2 ✻ w"]}
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: y5_ip, from: coefs, outcome_first: true, rows: [[Inflation, "x2 × w"], [Inflation, w], [Count, x1]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: dispersion, row: "α", col: Estimate}, source: 'y5_ip$dispersion$estimate[2]'}
+      - name: w removed from the inflation covariates, its terms with it
+        do: [{unassign: {Inflation covariates: [w]}}]
+        check:
+          - {box: Inflation Model Terms, equals: [x2, f1]}
+          - {supplier: Inflation predictors, equals: [x2, f1]}
+          - {number: {table: coefs, row: [Inflation, x2], col: Estimate}, source: 'ot(zi, "coefs", "x2", "Inflation")'}
+          - {no_error: true}
+  - id: "Y2"
+    title: 1.3.0, a square in the inflation equation through the power box - no NB2 model with it has a maximum on these data (inflation_not_identified)
+    steps:
+      - name: w added, then w squared through the inflation builder's power box
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {infl_square: w}]
+        check:
+          # A box draws the power as a superscript, read as "w 2"
+          - {box: Inflation Model Terms, equals: [x2, f1, w, "w 2"]}
+          - {error: from_source, text_source: 'msg(runz(cnt, inflCovs = c("x2", "w"), inflModelTerms = list("x2", "f1", "w", c("w", "w"))))'}
+  - id: "Y3"
+    title: 1.3.0, the Transformations rows - an inflation-only covariate transformed, then a covariate in both equations (E1)
+    steps:
+      - name: w, an inflation-only covariate, gets a row and is set to IHS
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {transform: {w: IHS}}]
+        check:
+          - {number: {table: coefs, row: [Inflation, "asinh(w)"], col: Estimate}, source: 'ot(y5_tw, "coefs", "asinh(w)", "Inflation")'}
+          - {number: {table: coefs, row: [Inflation, "asinh(w)"], col: SE}, source: 'ot(y5_tw, "coefs", "asinh(w)", "Inflation", "se")'}
+          - {no_error: true}
+      - name: w removed (its row with it), then x2, in both equations, set to IHS - one row, used in both (E1)
+        do: [{unassign: {Inflation covariates: [w]}}, {transform: {x2: IHS}}]
+        check:
+          - numbers: {table: coefs, fit: y5_tx2, from: coefs, outcome_first: true, rows: [[Count, "asinh(x2)"], [Inflation, "asinh(x2)"], [Inflation, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - {no_error: true}
+  - id: "Y4"
+    title: 1.3.0, an inflation product without its main effect - the hierarchy WARNING's inflation form
+    steps:
+      - name: x2 x w, then w's main effect removed from the inflation model
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {infl_interaction: [x2, w]}, {unassign: {Inflation Model Terms: [w]}}]
+        check:
+          - {box: Inflation Model Terms, equals: [x2, f1, "x2 ✻ w"]}
+          - {box: Inflation covariates, equals: [x2, w]}
+          - {notice: from_source, text_source: 'notice1(y5r_hier, "x2 × w is in the inflation equation")', type: warning}
+          - numbers: {table: coefs, fit: y5_hier, from: coefs, outcome_first: true, rows: [[Inflation, x2], [Inflation, "x2 × w"]], cols: {Estimate: estimate, SE: se}}
+          - {no_error: true}
+  - id: "Y5"
+    title: 1.3.0, conditional effects of x2 at values of w, an inflation-only moderator, through x2 x w in the inflation equation, and their differences
+    steps:
+      - name: x2 at the default values of w
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {infl_interaction: [x2, w]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x2]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [w]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x2]}
+          - {box: Moderator, equals: [w]}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'y5_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'y5_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'y5_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 1, col: SE}, source: 'y5_cme$cme$se[1]'}
+          - {number: {table: cme, row: 3, col: SE}, source: 'y5_cme$cme$se[3]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'y5_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'y5_cme$cme_diff$estimate[2]'}
+          - {number: {table: cmeDiff, row: 2, col: SE}, source: 'y5_cme$cme_diff$se[2]'}
+          - {no_error: true}
+  - id: "Y6"
+    title: 1.3.0, Tests of Model Terms with the inflation equation's terms (the Equation column); Tests of Each Variable with an inflation-only variable (E2) and its footnote
+    steps:
+      - name: w an inflation-only covariate, both test tables
+        do: [*zibase, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {column_visible: {table: termTests, col: Equation}}
+          - {number: {table: termTests, row: [Count, x1], col: "χ²"}, source: 'with(y5_tests$term_tests, stat[label == "x1" & equation == "count"])'}
+          - {number: {table: termTests, row: [Inflation, x2], col: "χ²"}, source: 'with(y5_tests$term_tests, stat[label == "x2" & equation == "inflate"])'}
+          - {number: {table: termTests, row: [Inflation, w], col: "χ²"}, source: 'with(y5_tests$term_tests, stat[label == "w" & equation == "inflate"])'}
+          - {number: {table: termTests, row: [Inflation, w], col: p}, source: 'with(y5_tests$term_tests, p[label == "w" & equation == "inflate"])'}
+          - {number: {table: termTests, row: [Inflation, f1], col: "χ²"}, source: 'with(y5_tests$term_tests, stat[label == "f1" & equation == "inflate"])'}
+          - {number: {table: varTests, row: w, col: "χ²"}, source: 'y5_tests$var_tests$stat[y5_tests$var_tests$label == "w"]'}
+          - {number: {table: varTests, row: f1, col: "χ²"}, source: 'y5_tests$var_tests$stat[y5_tests$var_tests$label == "f1"]'}
+          - {note: varTests, text_source: 'fnote(y5r_tests$varTests, "w is in the inflation equation only")'}
+          - {note: varTests, text_source: 'fnote(y5r_tests$varTests, "Each row tests the variable")'}
+          - {no_error: true}
+  - id: "Y7"
+    title: 1.3.0, the file saved under 1.2.1 with x2 IHS in both equations reopened - E1's corrected results, the new options at their defaults
+    steps:
+      - name: legacy_1_2_1_nbreg_zi reopened
+        do: [{open_legacy: legacy_1_2_1_nbreg_zi}, {edit_analysis: Negative Binomial Regression}, {expand: Zero Inflation}]
+        check:
+          - {box: Inflation covariates, equals: [x2]}
+          - {box: Inflation factors, equals: [f1]}
+          - {box: Inflation Model Terms, equals: [x2, f1]}
+          - numbers: {table: coefs, fit: y5_legacy, from: coefs, outcome_first: true, rows: [[Count, "asinh(x2)"], [Inflation, "asinh(x2)"], [Inflation, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: y5_legacy$fit$ll}
+          - {number: {table: zeroInflation, row: 2, col: Average π}, source: y5_legacy$fit$pi_bar}
+          - {hidden: ziScore}
+          - {hidden: termTests}
+          - {hidden: varTests}
+          - {no_error: true}
+  - id: "Y8"
+    title: 1.3.0, syntax mode with an inflation product (inflModelTerms), run in R
+    steps:
+      - name: x2 x w in the inflation equation, in syntax mode
+        do: [*zibase, {syntax_mode: true}, *zion, {assign_from: {supplier: 3, box: Inflation covariates, vars: [w]}}, {infl_interaction: [x2, w]}]
+        check:
+          - {syntax: "raidermetrics::nbreg(", contains: "inflModelTerms = ~ x2 + f1 + w + x2:w"}
+          - syntax_run:
+              data: data/sim_count.omv
+              numbers:
+                - {table: coefs, row: "x2 × w", col: est, source: 'ot(y5_ip, "coefs", "x2 × w", "Inflation")'}
+                - {table: coefs, row: "x2 × w", col: se, source: 'ot(y5_ip, "coefs", "x2 × w", "Inflation", "se")'}
+                - {table: coefs, row: '"eq:inflate|cov:w"', col: est, source: 'ot(y5_ip, "coefs", "w", "Inflation")'}
+                - {table: modelFit, row: 1, col: ll, source: y5_ip$fit$ll}
+  - id: "Y9"
+    title: 1.3.0, the score test for zero inflation (targeted, Y4) - on with Zero-inflated model off, then on
+    steps:
+      - name: x2 and f1 as candidates, the score test on, Zero-inflated model off
+        do: [*zibase, {expand: Zero Inflation}, {assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}}, {assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}}, {checkbox: {Score test for zero inflation: true}}]
+        check:
+          - {visible: ziScore}
+          - {number: {table: ziScore, row: All inflation predictors, col: "\u03C7\u00B2"}, source: 'y4_zs$ziscore$table$chi2[1]'}
+          - {number: {table: ziScore, row: All inflation predictors, col: p}, source: 'y4_zs$ziscore$table$p[1]'}
+          - {number: {table: ziScore, row: Intercept, col: z}, source: 'y4_zs$ziscore$z_intercept'}
+          - {number: {table: ziScore, row: x2, col: z}, source: 'y4_zs$ziscore$table$z[y4_zs$ziscore$table$label == "x2"]'}
+          - {number: {table: ziScore, row: f1, col: "\u03C7\u00B2"}, source: 'y4_zs$ziscore$table$chi2[y4_zs$ziscore$table$label == "f1"]'}
+          - {note: ziScore, contains: "Score test of this model against a zero-inflated negative binomial model"}
+          - {number: {table: ziScore, row: All inflation predictors, col: df}, source: 'zsr(y4_zs, "All inflation predictors", "df")'}
+          - {number: {table: ziScore, row: "f1: High income", col: z}, source: 'zsr(y4_zs, "f1: High income", "z")'}
+          - {note: ziScore, text_source: 'fnote(y5r_zs$ziScore, "Score test of this model")'}
+          - {note: ziScore, text_source: 'fnote(y5r_zs$ziScore, "The test uses")'}
+          - {note: ziScore, text_source: 'fnote(y5r_zs$ziScore, "With several predictors")'}
+          - numbers: {table: coefs, fit: plain_zi, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {no_notice: "The inflation covariates and factors (x2, f1) are used only when Zero-inflated model or Score test for zero inflation is checked, so they were ignored."}
+          - {hidden: zeroInflation}
+      - name: Zero-inflated model on, the test on its rows
+        do: [{checkbox: {Zero-inflated model: true}}]
+        check:
+          - {visible: ziScore}
+          - {visible: zeroInflation}
+          - {number: {table: ziScore, row: All inflation predictors, col: "\u03C7\u00B2"}, source: 'y4_zsz$ziscore$table$chi2[1]'}
+          - {number: {table: ziScore, row: x2, col: z}, source: 'y4_zsz$ziscore$table$z[y4_zsz$ziscore$table$label == "x2"]'}
+      - name: both off, the inflation boxes ignored (W30, E3)
+        do: [{checkbox: {Zero-inflated model: false, Score test for zero inflation: false}}]
+        check:
+          - {hidden: ziScore}
+          - {notice: "The inflation covariates and factors (x2, f1) are used only when Zero-inflated model or Score test for zero inflation is checked, so they were ignored."}
+  - id: "Y10"
+    title: 1.3.0, the score test with Zero-inflated model on - the zero-inflated analysis's rows and its fit without inflation
+    steps:
+      - name: zero-inflated with x2 and f1, the score test ticked
+        do: [*zibase, *zion, {checkbox: {Score test for zero inflation: true}}]
+        check:
+          - {visible: ziScore}
+          - {visible: zeroInflation}
+          - {number: {table: ziScore, row: All inflation predictors, col: "χ²"}, source: 'zsr(y4_zsz, "All inflation predictors", "chi2")'}
+          - {number: {table: ziScore, row: All inflation predictors, col: df}, source: 'zsr(y4_zsz, "All inflation predictors", "df")'}
+          - {number: {table: ziScore, row: All inflation predictors, col: p}, source: 'zsr(y4_zsz, "All inflation predictors", "p")'}
+          - {number: {table: ziScore, row: Intercept, col: z}, source: 'zsr(y4_zsz, "Intercept", "z")'}
+          - {number: {table: ziScore, row: x2, col: z}, source: 'zsr(y4_zsz, "x2", "z")'}
+          - {number: {table: ziScore, row: x2, col: p}, source: 'zsr(y4_zsz, "x2", "p")'}
+          - {number: {table: ziScore, row: f1, col: "χ²"}, source: 'zsr(y4_zsz, "f1", "chi2")'}
+          - {number: {table: ziScore, row: "f1: Middle income", col: z}, source: 'zsr(y4_zsz, "f1: Middle income", "z")'}
+          - {note: ziScore, text_source: 'fnote(y5r_zsz$ziScore, "Score test of this model")'}
+          - {note: ziScore, text_source: 'fnote(y5r_zsz$ziScore, "The test uses")'}
+          - numbers: {table: coefs, fit: zi, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: zeroInflation, row: 3, col: Log likelihood}, source: zi$fit$ll_plain}
+          - {no_error: true}
+  - id: "Y11"
+    title: 1.3.0, the score test hidden under robust standard errors and under probability weights, with their Notices
+    steps:
+      - name: the score test ticked, robust standard errors
+        do: [*zibase, {expand: Zero Inflation}, {assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}}, {assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}}, {checkbox: {Score test for zero inflation: true}}, {radio: {seType: robust}}]
+        check:
+          - {hidden: ziScore}
+          - {notice: from_source, text_source: 'notice1(y5r_zsrob, "The score test for zero inflation is not shown")', type: info}
+          - numbers: {table: coefs, fit: y5_rob, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: probability weights w
+        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {hidden: ziScore}
+          - {notice: from_source, text_source: 'notice1(y5r_zspw, "The score test for zero inflation is not shown")', type: info}
+          - {no_notice: from_source, text_source: 'notice1(y5r_zsrob, "The score test for zero inflation is not shown")'}
+  - id: "Y12"
+    title: 1.3.0, the score test's guard - fewer than 10 zeros, every statistic shown and no p-values
+    steps:
+      - name: yfz, the zeros of late_payments kept in the first 10 rows only
+        do:
+          - open_library: Simulated late payments
+          - compute: {name: yfz, formula: "IF(ROW() > 10, IF(late_payments == 0, 1, late_payments), late_payments)"}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [yfz], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - expand: Zero Inflation
+          - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+          - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+          - checkbox: {Score test for zero inflation: true}
+        check:
+          - {visible: ziScore}
+          - {number: {table: outcomeSummary, row: 1, col: Zeros}, source: y5_guard$outcome_summary$zeros}
+          - {number: {table: ziScore, row: All inflation predictors, col: "χ²"}, source: 'zsr(y5_guard, "All inflation predictors", "chi2")'}
+          - {number: {table: ziScore, row: x2, col: z}, source: 'zsr(y5_guard, "x2", "z")'}
+          - {number: {table: ziScore, row: f1, col: "χ²"}, source: 'zsr(y5_guard, "f1", "chi2")'}
+          - {text: {table: ziScore, row: All inflation predictors, col: p}, equals: ""}
+          - {text: {table: ziScore, row: x2, col: p}, equals: ""}
+          - {note: ziScore, text_source: 'fnote(y5r_guard$ziScore, "No p-values")'}
+          - {no_error: true}
+  - id: "Y13"
+    title: 1.3.0, a candidate with missing values - the test on its own rows (ziscore_rows), the NB2 tables unchanged
+    steps:
+      - name: w's cells in rows 1 to 5 cleared, w a candidate
+        do:
+          - open_library: Simulated late payments
+          - clear_cells: {column: w, rows: [1, 5]}
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+          - expand: Zero Inflation
+          - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2, w]}
+          - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+          - checkbox: {Score test for zero inflation: true}
+        check:
+          - {number: {table: ziScore, row: All inflation predictors, col: "χ²"}, source: 'zsr(y5_rows, "All inflation predictors", "chi2")'}
+          - {number: {table: ziScore, row: w, col: z}, source: 'zsr(y5_rows, "w", "z")'}
+          - {number: {table: ziScore, row: x2, col: z}, source: 'zsr(y5_rows, "x2", "z")'}
+          - {note: ziScore, text_source: 'fhas(y5r_rows$ziScore, "where every inflation predictor is observed")'}
+          - {number: {table: modelFit, col: N}, source: plain_zi$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: plain_zi$fit$ll}
+          - numbers: {table: coefs, fit: plain_zi, from: coefs, rows: [x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {no_error: true}
+  - id: "Y14"
+    title: 1.3.0, the score test on NB1 data - the NB1 baseline chosen, its footnote
+    steps:
+      - name: generated NB1 data, z1 a candidate
+        do:
+          - open_generated: nb1g
+          - analysis: Negative Binomial Regression
+          - assign: {Dependent Variable (a count): [y], Covariates: [x1, x2]}
+          - expand: Zero Inflation
+          - assign_from: {supplier: 3, box: Inflation covariates, vars: [z1]}
+          - checkbox: {Score test for zero inflation: true}
+        check:
+          - {visible: ziScore}
+          - {number: {table: ziScore, row: All inflation predictors, col: "χ²"}, source: 'zsr(y5_nb1, "All inflation predictors", "chi2")'}
+          - {number: {table: ziScore, row: Intercept, col: z}, source: 'zsr(y5_nb1, "Intercept", "z")'}
+          - {number: {table: ziScore, row: z1, col: z}, source: 'zsr(y5_nb1, "z1", "z")'}
+          - {note: ziScore, text_source: 'fnote(y5r_nb1$ziScore, "The test uses")'}
+          - {number: {table: modelFit, col: Log likelihood}, source: y5_nb1$fit$ll}
+          - {no_error: true}
+  - id: "Y15"
+    title: 1.3.0, inflation_ignored with both checkboxes off (W30, E3), gone once the score test is ticked
+    steps:
+      - name: the inflation boxes filled, both checkboxes off
+        do: [*zibase, {expand: Zero Inflation}, {assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}}, {assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}}]
+        check:
+          - {notice: from_source, text_source: 'notices(rz_off)', type: info}
+          - {notice_count: 1}
+          - {hidden: ziScore}
+          - {hidden: zeroInflation}
+          - numbers: {table: coefs, fit: plain_zi, from: coefs, rows: [x1, x2], cols: {Estimate: estimate}}
+      - name: the score test ticked
+        do: [{checkbox: {Score test for zero inflation: true}}]
+        check:
+          - {no_notice: from_source, text_source: 'notices(rz_off)'}
+          - {visible: ziScore}
+          - {number: {table: ziScore, row: All inflation predictors, col: "χ²"}, source: 'zsr(y4_zs, "All inflation predictors", "chi2")'}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the predicted mean saved, zero-inflated
+    steps:
+      - name: Zero-inflated model, Predicted mean ticked
+        do: [*zibase, *zion, {expand: Save}, {checkbox: {Predicted mean: true}}]
+        check:
+          - column:
+              name: Predicted mean (late_payments_zi)
+              rows: {1: 'at_row(u_fz, 1)', 2: 'at_row(u_fz, 2)', 2000: 'at_row(u_fz, 2000)'}
+  - id: "U2"
+    title: 1.4.0, the effect plot's values opened as data
+    steps:
+      - name: x1 across x2, the Action clicked
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}},
+             {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true}},
+             {open_data: {button: "Open plotted values as data#2", title: "Plotted values: Effect Plot, Negative Binomial Regression"}}]
+        check:
+          - title_contains: "Plotted values: Effect Plot, Negative Binomial Regression"
+          - columns: [x2, Effect, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_ep)
+          - measure: Effect
+            equals: continuous
+          - column: {name: Effect, rows: {1: 'u_ep$estimate[1]', 50: 'u_ep$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_ep$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_ep$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated late payments
+  # 1.4.0's item U4 (decision 10, IMPROVEMENTS_SPEC.md, Sections 9.1 and 11.4), written in U5:
+  # the counts plot's clearWith is *fit, so it redraws when the model changes, beside the
+  # frequency table's new values (in 1.2.0 to 1.3.0 it kept the first model's line)
+  - id: "U4"
+    title: 1.4.0, the counts plot redraws when x2 is removed from the model
+    steps:
+      - name: the counts plot and the frequency table
+        do: [*model, {expand: Plots}, {checkbox: {Observed and predicted counts: true, Observed and predicted frequencies: true}}]
+        check:
+          - {image_drawn: countsPlot}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * u_f$freq$table$predicted[1]'}
+      - name: x2 removed, the counts plot redraws
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {image_changed: countsPlot}
+          - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[1]'}
+          - {number: {table: freqTable, row: 2, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[2]'}
+          - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(u_f4$freq$table$predicted, 1)'}

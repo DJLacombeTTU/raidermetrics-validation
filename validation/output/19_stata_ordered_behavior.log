@@ -1,0 +1,3874 @@
+-------------------------------------------------------------------------------
+      name:  ord
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/19_stata_ordered_behavior.log
+  log type:  text
+ opened on:  29 Oct 2026, 07:55:30
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_da
+> te) " " c(current_time)
+Stata 19 (SE), run 29 Oct 2026 07:55:30
+
+. 
+. * ---------------------------------------------------------------- packages
+. * The tools folder goes first on the ado-path, ahead of the owner's PLUS
+. * (where SPost13 is installed, with an older gologit2). A missing -oparallel-
+. * or -gologit2- is installed into the tools folder, never into Stata's
+. * folders. SPost13 is not installed here: it must already be on the path.
+. local adodir "%USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado"
+
+. adopath ++ "`adodir'"
+  [1]              "%USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado"
+  [2]  (BASE)      "C:\Program Files\Stata19\ado\base/"
+  [3]  (SITE)      "C:\Program Files\Stata19\ado\site/"
+  [4]              "."
+  [5]  (PERSONAL)  "%USERPROFILE%\ado\personal/"
+  [6]  (PLUS)      "%USERPROFILE%\ado\plus/"
+  [7]  (OLDPLACE)  "c:\ado/"
+
+. foreach cmd in oparallel gologit2 {
+  2.     capture confirm file "`adodir'/`=substr("`cmd'", 1, 1)'/`cmd'.ado"
+  3.     if _rc {
+  4.         display as text "Installing `cmd' into `adodir'"
+  5.         net set ado "`adodir'"
+  6.         ssc install `cmd', replace
+  7.         net set ado PLUS
+  8.     }
+  9. }
+
+. which brant
+%USERPROFILE%\ado\plus\b\brant.ado
+*! version 4.0.0 2017-08-23 | long freese | stata 15 parameter naming fix
+
+. which oparallel
+%USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado\o\oparallel.ado
+*! version 1.0.9 21Feb2018 MLB
+*!
+*! subroutines for the Wolfe-Gould test based on:
+*!   -omodel- version 1.0.1  26Sep1997  Rory Wolfe and Bill Gould  STB-42 sg76 
+*!
+*! subroutines for the Brant test based on:
+*!   -brant- version 1.6.0 3/29/01 by J. Scott Long and Jeremy Freese
+
+. which gologit2
+%USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado\g\gologit2.ado
+*! version 3.2.8 9aug2025 Richard Williams, rwilliam@nd.edu
+
+. foreach cmd in brant oparallel gologit2 {
+  2.     quietly findfile `cmd'.ado
+  3.     display as text "  `cmd' is read from `r(fn)'"
+  4.     if "`cmd'" != "brant" assert strpos(subinstr("`r(fn)'", "\", "/", .), 
+> "`adodir'") == 1
+  5. }
+  brant is read from %USERPROFILE%\ado\plus/b/brant.ado
+  oparallel is read from %USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado/o
+> /oparallel.ado
+  gologit2 is read from %USERPROFILE%/Desktop/jamovi_dev/tools/stata_ado/g/
+> gologit2.ado
+
+. 
+. * ------------------------------------------------------------------ results
+. capture frame drop ores
+
+. frame create ores str40 case str16 quantity str64 term double value
+
+. 
+. * Record the current fit: r(table) rows and e() scalars.
+. capture program drop post_fit
+
+. program define post_fit
+  1.     args case
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local terms : colfullnames `T'
+  5.     local rows : rownames `T'
+  6.     local stat : word 3 of `rows'
+  7.     local k = colsof(`T')
+  8.     foreach q in b se pvalue ll ul {
+  9.         local i = rownumb(`T', "`q'")
+ 10.         if `i' < . {
+ 11.             forvalues j = 1/`k' {
+ 12.                 local tj : word `j' of `terms'
+ 13.                 frame post ores ("`case'") ("`q'") ("`tj'") (`T'[`i', `j']
+> )
+ 14.             }
+ 15.         }
+ 16.     }
+ 17.     foreach s in N N_clust ll ll_0 chi2 df_m p r2_p k_cat rank ic converge
+> d {
+ 18.         capture frame post ores ("`case'") ("`s'") ("") (e(`s'))
+ 19.     }
+ 20.     display as text "`case': e(cmd) = `e(cmd)', e(vce) = `e(vce)', e(vcety
+> pe) = `e(vcetype)', e(chi2type) = `e(chi2type)', e(wtype) = `e(wtype)'"
+ 21.     display as text "  test statistic row of r(table): `stat'; df row: " e
+> l(`T', rownumb(`T', "df"), 1) "; e(df_r) = " e(df_r)
+ 22.     display as text "  N = " e(N) ", N_clust = " e(N_clust) ", k_cat = " e
+> (k_cat) ", ll = " %21.0g e(ll) ", ll_0 = " %21.0g e(ll_0)
+ 23.     display as text "  chi2(" e(df_m) ") = " %21.0g e(chi2) ", p = " e(p) 
+> ", r2_p = " %21.0g e(r2_p) ", iterations = " e(ic) ", converged = " e(converg
+> ed)
+ 24. end
+
+. 
+. * Record the current margins results: r(table) rows and the column stripe.
+. capture program drop post_margins
+
+. program define post_margins
+  1.     args case
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local terms : colfullnames `T'
+  5.     local rows : rownames `T'
+  6.     local stat : word 3 of `rows'
+  7.     local k = colsof(`T')
+  8.     foreach q in b se pvalue {
+  9.         local i = rownumb(`T', "`q'")
+ 10.         forvalues j = 1/`k' {
+ 11.             local tj : word `j' of `terms'
+ 12.             frame post ores ("`case'") ("`q'") ("`tj'") (`T'[`i', `j'])
+ 13.         }
+ 14.     }
+ 15.     display as text "`case': r(N) = " r(N) ", columns = `k', test statisti
+> c row: `stat'"
+ 16.     display as text "  columns: `terms'"
+ 17. end
+
+. 
+. * ------------------------------------------------------------------- Mata
+. * theta = (beta \ cuts) as in e(b) of -ologit y5 x1 x2 d2 d3-, and the model
+. * P(y <= j) = F(cut_j - x'beta), F the logistic or normal cdf. The scores
+. * are analytic; the observed Hessian is the central difference of the score
+. * sum (accurate to about 1e-10 relative), which is enough to tell the
+. * candidate multipliers apart (n/(n - 1) - 1 = 5e-4 here).
+. mata:
+------------------------------------------------- mata (type end to exit) -----
+: mata set matastrict off
+
+: 
+: real colvector ord_cdf(real colvector z, string scalar link) {
+>     if (link == "logit") return(invlogit(z))
+>     return(normal(z))
+> }
+
+: 
+: real colvector ord_pdf(real colvector z, string scalar link) {
+>     real colvector F
+>     if (link == "logit") {
+>         F = invlogit(z)
+>         return(F :* (1 :- F))
+>     }
+>     return(normalden(z))
+> }
+
+: 
+: // The bounds of each row's category: lower cut and upper cut minus x'beta
+: void ord_z(real colvector th, real colvector y, real matrix X, zl, zu) {
+>     real scalar k, J
+>     real colvector cl, xb
+>     k = cols(X)
+>     J = rows(th) - k + 1
+>     cl = (-1e300 \ th[(k + 1)..rows(th)] \ 1e300)
+>     xb = X * th[1..k]
+>     zl = cl[y] :- xb
+>     zu = cl[y :+ 1] :- xb
+> }
+note: variable J set but not used.
+
+: 
+: real scalar ord_ll(real colvector th, real colvector y, real matrix X, real c
+> olvector w, string scalar link) {
+>     ord_z(th, y, X, zl, zu)
+>     return(sum(w :* log(ord_cdf(zu, link) - ord_cdf(zl, link))))
+> }
+note: variable zl may be used before set.
+note: variable zu may be used before set.
+
+: 
+: real matrix ord_S(real colvector th, real colvector y, real matrix X, real co
+> lvector w, string scalar link) {
+>     real scalar k, J, c
+>     real matrix S
+>     real colvector p, fu, fl
+>     ord_z(th, y, X, zl, zu)
+>     k = cols(X)
+>     J = rows(th) - k + 1
+>     p = ord_cdf(zu, link) - ord_cdf(zl, link)
+>     fu = ord_pdf(zu, link)
+>     fl = ord_pdf(zl, link)
+>     S = J(rows(X), rows(th), 0)
+>     S[., 1..k] = -X :* ((fu - fl) :/ p)
+>     for (c = 1; c <= J - 1; c++) S[., k + c] = (fu :* (y :== c) - fl :* (y :=
+> = c + 1)) :/ p
+>     return(S :* w)
+> }
+note: variable zl may be used before set.
+note: variable zu may be used before set.
+
+: 
+: real matrix ord_H(real colvector th, real colvector y, real matrix X, real co
+> lvector w, string scalar link) {
+>     real scalar i, h
+>     real matrix H
+>     real colvector e
+>     H = J(rows(th), rows(th), 0)
+>     for (i = 1; i <= rows(th); i++) {
+>         h = 1e-5 * max((1, abs(th[i])))
+>         e = J(rows(th), 1, 0)
+>         e[i] = h
+>         H[., i] = (colsum(ord_S(th + e, y, X, w, link)) - colsum(ord_S(th - e
+> , y, X, w, link)))' / (2 * h)
+>     }
+>     return((H + H') / 2)
+> }
+
+: 
+: // (a), (b), (c): the log likelihood from the formula, the variance from
+: // candidate formulas, and the model test
+: void ord_check(string scalar link, string scalar se, real scalar weighted) {
+>     real scalar n, k, nb, G, j, wald
+>     real colvector y, w, th, s
+>     real matrix X, eV, S, H, Vo, M, V1, Sc
+>     y = st_data(., "y5", "touse")
+>     X = st_data(., ("x1", "x2", "d2", "d3"), "touse")
+>     n = rows(X)
+>     nb = cols(X)
+>     w = weighted ? st_data(., "w", "touse") : J(n, 1, 1)
+>     th = st_matrix("e(b)")'
+>     eV = st_matrix("e(V)")
+>     k = rows(th)
+>     printf("{txt}ord_check(%s, %s, weighted = %g): n = %g, parameters = %g\n"
+> , link, se, weighted, n, k)
+>     printf("  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| = %9.3e
+> \n", abs(ord_ll(th, y, X, w, link) - st_numscalar("e(ll)")) / abs(st_numscala
+> r("e(ll)")))
+>     S = ord_S(th, y, X, w, link)
+>     printf("  max |score sum| = %9.3e (first-order condition)\n", max(abs(col
+> sum(S))))
+>     H = ord_H(th, y, X, w, link)
+>     Vo = invsym(-H)
+>     if (se == "oim") {
+>         printf("  mreldif(inv(observed information), e(V)) = %9.3e\n", mreldi
+> f(Vo, eV))
+>     }
+>     else if (se == "robust") {
+>         M = cross(S, S)
+>         V1 = Vo * M * Vo
+>         printf("  multiplier 1:       mreldif = %9.3e\n", mreldif(V1, eV))
+>         printf("  multiplier n/(n-1): mreldif = %9.3e\n", mreldif(n / (n - 1)
+>  * V1, eV))
+>         printf("  multiplier n/(n-k): mreldif = %9.3e\n", mreldif(n / (n - k)
+>  * V1, eV))
+>     }
+>     else {
+>         info = panelsetup(st_data(., "cluster_id", "touse"), 1)
+>         G = rows(info)
+>         Sc = J(G, k, .)
+>         for (j = 1; j <= G; j++) Sc[j, .] = colsum(panelsubmatrix(S, j, info)
+> )
+>         M = cross(Sc, Sc)
+>         V1 = Vo * M * Vo
+>         printf("  G = %g\n", G)
+>         printf("  multiplier 1:                   mreldif = %9.3e\n", mreldif
+> (V1, eV))
+>         printf("  multiplier G/(G-1):             mreldif = %9.3e\n", mreldif
+> (G / (G - 1) * V1, eV))
+>         printf("  multiplier G/(G-1) (n-1)/(n-k): mreldif = %9.3e\n", mreldif
+> (G / (G - 1) * (n - 1) / (n - k) * V1, eV))
+>     }
+>     s = (1, 2, 3, 4)
+>     wald = th[s]' * invsym(eV[s, s]) * th[s]
+>     printf("  Wald chi2(4) of the slopes from e(V) = %21.0g; e(chi2) = %21.0g
+>  (%s, df %g)\n", wald, st_numscalar("e(chi2)"), st_global("e(chi2type)"), st_
+> numscalar("e(df_m)"))
+>     printf("  LR = 2 (ll - ll_0) = %21.0g\n", 2 * (st_numscalar("e(ll)") - st
+> _numscalar("e(ll_0)")))
+> }
+note: variable nb set but not used.
+
+: 
+: // (e): AMEs of x1 and x2 on each P(y = j) by the formula
+: // dP_j/dx = -beta (f(cut_j - xb) - f(cut_{j-1} - xb)), weighted mean, agains
+> t
+: // margins
+: void ame_check(string scalar link, real scalar weighted) {
+>     real scalar n, nb, J, j, v
+>     real colvector y, w, th, xb, cl
+>     real matrix X, A
+>     y = st_data(., "y5", "touse")
+>     X = st_data(., ("x1", "x2", "d2", "d3"), "touse")
+>     n = rows(X)
+>     nb = cols(X)
+>     w = weighted ? st_data(., "w", "touse") : J(n, 1, 1)
+>     th = st_matrix("e(b)")'
+>     J = rows(th) - nb + 1
+>     cl = (-1e300 \ th[(nb + 1)..rows(th)] \ 1e300)
+>     xb = X * th[1..nb]
+>     A = J(2, J, .)
+>     for (v = 1; v <= 2; v++) for (j = 1; j <= J; j++) {
+>         A[v, j] = sum(w :* (-th[v] :* (ord_pdf(cl[j + 1] :- xb, link) - ord_p
+> df(cl[j] :- xb, link)))) / sum(w)
+>     }
+>     printf("{txt}ame_check(%s, weighted = %g): AMEs on P(y = 1) ... P(y = %g)
+> \n", link, weighted, J)
+>     for (v = 1; v <= 2; v++) {
+>         printf("  x%g:", v)
+>         for (j = 1; j <= J; j++) printf(" %14.10f", A[v, j])
+>         printf("\n")
+>     }
+>     printf("  row sums (should be 0): %9.3e %9.3e\n", sum(A[1, .]), sum(A[2, 
+> .]))
+>     st_matrix("ame_formula", A)
+> }
+note: variable y set but not used.
+
+: 
+: // Sums across outcomes of the margins results, by term
+: void sum_outcomes(string scalar tokens) {
+>     real rowvector b
+>     string matrix cs
+>     string rowvector t
+>     real scalar i, j, s
+>     b = st_matrix("r(b)")
+>     cs = st_matrixcolstripe("r(b)")
+>     t = tokens(tokens)
+>     for (i = 1; i <= cols(t); i++) {
+>         s = 0
+>         for (j = 1; j <= cols(b); j++) if (strpos(cs[j, 1] + ":" + cs[j, 2], 
+> t[i])) s = s + b[j]
+>         printf("{txt}  sum across outcomes of %s = %9.3e\n", t[i], s)
+>     }
+> }
+
+: end
+-------------------------------------------------------------------------------
+
+. 
+. * ---------------------------------------------------------------------- data
+. use "validation/data/sim_ols_pw.dta", clear
+
+. _pctile y, p(10 30 65 90)
+
+. generate byte y5 = 1 + (y > r(r1)) + (y > r(r2)) + (y > r(r3)) + (y > r(r4))
+
+. label define y5lab 1 "Strongly disagree" 2 "Disagree" 3 "Neutral" 4 "Agree" 5
+>  "Strongly agree"
+
+. label values y5 y5lab
+
+. generate byte d2 = f1 == 2
+
+. generate byte d3 = f1 == 3
+
+. tabulate y5
+
+               y5 |      Freq.     Percent        Cum.
+------------------+-----------------------------------
+Strongly disagree |        200       10.00       10.00
+         Disagree |        400       20.00       30.00
+          Neutral |        700       35.00       65.00
+            Agree |        500       25.00       90.00
+   Strongly agree |        200       10.00      100.00
+------------------+-----------------------------------
+            Total |      2,000      100.00
+
+. tabulate y5 f1, column nofreq
+
+                  |           Income group
+               y5 | Low incom  Middle in  High inco |     Total
+------------------+---------------------------------+----------
+Strongly disagree |     12.00       8.58       8.62 |     10.00 
+         Disagree |     24.48      19.04      13.76 |     20.00 
+          Neutral |     36.24      37.50      29.36 |     35.00 
+            Agree |     20.24      25.87      31.83 |     25.00 
+   Strongly agree |      7.03       9.01      16.43 |     10.00 
+------------------+---------------------------------+----------
+            Total |    100.00     100.00     100.00 |    100.00 
+
+. save "validation/output/19_sim_ordered.dta", replace
+file validation/output/19_sim_ordered.dta saved
+
+. 
+. * ===================================================== (a) parameterization
+. display _newline as result "(a) Parameterization, signs and the outcome's val
+> ues"
+
+(a) Parameterization, signs and the outcome's values
+
+. foreach cmd in ologit oprobit {
+  2.     local link = cond("`cmd'" == "ologit", "logit", "probit")
+  3.     `cmd' y5 x1 x2 d2 d3
+  4.     post_fit `cmd'_oim
+  5.     matrix list e(b)
+  6.     matrix list e(cat)
+  7.     capture drop touse
+  8.     generate byte touse = e(sample)
+  9.     mata: ord_check("`link'", "oim", 0)
+ 10. }
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2824.7066  
+Iteration 2:  Log likelihood = -2821.9704  
+Iteration 3:  Log likelihood = -2821.9656  
+Iteration 4:  Log likelihood = -2821.9656  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 341.73
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2821.9656                             Pseudo R2     = 0.0571
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5884395   .0450128    13.07   0.000     .5002161     .676663
+          x2 |  -.3254876   .0308445   -10.55   0.000    -.3859417   -.2650336
+          d2 |   .4222907   .0932628     4.53   0.000      .239499    .6050824
+          d3 |   .9389273   .1065613     8.81   0.000     .7300709    1.147784
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.037114   .0880747                     -2.209737   -1.864491
+       /cut2 |  -.5599184   .0680786                     -.6933501   -.4264867
+       /cut3 |   1.095272   .0716934                      .9547553    1.235788
+       /cut4 |   2.833383   .0972889                        2.6427    3.024065
+------------------------------------------------------------------------------
+ologit_oim: e(cmd) = ologit, e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e(w
+> type) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2821.965647189079846, ll_0 = -2992.83
+> 1869880278191
+  chi2(4) =  341.7324453823966905, p = 1.069e-72, r2_p =  .0570918214319983131,
+>  iterations = 4, converged = 1
+
+e(b)[1,8]
+            y5:         y5:         y5:         y5:          /:          /:
+            x1          x2          d2          d3        cut1        cut2
+y1   .58843952  -.32548764   .42229065   .93892725  -2.0371137  -.55991838
+
+             /:          /:
+          cut3        cut4
+y1   1.0952719   2.8333828
+
+e(cat)[1,5]
+    c1  c2  c3  c4  c5
+r1   1   2   3   4   5
+ord_check(logit, oim, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  6.45e-16
+  max |score sum| =  8.52e-09 (first-order condition)
+  mreldif(inv(observed information), e(V)) =  1.91e-12
+  Wald chi2(4) of the slopes from e(V) =   323.321765641263255; e(chi2) =  341.
+> 7324453823966905 (LR, df 4)
+  LR = 2 (ll - ll_0) =  341.7324453823966905
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2831.8554  
+Iteration 2:  Log likelihood = -2831.7162  
+Iteration 3:  Log likelihood = -2831.7162  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        LR chi2(4)    = 322.23
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2831.7162                             Pseudo R2     = 0.0538
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .3154711   .0240309    13.13   0.000     .2683715    .3625708
+          x2 |  -.1793976   .0177431   -10.11   0.000    -.2141734   -.1446218
+          d2 |   .2329253   .0543837     4.28   0.000     .1263353    .3395153
+          d3 |   .5173906   .0608731     8.50   0.000     .3980815    .6366997
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.176363   .0476492                     -1.269754   -1.082973
+       /cut2 |  -.3534573    .040714                     -.4332553   -.2736592
+       /cut3 |   .6406371   .0419701                      .5583772    .7228971
+       /cut4 |   1.620981   .0515467                      1.519952    1.722011
+------------------------------------------------------------------------------
+oprobit_oim: e(cmd) = oprobit, e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e
+> (wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2831.716194230851215, ll_0 = -2992.83
+> 1869880278191
+  chi2(4) =  322.2313512988539514, p = 1.731e-68, r2_p =  .0538338545746213093,
+>  iterations = 3, converged = 1
+
+e(b)[1,8]
+            y5:         y5:         y5:         y5:          /:          /:
+            x1          x2          d2          d3        cut1        cut2
+y1   .31547114  -.17939763   .23292533   .51739059  -1.1763634  -.35345728
+
+             /:          /:
+          cut3        cut4
+y1   .64063715   1.6209814
+
+e(cat)[1,5]
+    c1  c2  c3  c4  c5
+r1   1   2   3   4   5
+ord_check(probit, oim, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  4.82e-16
+  max |score sum| =  2.92e-06 (first-order condition)
+  mreldif(inv(observed information), e(V)) =  3.55e-13
+  Wald chi2(4) of the slopes from e(V) =  316.1816294577417921; e(chi2) =  322.
+> 2313512988539514 (LR, df 4)
+  LR = 2 (ll - ll_0) =  322.2313512988539514
+
+. * Signs: a positive coefficient moves probability toward higher categories
+. quietly ologit y5 x1 x2 d2 d3
+
+. predict double p_lo p_mid2 p_mid3 p_mid4 p_hi, pr
+
+. quietly summarize p_hi
+
+. local phi0 = r(mean)
+
+. quietly replace x1 = x1 + 1
+
+. predict double q_hi, outcome(5) pr
+
+. quietly summarize q_hi
+
+. display as text "  _b[x1] = " %9.4f _b[x1] "; mean P(y = 5) " %9.6f `phi0' " 
+> -> " %9.6f r(mean) " when x1 rises by 1"
+  _b[x1] =    0.5884; mean P(y = 5)  0.101229 ->  0.162678 when x1 rises by 1
+
+. quietly replace x1 = x1 - 1
+
+. drop p_lo p_mid2 p_mid3 p_mid4 p_hi q_hi
+
+. 
+. * The outcome's values: non-integer, non-consecutive and negative codes
+. generate double y_half = y5 / 2 + 0.25
+
+. generate double y_gap = y5^2
+
+. generate double y_neg = y5 - 3
+
+. quietly ologit y5 x1 x2 d2 d3
+
+. matrix b_base = e(b)
+
+. foreach v in y_half y_gap y_neg {
+  2.     quietly ologit `v' x1 x2 d2 d3
+  3.     matrix b_v = e(b)
+  4.     display as text "  ologit `v': e(k_cat) = " e(k_cat) ", mreldif(e(b), 
+> e(b) of y5) = " %9.3e mreldif(b_v, b_base)
+  5.     matrix list e(cat)
+  6. }
+  ologit y_half: e(k_cat) = 5, mreldif(e(b), e(b) of y5) =  0.00e+00
+
+e(cat)[1,5]
+      c1    c2    c3    c4    c5
+r1   .75  1.25  1.75  2.25  2.75
+  ologit y_gap: e(k_cat) = 5, mreldif(e(b), e(b) of y5) =  0.00e+00
+
+e(cat)[1,5]
+    c1  c2  c3  c4  c5
+r1   1   4   9  16  25
+  ologit y_neg: e(k_cat) = 5, mreldif(e(b), e(b) of y5) =  0.00e+00
+
+e(cat)[1,5]
+    c1  c2  c3  c4  c5
+r1  -2  -1   0   1   2
+
+. * A string outcome
+. capture noisily {
+.     generate str3 y_str = string(y5)
+.     ologit y_str x1 x2
+no observations
+r(2000);
+. }
+
+. display as text "  string outcome: _rc = " _rc
+  string outcome: _rc = 2000
+
+. capture drop y_str
+
+. * Many categories
+. egen int y60 = cut(y), group(60)
+
+. capture noisily ologit y60 x1 x2 d2 d3
+
+Iteration 0:  Log likelihood = -8188.4898  
+Iteration 1:  Log likelihood = -7993.3321  
+Iteration 2:  Log likelihood = -7989.8117  
+Iteration 3:  Log likelihood = -7989.8074  
+Iteration 4:  Log likelihood = -7989.8074  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 397.36
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -7989.8074                             Pseudo R2     = 0.0243
+
+------------------------------------------------------------------------------
+         y60 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .6348063   .0441413    14.38   0.000     .5482909    .7213217
+          x2 |  -.3310718   .0293366   -11.29   0.000    -.3885706   -.2735731
+          d2 |   .4601234   .0892104     5.16   0.000     .2852742    .6349725
+          d3 |   .9504268   .1018443     9.33   0.000     .7508156    1.150038
+-------------+----------------------------------------------------------------
+       /cut1 |  -4.007501    .181822                     -4.363866   -3.651137
+       /cut2 |  -3.275121   .1334459                     -3.536671   -3.013572
+       /cut3 |  -2.824005   .1122369                     -3.043985   -2.604025
+       /cut4 |  -2.504527     .10041                     -2.701326   -2.307727
+       /cut5 |  -2.250167   .0925752                     -2.431611   -2.068723
+       /cut6 |  -2.032673   .0868306                     -2.202858   -1.862488
+       /cut7 |  -1.849066   .0826518                     -2.011061   -1.687072
+       /cut8 |  -1.684842   .0794412                     -1.840544    -1.52914
+       /cut9 |  -1.531782   .0768289                     -1.682364     -1.3812
+      /cut10 |  -1.395512   .0747466                     -1.542012   -1.249011
+      /cut11 |  -1.268858   .0730237                     -1.411982   -1.125734
+      /cut12 |  -1.146707   .0715614                     -1.286965   -1.006449
+      /cut13 |  -1.035356   .0703828                     -1.173303   -.8974077
+      /cut14 |  -.9302054   .0693998                     -1.066226   -.7941843
+      /cut15 |  -.8268692   .0685527                       -.96123   -.6925083
+      /cut16 |  -.7306997   .0678692                      -.863721   -.5976785
+      /cut17 |  -.6381528   .0673105                      -.770079   -.5062267
+      /cut18 |  -.5460866   .0668286                     -.6770682    -.415105
+      /cut19 |  -.4591193   .0664374                     -.5893342   -.3289043
+      /cut20 |   -.373962   .0661286                     -.5035717   -.2443524
+      /cut21 |  -.2880666   .0658786                     -.4171863   -.1589469
+      /cut22 |  -.2060746   .0656997                     -.3348437   -.0773055
+      /cut23 |  -.1255956   .0655784                     -.2541269    .0029357
+      /cut24 |  -.0441544   .0655013                     -.1725345    .0842258
+      /cut25 |   .0341106   .0654797                     -.0942272    .1624484
+      /cut26 |   .1117655   .0655024                     -.0166169    .2401479
+      /cut27 |   .1910004   .0655654                      .0624946    .3195063
+      /cut28 |   .2672709   .0656714                      .1385573    .3959844
+      /cut29 |   .3431031   .0658251                      .2140882     .472118
+      /cut30 |    .420737   .0660331                      .2913145    .5501596
+      /cut31 |   .4958858   .0662736                       .365992    .6257795
+      /cut32 |   .5713811   .0665549                      .4409359    .7018263
+      /cut33 |   .6497718   .0668978                      .5186546    .7808891
+      /cut34 |    .726416   .0672773                       .594555     .858277
+      /cut35 |   .8038136   .0676977                      .6711286    .9364987
+      /cut36 |   .8843225   .0681663                      .7507189    1.017926
+      /cut37 |    .963047   .0686576                      .8284806    1.097613
+      /cut38 |   1.042699   .0691942                      .9070805    1.178317
+      /cut39 |   1.125998   .0697992                      .9891945    1.262802
+      /cut40 |   1.208415   .0704414                      1.070352    1.346477
+      /cut41 |    1.29262   .0711368                      1.153195    1.432046
+      /cut42 |   1.381451   .0719161                      1.240498    1.522404
+      /cut43 |    1.47051   .0727615                        1.3279     1.61312
+      /cut44 |   1.562674   .0737078                       1.41821    1.707139
+      /cut45 |   1.661489   .0748047                      1.514874    1.808104
+      /cut46 |   1.762111   .0760141                      1.613126    1.911096
+      /cut47 |   1.867877   .0773792                      1.716216    2.019537
+      /cut48 |   1.982677   .0789571                      1.827924     2.13743
+      /cut49 |    2.10087   .0806981                      1.942705    2.259035
+      /cut50 |   2.227376   .0827064                      2.065274    2.389477
+      /cut51 |   2.367492   .0851061                      2.200687    2.534297
+      /cut52 |   2.515381    .087845                      2.343208    2.687554
+      /cut53 |   2.678829   .0911681                      2.500143    2.857515
+      /cut54 |   2.869546   .0955109                      2.682348    3.056744
+      /cut55 |   3.084253    .101033                      2.886231    3.282274
+      /cut56 |    3.33956   .1085883                      3.126731    3.552389
+      /cut57 |   3.669464   .1202553                      3.433768     3.90516
+      /cut58 |   4.109844   .1398723                        3.8357    4.383989
+      /cut59 |   4.826454   .1850004                       4.46386    5.189049
+------------------------------------------------------------------------------
+
+. display as text "  60 categories: _rc = " _rc ", e(k_cat) = " e(k_cat)
+  60 categories: _rc = 0, e(k_cat) = 60
+
+. egen int y120 = cut(y), group(120)
+
+. capture noisily ologit y120 x1 x2 d2 d3
+
+Iteration 0:  Log likelihood =  -9574.178  
+Iteration 1:  Log likelihood = -9380.0555  
+Iteration 2:  Log likelihood = -9376.5705  
+Iteration 3:  Log likelihood = -9376.5662  
+Iteration 4:  Log likelihood = -9376.5662  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 395.22
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -9376.5662                             Pseudo R2     = 0.0206
+
+------------------------------------------------------------------------------
+        y120 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .6330896   .0441382    14.34   0.000     .5465802     .719599
+          x2 |  -.3292044   .0293093   -11.23   0.000    -.3866495   -.2717592
+          d2 |   .4582037   .0891883     5.14   0.000     .2833979    .6330095
+          d3 |   .9490806   .1018223     9.32   0.000     .7495125    1.148649
+-------------+----------------------------------------------------------------
+       /cut1 |  -4.750225   .2555197                     -5.251034   -4.249416
+       /cut2 |  -4.004355   .1817444                     -4.360567   -3.648142
+       /cut3 |  -3.569902   .1506066                     -3.865086   -3.274719
+       /cut4 |  -3.274749   .1333943                     -3.536198   -3.013301
+       /cut5 |  -3.027543   .1210647                     -3.264825    -2.79026
+       /cut6 |  -2.824272   .1121853                     -3.044151   -2.604393
+       /cut7 |  -2.659851   .1057707                     -2.867158   -2.452544
+       /cut8 |  -2.505301   .1003404                     -2.701964   -2.308637
+       /cut9 |  -2.367437   .0959419                      -2.55548   -2.179395
+      /cut10 |  -2.250783   .0925028                     -2.432085   -2.069481
+      /cut11 |  -2.137905   .0894102                     -2.313146   -1.962664
+      /cut12 |  -2.033755   .0867602                     -2.203802   -1.863708
+      /cut13 |  -1.941933   .0845923                      -2.10773   -1.776135
+      /cut14 |  -1.850009   .0825795                     -2.011862   -1.688156
+      /cut15 |  -1.763339   .0808317                     -1.921766   -1.604911
+      /cut16 |  -1.685924   .0793863                     -1.841519    -1.53033
+      /cut17 |  -1.607504   .0780131                     -1.760407   -1.454601
+      /cut18 |  -1.532766   .0767778                     -1.683247   -1.382284
+      /cut19 |  -1.465324   .0757206                     -1.613734   -1.316915
+      /cut20 |  -1.396385   .0746953                     -1.542785   -1.249985
+      /cut21 |  -1.329989   .0737686                     -1.474573   -1.185405
+      /cut22 |  -1.269632   .0729787                     -1.412668   -1.126596
+      /cut23 |  -1.207484   .0722111                     -1.349015   -1.065953
+      /cut24 |  -1.147265    .071513                     -1.287428   -1.007103
+      /cut25 |  -1.092448   .0709176                     -1.231444    -.953452
+      /cut26 |  -1.035996     .07034                      -1.17386   -.8981322
+      /cut27 |  -.9811216   .0698164                     -1.117959   -.8442839
+      /cut28 |  -.9308068   .0693666                     -1.066763   -.7948508
+      /cut29 |  -.8786142   .0689253                     -1.013705    -.743523
+      /cut30 |  -.8275145   .0685213                     -.9618137   -.6932152
+      /cut31 |  -.7803934   .0681752                     -.9140144   -.6467724
+      /cut32 |  -.7313651   .0678418                     -.8643326   -.5983975
+      /cut33 |  -.6832372   .0675406                     -.8156143     -.55086
+      /cut34 |  -.6387291   .0672855                     -.7706061    -.506852
+      /cut35 |  -.5922585   .0670362                      -.723647     -.46087
+      /cut36 |  -.5465938   .0668038                     -.6775268   -.4156608
+      /cut37 |  -.5042711    .066601                     -.6348066   -.3737356
+      /cut38 |  -.4597364   .0664082                     -.5898941   -.3295788
+      /cut39 |  -.4157351   .0662371                     -.5455575   -.2859128
+      /cut40 |  -.3747898   .0660947                     -.5043329   -.2452466
+      /cut41 |  -.3315612   .0659639                     -.4608481   -.2022742
+      /cut42 |  -.2887577   .0658475                     -.4178166   -.1596989
+      /cut43 |  -.2488898   .0657548                     -.3777669   -.1200127
+      /cut44 |  -.2068179   .0656748                     -.3355381   -.0780976
+      /cut45 |  -.1651654   .0656064                     -.2937516   -.0365792
+      /cut46 |  -.1264235   .0655525                      -.254904     .002057
+      /cut47 |  -.0855625   .0655085                     -.2139569    .0428319
+      /cut48 |  -.0449508   .0654777                     -.1732847     .083383
+      /cut49 |  -.0069275   .0654618                     -.1352303    .1213752
+      /cut50 |   .0333169   .0654592                     -.0949809    .1616146
+      /cut51 |    .073344   .0654653                     -.0549657    .2016537
+      /cut52 |   .1108661   .0654791                     -.0174705    .2392028
+      /cut53 |   .1505877   .0655042                      .0222018    .2789735
+      /cut54 |   .1900844   .0655406                      .0616272    .3185416
+      /cut55 |   .2270583   .0655865                       .098511    .3556055
+      /cut56 |   .2662417   .0656472                      .1375756    .3949078
+      /cut57 |   .3053844   .0657198                      .1765759    .4341929
+      /cut58 |   .3421077   .0658002                      .2131417    .4710737
+      /cut59 |   .3809421   .0658989                      .2517826    .5101015
+      /cut60 |   .4196546   .0660097                      .2902779    .5490313
+      /cut61 |   .4561133   .0661206                      .3265192    .5857073
+      /cut62 |   .4948684   .0662462                      .3650282    .6247086
+      /cut63 |   .5336179   .0663825                      .4035106    .6637253
+      /cut64 |   .5702394   .0665233                      .4398561    .7006227
+      /cut65 |    .609376   .0666891                      .4786678    .7400842
+      /cut66 |   .6486557    .066868                      .5175969    .7797145
+      /cut67 |   .6856872   .0670457                      .5542801    .8170944
+      /cut68 |    .725178   .0672454                      .5933793    .8569767
+      /cut69 |   .7649005   .0674605                      .6326805    .8971206
+      /cut70 |   .8025161   .0676725                      .6698805    .9351517
+      /cut71 |   .8426653   .0679019                        .70958    .9757506
+      /cut72 |   .8829543   .0681389                      .7494045    1.016504
+      /cut73 |   .9210035   .0683701                      .7870006    1.055006
+      /cut74 |   .9615903   .0686268                      .8270842    1.096096
+      /cut75 |   1.002531   .0689001                      .8674895    1.137573
+      /cut76 |   1.041366   .0691691                      .9057974    1.176935
+      /cut77 |   1.082892   .0694653                      .9467425    1.219042
+      /cut78 |   1.124719   .0697753                      .9879617    1.261476
+      /cut79 |   1.164418   .0700775                      1.027069    1.301768
+      /cut80 |   1.207108   .0704131                        1.0691    1.345115
+      /cut81 |   1.250341   .0707659                      1.111642    1.389039
+      /cut82 |   1.291421   .0711099                      1.152048    1.430794
+      /cut83 |   1.335474   .0714875                      1.195361    1.475586
+      /cut84 |   1.380155   .0718839                      1.239265    1.521045
+      /cut85 |   1.422929   .0722824                      1.281258      1.5646
+      /cut86 |   1.469214    .072733                       1.32666    1.611769
+      /cut87 |   1.516301    .073211                       1.37281    1.659792
+      /cut88 |   1.561336   .0736844                      1.416917    1.705754
+      /cut89 |   1.610163   .0742162                      1.464702    1.755624
+      /cut90 |    1.66017   .0747847                      1.513595    1.806745
+      /cut91 |   1.708396   .0753537                      1.560705    1.856086
+      /cut92 |    1.76089   .0759963                       1.61194    1.909839
+      /cut93 |   1.814643   .0766769                      1.664359    1.964927
+      /cut94 |   1.866553   .0773573                      1.714936    2.018171
+      /cut95 |   1.923124   .0781217                      1.770009     2.07624
+      /cut96 |   1.981211   .0789296                      1.826512     2.13591
+      /cut97 |   2.037521   .0797422                      1.881229    2.193813
+      /cut98 |   2.099334   .0806709                      1.941222    2.257446
+      /cut99 |   2.163275   .0816652                      2.003215    2.323336
+     /cut100 |   2.225619    .082669                      2.063591    2.387648
+     /cut101 |   2.294435   .0838216                      2.130147    2.458722
+     /cut102 |   2.365865   .0850685                      2.199134    2.532596
+     /cut103 |   2.435832   .0863386                      2.266612    2.605053
+     /cut104 |   2.513727   .0878059                       2.34163    2.685823
+     /cut105 |   2.595803   .0894278                      2.420527    2.771078
+     /cut106 |   2.677306   .0911303                      2.498694    2.855918
+     /cut107 |   2.769208   .0931615                      2.586615    2.951801
+     /cut108 |   2.867892   .0954717                      2.680771    3.055014
+     /cut109 |   2.967642   .0979448                      2.775674    3.159611
+     /cut110 |   3.082129   .1009726                      2.884226    3.280032
+     /cut111 |   3.207179   .1045275                      3.002309    3.412049
+     /cut112 |   3.336753   .1085009                      3.124095     3.54941
+     /cut113 |   3.490434   .1136476                      3.267689     3.71318
+     /cut114 |   3.665706   .1201501                      3.430216    3.901195
+     /cut115 |   3.858062   .1281077                      3.606975    4.109148
+     /cut116 |   4.104855   .1397152                      3.831018    4.378691
+     /cut117 |    4.41926   .1571693                      4.111214    4.727306
+     /cut118 |   4.821685   .1849007                      4.459287    5.184084
+     /cut119 |   5.528789    .252274                      5.034341    6.023237
+------------------------------------------------------------------------------
+
+. display as text "  120 categories: _rc = " _rc ", e(k_cat) = " e(k_cat)
+  120 categories: _rc = 0, e(k_cat) = 120
+
+. drop y60 y120
+
+. 
+. * ======================================== (b) robust and clustered multiplie
+> rs
+. * ======================================== (c) inference and the model test
+. display _newline as result "(b, c) Robust and clustered multipliers; inferenc
+> e and model tests"
+
+(b, c) Robust and clustered multipliers; inference and model tests
+
+. foreach cmd in ologit oprobit {
+  2.     local link = cond("`cmd'" == "ologit", "logit", "probit")
+  3.     `cmd' y5 x1 x2 d2 d3, vce(robust)
+  4.     post_fit `cmd'_robust
+  5.     capture drop touse
+  6.     generate byte touse = e(sample)
+  7.     mata: ord_check("`link'", "robust", 0)
+  8.     `cmd' y5 x1 x2 d2 d3, vce(cluster cluster_id)
+  9.     post_fit `cmd'_cluster
+ 10.     capture drop touse
+ 11.     generate byte touse = e(sample)
+ 12.     sort cluster_id, stable
+ 13.     mata: ord_check("`link'", "cluster", 0)
+ 14. }
+
+Iteration 0:  Log pseudolikelihood = -2992.8319  
+Iteration 1:  Log pseudolikelihood = -2824.7066  
+Iteration 2:  Log pseudolikelihood = -2821.9704  
+Iteration 3:  Log pseudolikelihood = -2821.9656  
+Iteration 4:  Log pseudolikelihood = -2821.9656  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        Wald chi2(4)  = 268.22
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2821.9656                       Pseudo R2     = 0.0571
+
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5884395   .0561182    10.49   0.000     .4784498    .6984292
+          x2 |  -.3254876   .0312588   -10.41   0.000    -.3867538   -.2642215
+          d2 |   .4222907   .0910928     4.64   0.000     .2437521    .6008292
+          d3 |   .9389273   .1106643     8.48   0.000     .7220292    1.155825
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.037114   .0859329                     -2.205539   -1.868688
+       /cut2 |  -.5599184   .0666463                     -.6905428   -.4292939
+       /cut3 |   1.095272   .0707417                      .9566206    1.233923
+       /cut4 |   2.833383   .0973005                      2.642677    3.024088
+------------------------------------------------------------------------------
+ologit_robust: e(cmd) = ologit, e(vce) = robust, e(vcetype) = Robust, e(chi2typ
+> e) = Wald, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2821.965647189079846, ll_0 = -2992.83
+> 1869880278191
+  chi2(4) =  268.2180259811496512, p = 7.725e-57, r2_p =  .0570918214319983131,
+>  iterations = 4, converged = 1
+ord_check(logit, robust, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  9.67e-16
+  max |score sum| =  8.52e-09 (first-order condition)
+  multiplier 1:       mreldif =  6.05e-06
+  multiplier n/(n-1): mreldif =  3.96e-12
+  multiplier n/(n-k): mreldif =  4.25e-05
+  Wald chi2(4) of the slopes from e(V) =  268.2180259811496512; e(chi2) =  268.
+> 2180259811496512 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  341.7324453823966905
+
+Iteration 0:  Log pseudolikelihood = -2992.8319  
+Iteration 1:  Log pseudolikelihood = -2824.7066  
+Iteration 2:  Log pseudolikelihood = -2821.9704  
+Iteration 3:  Log pseudolikelihood = -2821.9656  
+Iteration 4:  Log pseudolikelihood = -2821.9656  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        Wald chi2(4)  = 176.22
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2821.9656                       Pseudo R2     = 0.0571
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5884395   .0559904    10.51   0.000     .4787004    .6981786
+          x2 |  -.3254876   .0621279    -5.24   0.000     -.447256   -.2037193
+          d2 |   .4222907    .087317     4.84   0.000     .2511526    .5934287
+          d3 |   .9389273   .1257552     7.47   0.000     .6924515    1.185403
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.037114   .1393156                     -2.310167    -1.76406
+       /cut2 |  -.5599184    .119738                     -.7946005   -.3252363
+       /cut3 |   1.095272   .1346864                      .8312913    1.359252
+       /cut4 |   2.833383    .138419                      2.562087    3.104679
+------------------------------------------------------------------------------
+ologit_cluster: e(cmd) = ologit, e(vce) = cluster, e(vcetype) = Robust, e(chi2t
+> ype) = Wald, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, k_cat = 5, ll = -2821.965647189079846, ll_0 = -2992.8
+> 31869880278191
+  chi2(4) =   176.222730797153929, p = 4.827e-37, r2_p =  .0570918214319983131,
+>  iterations = 4, converged = 1
+ord_check(logit, cluster, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  9.67e-16
+  max |score sum| =  8.52e-09 (first-order condition)
+  G = 40
+  multiplier 1:                   mreldif =  4.76e-04
+  multiplier G/(G-1):             mreldif =  5.56e-12
+  multiplier G/(G-1) (n-1)/(n-k): mreldif =  6.69e-05
+  Wald chi2(4) of the slopes from e(V) =   176.222730797153929; e(chi2) =   176
+> .222730797153929 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  341.7324453823966905
+
+Iteration 0:  Log pseudolikelihood = -2992.8319  
+Iteration 1:  Log pseudolikelihood = -2831.8554  
+Iteration 2:  Log pseudolikelihood = -2831.7162  
+Iteration 3:  Log pseudolikelihood = -2831.7162  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        Wald chi2(4)  = 247.86
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2831.7162                       Pseudo R2     = 0.0538
+
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .3154711   .0305183    10.34   0.000     .2556563     .375286
+          x2 |  -.1793976   .0179228   -10.01   0.000    -.2145257   -.1442695
+          d2 |   .2329253   .0532942     4.37   0.000     .1284706    .3373801
+          d3 |   .5173906   .0636843     8.12   0.000     .3925716    .6422096
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.176363   .0472088                     -1.268891   -1.083836
+       /cut2 |  -.3534573   .0399101                     -.4316796    -.275235
+       /cut3 |   .6406371   .0416769                       .558952    .7223223
+       /cut4 |   1.620981   .0533963                      1.516327    1.725636
+------------------------------------------------------------------------------
+oprobit_robust: e(cmd) = oprobit, e(vce) = robust, e(vcetype) = Robust, e(chi2t
+> ype) = Wald, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2831.716194230851215, ll_0 = -2992.83
+> 1869880278191
+  chi2(4) =  247.8591067254560585, p = 1.883e-52, r2_p =  .0538338545746213093,
+>  iterations = 3, converged = 1
+ord_check(probit, robust, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  4.82e-16
+  max |score sum| =  2.92e-06 (first-order condition)
+  multiplier 1:       mreldif =  2.02e-06
+  multiplier n/(n-1): mreldif =  8.16e-13
+  multiplier n/(n-k): mreldif =  1.42e-05
+  Wald chi2(4) of the slopes from e(V) =  247.8591067254560585; e(chi2) =  247.
+> 8591067254560585 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  322.2313512988539514
+
+Iteration 0:  Log pseudolikelihood = -2992.8319  
+Iteration 1:  Log pseudolikelihood = -2831.8554  
+Iteration 2:  Log pseudolikelihood = -2831.7162  
+Iteration 3:  Log pseudolikelihood = -2831.7162  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        Wald chi2(4)  = 152.07
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2831.7162                       Pseudo R2     = 0.0538
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .3154711   .0298831    10.56   0.000     .2569013     .374041
+          x2 |  -.1793976   .0360692    -4.97   0.000    -.2500919   -.1087034
+          d2 |   .2329253   .0562519     4.14   0.000     .1226736    .3431771
+          d3 |   .5173906   .0733004     7.06   0.000     .3737244    .6610568
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.176363    .078444                     -1.330111   -1.022616
+       /cut2 |  -.3534573   .0747001                     -.4998668   -.2070477
+       /cut3 |   .6406371   .0837183                      .4765523     .804722
+       /cut4 |   1.620981   .0786415                      1.466847    1.775116
+------------------------------------------------------------------------------
+oprobit_cluster: e(cmd) = oprobit, e(vce) = cluster, e(vcetype) = Robust, e(chi
+> 2type) = Wald, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, k_cat = 5, ll = -2831.716194230851215, ll_0 = -2992.8
+> 31869880278191
+  chi2(4) =  152.0748537098036763, p = 7.313e-32, r2_p =  .0538338545746213093,
+>  iterations = 3, converged = 1
+ord_check(probit, cluster, weighted = 0): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  4.82e-16
+  max |score sum| =  2.92e-06 (first-order condition)
+  G = 40
+  multiplier 1:                   mreldif =  1.74e-04
+  multiplier G/(G-1):             mreldif =  1.00e-12
+  multiplier G/(G-1) (n-1)/(n-k): mreldif =  2.45e-05
+  Wald chi2(4) of the slopes from e(V) =  152.0748537098036479; e(chi2) =  152.
+> 0748537098036763 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  322.2313512988539514
+
+. * The LR test of the slopes against the intercept-only (thresholds-only) fit
+. quietly ologit y5 x1 x2 d2 d3
+
+. estimates store full
+
+. quietly ologit y5 if e(sample)
+
+. estimates store null
+
+. lrtest full null
+
+Likelihood-ratio test
+Assumption: null nested within full
+
+ LR chi2(4) = 341.73
+Prob > chi2 = 0.0000
+
+. display as text "  lrtest: chi2(" r(df) ") = " %21.0g r(chi2)
+  lrtest: chi2(4) =  341.7324453823966905
+
+. 
+. * ================================================ (d) probability weights
+. display _newline as result "(d) Probability weights"
+
+(d) Probability weights
+
+. foreach cmd in ologit oprobit {
+  2.     local link = cond("`cmd'" == "ologit", "logit", "probit")
+  3.     capture noisily `cmd' y5 x1 x2 d2 d3 [pweight = w], vce(oim)
+  4.     display as text "  `cmd' [pweight], vce(oim): _rc = " _rc
+  5.     `cmd' y5 x1 x2 d2 d3 [pweight = w]
+  6.     post_fit `cmd'_pw_robust
+  7.     capture drop touse
+  8.     generate byte touse = e(sample)
+  9.     mata: ord_check("`link'", "robust", 1)
+ 10.     `cmd' y5 x1 x2 d2 d3 [pweight = w], vce(cluster cluster_id)
+ 11.     post_fit `cmd'_pw_cluster
+ 12.     capture drop touse
+ 13.     generate byte touse = e(sample)
+ 14.     sort cluster_id, stable
+ 15.     mata: ord_check("`link'", "cluster", 1)
+ 16. }
+pweights not allowed with option vce(oim)
+  ologit [pweight], vce(oim): _rc = 198
+
+Iteration 0:  Log pseudolikelihood = -6997.3631  
+Iteration 1:  Log pseudolikelihood = -6618.2814  
+Iteration 2:  Log pseudolikelihood = -6612.4024  
+Iteration 3:  Log pseudolikelihood = -6612.3938  
+Iteration 4:  Log pseudolikelihood = -6612.3938  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        Wald chi2(4)  = 208.83
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -6612.3938                       Pseudo R2     = 0.0550
+
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5532307    .062288     8.88   0.000     .4311485    .6753129
+          x2 |  -.3156871   .0340476    -9.27   0.000    -.3824191    -.248955
+          d2 |   .3360083   .1065059     3.15   0.002     .1272605     .544756
+          d3 |   .9348265   .1217719     7.68   0.000      .696158    1.173495
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.020776   .0984073                      -2.21365   -1.827901
+       /cut2 |  -.5413599   .0715816                     -.6816572   -.4010626
+       /cut3 |   1.061551   .0774337                      .9097833    1.213318
+       /cut4 |   2.658753   .1069137                      2.449206      2.8683
+------------------------------------------------------------------------------
+ologit_pw_robust: e(cmd) = ologit, e(vce) = robust, e(vcetype) = Robust, e(chi2
+> type) = Wald, e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -6612.393834829677871, ll_0 = -6997.36
+> 3106837302439
+  chi2(4) =  208.8260647027747723, p = 4.752e-44, r2_p =  .0550163348864175505,
+>  iterations = 4, converged = 1
+ord_check(logit, robust, weighted = 1): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  4.13e-16
+  max |score sum| =  1.24e-08 (first-order condition)
+  multiplier 1:       mreldif =  7.31e-06
+  multiplier n/(n-1): mreldif =  4.87e-12
+  multiplier n/(n-k): mreldif =  5.13e-05
+  Wald chi2(4) of the slopes from e(V) =  208.8260647027747723; e(chi2) =  208.
+> 8260647027747723 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  769.9385440152491356
+
+Iteration 0:  Log pseudolikelihood = -6997.3631  
+Iteration 1:  Log pseudolikelihood = -6618.2814  
+Iteration 2:  Log pseudolikelihood = -6612.4024  
+Iteration 3:  Log pseudolikelihood = -6612.3938  
+Iteration 4:  Log pseudolikelihood = -6612.3938  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        Wald chi2(4)  = 140.62
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -6612.3938                       Pseudo R2     = 0.0550
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5532307   .0606356     9.12   0.000     .4343871    .6720743
+          x2 |  -.3156871   .0580801    -5.44   0.000    -.4295219   -.2018522
+          d2 |   .3360083   .1090736     3.08   0.002      .122228    .5497885
+          d3 |   .9348265   .1241846     7.53   0.000     .6914291    1.178224
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.020776   .1596914                     -2.333765   -1.707786
+       /cut2 |  -.5413599   .1298897                     -.7959391   -.2867807
+       /cut3 |   1.061551   .1305884                      .8056019    1.317499
+       /cut4 |   2.658753    .146891                      2.370852    2.946654
+------------------------------------------------------------------------------
+ologit_pw_cluster: e(cmd) = ologit, e(vce) = cluster, e(vcetype) = Robust, e(ch
+> i2type) = Wald, e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, k_cat = 5, ll = -6612.393834829677871, ll_0 = -6997.3
+> 63106837302439
+  chi2(4) =  140.6246397049712868, p = 2.074e-29, r2_p =  .0550163348864175505,
+>  iterations = 4, converged = 1
+ord_check(logit, cluster, weighted = 1): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  4.13e-16
+  max |score sum| =  1.24e-08 (first-order condition)
+  G = 40
+  multiplier 1:                   mreldif =  6.22e-04
+  multiplier G/(G-1):             mreldif =  6.89e-12
+  multiplier G/(G-1) (n-1)/(n-k): mreldif =  8.74e-05
+  Wald chi2(4) of the slopes from e(V) =  140.6246397049712584; e(chi2) =  140.
+> 6246397049712868 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  769.9385440152491356
+pweights not allowed with option vce(oim)
+  oprobit [pweight], vce(oim): _rc = 198
+
+Iteration 0:  Log pseudolikelihood = -6997.3631  
+Iteration 1:  Log pseudolikelihood = -6639.7023  
+Iteration 2:  Log pseudolikelihood = -6639.4031  
+Iteration 3:  Log pseudolikelihood =  -6639.403  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        Wald chi2(4)  = 193.33
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -6639.403                        Pseudo R2     = 0.0512
+
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2966063   .0344688     8.61   0.000     .2290488    .3641639
+          x2 |  -.1764642   .0197503    -8.93   0.000     -.215174   -.1377543
+          d2 |   .1788509   .0636638     2.81   0.005     .0540722    .3036296
+          d3 |    .515403    .071565     7.20   0.000     .3751381    .6556679
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.152759   .0537138                     -1.258036   -1.047482
+       /cut2 |  -.3465152   .0434039                     -.4315853   -.2614451
+       /cut3 |   .6143032    .045961                      .5242214    .7043851
+       /cut4 |    1.53558   .0590011                       1.41994     1.65122
+------------------------------------------------------------------------------
+oprobit_pw_robust: e(cmd) = oprobit, e(vce) = robust, e(vcetype) = Robust, e(ch
+> i2type) = Wald, e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll =  -6639.40304895735062, ll_0 = -6997.36
+> 3106837302439
+  chi2(4) =  193.3302721292741353, p = 1.020e-40, r2_p =  .0511564216997942856,
+>  iterations = 3, converged = 1
+ord_check(probit, robust, weighted = 1): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  9.59e-16
+  max |score sum| =  5.59e-06 (first-order condition)
+  multiplier 1:       mreldif =  2.55e-06
+  multiplier n/(n-1): mreldif =  1.02e-12
+  multiplier n/(n-k): mreldif =  1.79e-05
+  Wald chi2(4) of the slopes from e(V) =  193.3302721292741637; e(chi2) =  193.
+> 3302721292741353 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  715.9201157599036378
+
+Iteration 0:  Log pseudolikelihood = -6997.3631  
+Iteration 1:  Log pseudolikelihood = -6639.7023  
+Iteration 2:  Log pseudolikelihood = -6639.4031  
+Iteration 3:  Log pseudolikelihood =  -6639.403  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        Wald chi2(4)  = 122.03
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -6639.403                        Pseudo R2     = 0.0512
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2966063   .0326394     9.09   0.000     .2326343    .3605784
+          x2 |  -.1764642   .0341419    -5.17   0.000     -.243381   -.1095473
+          d2 |   .1788509   .0705061     2.54   0.011     .0406615    .3170404
+          d3 |    .515403   .0737928     6.98   0.000     .3707718    .6600342
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.152759   .0881544                     -1.325538   -.9799792
+       /cut2 |  -.3465152   .0801389                     -.5035846   -.1894458
+       /cut3 |   .6143032   .0815191                      .4545287    .7740777
+       /cut4 |    1.53558   .0853981                      1.368203    1.702958
+------------------------------------------------------------------------------
+oprobit_pw_cluster: e(cmd) = oprobit, e(vce) = cluster, e(vcetype) = Robust, e(
+> chi2type) = Wald, e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, k_cat = 5, ll =  -6639.40304895735062, ll_0 = -6997.3
+> 63106837302439
+  chi2(4) =    122.02931660278648, p = 1.969e-25, r2_p =  .0511564216997942856,
+>  iterations = 3, converged = 1
+ord_check(probit, cluster, weighted = 1): n = 2000, parameters = 8
+  |ll(formula P(y<=j) = F(cut_j - xb)) - e(ll)| / |e(ll)| =  9.59e-16
+  max |score sum| =  5.59e-06 (first-order condition)
+  G = 40
+  multiplier 1:                   mreldif =  1.93e-04
+  multiplier G/(G-1):             mreldif =  1.47e-12
+  multiplier G/(G-1) (n-1)/(n-k): mreldif =  2.71e-05
+  Wald chi2(4) of the slopes from e(V) =  122.0293166027864515; e(chi2) =    12
+> 2.02931660278648 (Wald, df 4)
+  LR = 2 (ll - ll_0) =  715.9201157599036378
+
+. 
+. * ======================================================= (e) margins
+. display _newline as result "(e) margins"
+
+(e) margins
+
+. foreach cmd in ologit oprobit {
+  2.     local link = cond("`cmd'" == "ologit", "logit", "probit")
+  3.     foreach case in oim pw_cluster {
+  4.         if "`case'" == "oim" {
+  5.             quietly `cmd' y5 x1 x2 i.f1
+  6.             local wt ""
+  7.         }
+  8.         else {
+  9.             quietly `cmd' y5 x1 x2 i.f1 [pweight = w], vce(cluster cluster
+> _id)
+ 10.             local wt "w"
+ 11.         }
+ 12.         display _newline as text "`cmd', `case':"
+ 13.         margins, dydx(*)
+ 14.         post_margins `cmd'_`case'_ame
+ 15.         mata: sum_outcomes("x1 x2 2.f1 3.f1")
+ 16.         margins, dydx(*) predict(outcome(1))
+ 17.         margins, dydx(*) atmeans
+ 18.         post_margins `cmd'_`case'_mem
+ 19.         matrix list r(at)
+ 20.         margins f1
+ 21.         post_margins `cmd'_`case'_pm
+ 22.         * The formula, on the d2/d3 fit (the same model)
+.         if "`case'" == "oim" {
+ 23.             quietly `cmd' y5 x1 x2 d2 d3
+ 24.             capture drop touse
+ 25.             generate byte touse = e(sample)
+ 26.             mata: ame_check("`link'", 0)
+ 27.         }
+ 28.         else {
+ 29.             quietly `cmd' y5 x1 x2 d2 d3 [pweight = w], vce(cluster cluste
+> r_id)
+ 30.             capture drop touse
+ 31.             generate byte touse = e(sample)
+ 32.             mata: ame_check("`link'", 1)
+ 33.         }
+ 34.     }
+ 35. }
+
+ologit, oim:
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0500849   .0046587   -10.75   0.000    -.0592158    -.040954
+          2  |  -.0597659   .0045479   -13.14   0.000    -.0686797   -.0508521
+          3  |  -.0082192   .0027261    -3.02   0.003    -.0135623   -.0028762
+          4  |   .0678783   .0049644    13.67   0.000     .0581482    .0776084
+          5  |   .0501917   .0046579    10.78   0.000     .0410623    .0593211
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0277038   .0029817     9.29   0.000     .0218598    .0335478
+          2  |   .0330587   .0031553    10.48   0.000     .0268746    .0392429
+          3  |   .0045464    .001542     2.95   0.003     .0015241    .0075686
+          4  |   -.037546   .0035269   -10.65   0.000    -.0444587   -.0306334
+          5  |  -.0277629    .002992    -9.28   0.000    -.0336271   -.0218986
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0396044   .0088178    -4.49   0.000    -.0568871   -.0223218
+          2  |   -.044061   .0098854    -4.46   0.000    -.0634361    -.024686
+          3  |   .0011889   .0023188     0.51   0.608    -.0033559    .0057337
+          4  |   .0511268   .0113571     4.50   0.000     .0288673    .0733863
+          5  |   .0313497   .0072471     4.33   0.000     .0171458    .0455537
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0738661     .00862    -8.57   0.000    -.0907609   -.0569713
+          2  |  -.0961472    .011132    -8.64   0.000    -.1179656   -.0743288
+          3  |  -.0242705   .0067605    -3.59   0.000    -.0375208   -.0110201
+          4  |   .1091914   .0125535     8.70   0.000      .084587    .1337958
+          5  |   .0850924   .0113331     7.51   0.000       .06288    .1073047
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+ologit_oim_ame: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+  sum across outcomes of x1 =  6.94e-18
+  sum across outcomes of x2 =  0.00e+00
+  sum across outcomes of 2.f1 =  1.39e-17
+  sum across outcomes of 3.f1 =  1.39e-17
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(y5==1), predict(outcome(1))
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |  -.0500849   .0046587   -10.75   0.000    -.0592158    -.040954
+          x2 |   .0277038   .0029817     9.29   0.000     .0218598    .0335478
+             |
+          f1 |
+Middle in..  |  -.0396044   .0088178    -4.49   0.000    -.0568871   -.0223218
+High income  |  -.0738661     .00862    -8.57   0.000    -.0907609   -.0569713
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: OIM
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+At: x1   =  -.050149 (mean)
+    x2   = -.1718995 (mean)
+    1.f1 =     .4125 (mean)
+    2.f1 =      .344 (mean)
+    3.f1 =     .2435 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0434875    .003995   -10.89   0.000    -.0513175   -.0356576
+          2  |  -.0743144   .0065414   -11.36   0.000    -.0871352   -.0614935
+          3  |  -.0128845   .0042246    -3.05   0.002    -.0211645   -.0046045
+          4  |   .0870378   .0075058    11.60   0.000     .0723267    .1017489
+          5  |   .0436486    .004008    10.89   0.000     .0357931    .0515041
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0240546   .0025843     9.31   0.000     .0189895    .0291197
+          2  |    .041106   .0042644     9.64   0.000      .032748    .0494641
+          3  |   .0071269   .0023743     3.00   0.003     .0024733    .0117805
+          4  |  -.0481438   .0049324    -9.76   0.000    -.0578111   -.0384765
+          5  |  -.0241437   .0025984    -9.29   0.000    -.0292365   -.0190508
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0358334   .0080487    -4.45   0.000    -.0516086   -.0200582
+          2  |   -.054393   .0121042    -4.49   0.000    -.0781168   -.0306693
+          3  |   .0020823   .0032906     0.63   0.527     -.004367    .0085317
+          4  |   .0607437   .0135092     4.50   0.000     .0342662    .0872212
+          5  |   .0274004   .0064116     4.27   0.000      .014834    .0399669
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |   -.065376   .0078871    -8.29   0.000    -.0808344   -.0499176
+          2  |  -.1134102   .0127745    -8.88   0.000    -.1384478   -.0883726
+          3  |   -.033158   .0093031    -3.56   0.000    -.0513917   -.0149243
+          4  |   .1351228   .0154434     8.75   0.000     .1048543    .1653912
+          5  |   .0768215   .0106904     7.19   0.000     .0558686    .0977743
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+ologit_oim_mem: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+
+r(at)[1,5]
+                                    1b.          2.          3.
+            x1          x2          f1          f1          f1
+r1  -.05014896  -.17189954       .4125        .344       .2435
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: OIM
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ _predict#f1 |
+          1 #|
+ Low income  |   .1328318   .0094375    14.07   0.000     .1143347     .151329
+          1 #|
+Middle in..  |   .0932274   .0076971    12.11   0.000     .0781413    .1083135
+          1 #|
+High income  |   .0589657   .0059434     9.92   0.000     .0473168    .0706146
+          2 #|
+ Low income  |   .2387498   .0111053    21.50   0.000     .2169838    .2605159
+          2 #|
+Middle in..  |   .1946888   .0103001    18.90   0.000      .174501    .2148766
+          2 #|
+High income  |   .1426026    .009875    14.44   0.000      .123248    .1619573
+          3 #|
+ Low income  |   .3512723   .0107476    32.68   0.000     .3302074    .3723372
+          3 #|
+Middle in..  |   .3524612   .0107826    32.69   0.000     .3313278    .3735947
+          3 #|
+High income  |   .3270018    .011347    28.82   0.000     .3047621    .3492416
+          4 #|
+ Low income  |   .2070903   .0100714    20.56   0.000     .1873508    .2268298
+          4 #|
+Middle in..  |   .2582171    .011637    22.19   0.000     .2354089    .2810253
+          4 #|
+High income  |   .3162817   .0137098    23.07   0.000     .2894109    .3431525
+          5 #|
+ Low income  |   .0700557   .0059356    11.80   0.000     .0584222    .0816893
+          5 #|
+Middle in..  |   .1014055   .0082447    12.30   0.000     .0852461    .1175649
+          5 #|
+High income  |   .1551481   .0124242    12.49   0.000     .1307971    .1794991
+------------------------------------------------------------------------------
+ologit_oim_pm: r(N) = 2000, columns = 15, test statistic row: z
+  columns: 1bn._predict#1bn.f1 1bn._predict#2.f1 1bn._predict#3.f1 2._predict#1
+> bn.f1 2._predict#2.f1 2._predict#3.f1 3._predict#1bn.f1 3._predict#2.f1 3._pr
+> edict#3.f1 4._predict#1bn.f1 4._predict#2.f1 4._predict#3.f1 5._predict#1bn.f
+> 1 5._predict#2.f1 5._predict#3.f1
+ame_check(logit, weighted = 0): AMEs on P(y = 1) ... P(y = 5)
+  x1:  -0.0500848816  -0.0597659317  -0.0082192235   0.0678783369   0.050191699
+> 9
+  x2:   0.0277037987   0.0330587453   0.0045463562  -0.0375460164  -0.027762883
+> 9
+  row sums (should be 0): -2.57e-16 -5.20e-17
+
+ologit, pw_cluster:
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0413927   .0058982    -7.02   0.000     -.052953   -.0298325
+          2  |  -.0563017   .0058093    -9.69   0.000    -.0676878   -.0449157
+          3  |   -.018963   .0070733    -2.68   0.007    -.0328265   -.0050996
+          4  |   .0567816   .0055943    10.15   0.000     .0458169    .0677463
+          5  |   .0598759   .0086181     6.95   0.000     .0429848     .076767
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0236197   .0043637     5.41   0.000      .015067    .0321724
+          2  |   .0321272   .0058865     5.46   0.000     .0205899    .0436645
+          3  |   .0108208   .0044341     2.44   0.015       .00213    .0195115
+          4  |   -.032401    .005984    -5.41   0.000    -.0441293   -.0206726
+          5  |  -.0341667   .0066435    -5.14   0.000    -.0471876   -.0211457
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0279617   .0098102    -2.85   0.004    -.0471894    -.008734
+          2  |  -.0357324   .0113017    -3.16   0.002    -.0578833   -.0135815
+          3  |  -.0060907   .0049751    -1.22   0.221    -.0158418    .0036604
+          4  |   .0377814   .0128997     2.93   0.003     .0124985    .0630642
+          5  |   .0320034    .010384     3.08   0.002      .011651    .0523557
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0628129   .0096698    -6.50   0.000    -.0817654   -.0438605
+          2  |   -.094223   .0115863    -8.13   0.000    -.1169318   -.0715142
+          3  |  -.0456915   .0147179    -3.10   0.002     -.074538    -.016845
+          4  |   .0934284    .012604     7.41   0.000     .0687251    .1181318
+          5  |    .109299   .0183426     5.96   0.000     .0733483    .1452497
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+ologit_pw_cluster_ame: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+  sum across outcomes of x1 =  6.94e-18
+  sum across outcomes of x2 =  6.94e-18
+  sum across outcomes of 2.f1 = -4.16e-17
+  sum across outcomes of 3.f1 =  1.39e-17
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(y5==1), predict(outcome(1))
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |  -.0413927   .0058982    -7.02   0.000     -.052953   -.0298325
+          x2 |   .0236197   .0043637     5.41   0.000      .015067    .0321724
+             |
+          f1 |
+Middle in..  |  -.0279617   .0098102    -2.85   0.004    -.0471894    -.008734
+High income  |  -.0628129   .0096698    -6.50   0.000    -.0817654   -.0438605
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: Robust
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+At: x1   =  .3467335 (mean)
+    x2   = -.1638669 (mean)
+    1.f1 =  .4121169 (mean)
+    2.f1 =  .3483409 (mean)
+    3.f1 =  .2395422 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0354425   .0053554    -6.62   0.000    -.0459389   -.0249461
+          2  |  -.0668689   .0079321    -8.43   0.000    -.0824155   -.0513222
+          3  |  -.0284174   .0110868    -2.56   0.010    -.0501471   -.0066877
+          4  |   .0758667   .0091841     8.26   0.000     .0578661    .0938672
+          5  |   .0548621   .0082172     6.68   0.000     .0387568    .0709675
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0202244   .0037241     5.43   0.000     .0129252    .0275235
+          2  |    .038157   .0073621     5.18   0.000     .0237276    .0525864
+          3  |   .0162157   .0069527     2.33   0.020     .0025887    .0298427
+          4  |  -.0432914   .0087675    -4.94   0.000    -.0604754   -.0261074
+          5  |  -.0313057   .0060817    -5.15   0.000    -.0432257   -.0193857
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0250039   .0089596    -2.79   0.005    -.0425644   -.0074434
+          2  |  -.0424176   .0135618    -3.13   0.002    -.0689984   -.0158369
+          3  |  -.0081721    .006962    -1.17   0.240    -.0218173    .0054731
+          4  |   .0464788   .0159139     2.92   0.003      .015288    .0776695
+          5  |   .0291149   .0094889     3.07   0.002      .010517    .0477127
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0549231   .0090949    -6.04   0.000    -.0727488   -.0370974
+          2  |  -.1064341   .0133892    -7.95   0.000    -.1326764   -.0801918
+          3  |   -.061628   .0204422    -3.01   0.003    -.1016941    -.021562
+          4  |   .1196351    .016413     7.29   0.000     .0874661     .151804
+          5  |   .1033501   .0182574     5.66   0.000     .0675663     .139134
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+ologit_pw_cluster_mem: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+
+r(at)[1,5]
+                                    1b.          2.          3.
+            x1          x2          f1          f1          f1
+r1   .34673347  -.16386694   .41211688   .34834087   .23954225
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: Robust
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ _predict#f1 |
+          1 #|
+ Low income  |   .1114431   .0145994     7.63   0.000     .0828287    .1400575
+          1 #|
+Middle in..  |   .0834814   .0106472     7.84   0.000     .0626132    .1043496
+          1 #|
+High income  |   .0486302   .0085868     5.66   0.000     .0318004      .06546
+          2 #|
+ Low income  |    .218515    .014422    15.15   0.000     .1902484    .2467816
+          2 #|
+Middle in..  |   .1827826   .0145242    12.58   0.000     .1543157    .2112496
+          2 #|
+High income  |    .124292   .0144633     8.59   0.000     .0959445    .1526395
+          3 #|
+ Low income  |   .3461154   .0124483    27.80   0.000     .3217172    .3705136
+          3 #|
+Middle in..  |   .3400247   .0143309    23.73   0.000     .3119366    .3681128
+          3 #|
+High income  |   .3004239    .017194    17.47   0.000     .2667242    .3341236
+          4 #|
+ Low income  |   .2262147   .0176967    12.78   0.000     .1915299    .2608995
+          4 #|
+Middle in..  |   .2639961   .0212938    12.40   0.000      .222261    .3057311
+          4 #|
+High income  |   .3196431   .0190734    16.76   0.000     .2822599    .3570263
+          5 #|
+ Low income  |   .0977118   .0119607     8.17   0.000     .0742692    .1211544
+          5 #|
+Middle in..  |   .1297152   .0136823     9.48   0.000     .1028984     .156532
+          5 #|
+High income  |   .2070108    .024311     8.52   0.000     .1593621    .2546596
+------------------------------------------------------------------------------
+ologit_pw_cluster_pm: r(N) = 2000, columns = 15, test statistic row: z
+  columns: 1bn._predict#1bn.f1 1bn._predict#2.f1 1bn._predict#3.f1 2._predict#1
+> bn.f1 2._predict#2.f1 2._predict#3.f1 3._predict#1bn.f1 3._predict#2.f1 3._pr
+> edict#3.f1 4._predict#1bn.f1 4._predict#2.f1 4._predict#3.f1 5._predict#1bn.f
+> 1 5._predict#2.f1 5._predict#3.f1
+ame_check(logit, weighted = 1): AMEs on P(y = 1) ... P(y = 5)
+  x1:  -0.0413927278  -0.0563017424  -0.0189630089   0.0567815786   0.059875900
+> 5
+  x2:   0.0236197086   0.0321271590   0.0108207593  -0.0324009654  -0.034166661
+> 6
+  row sums (should be 0):  2.78e-17 -1.04e-16
+
+oprobit, oim:
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0509084   .0044796   -11.36   0.000    -.0596882   -.0421286
+          2  |  -.0494118   .0039179   -12.61   0.000    -.0570908   -.0417328
+          3  |  -.0065683    .002234    -2.94   0.003    -.0109469   -.0021897
+          4  |   .0561924   .0043113    13.03   0.000     .0477423    .0646424
+          5  |   .0506961   .0044679    11.35   0.000     .0419392     .059453
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0289499   .0031187     9.28   0.000     .0228373    .0350624
+          2  |   .0280988    .002841     9.89   0.000     .0225305    .0336671
+          3  |   .0037352   .0012973     2.88   0.004     .0011924    .0062779
+          4  |  -.0319547   .0031746   -10.07   0.000    -.0381768   -.0257326
+          5  |  -.0288292   .0031196    -9.24   0.000    -.0349434   -.0227149
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0412534   .0096495    -4.28   0.000     -.060166   -.0223408
+          2  |  -.0365887   .0087111    -4.20   0.000    -.0536622   -.0195151
+          3  |   .0006861   .0018931     0.36   0.717    -.0030242    .0043964
+          4  |    .043943   .0103128     4.26   0.000     .0237303    .0641558
+          5  |   .0332129   .0080378     4.13   0.000     .0174592    .0489667
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |   -.077895   .0092491    -8.42   0.000     -.096023   -.0597671
+          2  |  -.0828003   .0101452    -8.16   0.000    -.1026845    -.062916
+          3  |  -.0188719   .0054944    -3.43   0.001    -.0296408    -.008103
+          4  |   .0914202   .0108958     8.39   0.000     .0700648    .1127756
+          5  |    .088147   .0117586     7.50   0.000     .0651005    .1111934
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+oprobit_oim_ame: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+  sum across outcomes of x1 =  0.00e+00
+  sum across outcomes of x2 =  0.00e+00
+  sum across outcomes of 2.f1 =  4.16e-17
+  sum across outcomes of 3.f1 = -1.39e-17
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(y5==1), predict(outcome(1))
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |  -.0509084   .0044796   -11.36   0.000    -.0596882   -.0421286
+          x2 |   .0289499   .0031187     9.28   0.000     .0228373    .0350624
+             |
+          f1 |
+Middle in..  |  -.0412534   .0096495    -4.28   0.000     -.060166   -.0223408
+High income  |   -.077895   .0092491    -8.42   0.000     -.096023   -.0597671
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: OIM
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+At: x1   =  -.050149 (mean)
+    x2   = -.1718995 (mean)
+    1.f1 =     .4125 (mean)
+    2.f1 =      .344 (mean)
+    3.f1 =     .2435 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0474007     .00422   -11.23   0.000    -.0556718   -.0391296
+          2  |  -.0593028   .0053146   -11.16   0.000    -.0697192   -.0488865
+          3  |  -.0085501   .0028945    -2.95   0.003    -.0142232    -.002877
+          4  |   .0680092   .0059733    11.39   0.000     .0563017    .0797167
+          5  |   .0472444   .0042181    11.20   0.000     .0389771    .0555118
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0269551   .0029281     9.21   0.000     .0212162    .0326941
+          2  |   .0337235   .0036897     9.14   0.000     .0264919    .0409551
+          3  |   .0048621   .0016766     2.90   0.004     .0015761    .0081482
+          4  |  -.0386745   .0041794    -9.25   0.000     -.046866    -.030483
+          5  |  -.0268663   .0029276    -9.18   0.000    -.0326043   -.0211283
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0395731   .0093001    -4.26   0.000    -.0578009   -.0213453
+          2  |  -.0428997   .0101848    -4.21   0.000    -.0628616   -.0229379
+          3  |   .0009824   .0023172     0.42   0.672    -.0035592    .0055241
+          4  |   .0507612   .0119105     4.26   0.000      .027417    .0741053
+          5  |   .0307293   .0075186     4.09   0.000     .0159932    .0454654
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0730054   .0088769    -8.22   0.000    -.0904038   -.0556069
+          2  |  -.0954092   .0115422    -8.27   0.000    -.1180314    -.072787
+          3  |  -.0227102    .006667    -3.41   0.001    -.0357773   -.0096432
+          4  |   .1070946    .012727     8.41   0.000     .0821501    .1320392
+          5  |   .0840302   .0115744     7.26   0.000     .0613448    .1067155
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+oprobit_oim_mem: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+
+r(at)[1,5]
+                                    1b.          2.          3.
+            x1          x2          f1          f1          f1
+r1  -.05014896  -.17189954       .4125        .344       .2435
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: OIM
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ _predict#f1 |
+          1 #|
+ Low income  |   .1341302   .0095687    14.02   0.000     .1153759    .1528844
+          1 #|
+Middle in..  |   .0928768   .0080464    11.54   0.000     .0771062    .1086473
+          1 #|
+High income  |   .0562351   .0062732     8.96   0.000     .0439399    .0685304
+          2 #|
+ Low income  |   .2316868   .0107013    21.65   0.000     .2107127    .2526609
+          2 #|
+Middle in..  |   .1950981    .010065    19.38   0.000     .1753711    .2148252
+          2 #|
+High income  |   .1488865   .0098512    15.11   0.000     .1295785    .1681945
+          3 #|
+ Low income  |   .3535872   .0107532    32.88   0.000     .3325114     .374663
+          3 #|
+Middle in..  |   .3542733   .0107673    32.90   0.000     .3331698    .3753769
+          3 #|
+High income  |   .3347154    .011143    30.04   0.000     .3128754    .3565553
+          4 #|
+ Low income  |   .2129081   .0100761    21.13   0.000     .1931593    .2326568
+          4 #|
+Middle in..  |   .2568511   .0112789    22.77   0.000     .2347449    .2789573
+          4 #|
+High income  |   .3043283    .012793    23.79   0.000     .2792545    .3294021
+          5 #|
+ Low income  |   .0676877   .0062032    10.91   0.000     .0555296    .0798458
+          5 #|
+Middle in..  |   .1009007   .0085444    11.81   0.000     .0841539    .1176475
+          5 #|
+High income  |   .1558347   .0124465    12.52   0.000       .13144    .1802293
+------------------------------------------------------------------------------
+oprobit_oim_pm: r(N) = 2000, columns = 15, test statistic row: z
+  columns: 1bn._predict#1bn.f1 1bn._predict#2.f1 1bn._predict#3.f1 2._predict#1
+> bn.f1 2._predict#2.f1 2._predict#3.f1 3._predict#1bn.f1 3._predict#2.f1 3._pr
+> edict#3.f1 4._predict#1bn.f1 4._predict#2.f1 4._predict#3.f1 5._predict#1bn.f
+> 1 5._predict#2.f1 5._predict#3.f1
+ame_check(probit, weighted = 0): AMEs on P(y = 1) ... P(y = 5)
+  x1:  -0.0509083921  -0.0494117937  -0.0065683056   0.0561923584   0.050696133
+> 0
+  x2:   0.0289498592   0.0280987949   0.0037351704  -0.0319546698  -0.028829154
+> 7
+  row sums (should be 0):  1.67e-16 -4.86e-17
+
+oprobit, pw_cluster:
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0437119   .0054638    -8.00   0.000    -.0544207    -.033003
+          2  |   -.046513   .0052142    -8.92   0.000    -.0567327   -.0362933
+          3  |  -.0144159   .0059649    -2.42   0.016    -.0261069   -.0027249
+          4  |   .0465192   .0048319     9.63   0.000     .0370488    .0559896
+          5  |   .0581216   .0080922     7.18   0.000     .0422612    .0739821
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0260061   .0047973     5.42   0.000     .0166036    .0354086
+          2  |   .0276726   .0054257     5.10   0.000     .0170385    .0383067
+          3  |   .0085767   .0038828     2.21   0.027     .0009666    .0161867
+          4  |  -.0276763   .0054361    -5.09   0.000    -.0383309   -.0170217
+          5  |  -.0345791   .0069209    -5.00   0.000    -.0481438   -.0210144
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0292603   .0121912    -2.40   0.016    -.0531545    -.005366
+          2  |  -.0284819   .0109955    -2.59   0.010    -.0500326   -.0069312
+          3  |  -.0044706   .0040016    -1.12   0.264    -.0123137    .0033725
+          4  |   .0307674   .0127958     2.40   0.016     .0056881    .0558466
+          5  |   .0314454   .0121823     2.58   0.010     .0075685    .0553223
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0687712   .0109709    -6.27   0.000    -.0902738   -.0472686
+          2  |  -.0818089   .0115038    -7.11   0.000    -.1043559   -.0592619
+          3  |  -.0354147   .0124205    -2.85   0.004    -.0597585    -.011071
+          4  |   .0774044    .011813     6.55   0.000     .0542513    .1005575
+          5  |   .1085904    .018126     5.99   0.000     .0730641    .1441166
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+oprobit_pw_cluster_ame: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+  sum across outcomes of x1 =  6.94e-18
+  sum across outcomes of x2 =  0.00e+00
+  sum across outcomes of 2.f1 = -2.78e-17
+  sum across outcomes of 3.f1 =  4.16e-17
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(y5==1), predict(outcome(1))
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |  -.0437119   .0054638    -8.00   0.000    -.0544207    -.033003
+          x2 |   .0260061   .0047973     5.42   0.000     .0166036    .0354086
+             |
+          f1 |
+Middle in..  |  -.0292603   .0121912    -2.40   0.016    -.0531545    -.005366
+High income  |  -.0687712   .0109709    -6.27   0.000    -.0902738   -.0472686
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: Robust
+
+dy/dx wrt: x1 x2 2.f1 3.f1
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+At: x1   =  .3467335 (mean)
+    x2   = -.1638669 (mean)
+    1.f1 =  .4121169 (mean)
+    2.f1 =  .3483409 (mean)
+    3.f1 =  .2395422 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0401493   .0053888    -7.45   0.000    -.0507112   -.0295873
+          2  |  -.0547669   .0069731    -7.85   0.000    -.0684339   -.0410999
+          3  |  -.0183145   .0078529    -2.33   0.020     -.033706   -.0029231
+          4  |   .0568778   .0070513     8.07   0.000     .0430575    .0706982
+          5  |   .0563529   .0082039     6.87   0.000     .0402735    .0724323
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0238866   .0043807     5.45   0.000     .0153006    .0324726
+          2  |   .0325833   .0068708     4.74   0.000     .0191167    .0460498
+          3  |   .0108961   .0051277     2.12   0.034     .0008461    .0209461
+          4  |  -.0338391   .0073048    -4.63   0.000    -.0481564   -.0195219
+          5  |  -.0335268   .0067456    -4.97   0.000    -.0467481   -.0203056
+-------------+----------------------------------------------------------------
+1.f1         |  (base outcome)
+-------------+----------------------------------------------------------------
+2.f1         |
+    _predict |
+          1  |  -.0277971   .0117562    -2.36   0.018    -.0508389   -.0047554
+          2  |  -.0328801   .0127355    -2.58   0.010    -.0578412   -.0079191
+          3  |  -.0052939   .0048636    -1.09   0.276    -.0148264    .0042387
+          4  |   .0358639   .0148825     2.41   0.016     .0066947    .0650332
+          5  |   .0301072   .0116818     2.58   0.010     .0072113    .0530031
+-------------+----------------------------------------------------------------
+3.f1         |
+    _predict |
+          1  |  -.0635438   .0109086    -5.83   0.000    -.0849242   -.0421634
+          2  |  -.0924936   .0134271    -6.89   0.000    -.1188103    -.066177
+          3  |  -.0423593   .0154066    -2.75   0.006    -.0725558   -.0121629
+          4  |   .0914248   .0142945     6.40   0.000     .0634081    .1194415
+          5  |    .106972   .0184727     5.79   0.000     .0707661    .1431778
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+oprobit_pw_cluster_mem: r(N) = 2000, columns = 25, test statistic row: z
+  columns: x1:1bn._predict x1:2._predict x1:3._predict x1:4._predict x1:5._pred
+> ict x2:1bn._predict x2:2._predict x2:3._predict x2:4._predict x2:5._predict 1
+> b.f1:1bno._predict 1b.f1:2o._predict 1b.f1:3o._predict 1b.f1:4o._predict 1b.f
+> 1:5o._predict 2.f1:1bn._predict 2.f1:2._predict 2.f1:3._predict 2.f1:4._predi
+> ct 2.f1:5._predict 3.f1:1bn._predict 3.f1:2._predict 3.f1:3._predict 3.f1:4._
+> predict 3.f1:5._predict
+
+r(at)[1,5]
+                                    1b.          2.          3.
+            x1          x2          f1          f1          f1
+r1   .34673347  -.16386694   .41211688   .34834087   .23954225
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: Robust
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+ _predict#f1 |
+          1 #|
+ Low income  |   .1154822   .0156453     7.38   0.000      .084818    .1461463
+          1 #|
+Middle in..  |   .0862219   .0113056     7.63   0.000     .0640634    .1083804
+          1 #|
+High income  |    .046711    .009329     5.01   0.000     .0284265    .0649955
+          2 #|
+ Low income  |   .2120595   .0145765    14.55   0.000     .1834901    .2406289
+          2 #|
+Middle in..  |   .1835776   .0146729    12.51   0.000     .1548192     .212336
+          2 #|
+High income  |   .1302506    .015175     8.58   0.000     .1005081    .1599931
+          3 #|
+ Low income  |   .3459446   .0125554    27.55   0.000     .3213366    .3705527
+          3 #|
+Middle in..  |    .341474   .0142981    23.88   0.000     .3134503    .3694977
+          3 #|
+High income  |   .3105299   .0163269    19.02   0.000     .2785298      .34253
+          4 #|
+ Low income  |   .2314096   .0185614    12.47   0.000     .1950299    .2677893
+          4 #|
+Middle in..  |    .262177   .0217213    12.07   0.000     .2196039      .30475
+          4 #|
+High income  |    .308814   .0191697    16.11   0.000      .271242     .346386
+          5 #|
+ Low income  |   .0951041   .0133223     7.14   0.000      .068993    .1212153
+          5 #|
+Middle in..  |   .1265495   .0139955     9.04   0.000     .0991189    .1539801
+          5 #|
+High income  |   .2036945   .0240186     8.48   0.000     .1566189    .2507701
+------------------------------------------------------------------------------
+oprobit_pw_cluster_pm: r(N) = 2000, columns = 15, test statistic row: z
+  columns: 1bn._predict#1bn.f1 1bn._predict#2.f1 1bn._predict#3.f1 2._predict#1
+> bn.f1 2._predict#2.f1 2._predict#3.f1 3._predict#1bn.f1 3._predict#2.f1 3._pr
+> edict#3.f1 4._predict#1bn.f1 4._predict#2.f1 4._predict#3.f1 5._predict#1bn.f
+> 1 5._predict#2.f1 5._predict#3.f1
+ame_check(probit, weighted = 1): AMEs on P(y = 1) ... P(y = 5)
+  x1:  -0.0437118579  -0.0465130018  -0.0144159253   0.0465191715   0.058121613
+> 5
+  x2:   0.0260061089   0.0276726327   0.0085766687  -0.0276763034  -0.034579107
+> 0
+  row sums (should be 0): -5.55e-17  1.39e-17
+
+. 
+. * ================================================ (f) odds ratios, estat ic
+. display _newline as result "(f) ologit, or; estat ic"
+
+(f) ologit, or; estat ic
+
+. quietly ologit y5 x1 x2 d2 d3
+
+. ologit, or
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 341.73
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2821.9656                             Pseudo R2     = 0.0571
+
+------------------------------------------------------------------------------
+          y5 | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   1.801176   .0810759    13.07   0.000     1.649078    1.967302
+          x2 |   .7221751   .0222751   -10.55   0.000     .6798101    .7671802
+          d2 |   1.525452   .1422679     4.53   0.000     1.270612    1.831403
+          d3 |   2.557237   .2725025     8.81   0.000     2.075228    3.151201
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.037114   .0880747                     -2.209737   -1.864491
+       /cut2 |  -.5599184   .0680786                     -.6933501   -.4264867
+       /cut3 |   1.095272   .0716934                      .9547553    1.235788
+       /cut4 |   2.833383   .0972889                        2.6427    3.024065
+------------------------------------------------------------------------------
+Note: Estimates are transformed only in the first equation to odds ratios.
+
+. post_fit ologit_or
+ologit_or: e(cmd) = ologit, e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e(wt
+> ype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2821.965647189079846, ll_0 = -2992.83
+> 1869880278191
+  chi2(4) =  341.7324453823966905, p = 1.069e-72, r2_p =  .0570918214319983131,
+>  iterations = 4, converged = 1
+
+. capture noisily estat ic
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -2992.832  -2821.966       8   5659.931   5704.739
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+
+. capture noisily matrix list r(S)
+
+r(S)[1,6]
+            N         ll0          ll          df         AIC         BIC
+.        2000  -2992.8319  -2821.9656           8   5659.9313   5704.7385
+
+. quietly ologit y5 x1 x2 d2 d3 [pweight = w]
+
+. ologit, or
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        Wald chi2(4)  = 208.83
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -6612.3938                       Pseudo R2     = 0.0550
+
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Odds ratio   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   1.738862   .1083102     8.88   0.000     1.539024    1.964648
+          x2 |   .7292876   .0248305    -9.27   0.000     .6822091    .7796151
+          d2 |   1.399351   .1490391     3.15   0.002     1.135713    1.724188
+          d3 |   2.546771   .3101251     7.68   0.000     2.006031    3.233273
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.020776   .0984073                      -2.21365   -1.827901
+       /cut2 |  -.5413599   .0715816                     -.6816572   -.4010626
+       /cut3 |   1.061551   .0774337                      .9097833    1.213318
+       /cut4 |   2.658753   .1069137                      2.449206      2.8683
+------------------------------------------------------------------------------
+Note: Estimates are transformed only in the first equation to odds ratios.
+
+. capture noisily estat ic
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -6997.363  -6612.394       8   13240.79   13285.59
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+
+. display as text "  estat ic after [pweight]: _rc = " _rc
+  estat ic after [pweight]: _rc = 0
+
+. capture noisily matrix list r(S)
+
+r(S)[1,6]
+            N         ll0          ll          df         AIC         BIC
+.        2000  -6997.3631  -6612.3938           8   13240.788   13285.595
+
+. 
+. * ==================================================== (g) perfect prediction
+. display _newline as result "(g) Perfect prediction, two categories, no variat
+> ion"
+
+(g) Perfect prediction, two categories, no variation
+
+. set seed 20261029
+
+. * An outcome category with no rows in the estimation sample
+. capture noisily ologit y5 x1 x2 d2 d3 if y5 != 3
+
+Iteration 0:  Log likelihood = -1697.9386  
+Iteration 1:  Log likelihood = -1550.0785  
+Iteration 2:  Log likelihood =  -1546.885  
+Iteration 3:  Log likelihood = -1546.8748  
+Iteration 4:  Log likelihood = -1546.8748  
+
+Ordered logistic regression                             Number of obs =  1,300
+                                                        LR chi2(4)    = 302.13
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1546.8748                             Pseudo R2     = 0.0890
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .6752538    .053819    12.55   0.000     .5697704    .7807371
+          x2 |   -.357226   .0382131    -9.35   0.000    -.4321223   -.2823297
+          d2 |   .4936327   .1203602     4.10   0.000     .2577311    .7295344
+          d3 |   1.029992   .1325539     7.77   0.000     .7701911    1.289793
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.552414   .0987005                     -1.745863   -1.358964
+       /cut2 |   .2656395   .0860981                      .0968903    .4343887
+       /cut3 |   2.462149   .1125705                      2.241515    2.682783
+------------------------------------------------------------------------------
+
+. display as text "  category 3 empty: _rc = " _rc ", e(k_cat) = " e(k_cat)
+  category 3 empty: _rc = 0, e(k_cat) = 4
+
+. capture noisily matrix list e(cat)
+
+e(cat)[1,4]
+    c1  c2  c3  c4
+r1   1   2   4   5
+
+. * A factor level that predicts the lowest, and one that predicts the highest,
+. * category
+. generate byte f_low = f1
+
+. replace f_low = 4 if y5 == 1 & runiform() < 0.5
+(101 real changes made)
+
+. generate byte f_high = f1
+
+. replace f_high = 4 if y5 == 5 & runiform() < 0.5
+(100 real changes made)
+
+. foreach v in f_low f_high {
+  2.     capture noisily ologit y5 x1 x2 i.`v'
+  3.     display as text "  `v': _rc = " _rc ", N = " e(N) ", converged = " e(c
+> onverged) ", iterations = " e(ic)
+  4.     capture noisily oprobit y5 x1 x2 i.`v'
+  5.     display as text "  `v' (oprobit): _rc = " _rc ", N = " e(N) ", converg
+> ed = " e(converged) ", iterations = " e(ic)
+  6. }
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2589.1166  
+Iteration 2:  Log likelihood = -2584.1518  
+Iteration 3:  Log likelihood = -2584.1247  
+Iteration 4:  Log likelihood = -2584.1226  
+Iteration 5:  Log likelihood = -2584.1226  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(5)    = 817.42
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2584.1226                             Pseudo R2     = 0.1366
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .539618    .047121    11.45   0.000     .4472625    .6319735
+          x2 |  -.3247177   .0319985   -10.15   0.000    -.3874336   -.2620018
+             |
+       f_low |
+          2  |   .4497018   .0965968     4.66   0.000     .2603756    .6390279
+          3  |   .9788068   .1098664     8.91   0.000     .7634726    1.194141
+          4  |  -23.29143   3075.006    -0.01   0.994    -6050.192    6003.609
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.695586    .113376                     -2.917799   -2.473373
+       /cut2 |  -.7051648   .0713912                      -.845089   -.5652405
+       /cut3 |    1.04718   .0738686                      .9024003     1.19196
+       /cut4 |   2.802628   .0992301                      2.608141    2.997115
+------------------------------------------------------------------------------
+Note: 101 observations completely determined. Standard errors questionable.
+  f_low: _rc = 0, N = 2000, converged = 1, iterations = 5
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2609.6589  
+Iteration 2:  Log likelihood = -2593.1612  
+Iteration 3:  Log likelihood = -2591.5569  
+Iteration 4:  Log likelihood = -2591.3175  
+Iteration 5:  Log likelihood = -2591.2821  
+Iteration 6:  Log likelihood = -2591.2772  
+Iteration 7:  Log likelihood = -2591.2763  
+Iteration 8:  Log likelihood = -2591.2761  
+Iteration 9:  Log likelihood =  -2591.276  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        LR chi2(5)    = 803.11
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2591.276                              Pseudo R2     = 0.1342
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2952992   .0253224    11.66   0.000     .2456681    .3449302
+          x2 |  -.1775445   .0182926    -9.71   0.000    -.2133974   -.1416917
+             |
+       f_low |
+          2  |   .2534476   .0560324     4.52   0.000     .1436262     .363269
+          3  |   .5337969   .0625048     8.54   0.000     .4112897    .6563042
+          4  |  -6.967042   68.55996    -0.10   0.919    -141.3421     127.408
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.508539   .0562982                     -1.618881   -1.398197
+       /cut2 |  -.4434089   .0423139                     -.5263427   -.3604751
+       /cut3 |    .609513    .043073                      .5250916    .6939344
+       /cut4 |   1.606199   .0525443                      1.503214    1.709184
+------------------------------------------------------------------------------
+Note: 98 observations completely determined. Standard errors questionable.
+  f_low (oprobit): _rc = 0, N = 2000, converged = 1, iterations = 9
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2600.8394  
+Iteration 2:  Log likelihood = -2596.2363  
+Iteration 3:  Log likelihood = -2596.2112  
+Iteration 4:  Log likelihood = -2596.2092  
+Iteration 5:  Log likelihood = -2596.2091  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(5)    = 793.25
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2596.2091                             Pseudo R2     = 0.1325
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5456809   .0468551    11.65   0.000     .4538466    .6375152
+          x2 |  -.3153099   .0319989    -9.85   0.000    -.3780265   -.2525933
+             |
+      f_high |
+          2  |   .3833591   .0957491     4.00   0.000     .1956943     .571024
+          3  |   .8735698   .1107669     7.89   0.000     .6564706    1.090669
+          4  |    23.9896   3078.095     0.01   0.994    -6008.966    6056.945
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.004886   .0887039                     -2.178743    -1.83103
+       /cut2 |  -.5209261   .0690508                     -.6562632   -.3855891
+       /cut3 |   1.198446   .0739451                      1.053516    1.343375
+       /cut4 |   3.458361   .1207449                      3.221706    3.695017
+------------------------------------------------------------------------------
+Note: 100 observations completely determined. Standard errors questionable.
+  f_high: _rc = 0, N = 2000, converged = 1, iterations = 5
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2621.0854  
+Iteration 2:  Log likelihood =  -2605.239  
+Iteration 3:  Log likelihood = -2603.6629  
+Iteration 4:  Log likelihood = -2603.4328  
+Iteration 5:  Log likelihood = -2603.3969  
+Iteration 6:  Log likelihood = -2603.3921  
+Iteration 7:  Log likelihood = -2603.3911  
+Iteration 8:  Log likelihood = -2603.3909  
+Iteration 9:  Log likelihood = -2603.3909  
+
+Ordered probit regression                               Number of obs =  2,000
+                                                        LR chi2(5)    = 778.88
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2603.3909                             Pseudo R2     = 0.1301
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .296552   .0251279    11.80   0.000     .2473022    .3458018
+          x2 |  -.1729641   .0183548    -9.42   0.000    -.2089389   -.1369893
+             |
+      f_high |
+          2  |    .210725   .0557881     3.78   0.000     .1013823    .3200678
+          3  |    .478732   .0629175     7.61   0.000      .355416     .602048
+          4  |   7.406507    69.2751     0.11   0.915    -128.3702    143.1832
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.164113   .0481761                     -1.258537    -1.06969
+       /cut2 |  -.3311213   .0413553                     -.4121763   -.2500664
+       /cut3 |    .705292   .0431229                      .6207727    .7898113
+       /cut4 |    1.93261   .0599579                      1.815094    2.050125
+------------------------------------------------------------------------------
+Note: 99 observations completely determined. Standard errors questionable.
+  f_high (oprobit): _rc = 0, N = 2000, converged = 1, iterations = 9
+
+. * A covariate that predicts the lowest, and one that predicts the highest,
+. * category (completely: every row of the category lies beyond every other)
+. generate double x_low = x1
+
+. replace x_low = -10 - runiform() if y5 == 1
+(200 real changes made)
+
+. generate double x_high = x1
+
+. replace x_high = 10 + runiform() if y5 == 5
+(200 real changes made)
+
+. foreach v in x_low x_high {
+  2.     capture noisily ologit y5 `v' x2 d2 d3
+  3.     display as text "  `v': _rc = " _rc ", N = " e(N) ", converged = " e(c
+> onverged) ", iterations = " e(ic)
+  4.     capture noisily oprobit y5 `v' x2 d2 d3
+  5.     display as text "  `v' (oprobit): _rc = " _rc ", N = " e(N) ", converg
+> ed = " e(converged) ", iterations = " e(ic)
+  6. }
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2357.1901  
+Iteration 2:  Log likelihood = -2304.3718  
+Iteration 3:  Log likelihood = -2262.7962  
+Iteration 4:  Log likelihood = -2262.6645  
+Iteration 5:  Log likelihood = -2262.6645  
+
+Ordered logistic regression                            Number of obs =   2,000
+                                                       LR chi2(4)    = 1460.33
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2262.6645                            Pseudo R2     =  0.2440
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       x_low |   .7683903   .0323874    23.72   0.000     .7049122    .8318684
+          x2 |  -.3343156   .0332801   -10.05   0.000    -.3995435   -.2690877
+          d2 |   .4109774   .1004687     4.09   0.000     .2140623    .6078925
+          d3 |   1.020721    .112903     9.04   0.000     .7994351    1.242007
+-------------+----------------------------------------------------------------
+       /cut1 |  -4.856205   .2708566                     -5.387074   -4.325336
+       /cut2 |  -.9208113   .0764985                     -1.070746    -.770877
+       /cut3 |   1.000295   .0767468                      .8498737    1.150716
+       /cut4 |   2.833285   .1019187                      2.633528    3.033042
+------------------------------------------------------------------------------
+  x_low: _rc = 0, N = 2000, converged = 1, iterations = 5
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2289.2403  
+Iteration 2:  Log likelihood =  -2261.695  
+Iteration 3:  Log likelihood = -2259.9245  
+Iteration 4:  Log likelihood = -2259.9148  
+Iteration 5:  Log likelihood = -2259.9148  
+
+Ordered probit regression                              Number of obs =   2,000
+                                                       LR chi2(4)    = 1465.83
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2259.9148                            Pseudo R2     =  0.2449
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       x_low |   .4261601   .0168792    25.25   0.000     .3930775    .4592427
+          x2 |  -.1864076   .0189996    -9.81   0.000    -.2236462    -.149169
+          d2 |   .2229407    .058041     3.84   0.000     .1091824     .336699
+          d3 |   .5705158   .0645583     8.84   0.000     .4439838    .6970478
+-------------+----------------------------------------------------------------
+       /cut1 |  -2.604783   .1321115                     -2.863717    -2.34585
+       /cut2 |  -.5655739   .0446874                     -.6531595   -.4779882
+       /cut3 |   .5736087     .04464                      .4861159    .6611015
+       /cut4 |   1.610286   .0541447                      1.504164    1.716407
+------------------------------------------------------------------------------
+  x_low (oprobit): _rc = 0, N = 2000, converged = 1, iterations = 5
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2366.6947  
+Iteration 2:  Log likelihood = -2310.1823  
+Iteration 3:  Log likelihood = -2273.9369  
+Iteration 4:  Log likelihood = -2273.8372  
+Iteration 5:  Log likelihood = -2273.8372  
+
+Ordered logistic regression                            Number of obs =   2,000
+                                                       LR chi2(4)    = 1437.99
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2273.8372                            Pseudo R2     =  0.2402
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      x_high |   .7626407   .0326197    23.38   0.000     .6987073    .8265741
+          x2 |  -.3282861   .0332253    -9.88   0.000    -.3934064   -.2631657
+          d2 |   .4360994   .0988336     4.41   0.000     .2423891    .6298097
+          d3 |   .8207849   .1152804     7.12   0.000     .5948396     1.04673
+-------------+----------------------------------------------------------------
+       /cut1 |   -2.04167   .0898562                     -2.217785   -1.865555
+       /cut2 |  -.4967599    .070722                     -.6353726   -.3581473
+       /cut3 |   1.359014   .0775794                      1.206961    1.511067
+       /cut4 |   5.658811   .2810738                      5.107917    6.209706
+------------------------------------------------------------------------------
+  x_high: _rc = 0, N = 2000, converged = 1, iterations = 5
+
+Iteration 0:  Log likelihood = -2992.8319  
+Iteration 1:  Log likelihood = -2300.9495  
+Iteration 2:  Log likelihood =  -2274.888  
+Iteration 3:  Log likelihood = -2273.3524  
+Iteration 4:  Log likelihood = -2273.3449  
+Iteration 5:  Log likelihood = -2273.3449  
+
+Ordered probit regression                              Number of obs =   2,000
+                                                       LR chi2(4)    = 1438.97
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2273.3449                            Pseudo R2     =  0.2404
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      x_high |    .420605   .0169105    24.87   0.000     .3874611    .4537489
+          x2 |  -.1846526   .0191588    -9.64   0.000    -.2222033    -.147102
+          d2 |   .2493108    .057537     4.33   0.000     .1365402    .3620813
+          d3 |   .4539742    .066069     6.87   0.000     .3244813    .5834671
+-------------+----------------------------------------------------------------
+       /cut1 |  -1.167817   .0490612                     -1.263975   -1.071658
+       /cut2 |  -.3038066    .042318                     -.3867484   -.2208648
+       /cut3 |    .801531   .0448904                      .7135475    .8895145
+       /cut4 |   3.033831   .1367495                      2.765806    3.301855
+------------------------------------------------------------------------------
+  x_high (oprobit): _rc = 0, N = 2000, converged = 1, iterations = 5
+
+. * Two categories: the same as logit, with cut1 = -_cons
+. generate byte y2 = 1 + (y5 >= 4)
+
+. ologit y2 x1 x2 d2 d3
+
+Iteration 0:  Log likelihood = -1294.8933  
+Iteration 1:  Log likelihood = -1188.7464  
+Iteration 2:  Log likelihood = -1187.4714  
+Iteration 3:  Log likelihood = -1187.4713  
+Iteration 4:  Log likelihood = -1187.4713  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 214.84
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1187.4713                             Pseudo R2     = 0.0830
+
+------------------------------------------------------------------------------
+          y2 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4473158   .0511426     8.75   0.000     .3470781    .5475534
+          x2 |  -.3344474   .0384608    -8.70   0.000    -.4098293   -.2590656
+          d2 |   .3955859   .1164105     3.40   0.001     .1674254    .6237464
+          d3 |   1.023845   .1254563     8.16   0.000     .7779553    1.269735
+-------------+----------------------------------------------------------------
+       /cut1 |   1.112862   .0829999                      .9501852    1.275539
+------------------------------------------------------------------------------
+
+. matrix b_o2 = e(b)
+
+. generate byte y2_01 = y2 == 2
+
+. logit y2_01 x1 x2 d2 d3
+
+Iteration 0:  Log likelihood = -1294.8933  
+Iteration 1:  Log likelihood = -1188.7464  
+Iteration 2:  Log likelihood = -1187.4714  
+Iteration 3:  Log likelihood = -1187.4713  
+Iteration 4:  Log likelihood = -1187.4713  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        LR chi2(4)    = 214.84
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1187.4713                             Pseudo R2     = 0.0830
+
+------------------------------------------------------------------------------
+       y2_01 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4473158   .0511426     8.75   0.000     .3470781    .5475534
+          x2 |  -.3344474   .0384608    -8.70   0.000    -.4098293   -.2590656
+          d2 |   .3955859   .1164105     3.40   0.001     .1674254    .6237464
+          d3 |   1.023845   .1254563     8.16   0.000     .7779553    1.269735
+       _cons |  -1.112862   .0829999   -13.41   0.000    -1.275539   -.9501852
+------------------------------------------------------------------------------
+
+. display as text "  two categories: ologit _b[x1] = " %12.8f b_o2[1, 1] ", log
+> it _b[x1] = " %12.8f _b[x1] "; ologit cut1 = " %12.8f b_o2[1, 5] ", logit _co
+> ns = " %12.8f _b[_cons]
+  two categories: ologit _b[x1] =   0.44731575, logit _b[x1] =   0.44731575; ol
+> ogit cut1 =   1.11286203, logit _cons =  -1.11286203
+
+. * An outcome that does not vary
+. generate byte y_const = 1
+
+. capture noisily ologit y_const x1 x2
+
+too few categories in variable y_const
+
+. display as text "  outcome does not vary: _rc = " _rc
+  outcome does not vary: _rc = 148
+
+. 
+. * ========================================================= (h) convergence
+. display _newline as result "(h) Convergence: default tolerances against 1e-14
+> "
+
+(h) Convergence: default tolerances against 1e-14
+
+. local tight "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+
+. foreach cmd in ologit oprobit {
+  2.     foreach case in oim robust cluster pw_robust pw_cluster {
+  3.         local wt = cond(substr("`case'", 1, 3) == "pw_", "[pweight = w]", 
+> "")
+  4.         local v = subinstr("`case'", "pw_", "", .)
+  5.         local vce = cond("`v'" == "oim", "", cond("`v'" == "cluster", "vce
+> (cluster cluster_id)", "vce(robust)"))
+  6.         quietly `cmd' y5 x1 x2 d2 d3 `wt', `vce'
+  7.         matrix bD = e(b)
+  8.         matrix VD = e(V)
+  9.         local llD = e(ll)
+ 10.         local icD = e(ic)
+ 11.         quietly `cmd' y5 x1 x2 d2 d3 `wt', `vce' `tight'
+ 12.         matrix bT = e(b)
+ 13.         matrix VT = e(V)
+ 14.         local llT = e(ll)
+ 15.         quietly post_fit `cmd'_`case'_tight
+ 16.         display as text "  `cmd' `case': iterations " `icD' " (default) an
+> d " e(ic) " (tight); mreldif b = " %9.3e mreldif(bD, bT) ", V = " %9.3e mreld
+> if(VD, VT) ", |ll diff|/|ll| = " %9.3e abs(`llD' - `llT') / abs(`llT')
+ 17.     }
+ 18. }
+  ologit oim: iterations 4 (default) and 5 (tight); mreldif b =  1.67e-11, V = 
+>  3.24e-13, |ll diff|/|ll| =  0.00e+00
+  ologit robust: iterations 4 (default) and 5 (tight); mreldif b =  1.67e-11, V
+>  =  6.65e-13, |ll diff|/|ll| =  0.00e+00
+  ologit cluster: iterations 4 (default) and 5 (tight); mreldif b =  1.67e-11, 
+> V =  9.82e-13, |ll diff|/|ll| =  0.00e+00
+  ologit pw_robust: iterations 4 (default) and 5 (tight); mreldif b =  9.19e-12
+> , V =  4.20e-13, |ll diff|/|ll| =  0.00e+00
+  ologit pw_cluster: iterations 4 (default) and 5 (tight); mreldif b =  9.19e-1
+> 2, V =  8.10e-13, |ll diff|/|ll| =  0.00e+00
+  oprobit oim: iterations 3 (default) and 4 (tight); mreldif b =  1.36e-09, V =
+>   5.05e-12, |ll diff|/|ll| =  0.00e+00
+  oprobit robust: iterations 3 (default) and 4 (tight); mreldif b =  1.36e-09, 
+> V =  1.68e-11, |ll diff|/|ll| =  0.00e+00
+  oprobit cluster: iterations 3 (default) and 4 (tight); mreldif b =  1.36e-09,
+>  V =  2.21e-11, |ll diff|/|ll| =  0.00e+00
+  oprobit pw_robust: iterations 3 (default) and 4 (tight); mreldif b =  1.32e-0
+> 9, V =  1.96e-11, |ll diff|/|ll| =  0.00e+00
+  oprobit pw_cluster: iterations 3 (default) and 4 (tight); mreldif b =  1.32e-
+> 09, V =  1.82e-11, |ll diff|/|ll| =  0.00e+00
+
+. 
+. * ================================================================ (i) brant
+. display _newline as result "(i) The Brant test"
+
+(i) The Brant test
+
+. 
+. * Post brant's r(chi2), r(df), r(p) and the per-predictor matrix
+. * r(ivtests) (one row per predictor: chi2, p>chi2, df), under `case'
+. capture program drop post_brant
+
+. program define post_brant
+  1.     args case
+  2.     frame post ores ("`case'") ("chi2") ("_all") (r(chi2))
+  3.     frame post ores ("`case'") ("df") ("_all") (r(df))
+  4.     frame post ores ("`case'") ("p") ("_all") (r(p))
+  5.     capture confirm matrix r(ivtests)
+  6.     if _rc == 0 {
+  7.         tempname M
+  8.         matrix `M' = r(ivtests)
+  9.         local rn : rownames `M'
+ 10.         local cn : colnames `M'
+ 11.         forvalues i = 1/`=rowsof(`M')' {
+ 12.             local ri : word `i' of `rn'
+ 13.             forvalues j = 1/`=colsof(`M')' {
+ 14.                 local cj : word `j' of `cn'
+ 15.                 frame post ores ("`case'") ("`cj'") ("`ri'") (`M'[`i', `j'
+> ])
+ 16.             }
+ 17.         }
+ 18.     }
+ 19. end
+
+. 
+. * SPost13's brant, and brant, detail, after ologit
+. quietly ologit y5 x1 x2 d2 d3
+
+. capture noisily brant
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      38.78      0.000      12
+ -------------+------------------------------
+           x1 |      19.20      0.000       3
+           x2 |       5.25      0.154       3
+           d2 |       1.17      0.760       3
+           d3 |       7.12      0.068       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. display as text "  brant: _rc = " _rc
+  brant: _rc = 0
+
+. return list
+
+scalars:
+                 r(df) =  12
+                  r(p) =  .0001142127134129
+               r(chi2) =  38.78399793936577
+
+matrices:
+            r(ivtests) :  4 x 2
+
+. capture noisily matrix list r(ivtests)
+
+r(ivtests)[4,2]
+         chi2     p>chi2
+x1  19.201114  .00024843
+x2   5.253295  .15416188
+d2  1.1695551  .76031513
+d3  7.1197053  .06817866
+
+. capture noisily brant, detail
+
+Estimated coefficients from binary logits
+
+----------------------------------------------------------
+    Variable |  y_gt_1     y_gt_2     y_gt_3     y_gt_4   
+-------------+--------------------------------------------
+          x1 |    0.702      0.500      0.447      0.701  
+             |     8.79       9.37       8.75       8.58  
+          x2 |   -0.249     -0.348     -0.334     -0.263  
+             |    -4.36      -8.82      -8.70      -4.46  
+          d2 |    0.461      0.486      0.396      0.261  
+             |     2.57       4.13       3.40       1.34  
+          d3 |    0.468      0.799      1.024      1.043  
+             |     2.34       5.85       8.16       5.51  
+       _cons |    2.164      0.553     -1.113     -2.843  
+             |    18.50       7.29     -13.41     -19.15  
+----------------------------------------------------------
+                                               Legend: b/t
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      38.78      0.000      12
+ -------------+------------------------------
+           x1 |      19.20      0.000       3
+           x2 |       5.25      0.154       3
+           d2 |       1.17      0.760       3
+           d3 |       7.12      0.068       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. local brant_rc = _rc
+
+. display as text "  brant, detail: _rc = `brant_rc'"
+  brant, detail: _rc = 0
+
+. local brant_chi2 = r(chi2)
+
+. return list
+
+scalars:
+                 r(df) =  12
+                  r(p) =  .0001142127134129
+               r(chi2) =  38.78399793936577
+
+matrices:
+            r(ivtests) :  4 x 2
+
+. capture noisily matrix list r(ivtests)
+
+r(ivtests)[4,2]
+         chi2     p>chi2
+x1  19.201114  .00024843
+x2   5.253295  .15416188
+d2  1.1695551  .76031513
+d3  7.1197053  .06817866
+
+. if `brant_rc' == 0 post_brant brant_detail
+
+. 
+. * oparallel, as a cross-check of the overall statistic only
+. quietly ologit y5 x1 x2 d2 d3
+
+. capture noisily oparallel
+
+Tests of the parallel regression assumption
+
+                 |   Chi2     df  P>Chi2
+-----------------+----------------------
+     Wolfe Gould |  31.85     12   0.001
+           Brant |  38.78     12   0.000
+           score |   33.8     12   0.001
+likelihood ratio |  32.64     12   0.001
+            Wald |  34.25     12   0.001
+
+. display as text "  oparallel: _rc = " _rc
+  oparallel: _rc = 0
+
+. display as text "  overall Brant chi2: brant " %21.0g `brant_chi2' ", oparall
+> el " %21.0g r(chi2_b) ///
+>     "; reldif = " %9.3e reldif(`brant_chi2', r(chi2_b))
+  overall Brant chi2: brant  38.78399793936576856, oparallel  38.78402876070332
+> 894; reldif =  7.75e-07
+
+. frame post ores ("oparallel") ("chi2_b") ("_all") (r(chi2_b))
+
+. capture noisily oparallel, ic
+
+Tests of the parallel regression assumption
+
+                 |   Chi2     df  P>Chi2
+-----------------+----------------------
+     Wolfe Gould |  31.85     12   0.001
+           Brant |  38.78     12   0.000
+           score |   33.8     12   0.001
+likelihood ratio |  32.64     12   0.001
+            Wald |  34.25     12   0.001
+
+
+
+Information criteria
+
+      |     ologit     gologit  difference 
+------+-----------------------------------
+  AIC |    5659.93     5651.29        8.64 
+  BIC |    5704.74     5763.31      -58.57 
+
+. display as text "  oparallel, ic: _rc = " _rc
+  oparallel, ic: _rc = 0
+
+. 
+. * brant with factor-variable notation, probability weights, clustering, and
+. * after oprobit. Any message is quoted in the log; where brant runs, its
+. * statistic is set beside the unweighted, unclustered one.
+. quietly ologit y5 x1 x2 i.f1
+
+. capture noisily brant, detail
+
+Estimated coefficients from binary logits
+
+----------------------------------------------------------
+    Variable |  y_gt_1     y_gt_2     y_gt_3     y_gt_4   
+-------------+--------------------------------------------
+          x1 |    0.702      0.500      0.447      0.701  
+             |     8.79       9.37       8.75       8.58  
+          x2 |   -0.249     -0.348     -0.334     -0.263  
+             |    -4.36      -8.82      -8.70      -4.46  
+             |
+          f1 |
+Middle in..  |    0.461      0.486      0.396      0.261  
+             |     2.57       4.13       3.40       1.34  
+High income  |    0.468      0.799      1.024      1.043  
+             |     2.34       5.85       8.16       5.51  
+             |
+       _cons |    2.164      0.553     -1.113     -2.843  
+             |    18.50       7.29     -13.41     -19.15  
+----------------------------------------------------------
+                                               Legend: b/t
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      38.78      0.000      12
+ -------------+------------------------------
+           x1 |      19.20      0.000       3
+           x2 |       5.25      0.154       3
+         2.f1 |       1.17      0.760       3
+         3.f1 |       7.12      0.068       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. display as text "  brant after i.f1: _rc = " _rc
+  brant after i.f1: _rc = 0
+
+. if _rc == 0 display as text "    chi2 = " %21.0g r(chi2) " (against " %21.0g 
+> `brant_chi2' ")"
+    chi2 =  38.78399793936606699 (against  38.78399793936576856)
+
+. quietly ologit y5 x1 x2 d2 d3 [pweight = w]
+
+. capture noisily brant, detail
+brant does not work with weights
+
+. display as text "  brant after [pweight]: _rc = " _rc
+  brant after [pweight]: _rc = 9992
+
+. if _rc == 0 {
+.     display as text "    chi2 = " %21.0g r(chi2) " (against " %21.0g `brant_c
+> hi2' " unweighted)"
+.     post_brant brant_pweight
+. }
+
+. quietly ologit y5 x1 x2 d2 d3, vce(cluster cluster_id)
+
+. capture noisily brant, detail
+
+Estimated coefficients from binary logits
+
+----------------------------------------------------------
+    Variable |  y_gt_1     y_gt_2     y_gt_3     y_gt_4   
+-------------+--------------------------------------------
+          x1 |    0.702      0.500      0.447      0.701  
+             |     8.79       9.37       8.75       8.58  
+          x2 |   -0.249     -0.348     -0.334     -0.263  
+             |    -4.36      -8.82      -8.70      -4.46  
+          d2 |    0.461      0.486      0.396      0.261  
+             |     2.57       4.13       3.40       1.34  
+          d3 |    0.468      0.799      1.024      1.043  
+             |     2.34       5.85       8.16       5.51  
+       _cons |    2.164      0.553     -1.113     -2.843  
+             |    18.50       7.29     -13.41     -19.15  
+----------------------------------------------------------
+                                               Legend: b/t
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      38.78      0.000      12
+ -------------+------------------------------
+           x1 |      19.20      0.000       3
+           x2 |       5.25      0.154       3
+           d2 |       1.17      0.760       3
+           d3 |       7.12      0.068       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. display as text "  brant after vce(cluster): _rc = " _rc
+  brant after vce(cluster): _rc = 0
+
+. if _rc == 0 {
+.     display as text "    chi2 = " %21.0g r(chi2) " (against " %21.0g `brant_c
+> hi2' " unclustered); reldif = " ///
+>         %9.3e reldif(r(chi2), `brant_chi2')
+    chi2 =  38.78399793936603857 (against  38.78399793936576856 unclustered); r
+> eldif =  6.79e-15
+.     post_brant brant_cluster
+. }
+
+. quietly ologit y5 x1 x2 d2 d3, vce(robust)
+
+. capture noisily brant
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      38.78      0.000      12
+ -------------+------------------------------
+           x1 |      19.20      0.000       3
+           x2 |       5.25      0.154       3
+           d2 |       1.17      0.760       3
+           d3 |       7.12      0.068       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. display as text "  brant after vce(robust): _rc = " _rc
+  brant after vce(robust): _rc = 0
+
+. if _rc == 0 display as text "    chi2 = " %21.0g r(chi2) "; reldif to the mod
+> el-based fit = " %9.3e reldif(r(chi2), `brant_chi2')
+    chi2 =  38.78399793936603857; reldif to the model-based fit =  6.79e-15
+
+. quietly oprobit y5 x1 x2 d2 d3
+
+. capture noisily brant
+brant can only be used after ologit
+
+. display as text "  brant after oprobit: _rc = " _rc
+  brant after oprobit: _rc = 9991
+
+. * oparallel after weights and clustering (as in O0)
+. quietly ologit y5 x1 x2 d2 d3 [pweight = w]
+
+. capture noisily oparallel
+pweight not allowed
+
+. display as text "  oparallel after [pweight]: _rc = " _rc
+  oparallel after [pweight]: _rc = 101
+
+. quietly ologit y5 x1 x2 d2 d3, vce(cluster cluster_id)
+
+. capture noisily oparallel
+
+Tests of the parallel regression assumption
+
+                 |   Chi2     df  P>Chi2
+-----------------+----------------------
+     Wolfe Gould |  31.85     12   0.001
+           Brant |  38.78     12   0.000
+           score |   33.8     12   0.001
+likelihood ratio |  32.64     12   0.001
+            Wald |  34.25     12   0.001
+
+. display as text "  oparallel after vce(cluster): _rc = " _rc
+  oparallel after vce(cluster): _rc = 0
+
+. if _rc == 0 display as text "    chi2_b = " %21.0g r(chi2_b)
+    chi2_b =  38.78402876070332894
+
+. 
+. * ============================================================== (j) gologit2
+. display _newline as result "(j) gologit2"
+
+(j) gologit2
+
+. * Parameterization: the proportional fit against ologit
+. quietly ologit y5 x1 x2 d2 d3
+
+. matrix b_ol = e(b)
+
+. estimates store po
+
+. gologit2 y5 x1 x2 d2 d3, pl
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        LR chi2(4)    = 341.73
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2821.9656                             Pseudo R2     = 0.0571
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]x2 - [Disagree]x2 = 0
+ ( 3)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 4)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 5)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 6)  [Disagree]x2 - [Neutral]x2 = 0
+ ( 7)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 8)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 9)  [Neutral]x1 - [Agree]x1 = 0
+ (10)  [Neutral]x2 - [Agree]x2 = 0
+ (11)  [Neutral]d2 - [Agree]d2 = 0
+ (12)  [Neutral]d3 - [Agree]d3 = 0
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   .5884395   .0450128    13.07   0.000     .5002161     .676663
+          x2 |  -.3254877   .0308445   -10.55   0.000    -.3859417   -.2650336
+          d2 |   .4222907   .0932628     4.53   0.000      .239499    .6050824
+          d3 |   .9389273   .1065613     8.81   0.000     .7300709    1.147784
+       _cons |   2.037114   .0880747    23.13   0.000     1.864491    2.209737
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   .5884395   .0450128    13.07   0.000     .5002161     .676663
+          x2 |  -.3254877   .0308445   -10.55   0.000    -.3859417   -.2650336
+          d2 |   .4222907   .0932628     4.53   0.000      .239499    .6050824
+          d3 |   .9389273   .1065613     8.81   0.000     .7300709    1.147784
+       _cons |   .5599184   .0680786     8.22   0.000     .4264867    .6933501
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   .5884395   .0450128    13.07   0.000     .5002161     .676663
+          x2 |  -.3254877   .0308445   -10.55   0.000    -.3859417   -.2650336
+          d2 |   .4222907   .0932628     4.53   0.000      .239499    .6050824
+          d3 |   .9389273   .1065613     8.81   0.000     .7300709    1.147784
+       _cons |  -1.095272   .0716934   -15.28   0.000    -1.235789   -.9547554
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   .5884395   .0450128    13.07   0.000     .5002161     .676663
+          x2 |  -.3254877   .0308445   -10.55   0.000    -.3859417   -.2650336
+          d2 |   .4222907   .0932628     4.53   0.000      .239499    .6050824
+          d3 |   .9389273   .1065613     8.81   0.000     .7300709    1.147784
+       _cons |  -2.833383   .0972889   -29.12   0.000    -3.024066     -2.6427
+------------------------------------------------------------------------------
+
+. post_fit gologit2_pl
+gologit2_pl: e(cmd) = gologit2, e(vce) = oim, e(vcetype) = , e(chi2type) = LR, 
+> e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2821.965647189081665, ll_0 = -2992.83
+> 1869880276827
+  chi2(4) =  341.7324453823903241, p = 1.069e-72, r2_p =  .0570918214319972028,
+>  iterations = 4, converged = 1
+
+. matrix list e(b)
+
+e(b)[1,20]
+     Strongly_~e:  Strongly_~e:  Strongly_~e:  Strongly_~e:  Strongly_~e:
+              x1            x2            d2            d3         _cons
+y1     .58843954    -.32548765     .42229066     .93892728     2.0371138
+
+        Disagree:     Disagree:     Disagree:     Disagree:     Disagree:
+              x1            x2            d2            d3         _cons
+y1     .58843954    -.32548765     .42229066     .93892728      .5599184
+
+         Neutral:      Neutral:      Neutral:      Neutral:      Neutral:
+              x1            x2            d2            d3         _cons
+y1     .58843954    -.32548765     .42229066     .93892728    -1.0952719
+
+           Agree:        Agree:        Agree:        Agree:        Agree:
+              x1            x2            d2            d3         _cons
+y1     .58843954    -.32548765     .42229066     .93892728    -2.8333829
+
+. display as text "  pl: _b[x1] = " %12.8f [#1]_b[x1] " against ologit " %12.8f
+>  b_ol[1, 1] "; equation 1 _cons = " %12.8f [#1]_b[_cons] " against ologit cut
+> 1 = " %12.8f b_ol[1, 5]
+  pl: _b[x1] =   0.58843954 against ologit   0.58843952; equation 1 _cons =   2
+> .03711380 against ologit cut1 =  -2.03711371
+
+. foreach link in logit probit {
+  2.     gologit2 y5 x1 x2 d2 d3, npl(x2) link(`link')
+  3.     post_fit gologit2_npl_`link'
+  4.     gologit2 y5 x1 x2 d2 d3, link(`link')
+  5.     post_fit gologit2_full_`link'
+  6.     predict double gp1 gp2 gp3 gp4 gp5
+  7.     quietly count if gp1 < 0 | gp2 < 0 | gp3 < 0 | gp4 < 0 | gp5 < 0
+  8.     display as text "  full `link': rows with a negative predicted probabi
+> lity = " r(N)
+  9.     drop gp1-gp5
+ 10. }
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        LR chi2(7)    = 349.11
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2818.2771                             Pseudo R2     = 0.0583
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |    .590829   .0450679    13.11   0.000     .5024976    .6791605
+          x2 |  -.2479224   .0564311    -4.39   0.000    -.3585254   -.1373194
+          d2 |   .4238025    .093493     4.53   0.000     .2405596    .6070454
+          d3 |    .944608   .1067393     8.85   0.000     .7354028    1.153813
+       _cons |   2.016652   .0882059    22.86   0.000     1.843772    2.189533
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |    .590829   .0450679    13.11   0.000     .5024976    .6791605
+          x2 |   -.358678   .0392813    -9.13   0.000     -.435668   -.2816881
+          d2 |   .4238025    .093493     4.53   0.000     .2405596    .6070454
+          d3 |    .944608   .1067393     8.85   0.000     .7354028    1.153813
+       _cons |   .5557144   .0683986     8.12   0.000     .4216556    .6897731
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |    .590829   .0450679    13.11   0.000     .5024976    .6791605
+          x2 |  -.3454649   .0383484    -9.01   0.000    -.4206264   -.2703033
+          d2 |   .4238025    .093493     4.53   0.000     .2405596    .6070454
+          d3 |    .944608   .1067393     8.85   0.000     .7354028    1.153813
+       _cons |  -1.099934   .0725253   -15.17   0.000    -1.242081   -.9577867
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |    .590829   .0450679    13.11   0.000     .5024976    .6791605
+          x2 |  -.2516406   .0574628    -4.38   0.000    -.3642656   -.1390156
+          d2 |   .4238025    .093493     4.53   0.000     .2405596    .6070454
+          d3 |    .944608   .1067393     8.85   0.000     .7354028    1.153813
+       _cons |  -2.793286   .0998526   -27.97   0.000    -2.988993   -2.597578
+------------------------------------------------------------------------------
+gologit2_npl_logit: e(cmd) = gologit2, e(vce) = oim, e(vcetype) = , e(chi2type)
+>  = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2818.277146998998887, ll_0 = -2992.83
+> 1869880276827
+  chi2(7) =  349.1094457625558789, p = 1.911e-71, r2_p =   .058324266270347036,
+>  iterations = 4, converged = 1
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        LR chi2(16)   = 374.38
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2805.6439                             Pseudo R2     = 0.0625
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   .7283642   .0796726     9.14   0.000     .5722087    .8845197
+          x2 |  -.2629634   .0569701    -4.62   0.000    -.3746227    -.151304
+          d2 |   .4239564   .1770892     2.39   0.017      .076868    .7710449
+          d3 |   .4756423   .1978991     2.40   0.016     .0877672    .8635174
+       _cons |    2.18006   .1168539    18.66   0.000     1.951031    2.409089
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   .5695757   .0578334     9.85   0.000     .4562243    .6829271
+          x2 |  -.3562037   .0394222    -9.04   0.000    -.4334698   -.2789377
+          d2 |   .4792101    .116467     4.11   0.000      .250939    .7074812
+          d3 |   .8030329   .1354151     5.93   0.000     .5376241    1.068442
+       _cons |   .5653476   .0759019     7.45   0.000     .4165827    .7141126
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   .4966452    .055794     8.90   0.000     .3872909    .6059995
+          x2 |  -.3453825   .0385201    -8.97   0.000    -.4208805   -.2698845
+          d2 |   .4177078   .1159231     3.60   0.000     .1905026     .644913
+          d3 |   1.048248   .1249569     8.39   0.000     .8033368    1.293159
+       _cons |   -1.12998   .0831961   -13.58   0.000    -1.293042    -.966919
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   .7197994   .0803652     8.96   0.000     .5622866    .8773122
+          x2 |  -.2612337   .0580077    -4.50   0.000    -.3749267   -.1475406
+          d2 |   .3232006   .1934946     1.67   0.095    -.0560418     .702443
+          d3 |   1.054471   .1879498     5.61   0.000     .6860959    1.422845
+       _cons |  -2.864844   .1496736   -19.14   0.000    -3.158199   -2.571489
+------------------------------------------------------------------------------
+gologit2_full_logit: e(cmd) = gologit2, e(vce) = oim, e(vcetype) = , e(chi2type
+> ) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2805.643940910319998, ll_0 = -2992.83
+> 1869880276827
+  chi2(16) =  374.3758579399136579, p = 8.420e-70, r2_p =  .0625454208951086166
+> , iterations = 4, converged = 1
+(option p assumed; predicted probabilities)
+  full logit: rows with a negative predicted probability = 0
+
+Generalized Ordered Probit Estimates                    Number of obs =  2,000
+                                                        LR chi2(7)    = 336.86
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2824.4009                             Pseudo R2     = 0.0563
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   .3146728   .0240329    13.09   0.000     .2675691    .3617765
+          x2 |  -.1311205   .0295998    -4.43   0.000    -.1891351   -.0731058
+          d2 |   .2333488   .0544362     4.29   0.000     .1266558    .3400418
+          d3 |   .5212689   .0609318     8.55   0.000     .4018448    .6406929
+       _cons |   1.166675   .0475696    24.53   0.000     1.073441     1.25991
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   .3146728   .0240329    13.09   0.000     .2675691    .3617765
+          x2 |  -.2122306   .0232575    -9.13   0.000    -.2578145   -.1666466
+          d2 |   .2333488   .0544362     4.29   0.000     .1266558    .3400418
+          d3 |   .5212689   .0609318     8.55   0.000     .4018448    .6406929
+       _cons |   .3492608   .0408059     8.56   0.000     .2692827    .4292389
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   .3146728   .0240329    13.09   0.000     .2675691    .3617765
+          x2 |   -.205729   .0228716    -8.99   0.000    -.2505565   -.1609014
+          d2 |   .2333488   .0544362     4.29   0.000     .1266558    .3400418
+          d3 |   .5212689   .0609318     8.55   0.000     .4018448    .6406929
+       _cons |  -.6469713   .0422977   -15.30   0.000    -.7298733   -.5640694
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   .3146728   .0240329    13.09   0.000     .2675691    .3617765
+          x2 |  -.1296596   .0297169    -4.36   0.000    -.1879037   -.0714155
+          d2 |   .2333488   .0544362     4.29   0.000     .1266558    .3400418
+          d3 |   .5212689   .0609318     8.55   0.000     .4018448    .6406929
+       _cons |  -1.597556   .0522098   -30.60   0.000    -1.699885   -1.495227
+------------------------------------------------------------------------------
+gologit2_npl_probit: e(cmd) = gologit2, e(vce) = oim, e(vcetype) = , e(chi2type
+> ) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2824.400873268724808, ll_0 = -2992.83
+> 1869880276827
+  chi2(7) =  336.8619932231040366, p = 7.985e-69, r2_p =   .056278135202526336,
+>  iterations = 3, converged = 1
+
+Generalized Ordered Probit Estimates                    Number of obs =  2,000
+                                                        LR chi2(16)   = 355.21
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2815.228                              Pseudo R2     = 0.0593
+
+------------------------------------------------------------------------------
+          y5 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   .3284673   .0383223     8.57   0.000     .2533571    .4035776
+          x2 |  -.1350092   .0299167    -4.51   0.000    -.1936449   -.0763734
+          d2 |   .2117997   .0917913     2.31   0.021     .0318921    .3917074
+          d3 |   .2422027   .1024988     2.36   0.018     .0413087    .4430967
+       _cons |   1.234004   .0596297    20.69   0.000     1.117132    1.350876
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   .3138563   .0332721     9.43   0.000     .2486442    .3790683
+          x2 |  -.2139199   .0233692    -9.15   0.000    -.2597227    -.168117
+          d2 |   .2826347   .0697225     4.05   0.000     .1459811    .4192882
+          d3 |   .4791342    .079728     6.01   0.000     .3228701    .6353983
+       _cons |   .3399016   .0460903     7.37   0.000     .2495662     .430237
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   .2802269   .0328776     8.52   0.000     .2157879    .3446659
+          x2 |  -.2095109   .0230148    -9.10   0.000     -.254619   -.1644028
+          d2 |   .2518659   .0696617     3.62   0.000     .1153314    .3884003
+          d3 |   .6409014   .0757876     8.46   0.000     .4923605    .7894423
+       _cons |  -.6869033   .0489514   -14.03   0.000    -.7828462   -.5909604
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   .3350956   .0394402     8.50   0.000     .2577942     .412397
+          x2 |  -.1320002   .0299256    -4.41   0.000    -.1906534    -.073347
+          d2 |    .148625   .0978335     1.52   0.129    -.0431251     .340375
+          d3 |   .5449254   .0980972     5.55   0.000     .3526583    .7371924
+       _cons |  -1.583688    .071223   -22.24   0.000    -1.723283   -1.444094
+------------------------------------------------------------------------------
+gologit2_full_probit: e(cmd) = gologit2, e(vce) = oim, e(vcetype) = , e(chi2typ
+> e) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., k_cat = 5, ll = -2815.227953615835304, ll_0 = -2992.83
+> 1869880276827
+  chi2(16) =  355.2078325288830456, p = 8.486e-66, r2_p =  .0593430984385856508
+> , iterations = 3, converged = 1
+(option p assumed; predicted probabilities)
+  full probit: rows with a negative predicted probability = 0
+
+. * Tight tolerances (as in part h): does gologit2 accept them, and how far is
+. * its default fit from the tight one?
+. local tight "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+
+. foreach link in logit probit {
+  2.     foreach m in npl full {
+  3.         local spec = cond("`m'" == "npl", "npl(x2)", "")
+  4.         quietly gologit2 y5 x1 x2 d2 d3, `spec' link(`link')
+  5.         matrix bD = e(b)
+  6.         local llD = e(ll)
+  7.         capture noisily quietly gologit2 y5 x1 x2 d2 d3, `spec' link(`link
+> ') `tight'
+  8.         local rc = _rc
+  9.         display as text "  gologit2 `m' `link' with `tight': _rc = `rc'"
+ 10.         if `rc' == 0 {
+ 11.             quietly post_fit gologit2_`m'_`link'_tight
+ 12.             display as text "    iterations " e(ic) ", converged " e(conve
+> rged) "; mreldif b (default, tight) = " ///
+>                 %9.3e mreldif(bD, e(b)) ", |ll diff|/|ll| = " %9.3e abs(`llD'
+>  - e(ll)) / abs(e(ll))
+ 13.         }
+ 14.     }
+ 15. }
+  gologit2 npl logit with tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+> : _rc = 0
+    iterations 59, converged 1; mreldif b (default, tight) =  7.03e-08, |ll dif
+> f|/|ll| =  2.26e-15
+  gologit2 full logit with tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14
+> ): _rc = 0
+    iterations 5, converged 1; mreldif b (default, tight) =  1.09e-10, |ll diff
+> |/|ll| =  0.00e+00
+  gologit2 npl probit with tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14
+> ): _rc = 0
+    iterations 4, converged 1; mreldif b (default, tight) =  7.03e-08, |ll diff
+> |/|ll| =  8.53e-15
+  gologit2 full probit with tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-1
+> 4): _rc = 0
+    iterations 5, converged 1; mreldif b (default, tight) =  1.82e-07, |ll diff
+> |/|ll| =  4.35e-14
+
+. 
+. * Odds ratios, vce() and weights
+. gologit2 y5 x1 x2 d2 d3, npl(x2) or
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        LR chi2(7)    = 349.11
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2818.2771                             Pseudo R2     = 0.0583
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+------------------------------------------------------------------------------
+          y5 | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   1.805485   .0813694    13.11   0.000     1.652844    1.972221
+          x2 |   .7804205     .04404    -4.39   0.000     .6987059    .8716918
+          d2 |    1.52776   .1428349     4.53   0.000     1.271961    1.835002
+          d3 |   2.571805   .2745127     8.85   0.000     2.086322    3.170259
+       _cons |    7.51313   .6627023    22.86   0.000     6.320333    8.931037
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   1.805485   .0813694    13.11   0.000     1.652844    1.972221
+          x2 |   .6985992   .0274419    -9.13   0.000     .6468325     .754509
+          d2 |    1.52776   .1428349     4.53   0.000     1.271961    1.835002
+          d3 |   2.571805   .2745127     8.85   0.000     2.086322    3.170259
+       _cons |   1.743186   .1192314     8.12   0.000     1.524483    1.993263
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   1.805485   .0813694    13.11   0.000     1.652844    1.972221
+          x2 |   .7078912   .0271465    -9.01   0.000     .6566354     .763148
+          d2 |    1.52776   .1428349     4.53   0.000     1.271961    1.835002
+          d3 |   2.571805   .2745127     8.85   0.000     2.086322    3.170259
+       _cons |   .3328931   .0241432   -15.17   0.000     .2887827    .3837413
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   1.805485   .0813694    13.11   0.000     1.652844    1.972221
+          x2 |   .7775241   .0446787    -4.38   0.000     .6947066    .8702145
+          d2 |    1.52776   .1428349     4.53   0.000     1.271961    1.835002
+          d3 |   2.571805   .2745127     8.85   0.000     2.086322    3.170259
+       _cons |   .0612197    .006113   -27.97   0.000     .0503381    .0744537
+------------------------------------------------------------------------------
+Note: _cons estimates baseline odds.
+
+. capture noisily gologit2 y5 x1 x2 d2 d3, npl(x2) vce(robust)
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        Wald chi2(7)  = 265.64
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2818.2771                       Pseudo R2     = 0.0583
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |    .590829   .0563273    10.49   0.000     .4804296    .7012284
+          x2 |  -.2479224   .0555019    -4.47   0.000    -.3567042   -.1391406
+          d2 |   .4238025   .0916921     4.62   0.000     .2440892    .6035158
+          d3 |    .944608   .1108661     8.52   0.000     .7273145    1.161902
+       _cons |   2.016652   .0857378    23.52   0.000     1.848609    2.184695
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |    .590829   .0563273    10.49   0.000     .4804296    .7012284
+          x2 |   -.358678   .0399312    -8.98   0.000    -.4369417   -.2804144
+          d2 |   .4238025   .0916921     4.62   0.000     .2440892    .6035158
+          d3 |    .944608   .1108661     8.52   0.000     .7273145    1.161902
+       _cons |   .5557144   .0673231     8.25   0.000     .4237634    .6876653
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |    .590829   .0563273    10.49   0.000     .4804296    .7012284
+          x2 |  -.3454649   .0388855    -8.88   0.000     -.421679   -.2692507
+          d2 |   .4238025   .0916921     4.62   0.000     .2440892    .6035158
+          d3 |    .944608   .1108661     8.52   0.000     .7273145    1.161902
+       _cons |  -1.099934   .0717615   -15.33   0.000    -1.240584   -.9592839
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |    .590829   .0563273    10.49   0.000     .4804296    .7012284
+          x2 |  -.2516406    .059993    -4.19   0.000    -.3692247   -.1340565
+          d2 |   .4238025   .0916921     4.62   0.000     .2440892    .6035158
+          d3 |    .944608   .1108661     8.52   0.000     .7273145    1.161902
+       _cons |  -2.793286   .1006669   -27.75   0.000    -2.990589   -2.595982
+------------------------------------------------------------------------------
+
+. display as text "  vce(robust): _rc = " _rc
+  vce(robust): _rc = 0
+
+. capture noisily gologit2 y5 x1 x2 d2 d3, npl(x2) vce(cluster cluster_id)
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        Wald chi2(7)  = 232.20
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2818.2771                       Pseudo R2     = 0.0583
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |    .590829   .0558965    10.57   0.000     .4812739    .7003842
+          x2 |  -.2479224    .082264    -3.01   0.003    -.4091568   -.0866879
+          d2 |   .4238025   .0880413     4.81   0.000     .2512447    .5963603
+          d3 |    .944608   .1255812     7.52   0.000     .6984734    1.190743
+       _cons |   2.016652   .1348708    14.95   0.000      1.75231    2.280994
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |    .590829   .0558965    10.57   0.000     .4812739    .7003842
+          x2 |   -.358678   .0653913    -5.49   0.000    -.4868426   -.2305135
+          d2 |   .4238025   .0880413     4.81   0.000     .2512447    .5963603
+          d3 |    .944608   .1255812     7.52   0.000     .6984734    1.190743
+       _cons |   .5557144   .1219634     4.56   0.000     .3166706    .7947581
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |    .590829   .0558965    10.57   0.000     .4812739    .7003842
+          x2 |  -.3454649   .0699679    -4.94   0.000    -.4825995   -.2083302
+          d2 |   .4238025   .0880413     4.81   0.000     .2512447    .5963603
+          d3 |    .944608   .1255812     7.52   0.000     .6984734    1.190743
+       _cons |  -1.099934     .13648    -8.06   0.000     -1.36743   -.8324379
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |    .590829   .0558965    10.57   0.000     .4812739    .7003842
+          x2 |  -.2516406   .0806683    -3.12   0.002    -.4097476   -.0935336
+          d2 |   .4238025   .0880413     4.81   0.000     .2512447    .5963603
+          d3 |    .944608   .1255812     7.52   0.000     .6984734    1.190743
+       _cons |  -2.793286    .152634   -18.30   0.000    -3.092443   -2.494128
+------------------------------------------------------------------------------
+
+. display as text "  vce(cluster): _rc = " _rc
+  vce(cluster): _rc = 0
+
+. if _rc {
+.     capture noisily gologit2 y5 x1 x2 d2 d3, npl(x2) cluster(cluster_id)
+.     display as text "  cluster(): _rc = " _rc
+. }
+
+. capture noisily gologit2 y5 x1 x2 d2 d3 [pweight = w], npl(x2) vce(cluster cl
+> uster_id)
+
+Generalized Ordered Logit Estimates                     Number of obs =  2,000
+                                                        Wald chi2(7)  = 183.26
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2847.3608                       Pseudo R2     = 0.0567
+
+ ( 1)  [Strongly_disagree]x1 - [Disagree]x1 = 0
+ ( 2)  [Strongly_disagree]d2 - [Disagree]d2 = 0
+ ( 3)  [Strongly_disagree]d3 - [Disagree]d3 = 0
+ ( 4)  [Disagree]x1 - [Neutral]x1 = 0
+ ( 5)  [Disagree]d2 - [Neutral]d2 = 0
+ ( 6)  [Disagree]d3 - [Neutral]d3 = 0
+ ( 7)  [Neutral]x1 - [Agree]x1 = 0
+ ( 8)  [Neutral]d2 - [Agree]d2 = 0
+ ( 9)  [Neutral]d3 - [Agree]d3 = 0
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+          y5 | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+Strongly_d~e |
+          x1 |   .5558448   .0605492     9.18   0.000     .4371706     .674519
+          x2 |  -.2561064   .0886389    -2.89   0.004    -.4298355   -.0823773
+          d2 |   .3380087   .1091782     3.10   0.002     .1240233     .551994
+          d3 |   .9375156   .1235771     7.59   0.000     .6953088    1.179722
+       _cons |   2.002434   .1571768    12.74   0.000     1.694373    2.310495
+-------------+----------------------------------------------------------------
+Disagree     |
+          x1 |   .5558448   .0605492     9.18   0.000     .4371706     .674519
+          x2 |  -.3678305    .067663    -5.44   0.000    -.5004477   -.2352134
+          d2 |   .3380087   .1091782     3.10   0.002     .1240233     .551994
+          d3 |   .9375156   .1235771     7.59   0.000     .6953088    1.179722
+       _cons |   .5419996   .1337148     4.05   0.000     .2799233    .8040758
+-------------+----------------------------------------------------------------
+Neutral      |
+          x1 |   .5558448   .0605492     9.18   0.000     .4371706     .674519
+          x2 |  -.3293396   .0630489    -5.22   0.000    -.4529131   -.2057661
+          d2 |   .3380087   .1091782     3.10   0.002     .1240233     .551994
+          d3 |   .9375156   .1235771     7.59   0.000     .6953088    1.179722
+       _cons |  -1.060353   .1321547    -8.02   0.000    -1.319371    -.801334
+-------------+----------------------------------------------------------------
+Agree        |
+          x1 |   .5558448   .0605492     9.18   0.000     .4371706     .674519
+          x2 |  -.2193991   .0768167    -2.86   0.004    -.3699571    -.068841
+          d2 |   .3380087   .1091782     3.10   0.002     .1240233     .551994
+          d3 |   .9375156   .1235771     7.59   0.000     .6953088    1.179722
+       _cons |  -2.611601   .1527805   -17.09   0.000    -2.911046   -2.312157
+------------------------------------------------------------------------------
+
+. display as text "  [pweight], vce(cluster): _rc = " _rc
+  [pweight], vce(cluster): _rc = 0
+
+. if _rc == 0 post_fit gologit2_npl_pw_cluster
+gologit2_npl_pw_cluster: e(cmd) = gologit2, e(vce) = cluster, e(vcetype) = Robu
+> st, e(chi2type) = Wald, e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, k_cat = 5, ll = -2847.360786979627392, ll_0 = -3018.4
+> 12516522262194
+  chi2(7) =  183.2596104700305659, p = 3.991e-36, r2_p =  .0566694342162734621,
+>  iterations = 4, converged = 1
+
+. * Margins after gologit2
+. quietly gologit2 y5 x1 x2 d2 d3, npl(x2)
+
+. capture noisily margins, dydx(*)
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+dy/dx wrt: x1 x2 d2 d3
+
+1._predict: Pr(y5==1), predict(pr outcome(1))
+2._predict: Pr(y5==2), predict(pr outcome(2))
+3._predict: Pr(y5==3), predict(pr outcome(3))
+4._predict: Pr(y5==4), predict(pr outcome(4))
+5._predict: Pr(y5==5), predict(pr outcome(5))
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+x1           |
+    _predict |
+          1  |  -.0508719   .0047514   -10.71   0.000    -.0601845   -.0415593
+          2  |   -.058763   .0045067   -13.04   0.000    -.0675959     -.04993
+          3  |  -.0084886   .0029306    -2.90   0.004    -.0142325   -.0027447
+          4  |   .0672341   .0049523    13.58   0.000     .0575277    .0769405
+          5  |   .0508894   .0047395    10.74   0.000     .0416002    .0601786
+-------------+----------------------------------------------------------------
+x2           |
+    _predict |
+          1  |   .0213467   .0048927     4.36   0.000     .0117573    .0309362
+          2  |   .0452099   .0063052     7.17   0.000      .032852    .0575679
+          3  |   .0025115   .0075866     0.33   0.741    -.0123579     .017381
+          4  |  -.0473939   .0069338    -6.84   0.000    -.0609838   -.0338039
+          5  |  -.0216744   .0049851    -4.35   0.000     -.031445   -.0119037
+-------------+----------------------------------------------------------------
+d2           |
+    _predict |
+          1  |  -.0364905   .0082682    -4.41   0.000    -.0526959    -.020285
+          2  |  -.0421508   .0093204    -4.52   0.000    -.0604184   -.0238832
+          3  |  -.0060889   .0024599    -2.48   0.013    -.0109102   -.0012676
+          4  |   .0482271    .010593     4.55   0.000     .0274652     .068989
+          5  |    .036503   .0083011     4.40   0.000     .0202331    .0527729
+-------------+----------------------------------------------------------------
+d3           |
+    _predict |
+          1  |  -.0813331   .0101765    -7.99   0.000    -.1012787   -.0613875
+          2  |  -.0939493   .0107429    -8.75   0.000     -.115005   -.0728936
+          3  |  -.0135714   .0047883    -2.83   0.005    -.0229564   -.0041865
+          4  |   .1074928   .0120057     8.95   0.000     .0839621    .1310234
+          5  |   .0813611   .0101229     8.04   0.000     .0615206    .1012017
+------------------------------------------------------------------------------
+
+. display as text "  margins, dydx(*): _rc = " _rc
+  margins, dydx(*): _rc = 0
+
+. capture noisily margins, dydx(*) predict(outcome(1))
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(y5==1), predict(outcome(1))
+dy/dx wrt:  x1 x2 d2 d3
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |  -.0508719   .0047514   -10.71   0.000    -.0601845   -.0415593
+          x2 |   .0213467   .0048927     4.36   0.000     .0117573    .0309362
+          d2 |  -.0364905   .0082682    -4.41   0.000    -.0526959    -.020285
+          d3 |  -.0813331   .0101765    -7.99   0.000    -.1012787   -.0613875
+------------------------------------------------------------------------------
+
+. display as text "  margins, dydx(*) predict(outcome(1)): _rc = " _rc
+  margins, dydx(*) predict(outcome(1)): _rc = 0
+
+. if _rc == 0 post_margins gologit2_npl_ame1
+gologit2_npl_ame1: r(N) = 2000, columns = 4, test statistic row: z
+  columns: x1 x2 d2 d3
+
+. * The likelihood-ratio test of the constraints
+. estimates store npl
+
+. capture noisily lrtest po npl
+test involves different estimators: gologit2 vs. ologit
+
+. display as text "  lrtest po npl: _rc = " _rc
+  lrtest po npl: _rc = 498
+
+. if _rc {
+.     capture noisily lrtest po npl, force
+
+Likelihood-ratio test
+Assumption: po nested within npl
+
+ LR chi2(3) =   7.38
+Prob > chi2 = 0.0608
+.     display as text "  lrtest po npl, force: _rc = " _rc ", chi2(" r(df) ") =
+>  " %21.0g r(chi2)
+  lrtest po npl, force: _rc = 0, chi2(3) =  7.377000380161916837
+. }
+
+. quietly gologit2 y5 x1 x2 d2 d3
+
+. estimates store full_g
+
+. capture noisily lrtest po full_g, force
+
+Likelihood-ratio test
+Assumption: po nested within full_g
+
+LR chi2(12) =  32.64
+Prob > chi2 = 0.0011
+
+. display as text "  lrtest po full, force: _rc = " _rc ", chi2(" r(df) ") = " 
+> %21.0g r(chi2)
+  lrtest po full, force: _rc = 0, chi2(12) =  32.64341255751969584
+
+. 
+. * A negative predicted probability: a fully generalized fit with few rows
+. preserve
+
+. keep in 1/150
+(1,850 observations deleted)
+
+. capture noisily gologit2 y5 x1 x2 d2 d3
+conformability error
+
+. display as text "  150 rows, fully generalized: _rc = " _rc
+  150 rows, fully generalized: _rc = 503
+
+. if _rc == 0 {
+.     predict double gp1 gp2 gp3 gp4 gp5
+.     quietly count if gp1 < 0 | gp2 < 0 | gp3 < 0 | gp4 < 0 | gp5 < 0
+.     display as text "  150 rows, fully generalized: rows with a negative pred
+> icted probability = " r(N)
+. }
+
+. restore
+
+. 
+. * An outcome whose cumulative curves cross: x2 raises P(y > 1) and lowers
+. * P(y > 4). Drawn with the cumulative probabilities made monotone, so the
+. * data are valid; a fully generalized fit can still give negative fitted
+. * probabilities at the extremes of x2.
+. preserve
+
+. set seed 20261030
+
+. generate double u_c = runiform()
+
+. generate double q1 = invlogit(2.2 + 1.5 * x2)
+
+. generate double q2 = min(q1, invlogit(1.0 + 0.5 * x2))
+
+. generate double q3 = min(q2, invlogit(-0.5 - 0.5 * x2))
+
+. generate double q4 = min(q3, invlogit(-2.2 - 1.5 * x2))
+
+. generate byte y_cross = 1 + (u_c < q1) + (u_c < q2) + (u_c < q3) + (u_c < q4)
+
+. tabulate y_cross
+
+    y_cross |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          1 |        459       22.95       22.95
+          2 |        193        9.65       32.60
+          3 |        642       32.10       64.70
+          4 |        349       17.45       82.15
+          5 |        357       17.85      100.00
+------------+-----------------------------------
+      Total |      2,000      100.00
+
+. capture noisily gologit2 y_cross x2
+
+Generalized Ordered Logit Estimates                    Number of obs =   2,000
+                                                       LR chi2(4)    = 1802.49
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2179.5882                            Pseudo R2     =  0.2925
+
+------------------------------------------------------------------------------
+     y_cross | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+1            |
+          x2 |   2.003739   .0985548    20.33   0.000     1.810575    2.196903
+       _cons |   2.528337   .1178512    21.45   0.000     2.297353    2.759321
+-------------+----------------------------------------------------------------
+2            |
+          x2 |   .6434946   .0505095    12.74   0.000     .5444979    .7424913
+       _cons |   1.029449    .056655    18.17   0.000     .9184076    1.140491
+-------------+----------------------------------------------------------------
+3            |
+          x2 |  -.5191083    .045356   -11.45   0.000    -.6080044   -.4302122
+       _cons |  -.5261957   .0497245   -10.58   0.000    -.6236539   -.4287375
+-------------+----------------------------------------------------------------
+4            |
+          x2 |  -1.790272   .0893608   -20.03   0.000    -1.965416   -1.615128
+       _cons |  -2.280687   .1038672   -21.96   0.000    -2.484263   -2.077111
+------------------------------------------------------------------------------
+
+WARNING! 492 in-sample cases have an outcome with a predicted probability that 
+> is
+less than 0. See the gologit2 help section on Warning Messages for more informa
+> tion.
+
+. display as text "  crossing outcome, fully generalized logit: _rc = " _rc
+  crossing outcome, fully generalized logit: _rc = 0
+
+. if _rc == 0 {
+.     predict double gp1 gp2 gp3 gp4 gp5
+(option p assumed; predicted probabilities)
+.     quietly count if gp1 < 0 | gp2 < 0 | gp3 < 0 | gp4 < 0 | gp5 < 0
+.     display as text "  crossing outcome: rows with a negative predicted proba
+> bility = " r(N)
+  crossing outcome: rows with a negative predicted probability = 492
+.     summarize gp1-gp5
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+         gp1 |      2,000    .2501973     .296781   7.98e-06   .9976518
+         gp2 |      2,000    .0616135    .1480083  -.2819621   .1896985
+         gp3 |      2,000    .2849934    .3168323  -.6939981   .9302398
+         gp4 |      2,000    .1481162    .1528373  -.2223905   .2809455
+         gp5 |      2,000    .2550796    .2854733   .0000273   .9954376
+. }
+
+. capture noisily gologit2 y_cross x2, link(probit)
+
+Generalized Ordered Probit Estimates                   Number of obs =   2,000
+                                                       LR chi2(4)    = 1770.17
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -2195.7483                            Pseudo R2     =  0.2873
+
+------------------------------------------------------------------------------
+     y_cross | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+1            |
+          x2 |   1.054159   .0449376    23.46   0.000     .9660831    1.142235
+       _cons |   1.333885    .052909    25.21   0.000     1.230186    1.437585
+-------------+----------------------------------------------------------------
+2            |
+          x2 |   .3888038   .0282225    13.78   0.000     .3334888    .4441188
+       _cons |   .5986059   .0320327    18.69   0.000      .535823    .6613888
+-------------+----------------------------------------------------------------
+3            |
+          x2 |  -.3070478   .0262078   -11.72   0.000    -.3584142   -.2556814
+       _cons |  -.3338632   .0296421   -11.26   0.000    -.3919606   -.2757659
+-------------+----------------------------------------------------------------
+4            |
+          x2 |  -.9909004    .046992   -21.09   0.000    -1.083003   -.8987977
+       _cons |  -1.292044   .0517422   -24.97   0.000    -1.393457   -1.190631
+------------------------------------------------------------------------------
+
+WARNING! 491 in-sample cases have an outcome with a predicted probability that 
+> is
+less than 0. See the gologit2 help section on Warning Messages for more informa
+> tion.
+
+. display as text "  crossing outcome, fully generalized probit: _rc = " _rc
+  crossing outcome, fully generalized probit: _rc = 0
+
+. restore
+
+. 
+. * ------------------------------------------------------------------ save
+. frame ores: save "validation/output/19_stata_ordered_results.dta", replace
+file validation/output/19_stata_ordered_results.dta saved
+
+. display as text "Done " c(current_date) " " c(current_time)
+Done 29 Oct 2026 07:56:51
+
+. log close ord
+      name:  ord
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/19_stata_ordered_behavior.log
+  log type:  text
+ closed on:  29 Oct 2026, 07:56:51
+-------------------------------------------------------------------------------

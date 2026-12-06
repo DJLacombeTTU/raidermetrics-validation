@@ -1,0 +1,768 @@
+"part","model","case","family","quantity","term","stata","r","rel","pass"
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","_cons",3.07991197474923,3.07991197474923,1.44188929258675e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","_cons",0.270614017044613,0.270614017044608,1.92822540115433e-14,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","_cons",11.3811989799533,11.3811989799536,1.87293817728244e-14,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","_cons",5.18814930507e-30,5.18814930505303e-30,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","x1",1.75548368003782,1.75548368003782,1.2648628264106e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","x1",0.168040173458663,0.168040173458663,1.65172262348662e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","x1",10.4468094974305,10.4468094974305,3.40076430002321e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","x1",1.51537525723e-25,1.51537525722808e-25,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","x2",-1.7678358168598,-1.7678358168598,3.76807511434147e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","x2",0.127998029351276,0.127998029351276,4.33687545914585e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","x2",-13.8114299557548,-13.8114299557548,1.28614983755545e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","x2",2.1747138853e-43,2.1747138852955e-43,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","2.fl",1.52499838600938,1.52499838600939,1.45603173722746e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","2.fl",0.388789248552559,0.388789248552555,8.85233166593789e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","2.fl",3.92242941821789,3.92242941821793,1.05292644207272e-14,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","2.fl",8.76605774518e-05,8.76605774518179e-05,2.04538846864591e-13,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","3.fl",2.86918836654036,2.86918836654036,6.19114750399662e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","3.fl",0.428491999417738,0.428491999417735,7.64345174961196e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","3.fl",6.69601385892665,6.6960138589267,8.22385723530065e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","3.fl",2.14181419797e-11,2.14181419796577e-11,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","b","lnsigma",1.9530424215456,1.9530424215456,2.27383289247051e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","se","lnsigma",0.0219916631386931,0.0219916631386931,6.31047671123939e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","z","lnsigma",88.8083092774063,88.8083092774064,9.60103046493919e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","ll","",-4858.67544265478,-4858.67544265478,0,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","N","",1960,1960,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_kept|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","b","_cons",3.07991197474923,3.07991197474923,1.44188929258675e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","se","_cons",0.270614017044608,0.270614017044608,4.10260723649857e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","b","x1",1.75548368003782,1.75548368003782,1.2648628264106e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","se","x1",0.168040173458663,0.168040173458663,1.65172262348662e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","b","x2",-1.7678358168598,-1.7678358168598,2.51205007622765e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","se","x2",0.127998029351276,0.127998029351276,2.16843772957292e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","b","2.fl",1.52499838600938,1.52499838600939,1.45603173722746e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","se","2.fl",0.388789248552555,0.388789248552555,0,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","b","3.fl",2.86918836654036,2.86918836654036,0,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_kept|oim|none|","tobit","se","3.fl",0.428491999417735,0.428491999417735,1.2955002965444e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","_cons",2.65852614799601,2.65852614799601,0,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","_cons",0.26365505942306,0.26365505942306,1.8949014753389e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","_cons",10.0833496380214,10.0833496380214,1.23317134902423e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","_cons",6.54558582719e-24,6.545585827193e-24,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","x1",1.63239106517998,1.63239106517998,1.36024148662287e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","x1",0.163840570936714,0.163840570936714,1.69405999118192e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","x1",9.9632896531502,9.9632896531502,3.56580386848153e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","x1",2.20638676276e-23,2.20638676276096e-23,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","x2",-1.77590009604556,-1.77590009604556,1.25032148722478e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","x2",0.124236812117604,0.124236812117604,1.11704313490253e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","x2",-14.2944757336857,-14.2944757336857,1.24268764555959e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","x2",2.36882963882e-46,2.36882963882414e-46,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","2.flu",1.59034694459599,1.59034694459599,2.79240458416373e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","2.flu",0.378514051363253,0.378514051363252,8.79932742755458e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","2.flu",4.2015532550726,4.20155325507261,1.05696437219713e-15,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","2.flu",2.65089868361e-05,2.65089868361493e-05,1.85875080448132e-12,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","3.flu",2.84948542865989,2.84948542865989,0,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","3.flu",0.417715062293176,0.417715062293175,7.9735431506605e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","3.flu",6.82160086116303,6.82160086116303,5.20803510951063e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","3.flu",9.00315235795e-12,9.00315235795076e-12,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","b","lnsigma",1.92455763860353,1.92455763860353,2.30748719052289e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","se","lnsigma",0.0219347732138022,0.0219347732138022,1.58171088350734e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","z","lnsigma",87.7400290326468,87.7400290326467,8.09827331485972e-16,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","ll","",-4804.55281776619,-4804.55281776619,0,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","N","",1960,1960,NA,TRUE
+"edge (judged)","tobit","tobit|f_lim_up_kept|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","b","_cons",2.65852614799601,2.65852614799601,0,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","se","_cons",0.26365505942306,0.26365505942306,2.10544608370989e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","b","x1",1.63239106517998,1.63239106517998,1.36024148662287e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","se","x1",0.163840570936714,0.163840570936714,1.69405999118192e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","b","x2",-1.77590009604556,-1.77590009604556,1.25032148722478e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","se","x2",0.124236812117604,0.124236812117604,1.11704313490253e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","b","2.flu",1.59034694459599,1.59034694459599,2.79240458416373e-16,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","se","2.flu",0.378514051363252,0.378514051363252,0,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","b","3.flu",2.84948542865989,2.84948542865989,0,TRUE
+"edge (command, reported)","tobit","tobit|f_lim_up_kept|oim|none|","tobit","se","3.flu",0.417715062293175,0.417715062293175,0,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","_cons",3.08012920645238,3.08012920645238,4.32536280218148e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","_cons",0.270848929834702,0.270848929834705,1.04525748524165e-14,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","_cons",11.3721298745103,11.3721298745102,9.84076704338864e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","_cons",5.75655101861e-30,5.75655101861952e-30,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","x1",1.76474001022519,1.76474001022519,0,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","x1",0.16807004866943,0.16807004866943,1.6514290223251e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","x1",10.5000267697678,10.5000267697678,3.38352821064196e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","x1",8.63556334502e-26,8.6355633450213e-26,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","x2",-1.7616401902421,-1.7616401902421,1.26044243401666e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","x2",0.128025665157704,0.128025665157704,4.33593929489671e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","x2",-13.760054970791,-13.760054970791,1.16185666325744e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","x2",4.43189773509e-43,4.43189773509229e-43,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","2.fr",1.52507841502552,1.52507841502551,7.27977665729786e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","2.fr",0.389136155662087,0.389136155662089,4.70752451032135e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","2.fr",3.91913830887985,3.91913830887983,5.77896157709898e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","2.fr",8.88661107658e-05,8.88661107657646e-05,3.98343087444862e-13,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","3.fr",2.87065682339147,2.87065682339147,7.73497560264629e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","3.fr",0.429166535282465,0.429166535282467,4.00973875336383e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","3.fr",6.68891115077761,6.68891115077757,4.64742975183497e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","3.fr",2.24837179595e-11,2.24837179595522e-11,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","4.fr",-15.2625629947686,-15.2625629947686,8.14705752897713e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","4.fr",2.91677515601884,2.91677515601884,1.06577446072102e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","4.fr",-5.23268410431772,-5.23268410431772,5.0921003561093e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","4.fr",1.67066117113e-07,1.67066117112806e-07,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","b","lnsigma",1.95392468775005,1.95392468775005,0,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","se","lnsigma",0.0219970901070581,0.0219970901070581,1.26178396690402e-15,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","z","lnsigma",88.8265074262304,88.8265074262303,9.59906347348218e-16,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","ll","",-4863.15074929326,-4863.15074929326,0,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|f_rare|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","_cons",3.08012920657092,3.08012920645238,3.84859247837303e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","_cons",0.270848929823875,0.270848929834705,3.99837631923181e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","x1",1.76474001017559,1.76474001022519,2.81049225778989e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","x1",0.168070048663026,0.16807004866943,3.81017704030847e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","x2",-1.76164019019186,-1.7616401902421,2.8515367317489e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","x2",0.128025665152676,0.128025665157704,3.92729869604917e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","2.fr",1.52507841498277,1.52507841502551,2.80261209618647e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","2.fr",0.389136155647751,0.389136155662089,3.68457943422852e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","3.fr",2.87065682329831,2.87065682339147,3.24523995399266e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","3.fr",0.42916653526645,0.429166535282467,3.73218722378421e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","b","4.fr",-15.2625629943884,-15.2625629947686,2.49097447813837e-11,TRUE
+"edge (command, reported)","tobit","tobit|f_rare|oim|none|","tobit","se","4.fr",2.9167751558994,2.91677515601884,4.09513178787443e-11,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","_cons",1.34696966370377,1.34696966370368,6.79171771230314e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","_cons",0.298088161095085,0.298088161095085,2.04846331803516e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","_cons",4.51869560587517,4.51869560587488,6.60429413814128e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","_cons",6.22217732977e-06,6.22217732977948e-06,1.52303673000862e-12,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","xcp",1.29144075890586,1.29144075890589,2.13200108644785e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","xcp",0.106238428600134,0.106238428600135,6.9233210948795e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","xcp",12.1560604380422,12.1560604380423,1.46129319482581e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","xcp",5.32660905284e-34,5.32660905282375e-34,NA,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","x1",0.0081842914395462,0.00818429143953643,1.19332177280122e-12,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","x1",0.217174795083186,0.217174795083188,7.92378179756003e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","x1",0.0376852729913308,0.0376852729912856,1.20069522006229e-12,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","x1",0.969938618106823,0.969938618106859,3.72005481859702e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","x2",-1.7052670299474,-1.70526702994743,1.88806017759706e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","x2",0.125518092159308,0.12551809215931,1.01718920065997e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","x2",-13.5858265578404,-13.5858265578406,9.1525516116836e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","x2",4.86014110665e-42,4.86014110663895e-42,NA,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","2.f1",1.35789701401122,1.35789701401125,2.07671602002988e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","2.f1",0.379796731711404,0.379796731711405,2.19240240619444e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","2.f1",3.57532569564881,3.57532569564888,1.87556257515133e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","2.f1",0.0003497921618286,0.000349792161828509,2.60053174994043e-13,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","3.f1",2.57631073338465,2.57631073338471,2.30981276244298e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","3.f1",0.418634850716009,0.418634850716011,3.31501015361684e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","3.f1",6.15407610947411,6.15407610947423,1.97723332201871e-14,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","3.f1",7.55164145907e-10,7.55164145905995e-10,NA,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","b","lnsigma",1.93124470257647,1.93124470257648,4.02412038309181e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","se","lnsigma",0.0219669404692541,0.0219669404692543,8.686670891858e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","z","lnsigma",87.9159619556273,87.915961955627,3.39446833522523e-15,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","ll","",-4822.03760077991,-4822.03760077991,0,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|x_cpos|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","_cons",1.34696966370368,1.34696966370368,3.29695034577822e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","_cons",0.298088161095085,0.298088161095085,0,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","xcp",1.29144075890589,1.29144075890589,3.43871142975459e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","xcp",0.106238428600135,0.106238428600135,2.61257399806774e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","x1",0.0081842914395364,0.00818429143953643,4.02719603609646e-15,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","x1",0.217174795083188,0.217174795083188,5.1121172887484e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","x2",-1.70526702994743,-1.70526702994743,1.30211046730832e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","x2",0.12551809215931,0.12551809215931,4.42256174199989e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","2.f1",1.35789701401125,1.35789701401125,1.63520946459046e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","2.f1",0.379796731711405,0.379796731711405,0,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","b","3.f1",2.57631073338471,2.57631073338471,1.72374086749476e-16,TRUE
+"edge (command, reported)","tobit","tobit|x_cpos|oim|none|","tobit","se","3.f1",0.41863485071601,0.418634850716011,2.65200812289347e-16,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","_cons",4.59803398523116,4.59803398523114,5.02228539118603e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","_cons",0.169514794860269,0.169514794860268,6.3856812610475e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","_cons",27.1246765748164,27.1246765748165,1.57172617443069e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","_cons",5.038737762e-162,5.03873776199178e-162,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","x1",1.11364371553082,1.11364371553082,1.1963140553576e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","x1",0.107264267547655,0.107264267547655,0,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","x1",10.3822432296576,10.3822432296577,1.71095667873197e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","x1",2.98673397566e-25,2.98673397565836e-25,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","x2",-1.13777394219765,-1.13777394219765,2.53704163627607e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","x2",0.0802434539608876,0.0802434539608876,5.18838127827055e-16,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","x2",-14.1790250299075,-14.1790250299075,2.38033150216006e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","x2",1.23551148192e-45,1.23551148192033e-45,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","2.f1",0.963524951708537,0.963524951708539,2.07405261356406e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","2.f1",0.250184660436201,0.2501846604362,3.3282107185033e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","2.f1",3.85125510904073,3.85125510904075,5.18896148851337e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","2.f1",0.0001175140047505,0.00011751400475048,1.6883859756642e-13,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","3.f1",1.62817762593149,1.62817762593149,3.68215619567057e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","3.f1",0.276929818297284,0.276929818297284,2.6058767179476e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","3.f1",5.87938718893622,5.87938718893625,6.04265982938825e-15,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","3.f1",4.11788128587e-09,4.11788128586971e-09,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","b","lnsigma",1.57784370669333,1.57784370669333,2.81453231372793e-16,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","se","lnsigma",0.0158113883008419,0.0158113883008419,2.19427091786044e-16,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","z","lnsigma",99.7915980982715,99.7915980982715,5.69621290209528e-16,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","ll","",-5993.564479796,-5993.564479796,0,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|no_cens|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","b","_cons",4.59803398523116,4.59803398523114,5.02228539118603e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","se","_cons",0.169514794860268,0.169514794860268,0,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","b","x1",1.11364371553082,1.11364371553082,1.1963140553576e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","se","x1",0.107264267547655,0.107264267547655,0,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","b","x2",-1.13777394219765,-1.13777394219765,2.53704163627607e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","se","x2",0.0802434539608875,0.0802434539608876,6.91784170436073e-16,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","b","2.f1",0.963524951708536,0.963524951708539,2.65017833955408e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","se","2.f1",0.2501846604362,0.2501846604362,0,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","b","3.f1",1.62817762593149,1.62817762593149,3.68215619567057e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_cens|oim|none|","tobit","se","3.f1",0.276929818297284,0.276929818297284,0,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","_cons",2.83595850596247,2.83595850596247,0,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","_cons",0.272239341391057,0.27223934139105,2.46725887032395e-14,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","_cons",10.4171516558614,10.4171516558617,2.42141690481102e-14,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","_cons",2.07061591663e-25,2.07061591662092e-25,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","x1",1.80453208868648,1.80453208868648,1.23048299510516e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","x1",0.1695572927488,0.1695572927488,0,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","x1",10.6426097010165,10.6426097010165,5.00729677016319e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","x1",1.88766903416e-26,1.88766903415687e-26,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","x2",-1.85287283007381,-1.85287283007381,2.39676033153539e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","x2",0.12915663111872,0.12915663111872,8.59594288739727e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","x2",-14.345936511542,-14.345936511542,1.11440696407235e-15,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","x2",1.12964983555e-46,1.12964983555177e-46,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","2.f1",1.6042947195337,1.6042947195337,4.1521910323853e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","2.f1",0.391316073318235,0.39131607331823,1.12067488311502e-14,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","2.f1",4.09974143389971,4.09974143389975,1.10487698151293e-14,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","2.f1",4.13611983781e-05,4.13611983780566e-05,1.04852104387837e-12,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","3.f1",2.95499540467443,2.95499540467443,3.00568460544859e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","3.f1",0.431373238393184,0.43137323839318,9.52267045219193e-15,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","3.f1",6.85020567265937,6.85020567265943,9.46497488343845e-15,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","3.f1",7.37438875844e-12,7.37438875843405e-12,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","b","lnsigma",1.96616086207894,1.96616086207894,2.25866163046548e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","se","lnsigma",0.0220480938301271,0.0220480938301271,3.14716272407447e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","z","lnsigma",89.1760021173497,89.1760021173498,7.96786936944171e-16,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","ll","",-4898.38135004792,-4898.38135004792,0,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|collinear|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","b","_cons",2.83595850603337,2.83595850596247,2.49976086975064e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","se","_cons",0.272239341385162,0.27223934139105,2.16280728195365e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","b","x1",1.80453208865783,1.80453208868648,1.58729845402576e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","se","x1",0.169557292745346,0.1695572927488,2.03660360709724e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","b","x2",-1.85287283004383,-1.85287283007381,1.61826860824938e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","se","x2",0.129156631115986,0.12915663111872,2.11670795630714e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","b","2.f1",1.60429471950791,1.6042947195337,1.60776988964991e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","se","2.f1",0.391316073310547,0.39131607331823,1.96346495249156e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","b","3.f1",2.95499540462017,2.95499540467443,1.83608255493038e-11,TRUE
+"edge (command, reported)","tobit","tobit|collinear|oim|none|","tobit","se","3.f1",0.43137323838459,0.43137323839318,1.9912161285005e-11,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","_cons",2.73584655306544,2.73584655306545,1.62322411449747e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","_cons",0.273427095096758,0.273427095096764,2.19261530422001e-14,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","_cons",10.0057624212308,10.0057624212306,2.2191672715903e-14,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","_cons",1.43779868947e-23,1.43779868946878e-23,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","x1_miss",1.77741234452066,1.77741234452066,2.49851539075378e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","x1_miss",0.169765501150648,0.169765501150648,1.63493615767075e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","x1_miss",10.4698088390963,10.4698088390963,5.08994060932707e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","x1_miss",1.18882832313e-25,1.18882832313157e-25,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","x2",-1.85870714241677,-1.85870714241677,4.77847423852517e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","x2",0.129228955768603,0.129228955768603,8.59113205722343e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","x2",-14.3830547214585,-14.3830547214585,2.47006894404712e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","x2",6.6110921582e-47,6.61109215820146e-47,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","2.f1",1.60977676155999,1.60977676155999,0,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","2.f1",0.393102817632694,0.393102817632698,9.74368349233167e-15,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","2.f1",4.09505271738887,4.09505271738883,9.32629557732725e-15,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","2.f1",4.22072337334e-05,4.22072337334055e-05,1.29240694018768e-13,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","3.f1",3.01670502230934,3.01670502230934,2.94420042109456e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","3.f1",0.432677937068804,0.432677937068808,8.59587886012965e-15,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","3.f1",6.97217205653272,6.97217205653267,8.40767772580766e-15,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","3.f1",3.12084532968e-12,3.12084532967893e-12,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","b","lnsigma",1.96309711308772,1.96309711308772,1.13109332923312e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","se","lnsigma",0.0221922803692936,0.0221922803692936,6.25343028155705e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","z","lnsigma",88.4585576795419,88.4585576795419,0,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","ll","",-4825.98435557776,-4825.98435557776,1.88457863673295e-16,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","N","",1975,1975,NA,TRUE
+"edge (judged)","tobit","tobit|x1_miss|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","b","_cons",2.73584655306544,2.73584655306545,1.62322411449747e-16,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","se","_cons",0.273427095096764,0.273427095096764,0,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","b","x1_miss",1.77741234452066,1.77741234452066,2.49851539075378e-16,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","se","x1_miss",0.169765501150648,0.169765501150648,1.63493615767075e-16,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","b","x2",-1.85870714241677,-1.85870714241677,1.19461855963129e-16,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","se","x2",0.129228955768603,0.129228955768603,0,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","b","2.f1",1.60977676155999,1.60977676155999,0,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","se","2.f1",0.393102817632698,0.393102817632698,1.41212804236691e-16,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","b","3.f1",3.01670502230934,3.01670502230934,0,TRUE
+"edge (command, reported)","tobit","tobit|x1_miss|oim|none|","tobit","se","3.f1",0.432677937068808,0.432677937068808,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","_cons",2.83595850596247,2.83595850596247,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","_cons",0.950474610201814,0.950474610201766,4.98766854397413e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","_cons",2.98372883980595,2.9837288398061,5.0009227554109e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","_cons",0.0028475900776977,0.00284759007769634,4.760820060072e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","x1",1.80453208868648,1.80453208868648,1.23048299510516e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","x1",0.302947792419829,0.302947792419829,1.28265684167887e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","x1",5.95657777953283,5.95657777953282,1.3419795851181e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","x1",2.57574553881e-09,2.57574553880906e-09,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","x2",-1.85287283007381,-1.85287283007381,2.39676033153539e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","x2",0.16461486026413,0.164614860264133,1.87156183128996e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","x2",-11.2558053817306,-11.2558053817303,1.9095850565816e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","x2",2.16836155687e-29,2.16836155687229e-29,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","2.f1",1.6042947195337,1.6042947195337,4.1521910323853e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","2.f1",0.284243808711884,0.284243808711838,1.59555315422597e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","2.f1",5.6440797314247,5.6440797314256,1.59410352434722e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","2.f1",1.66067106107e-08,1.6606710610655e-08,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","3.f1",2.95499540467443,2.95499540467443,3.00568460544859e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","3.f1",0.130588533635157,0.130588533635205,3.66847855466391e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","3.f1",22.6282914924997,22.6282914924914,3.67230433524853e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","3.f1",2.2827748266e-113,2.28277482703018e-113,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","b","lnsigma",1.96616086207894,1.96616086207894,2.25866163046548e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","se","lnsigma",0.0142057082474418,0.0142057082474411,5.10438761889202e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","z","lnsigma",138.406394657092,138.406394657099,5.09267216749847e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","ll","",-4898.38135004792,-4898.38135004792,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","N_clust","",3,3,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g3","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","b","_cons",2.83595850603337,2.83595850596247,2.49976086975064e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","se","_cons",0.95047461018745,0.950474610201766,1.50620581594467e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","b","x1",1.80453208865783,1.80453208868648,1.58729845402576e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","se","x1",0.302947792421088,0.302947792419829,4.15580816703955e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","b","x2",-1.85287283004383,-1.85287283007381,1.61826860824938e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","se","x2",0.164614860266689,0.164614860264133,1.55255327410071e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","b","2.f1",1.60429471950791,1.6042947195337,1.60776988964991e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","se","2.f1",0.284243808705628,0.284243808711838,2.18487276232784e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","b","3.f1",2.95499540462017,2.95499540467443,1.83608255493038e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g3","tobit","se","3.f1",0.130588533640377,0.130588533635205,3.96068158577353e-11,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","_cons",2.83595850596247,2.83595850596247,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","_cons",0.673104456265427,0.673104456265394,5.03069054674571e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","_cons",4.21325171682441,4.21325171682462,5.03826157503625e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","_cons",2.517202643e-05,2.51720264299475e-05,2.08561286144061e-12,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","x1",1.80453208868648,1.80453208868648,1.23048299510516e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","x1",0.0956066878707803,0.0956066878707807,4.49980468545997e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","x1",18.8745382658318,18.8745382658317,4.89392399156223e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","x1",1.84731306671e-79,1.84731306671428e-79,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","x2",-1.85287283007381,-1.85287283007381,2.39676033153539e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","x2",0.257003229562929,0.257003229562927,7.34379542651095e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","x2",-7.20953130910026,-7.20953130910031,7.51489677745345e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","x2",5.61447878656e-13,5.61447878656234e-13,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","2.f1",1.6042947195337,1.6042947195337,4.1521910323853e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","2.f1",0.325794494419465,0.325794494419455,3.10104366315087e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","2.f1",4.92425362310805,4.9242536231082,3.06625821709232e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","2.f1",8.46829469996e-07,8.46829469995765e-07,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","3.f1",2.95499540467443,2.95499540467443,3.00568460544859e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","3.f1",0.66955310592786,0.669553105927833,4.04589890794617e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","3.f1",4.41338465688906,4.41338465688924,4.04505558066532e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","3.f1",1.01766947512e-05,1.01766947511433e-05,5.56909447386323e-12,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","b","lnsigma",1.96616086207894,1.96616086207894,2.25866163046548e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","se","lnsigma",0.0277362540047029,0.027736254004703,2.87700278059909e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","z","lnsigma",70.8877580132328,70.8877580132327,2.205167806803e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","ll","",-4898.38135004792,-4898.38135004792,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","N_clust","",5,5,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g5","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","b","_cons",2.83595850603337,2.83595850596247,2.49976086975064e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","se","_cons",0.673104456259479,0.673104456265394,8.78671956741762e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","b","x1",1.80453208865783,1.80453208868648,1.58729845402576e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","se","x1",0.0956066878704103,0.0956066878707807,3.87462214416074e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","b","x2",-1.85287283004383,-1.85287283007381,1.61826860824938e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","se","x2",0.257003229558874,0.257003229562927,1.57682087506347e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","b","2.f1",1.60429471950791,1.6042947195337,1.60776988964991e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","se","2.f1",0.325794494418425,0.325794494419455,3.15914563508134e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","b","3.f1",2.95499540462017,2.95499540467443,1.83608255493038e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g5","tobit","se","3.f1",0.669553105922085,0.669553105927833,8.58410412153545e-12,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","_cons",2.83595850596247,2.83595850596247,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","_cons",0.926487833203207,0.926487833203162,4.85317031545508e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","_cons",3.0609776020021,3.06097760200225,4.86020822898075e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","_cons",0.0022061559712036,0.00220615597120249,5.01862639357593e-13,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","x1",1.80453208868648,1.80453208868648,1.23048299510516e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","x1",0.211448163968991,0.211448163968992,1.57517048687351e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","x1",8.53415822967896,8.53415822967895,1.24888017652825e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","x1",1.4117951756e-17,1.411795175596e-17,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","x2",-1.85287283007381,-1.85287283007381,2.39676033153539e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","x2",0.229177917814867,0.22917791781487,1.15053828424025e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","x2",-8.08486632455831,-8.08486632455822,1.14251184794772e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","x2",6.22324175204e-16,6.22324175204519e-16,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","2.f1",1.6042947195337,1.6042947195337,4.1521910323853e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","2.f1",0.314854442552788,0.314854442552763,8.03961499041312e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","2.f1",5.0953536069758,5.09535360697621,8.03575734020042e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","2.f1",3.48090917757e-07,3.48090917756683e-07,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","3.f1",2.95499540467443,2.95499540467443,3.00568460544859e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","3.f1",0.167758683722802,0.167758683722806,2.15084235877397e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","3.f1",17.6145600281244,17.614560028124,2.13793389872685e-14,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","3.f1",1.90464250883e-69,1.90464250884239e-69,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","b","lnsigma",1.96616086207894,1.96616086207894,2.25866163046548e-16,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","se","lnsigma",0.059698389355012,0.0596983893550122,3.02204537594348e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","z","lnsigma",32.9349063403814,32.9349063403813,2.58889845958569e-15,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","pvalue","lnsigma",6.9586123879e-238,6.95861238788115e-238,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","ll","",-4898.38135004792,-4898.38135004792,0,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","N_clust","",6,6,NA,TRUE
+"edge (judged)","tobit","tobit|few_clust|cluster|none|g6","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","b","_cons",2.83595850603337,2.83595850596247,2.49976086975064e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","se","_cons",0.926487833198181,0.926487833203162,5.37563507040284e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","b","x1",1.80453208865783,1.80453208868648,1.58729845402576e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","se","x1",0.211448163967838,0.211448163968992,5.4582282654312e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","b","x2",-1.85287283004383,-1.85287283007381,1.61826860824938e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","se","x2",0.229177917812056,0.22917791781487,1.22792712251705e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","b","2.f1",1.60429471950791,1.6042947195337,1.60776988964991e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","se","2.f1",0.314854442551812,0.314854442552763,3.01926330506195e-12,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","b","3.f1",2.95499540462017,2.95499540467443,1.83608255493038e-11,TRUE
+"edge (command, reported)","tobit","tobit|few_clust|cluster|none|g6","tobit","se","3.f1",0.167758683729443,0.167758683722806,3.95657378861205e-11,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","_cons",2.70103851242733,2.70103851242732,2.63062793251904e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","_cons",0.769178642062723,0.769178642062727,4.33016323092842e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","_cons",3.51158803003668,3.51158803003666,7.08197987317547e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","_cons",0.0004454379122562,0.000445437912256219,4.21084444496279e-14,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","x1",1.8008786031483,1.8008786031483,2.3426606802925e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","x1",0.227760457936151,0.227760457936152,1.70608218011107e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","x1",7.90689753378151,7.90689753378148,4.04386460967741e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","x1",2.63882650344e-15,2.63882650343796e-15,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","x2",-1.89137834920497,-1.89137834920496,1.99577111861952e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","x2",0.303530442708468,0.303530442708468,9.14424772947315e-16,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","x2",-6.23126409439458,-6.23126409439456,3.1357883308108e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","x2",4.62686339789e-10,4.62686339789337e-10,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","2.f1",1.7435971605121,1.7435971605121,1.27348569929889e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","2.f1",0.418061333724468,0.418061333724471,7.30302726281635e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","2.f1",4.17067310429922,4.17067310429918,8.73128013081816e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","2.f1",3.03701256262e-05,3.03701256262232e-05,7.62856415493228e-13,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","3.f1",2.9878473114717,2.9878473114717,1.93221377340303e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","3.f1",0.527026715423779,0.527026715423782,6.10907697311708e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","3.f1",5.66925209677311,5.66925209677307,7.67662856094865e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","3.f1",1.43422205416e-08,1.43422205415874e-08,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","b","lnsigma",1.95799304928982,1.95799304928982,1.13404184455899e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","se","lnsigma",0.0545281123734923,0.0545281123734925,3.94485892978926e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","z","lnsigma",35.9079558059607,35.9079558059606,2.17666807199971e-15,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","pvalue","lnsigma",2.2952157353e-282,2.295215735264e-282,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","ll","",-11223.818444779,-11223.818444779,0,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","N","",1940,1940,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","tobit","tobit|w_kept|cluster|w|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","b","_cons",2.70103851245162,2.70103851242732,8.99477455826574e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","se","_cons",0.769178642055139,0.769178642062727,9.86440051760366e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","b","x1",1.80087860313869,1.8008786031483,5.33386847523439e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","se","x1",0.227760457934722,0.227760457936152,6.27679820364148e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","b","x2",-1.891378349195,-1.89137834920496,5.26507900752049e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","se","x2",0.303530442705893,0.303530442708468,8.48604477790567e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","b","2.f1",1.74359716050308,1.7435971605121,5.17086133343323e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","se","2.f1",0.418061333721874,0.418061333724471,6.21195498975159e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","b","3.f1",2.98784731145242,2.9878473114717,6.45047273476292e-12,TRUE
+"edge (command, reported)","tobit","tobit|w_kept|cluster|w|cluster_id","tobit","se","3.f1",0.527026715419584,0.527026715423782,7.96434045250474e-12,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","b","_cons",4.34426719179329,4.34426719179329,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","se","_cons",0.186143482614577,0.186143482614577,8.94651004454412e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","z","_cons",23.3382718039524,23.3382718039525,9.13361634137493e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","pvalue","_cons",1.8130893679e-120,1.81308936789815e-120,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","b","lnsigma",2.05750012956086,2.05750012956086,4.31678427106438e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","se","lnsigma",0.0222313696470493,0.0222313696470492,5.77425229575644e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","z","lnsigma",92.5494093358277,92.5494093358284,6.60260024498207e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","ll","",-5069.42726108148,-5069.42726108148,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|oim|none|","tobit","b","_cons",4.34426719179329,4.34426719179329,0,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|oim|none|","tobit","se","_cons",0.186143482614577,0.186143482614577,1.49108500742402e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","b","_cons",4.34426719179329,4.34426719179329,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","se","_cons",0.792103248665047,0.792103248665046,1.12129122206858e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","z","_cons",5.48447086805262,5.48447086805263,1.13360962023096e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","pvalue","_cons",4.1470881563e-08,4.14708815629964e-08,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","b","lnsigma",2.05750012956086,2.05750012956086,4.31678427106438e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","se","lnsigma",0.0428449816607447,0.0428449816607441,1.36040923659036e-14,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","z","lnsigma",48.0219631286709,48.0219631286716,1.31686210564125e-14,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","ll","",-5069.42726108148,-5069.42726108148,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|none|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|cluster|none|cluster_id","tobit","b","_cons",4.34426719179329,4.34426719179329,0,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|cluster|none|cluster_id","tobit","se","_cons",0.792103248665046,0.792103248665046,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","b","_cons",5.08683338317425,5.08683338317431,1.2047634813835e-14,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","se","_cons",0.814902983158289,0.814902983158291,1.90735862623944e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","z","_cons",6.24225642598509,6.24225642598515,9.9599383838508e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","pvalue","_cons",4.31303102549e-10,4.3130310254907e-10,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","b","lnsigma",2.06049268993879,2.06049268993879,2.37078312978426e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","se","lnsigma",0.0448649712242364,0.0448649712242366,4.02120488609893e-15,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","z","lnsigma",45.9265354175841,45.9265354175841,9.28277383825541e-16,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","ll","",-11994.0294790552,-11994.0294790552,0,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","tobit","tobit|no_pred|cluster|w|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|cluster|w|cluster_id","tobit","b","_cons",5.0868333831743,5.08683338317431,1.57143062789152e-15,TRUE
+"edge (command, reported)","tobit","tobit|no_pred|cluster|w|cluster_id","tobit","se","_cons",0.814902983158291,0.814902983158291,0,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","_cons",250.175036284346,250.175036284346,3.40821888376987e-16,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","_cons",3.64232958924193,3.64232958924193,1.34116948745635e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","_cons",68.685447089486,68.6854470894861,1.44828325681294e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","_cons",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","x1",200.026208830961,200.026208830961,5.68359708390468e-16,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","x1",2.9102338672602,2.91023386726022,7.17199847674189e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","x1",68.7320050396064,68.7320050396059,7.8567834426844e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","x1",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","x2",0.3424242885635,0.342424288563511,3.40435598405339e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","x2",1.2064005361609,1.2064005361609,7.36221837671388e-16,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","x2",0.283839635593324,0.283839635593333,3.34428517733344e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","x2",0.776533278327939,0.776533278327932,9.43613386190466e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","2.f1",-1.86274704514894,-1.86274704514887,3.65952499506108e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","2.f1",3.79410099852797,3.79410099852798,1.63866194925044e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","2.f1",-0.490958739862657,-0.490958739862638,3.83296573407807e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","2.f1",0.623455630223555,0.623455630223568,2.13690849030017e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","3.f1",1.07201324893246,1.07201324893245,1.47061306988293e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","3.f1",4.17435037981623,4.17435037981624,8.51081810472483e-16,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","3.f1",0.256809599432728,0.256809599432724,1.53471355670714e-14,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","3.f1",0.797325759272936,0.797325759272939,3.75957020280062e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","b","lnsigma",3.91490610543772,3.91490610543772,0,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","se","lnsigma",0.0187239088844741,0.0187239088844742,3.70590027259797e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","z","lnsigma",209.085940846677,209.085940846676,2.17493031355912e-15,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","ll","",-8842.6798098684,-8842.6798098684,0,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|y_lr|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","b","_cons",250.175011733328,250.175036284346,9.81353637444607e-08,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","se","_cons",3.64233175476825,3.64232958924193,5.94544307452653e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","b","x1",200.026229148419,200.026208830961,1.01573979299401e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","se","x1",2.91023531621568,2.91023386726022,4.97882824212638e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","b","x2",0.342424233232654,0.342424288563511,1.61585668291754e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","se","x2",1.20640083200991,1.2064005361609,2.45232819802514e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","b","2.f1",-1.86274805154426,-1.86274704514887,5.40274853077491e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","se","2.f1",3.79410195092791,3.79410099852798,2.51021239011367e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","b","3.f1",1.07201368445523,1.07201324893245,4.06266228774673e-07,TRUE
+"edge (command, reported)","truncated","truncated|y_lr|oim|none|","truncreg","se","3.f1",4.1743514053321,4.17435037981624,2.45670767698433e-07,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","_cons",269.042174714565,269.042174713748,3.03779389699876e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","_cons",132.958330200986,132.958330202387,1.05389945572031e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","_cons",2.02350747266357,2.0235074726361,1.35772065776378e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","_cons",0.0430208539340632,0.0430208539368929,6.57741504034874e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","x1",73.5638868700706,73.5638868701885,1.60221045981258e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","x1",26.8002311412206,26.8002311413927,6.41829308407769e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","x1",2.74489747802675,2.74489747801353,4.816080638605e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","x1",0.0060529804073951,0.00605298040763893,4.02823697672796e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","x2",-51.1535899468571,-51.1535899469452,1.72351818796206e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","x2",20.2939580070431,20.2939580071654,6.02548069072871e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","x2",-2.52063150663384,-2.520631506623,4.30218157110047e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","x2",0.0117144456177258,0.0117144456180868,3.08180842527524e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","2.f1",2.5338230031678,2.53382300317198,1.64871310735985e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","2.f1",49.6459157708814,49.6459157709725,1.83582708266281e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","2.f1",0.0510378943327691,0.0510378943327596,1.86395298368541e-13,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","2.f1",0.95929532457132,0.959295324571328,7.86985652288533e-15,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","3.f1",104.621785819609,104.621785819769,1.52660170052245e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","3.f1",54.7495021623312,54.7495021625485,3.96817392496077e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","3.f1",1.91091757344949,1.91091757344482,2.44166642670965e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","3.f1",0.0560151743307878,0.0560151743313875,1.07064142596937e-11,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","b","lnsigma",5.03172257599542,5.0317225759963,1.74221071810671e-13,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","se","lnsigma",0.175128986406557,0.175128986408091,8.7603398707446e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","z","lnsigma",28.7315234287626,28.7315234285159,8.58603200518189e-12,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","pvalue","lnsigma",1.5413961147e-181,1.54139612563195e-181,NA,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","ll","",-1608.25407590883,-1608.25407590883,0,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","N","",300,300,NA,TRUE
+"edge (judged)","truncated","truncated|heavy85|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","_cons",622.300249754818,622.300249754823,6.5767708748159e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","_cons",94.2336725091705,94.2336725091634,7.51006032104121e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","_cons",6.603799185416,6.60379918541654,8.16385062023915e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","_cons",4.00752300203e-11,4.00752300201293e-11,NA,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","x1",20.2714796618696,20.2714796618692,2.01545264517896e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","x1",22.606290022524,22.6062900225232,3.33170679114219e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","x1",0.896718552299911,0.896718552299923,1.32476197052249e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","x1",0.369869118416798,0.369869118416792,1.71094879925398e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","x2",0.812483096293484,0.812483096293449,4.30433881458395e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","x2",19.191682994283,19.1916829942826,2.3880139365672e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","x2",0.0423351665685346,0.0423351665685338,1.99962613801522e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","x2",0.966231511537923,0.966231511537924,6.89414293386921e-16,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","2.f1",-27.8463468594943,-27.8463468594938,1.9775327190767e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","2.f1",63.8108024481464,63.8108024481448,2.52767861912748e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","2.f1",-0.436389228643891,-0.436389228643894,5.59704615479519e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","2.f1",0.662554352667127,0.662554352667125,2.84864046891411e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","3.f1",31.925805359262,31.9258053592613,2.11432598606719e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","3.f1",55.0410087459925,55.0410087459909,2.77550669344425e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","3.f1",0.580036705115557,0.580036705115561,6.50779209390462e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","3.f1",0.561889865603006,0.561889865603004,4.74209524359524e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","b","lnsigma",4.56133775739759,4.56133775739758,2.72606382976912e-15,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","se","lnsigma",0.285716049269867,0.28571604926985,6.0812090814589e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","z","lnsigma",15.9645836103847,15.9645836103856,5.8193476866002e-14,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","pvalue","lnsigma",2.2554182629e-57,2.25541826287046e-57,NA,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","ll","",-311.077866095618,-311.077866095618,0,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","N","",60,60,NA,TRUE
+"edge (judged)","truncated","truncated|heavy97|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","_cons",269.433212013349,269.433212013349,2.1097406082956e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","_cons",13.8455547802155,13.8455547802154,5.38851555167872e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","_cons",19.4599072619577,19.4599072619578,5.6595400255641e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","_cons",2.40219124509e-84,2.40219124508566e-84,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","x1",55.6925910065323,55.6925910065323,2.55165982734313e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","x1",5.45799230824215,5.45799230824215,8.13649387485286e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","x1",10.2038602953746,10.2038602953747,5.22260239158349e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","x1",1.90545012289e-24,1.90545012289444e-24,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","x2",-46.8246650593207,-46.8246650593207,0,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","x2",4.20056024701587,4.20056024701587,1.26865708496541e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","x2",-11.1472428213797,-11.1472428213797,1.5935391987634e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","x2",7.38596182447e-29,7.38596182446581e-29,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","2.f1",55.475811648351,55.475811648351,2.56163078879882e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","2.f1",11.9944046754161,11.9944046754161,1.33288912515766e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","2.f1",4.62514090107824,4.62514090107825,1.3442290885563e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","2.f1",3.74343836707e-06,3.74343836707455e-06,1.21485101339129e-12,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","3.f1",78.6947205454142,78.6947205454142,1.80582059593197e-16,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","3.f1",13.0689791627102,13.0689791627102,2.17474594431216e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","3.f1",6.02148948021543,6.02148948021545,2.06502027723494e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","3.f1",1.72819257114e-09,1.72819257114477e-09,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","b","lnsigma",5.04224728565439,5.04224728565439,0,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","se","lnsigma",0.0341987766482074,0.0341987766482072,4.86957341798668e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","z","lnsigma",147.439405143713,147.439405143713,3.85537494575491e-15,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","ll","",-11838.5557986391,-11838.5557986391,0,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|collinear|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","_cons",272.373154253644,272.373154253644,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","_cons",13.6355710310875,13.6355710310874,2.99629602699136e-15,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","_cons",19.9751923577433,19.9751923577434,3.02355699299166e-15,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","_cons",9.05344398747e-89,9.05344398745564e-89,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","x1_miss",55.671541433723,55.671541433723,3.82893692609177e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","x1_miss",5.41757126372332,5.41757126372332,1.63944021493076e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","x1_miss",10.2761068980312,10.2761068980312,1.72862822178366e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","x1_miss",9.03018208729e-25,9.03018208729486e-25,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","x2",-46.2731753859928,-46.2731753859928,1.53553917541433e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","x2",4.15874602684101,4.15874602684101,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","x2",-11.1267134581772,-11.1267134581772,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","x2",9.30015416417e-29,9.30015416416983e-29,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","2.f1",55.243528067844,55.243528067844,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","2.f1",11.9243179076579,11.9243179076579,1.48969262070702e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","2.f1",4.63284596197878,4.63284596197878,1.91713350063719e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","2.f1",3.60672903423e-06,3.60672903423067e-06,1.8541246251395e-13,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","3.f1",76.171404627343,76.171404627343,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","3.f1",12.983169156758,12.983169156758,5.47279887661517e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","3.f1",5.86693462186727,5.86693462186728,4.54161402987022e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","3.f1",4.43925612436e-09,4.43925612436483e-09,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","b","lnsigma",5.03513355692408,5.03513355692408,1.76396198761946e-16,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","se","lnsigma",0.0341647186175182,0.0341647186175181,3.65582083870251e-15,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","z","lnsigma",147.378165565874,147.378165565874,3.47127926163937e-15,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","ll","",-11687.7532444984,-11687.7532444984,0,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","N","",1975,1975,NA,TRUE
+"edge (judged)","truncated","truncated|x1_miss|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","_cons",269.433212013349,269.433212013349,2.1097406082956e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","_cons",7.13301514932233,7.13301514932226,1.0210356895475e-14,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","_cons",37.7726958898926,37.7726958898929,1.01579479110762e-14,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","_cons",0,3.19055249884748e-312,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","x1",55.6925910065323,55.6925910065323,2.55165982734313e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","x1",3.67898618615526,3.67898618615525,3.50058044091508e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","x1",15.1380266705307,15.1380266705307,3.520320471211e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","x1",9.09005255129e-52,9.09005255128094e-52,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","x2",-46.8246650593207,-46.8246650593207,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","x2",3.3791930764969,3.37919307649689,3.0226304313869e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","x2",-13.8567592911448,-13.8567592911449,3.07666195607874e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","x2",1.1578484892e-43,1.15784848919472e-43,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","2.f1",55.475811648351,55.475811648351,2.56163078879882e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","2.f1",5.68542070983568,5.68542070983566,4.68661053436342e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","2.f1",9.75755612111145,9.7575561211115,4.36918462127684e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","2.f1",1.71231689476e-22,1.71231689476292e-22,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","3.f1",78.6947205454142,78.6947205454142,1.80582059593197e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","3.f1",7.73335288371532,7.73335288371534,3.33066065374338e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","3.f1",10.1760157241922,10.1760157241922,3.31669887934299e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","3.f1",2.53738751161e-24,2.53738751161568e-24,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","b","lnsigma",5.04224728565439,5.04224728565439,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","se","lnsigma",0.031767193343273,0.0317671933432729,3.05801376926718e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","z","lnsigma",158.724984960691,158.724984960692,3.76031472415193e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","ll","",-11838.5557986391,-11838.5557986391,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","N_clust","",3,3,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g3","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","_cons",269.433212013349,269.433212013349,2.1097406082956e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","_cons",4.81394314250287,4.81394314250284,6.45754296826659e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","_cons",55.9693382405146,55.9693382405149,6.34760708360274e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","_cons",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","x1",55.6925910065323,55.6925910065323,2.55165982734313e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","x1",2.7326197367505,2.7326197367505,6.50056360023443e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","x1",20.3806589909064,20.3806589909064,8.71589500708903e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","x1",2.48289998176e-92,2.48289998176127e-92,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","x2",-46.8246650593207,-46.8246650593207,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","x2",3.58021542315021,3.58021542315021,1.11635821208038e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","x2",-13.078728379456,-13.078728379456,1.0865624166891e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","x2",4.35667468738e-39,4.3566746873775e-39,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","2.f1",55.475811648351,55.475811648351,2.56163078879882e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","2.f1",15.9854921364067,15.9854921364067,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","2.f1",3.470384970007,3.470384970007,2.55930805192006e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","2.f1",0.0005197128973981,0.000519712897398147,9.03305542418692e-14,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","3.f1",78.6947205454142,78.6947205454142,1.80582059593197e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","3.f1",6.28428708801576,6.28428708801574,2.68533084786723e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","3.f1",12.5224579086284,12.5224579086284,2.55336638721484e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","3.f1",5.62653520041e-36,5.62653520041101e-36,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","b","lnsigma",5.04224728565439,5.04224728565439,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","se","lnsigma",0.0192940035576697,0.0192940035576697,1.61837964185355e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","z","lnsigma",261.337532699377,261.337532699377,2.17509587213393e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","ll","",-11838.5557986391,-11838.5557986391,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","N_clust","",5,5,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g5","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","_cons",269.433212013349,269.433212013349,2.1097406082956e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","_cons",11.7340324435752,11.734032443575,1.39274226495178e-14,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","_cons",22.961689709736,22.9616897097364,1.36156706098975e-14,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","_cons",1.1261078957e-116,1.12610789568264e-116,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","x1",55.6925910065323,55.6925910065323,2.55165982734313e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","x1",6.9661987909314,6.96619879093138,2.67746404796595e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","x1",7.99468873599085,7.99468873599087,2.55520938059023e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","x1",1.29901624461e-15,1.29901624461057e-15,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","x2",-46.8246650593207,-46.8246650593207,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","x2",3.96994437853751,3.96994437853749,5.03382731286902e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","x2",-11.7947912097878,-11.7947912097879,4.81936626513886e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","x2",4.15229169432e-32,4.15229169432074e-32,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","2.f1",55.475811648351,55.475811648351,2.56163078879882e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","2.f1",13.5491633911206,13.5491633911206,1.70435902539466e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","2.f1",4.09440863962913,4.09440863962914,1.73539770525802e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","2.f1",4.23247261742e-05,4.23247261741919e-05,1.91641818768649e-13,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","3.f1",78.6947205454142,78.6947205454142,1.80582059593197e-16,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","3.f1",8.89872473203806,8.898724732038,6.78705481496296e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","3.f1",8.84337058568513,8.84337058568519,6.82953766942347e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","3.f1",9.28735577594e-19,9.28735577593629e-19,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","b","lnsigma",5.04224728565439,5.04224728565439,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","se","lnsigma",0.0321926084863426,0.0321926084863424,7.5440077103347e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","z","lnsigma",156.627484467234,156.627484467236,8.52864583615543e-15,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","ll","",-11838.5557986391,-11838.5557986391,0,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","N_clust","",6,6,NA,TRUE
+"edge (judged)","truncated","truncated|few_clust|cluster|none|g6","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","_cons",269.549881508908,269.549881508908,0,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","_cons",15.0231622246618,15.023162224662,1.27700503919403e-14,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","_cons",17.9422865491274,17.9422865491272,1.30685184499096e-14,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","_cons",5.51388351687e-72,5.51388351688968e-72,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","x1",61.1454093024831,61.1454093024831,2.32410819999612e-16,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","x1",9.27920586411198,9.27920586411199,1.14860486904625e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","x1",6.58950886508161,6.5895088650816,1.34786740238967e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","x1",4.4128388549e-11,4.41283885490275e-11,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","x2",-47.5885994963444,-47.5885994963444,0,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","x2",5.11714077744212,5.11714077744214,2.60353913932409e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","x2",-9.29984176048646,-9.29984176048644,2.67413106503252e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","x2",1.40654859785e-20,1.40654859784921e-20,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","2.f1",45.8404297974497,45.8404297974497,4.6501051946919e-16,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","2.f1",13.6346916089282,13.6346916089283,9.11974999688252e-16,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","2.f1",3.36204375663565,3.36204375663565,1.45297969388686e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","2.f1",0.0007736786256025,0.000773678625602489,1.4434006584975e-14,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","3.f1",71.4021546523833,71.4021546523833,0,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","3.f1",15.6069744280832,15.6069744280832,2.16254470744013e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","3.f1",4.5750158034412,4.57501580344119,2.32964026668165e-15,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","3.f1",4.76184040728e-06,4.7618404072794e-06,1.26294319236572e-13,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","b","lnsigma",5.05055183780803,5.05055183780803,1.7585769797496e-16,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","se","lnsigma",0.0355024339173662,0.0355024339173667,1.30950427974564e-14,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","z","lnsigma",142.259312405551,142.259312405549,1.2586646623252e-14,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","ll","",-26872.5177212581,-26872.5177212581,1.35379157428699e-16,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","N","",1940,1940,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","truncated","truncated|w_kept|cluster|w|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","b","_cons",276.545958090087,276.545958090089,6.98862588560371e-15,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","se","_cons",16.6273529806323,16.627352980632,2.07256817874177e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","z","_cons",16.6319893739076,16.631989373908,2.71281220222212e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","pvalue","_cons",4.08792828504e-62,4.08792828501282e-62,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","b","lnsigma",5.20862166184397,5.20862166184396,6.82083266831626e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","se","lnsigma",0.0416990179881103,0.0416990179881098,1.08162763900718e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","z","lnsigma",124.909935848588,124.909935848589,9.44281120111623e-15,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","ll","",-11984.5517351767,-11984.5517351767,1.51777842320695e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|oim|none|","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","b","_cons",276.545958090087,276.545958090089,6.98862588560371e-15,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","se","_cons",18.3112764060902,18.3112764060897,2.71624928815262e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","z","_cons",15.1024948756772,15.1024948756778,3.38745865473643e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","pvalue","_cons",1.55920398564e-51,1.5592039856291e-51,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","b","lnsigma",5.20862166184397,5.20862166184396,6.82083266831626e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","se","lnsigma",0.0419160717957454,0.0419160717957449,1.30778623788959e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","z","lnsigma",124.263115284879,124.26311528488,1.32658765490004e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","ll","",-11984.5517351767,-11984.5517351767,1.51777842320695e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|none|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","b","_cons",298.355234859434,298.355234859434,1.90522612708937e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","se","_cons",21.2103908367033,21.2103908367035,1.10549166493943e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","z","_cons",14.0664656845054,14.0664656845052,1.12391955628748e-14,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","pvalue","_cons",6.10448740192e-45,6.10448740193482e-45,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","b","lnsigma",5.22276460354917,5.22276460354917,0,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","se","lnsigma",0.0540037464113221,0.0540037464113226,9.76517319150995e-15,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","z","lnsigma",96.7111534035017,96.7111534035007,9.99200285205943e-15,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","ll","",-28060.9069043184,-28060.9069043184,1.2964580294915e-16,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","N_clust","",40,40,NA,TRUE
+"edge (judged)","truncated","truncated|no_pred|cluster|w|cluster_id","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","b","_cons",289.004179273875,289.004179273874,1.96687186336293e-16,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","se","_cons",6.93596399251928,6.9359639925193,3.20135175390926e-15,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","z","_cons",41.6674855269689,41.6674855269688,3.24001120026885e-15,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","pvalue","_cons",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","b","lnsigma",4.58794679839411,4.58794679839411,0,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","se","lnsigma",0.0367507019675523,0.0367507019675524,2.83214749613503e-15,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","z","lnsigma",124.839705169302,124.839705169301,2.7319874931002e-15,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","pvalue","lnsigma",0,0,NA,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","ll","",-10941.588357354,-10941.588357354,1.66245461274668e-16,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","N","",2000,2000,NA,TRUE
+"edge (judged)","truncated","truncated|t_gam0|oim|none|","limml","omitted","",NA,NA,NA,TRUE

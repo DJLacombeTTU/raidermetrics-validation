@@ -1,0 +1,564 @@
+---
+name:  panelreg
+title: Panel Regression
+menuGroup: Econometrics
+version: '1.4.0'
+jas: '1.2'
+weightsSupport: none
+
+description:
+    main: >-
+        Linear regression on panel data in long format, one row per unit and
+        time: pooled OLS, fixed effects (one-way or two-way with time
+        effects), random effects with an optional Mundlak correction
+        (correlated random effects), between, and first differences, with
+        cluster-robust (by unit) or model-based standard errors, probability
+        weights for pooled OLS, fixed effects and first differences, and the
+        F test of the unit effects, the Breusch-Pagan LM test, the Mundlak
+        test and the Hausman test.
+    R:
+        dontrun: true
+        usage: |
+            panelreg(data, dep = "savings_pct", unit = "household", time = "year", covs = c("income_k", "debt_ratio"), factors = "employment")
+            panelreg(data, dep = "savings_pct", unit = "household", time = "year", covs = c("income_k", "debt_ratio", "educ_yrs"), factors = c("employment", "region"), estimator = "re", mundlak = TRUE, hausman = TRUE)
+
+options:
+    - name: data
+      type: Data
+      description:
+          R: the data as a data frame, in long format (one row per unit and time)
+
+    - name: dep
+      title: Dependent Variable
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: a string naming the outcome, a numeric variable
+
+    - name: unit
+      title: Unit
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - nominal
+        - id
+      permitted:
+        - factor
+        - numeric
+        - id
+      description:
+          R: a string naming the unit (panel) variable, of any type
+
+    - name: time
+      title: Time
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+        - ordinal
+      permitted:
+        - numeric
+        - factor
+      description:
+          R: >-
+            a string naming the time variable: whole numbers (for example
+            years); its step is inferred from the data
+
+    - name: covs
+      title: Covariates
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: a vector of strings naming the numeric predictors
+
+    - name: factors
+      title: Factors
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - nominal
+        - ordinal
+      permitted:
+        - factor
+      description:
+          R: >-
+            a vector of strings naming the categorical predictors (treatment
+            contrasts, with the first level present as the reference)
+
+    - name: estimator
+      title: Estimator
+      type: List
+      options:
+        - name: fe
+          title: Fixed effects (within)
+        - name: pooled
+          title: Pooled OLS
+        - name: re
+          title: Random effects (GLS)
+        - name: be
+          title: Between
+        - name: fd
+          title: First differences
+      default: fe
+      description:
+          R: >-
+            `'fe'` (default), `'pooled'`, `'re'`, `'be'` or `'fd'`, the
+            estimator
+
+    - name: timeEffects
+      title: Time effects (two-way)
+      type: Bool
+      default: false
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default), time dummies as fixed regressors (not
+            with `'be'`)
+
+    - name: mundlak
+      title: Mundlak correction (correlated random effects)
+      type: Bool
+      default: false
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default), with `'re'`: add the unit means of the
+            time-varying covariates and report the Mundlak test
+
+    - name: hausman
+      title: Hausman test (fixed vs random effects)
+      type: Bool
+      default: false
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default), with `'fe'` or `'re'`: the Hausman
+            test of fixed against random effects
+
+    # Cluster-robust is the default (PD4), listed first so that the list
+    # order and the default agree
+    - name: seType
+      title: Standard errors
+      type: List
+      options:
+        - name: cluster
+          title: Cluster-robust (by unit)
+        - name: model
+          title: Model-based
+      default: cluster
+      description:
+          R: >-
+            `'cluster'` (default; clustered by unit) or `'model'`, the
+            standard errors to report
+
+    - name: weights
+      title: Probability Weights
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a string naming the probability-weight variable, constant within
+            each unit, as in Stata's `[pweight=]`; allowed with `'pooled'`,
+            `'fe'` and `'fd'` and cluster-robust standard errors
+
+    - name: ci
+      title: Confidence interval
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, show confidence intervals"
+
+    - name: ciWidth
+      title: Confidence level
+      type: Number
+      min: 50
+      max: 99.9
+      default: 95
+      description:
+          R: a number between 50 and 99.9 (default 95), the confidence level in percent
+
+    - name: panelSummary
+      title: Panel summary
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, show the Panel Summary"
+
+    - name: varComp
+      title: Variance components
+      type: Bool
+      default: true
+      description:
+          R: >-
+            `TRUE` (default) or `FALSE`, show sigma_u, sigma_e, rho and, for
+            random effects, theta
+
+    - name: specTests
+      title: Specification tests
+      type: Bool
+      default: true
+      description:
+          R: >-
+            `TRUE` (default) or `FALSE`, show the F test of the unit effects,
+            the LM test, the Mundlak test and the Hausman test as they apply
+
+    - name: depTransform
+      title: Outcome transformation
+      type: List
+      options:
+        - name: none
+          title: None
+        - name: log
+          title: Log
+        - name: ihs
+          title: IHS
+      default: none
+      description:
+          R: >-
+            `'none'` (default), `'log'` or `'ihs'` (the inverse hyperbolic
+            sine): the dependent variable's transformation
+
+    - name: ame
+      title: Average marginal effects
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the average marginal effects"
+
+    - name: mem
+      title: Marginal effects at the means
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the marginal effects at the means"
+
+    - name: predMargins
+      title: Predictive margins
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the predictive margins of each factor's levels"
+
+    - name: modelTerms
+      title: Model Terms
+      type: Terms
+      default: null
+      description:
+          R: >-
+            a list of terms, each a character vector: a main effect (`"x1"`),
+            a product of two variables (`c("x1", "x2")`, covariates or
+            factors) or a covariate's square (`c("x1", "x1")`); or a formula
+            such as `~ x1 + x2 + x1:x2 + I(x1^2)`. `NULL` (default) gives the
+            main effects of `covs` and `factors`
+
+    - name: transforms
+      title: Transformations
+      type: Array
+      default: null
+      template:
+          type: Group
+          elements:
+            - name: var
+              type: Variable
+              rejectInf: false
+            - name: fn
+              type: List
+              options:
+                - name: none
+                  title: None
+                - name: log
+                  title: Log
+                - name: ihs
+                  title: IHS
+              default: none
+      description:
+          R: >-
+            a list of `list(var = "x1", fn = "log")`, one per covariate to
+            transform: `fn` is `'none'`, `'log'` or `'ihs'` (the inverse
+            hyperbolic sine); `NULL` (default) leaves every covariate as it is
+
+    - name: cme
+      title: Conditional marginal effects
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the effect of `cmeFocal` at values of `cmeModerator`"
+
+    - name: cmeFocal
+      title: Focal variable
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the variable whose effect is shown, a covariate or factor of the model
+
+    - name: cmeModerator
+      title: Moderator
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the variable at whose values the effect is shown, a covariate or factor of the model
+
+    - name: cmeValues
+      title: Moderator values
+      type: String
+      default: ''
+      description:
+          R: >-
+            the moderator's values, numbers separated by commas or spaces; empty
+            (default) gives its mean and one standard deviation either side,
+            its two values, or a factor's levels
+
+    - name: cmeDiff
+      title: Differences between them
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the differences between the conditional effects"
+
+    - name: turningPoints
+      title: Turning points
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the turning point of each squared covariate"
+
+    - name: termTests
+      title: Tests of each term
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), test each term of the model"
+
+    - name: varTests
+      title: Tests of each variable with all its terms
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), test each variable's main effect and every term containing it, jointly"
+
+    - name: serialTest
+      title: Wooldridge test for serial correlation
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), Wooldridge's test for serial correlation, a row of Specification Tests"
+
+    - name: marginsPlot
+      title: Margins plot
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the margins plot"
+
+    - name: mpVar
+      title: Horizontal axis
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the margins plot's horizontal axis, a covariate of the model
+
+    - name: mpLines
+      title: Lines by
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming a factor or covariate of the model, one line per level or value
+
+    - name: mpLineValues
+      title: Line values
+      type: String
+      default: ''
+      description:
+          R: >-
+            the line values of a covariate in Lines by, numbers separated by commas or spaces; empty (default) gives its mean and one standard deviation either side, or its two values
+
+    - name: mpAt
+      title: Other variables
+      type: List
+      options:
+        - name: average
+          title: Averaged over the rows
+        - name: means
+          title: At the means
+      default: average
+      description:
+          R: >-
+            `'average'` (default) or `'means'`, the margins averaged over the rows or at the means
+
+    - name: mpRange
+      title: Range
+      type: List
+      options:
+        - name: data
+          title: Observed range
+        - name: custom
+          title: Custom
+      default: data
+      description:
+          R: >-
+            `'data'` (default) or `'custom'`, the axis from the observed minimum to the maximum, or from `mpMin` to `mpMax`
+
+    - name: mpMin
+      title: From
+      type: Number
+      default: 0
+      description:
+          R: the custom range's lower end (default 0)
+
+    - name: mpMax
+      title: To
+      type: Number
+      default: 1
+      description:
+          R: the custom range's upper end (default 1)
+
+    - name: mpBand
+      title: Confidence band
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, the pointwise confidence band"
+
+    - name: mpRug
+      title: Rug of observed values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the observed values of the axis variable as a rug"
+
+    - name: mpTable
+      title: Table of plotted values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the margins plot's values as a table"
+
+    - name: effectPlot
+      title: Effect plot
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the effect of `cmeFocal` across `cmeModerator`"
+
+    - name: epRange
+      title: Range
+      type: List
+      options:
+        - name: data
+          title: Observed range
+        - name: custom
+          title: Custom
+      default: data
+      description:
+          R: >-
+            `'data'` (default) or `'custom'`, the moderator from its observed minimum to its maximum, or from `epMin` to `epMax`
+
+    - name: epMin
+      title: From
+      type: Number
+      default: 0
+      description:
+          R: the custom range's lower end (default 0)
+
+    - name: epMax
+      title: To
+      type: Number
+      default: 1
+      description:
+          R: the custom range's upper end (default 1)
+
+    - name: epBand
+      title: Confidence band
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, the pointwise confidence band"
+
+    - name: epTable
+      title: Table of plotted values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the effect plot's values as a table"
+
+    - name: eyex
+      title: Elasticity (ey/ex)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the elasticity ey/ex of each covariate"
+
+    - name: dyex
+      title: Semi-elasticity (dy/ex)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the semi-elasticity dy/ex of each covariate"
+
+    - name: eydx
+      title: Semi-elasticity (ey/dx)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the semi-elasticity ey/dx of each covariate"
+
+    - name: elasAt
+      title: Other variables
+      type: List
+      options:
+        - name: average
+          title: Averaged over the rows
+        - name: means
+          title: At the means
+      default: average
+      description:
+          R: >-
+            `'average'` (default) or `'means'`, the elasticities averaged over the rows or at the means
+
+    # 1.4.0 (IMPROVEMENTS_SPEC.md, Section 6.1): the Actions beside the tables of
+    # plotted values, which open the plot's values as a new data set
+    - name: mpOpen
+      title: Open plotted values as data
+      type: Action
+      action: open
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default). The plotted values open as a new data set only in jamovi. In R they are in the table of plotted values (mpTable = TRUE).
+
+    - name: epOpen
+      title: Open plotted values as data
+      type: Action
+      action: open
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default). The plotted values open as a new data set only in jamovi. In R they are in the table of plotted values (epTable = TRUE).
+
+    # 1.4.0 (Section 5.1): the Output options, which save values to the
+    # spreadsheet; not arguments of the R function (decision 1's exception)
+    - name: xbOV
+      title: Linear prediction
+      type: Output
+
+    - name: residsOV
+      title: Residuals
+      type: Output
+...

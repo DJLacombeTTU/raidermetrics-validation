@@ -1,0 +1,40 @@
+"model","case","item","value"
+"poisson","oim","max rel diff of b, glm at epsilon 1e-12 against the reference",2.86490308666282e-15
+"poisson","oim","avg_slopes against the AME formula: max rel diff, estimates",5.82718704473772e-09
+"poisson","oim","avg_slopes against the AME formula: max rel diff, SEs",1.25759985297694e-08
+"poisson","robust","max rel diff of SEs, hand variance against sandwich on glm (Poisson)",2.10031469138678e-09
+"poisson","robust","max rel diff of b, glm at epsilon 1e-12 against the reference",2.86490308666282e-15
+"poisson","robust","avg_slopes against the AME formula: max rel diff, estimates",5.82718704473772e-09
+"poisson","robust","avg_slopes against the AME formula: max rel diff, SEs",1.25583381085287e-08
+"poisson","cluster","max rel diff of SEs, hand variance against sandwich on glm (Poisson)",2.6539359504086e-09
+"poisson","cluster","max rel diff of b, glm at epsilon 1e-12 against the reference",2.86490308666282e-15
+"poisson","cluster","avg_slopes against the AME formula: max rel diff, estimates",5.82718704473772e-09
+"poisson","cluster","avg_slopes against the AME formula: max rel diff, SEs",1.15312993082281e-08
+"poisson","pw_robust","max rel diff of SEs, hand variance against sandwich on glm (Poisson)",1.4657605519854e-09
+"poisson","pw_robust","max rel diff of b, glm at epsilon 1e-12 against the reference",2.17135914880033e-15
+"poisson","pw_robust","avg_slopes against the AME formula: max rel diff, estimates",5.73759503524929e-09
+"poisson","pw_robust","avg_slopes against the AME formula: max rel diff, SEs",1.47989603079575e-08
+"poisson","pw_cluster","max rel diff of SEs, hand variance against sandwich on glm (Poisson)",1.77626034418233e-09
+"poisson","pw_cluster","max rel diff of b, glm at epsilon 1e-12 against the reference",2.17135914880033e-15
+"poisson","pw_cluster","avg_slopes against the AME formula: max rel diff, estimates",5.73759503524929e-09
+"poisson","pw_cluster","avg_slopes against the AME formula: max rel diff, SEs",1.47908158218006e-08
+"poisson","noexp_oim","max rel diff of b, glm at epsilon 1e-12 against the reference",0
+"poisson","noexp_oim","avg_slopes against the AME formula: max rel diff, estimates",6.00959334538023e-09
+"poisson","noexp_oim","avg_slopes against the AME formula: max rel diff, SEs",1.86045672689418e-08
+"poisson","offset_oim","max rel diff of b, glm at epsilon 1e-12 against the reference",2.86490308666282e-15
+"poisson","offset_oim","avg_slopes against the AME formula: max rel diff, estimates",5.82718704473772e-09
+"poisson","offset_oim","avg_slopes against the AME formula: max rel diff, SEs",1.25759985297694e-08
+"nb2","oim","avg_slopes against the AME formula: max rel diff, estimates",5.90320778295227e-09
+"nb2","oim","avg_slopes against the AME formula: max rel diff, SEs",1.33840945250509e-08
+"nb2","robust","avg_slopes against the AME formula: max rel diff, estimates",5.90320778295227e-09
+"nb2","robust","avg_slopes against the AME formula: max rel diff, SEs",1.38255600926376e-08
+"nb2","cluster","avg_slopes against the AME formula: max rel diff, estimates",5.90320778295227e-09
+"nb2","cluster","avg_slopes against the AME formula: max rel diff, SEs",1.25851798998193e-08
+"nb2","pw_robust","avg_slopes against the AME formula: max rel diff, estimates",5.3169054435988e-09
+"nb2","pw_robust","avg_slopes against the AME formula: max rel diff, SEs",1.29291171117738e-08
+"nb2","pw_cluster","avg_slopes against the AME formula: max rel diff, estimates",5.3169054435988e-09
+"nb2","pw_cluster","avg_slopes against the AME formula: max rel diff, SEs",1.23279836118233e-08
+"nb2","noexp_oim","avg_slopes against the AME formula: max rel diff, estimates",6.43080046081429e-09
+"nb2","noexp_oim","avg_slopes against the AME formula: max rel diff, SEs",1.56978618538981e-08
+"nb2","offset_oim","avg_slopes against the AME formula: max rel diff, estimates",5.90320778295227e-09
+"nb2","offset_oim","avg_slopes against the AME formula: max rel diff, SEs",1.33840945250509e-08

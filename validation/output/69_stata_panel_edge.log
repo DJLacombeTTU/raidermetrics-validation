@@ -1,0 +1,1219 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  pe
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/69_stata_panel_edge.log
+  log type:  text
+ opened on:  10 Nov 2026, 09:00:20
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run 10 Nov 2026 09:00:20
+
+. 
+. capture frame drop F_ref
+
+. frame create F_ref str16 case str16 fit str48 term str48 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop rpost
+
+. program define rpost
+  1.     args case fit term col quantity value strvalue
+  2.     frame post F_ref ("`case'") ("`fit'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "^xt_means:(.*)$") local nm = "mean:" + ustrregexs(1)
+  4.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  5.     return local name "`nm'"
+  6. end
+
+. 
+. * Run a command, record its return code and, when it posted a fit, the fit
+. capture program drop efit
+
+. program define efit
+  1.     gettoken case 0 : 0
+  2.     gettoken fit 0 : 0
+  3.     display as text _n "==== `case' `fit': `0'"
+  4.     ereturn clear
+  5.     capture noisily `0'
+  6.     local rc = _rc
+  7.     rpost `case' `fit' "" "" rc `rc'
+  8.     if `rc' exit
+  9.     capture confirm matrix e(b)
+ 10.     if _rc exit
+ 11.     tempname b V
+ 12.     matrix `b' = e(b)
+ 13.     matrix `V' = e(V)
+ 14.     local names : colfullnames `b'
+ 15.     local k = colsof(`b')
+ 16.     forvalues j = 1/`k' {
+ 17.         local tj : word `j' of `names'
+ 18.         canon `tj'
+ 19.         local nj "`r(name)'"
+ 20.         rpost `case' `fit' "`nj'" "" b `b'[1,`j']
+ 21.         forvalues i = 1/`k' {
+ 22.             local ti : word `i' of `names'
+ 23.             canon `ti'
+ 24.             rpost `case' `fit' "`r(name)'" "`nj'" V `V'[`i',`j']
+ 25.         }
+ 26.     }
+ 27.     foreach s in N N_g N_clust sigma_u sigma_e rho r2_w r2 F_f chi2_mundlak df_mundlak theta df_r {
+ 28.         capture confirm scalar e(`s')
+ 29.         if !_rc rpost `case' `fit' "" "" `s' e(`s')
+ 30.     }
+ 31. end
+
+. 
+. use "`datadir'/sim_panel_edge.dta", clear
+
+. generate byte emp2 = employment == 2
+
+. generate byte emp3 = employment == 3
+
+. local XT "income_k debt_ratio i.employment"
+
+. local XA "income_k debt_ratio educ_yrs i.employment i.region"
+
+. local FD "D.income_k D.debt_ratio D.emp2 D.emp3"
+
+. tempfile all
+
+. save `all'
+file %USERPROFILE%\AppData\Local\Temp\ST_539c_000001.tmp saved as .dta format
+
+. 
+. capture program drop pick
+
+. program define pick
+  1.     args c f
+  2.     use "`f'", clear
+  3.     keep if case == "`c'"
+  4.     sort household year
+  5. end
+
+. 
+. pick dup `all'
+(1,788 observations deleted)
+
+. efit dup xtset xtset household year
+
+==== dup xtset:  xtset household year
+repeated time values within panel
+
+. efit dup xtset_id xtset household
+
+==== dup xtset_id:  xtset household
+
+Panel variable: household (unbalanced)
+
+. efit dup fe xtreg savings_pct `XT', fe
+
+==== dup fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+
+Fixed-effects (within) regression               Number of obs     =        121
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.2237                                         min =          4
+     Between = 0.6410                                         avg =        4.0
+     Overall = 0.3938                                         max =          5
+
+                                                F(4, 87)          =       6.27
+corr(u_i, Xb) = 0.4470                          Prob > F          =     0.0002
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0678285    .025113     2.70   0.008     .0179137    .1177433
+  debt_ratio |  -8.816312   3.487785    -2.53   0.013    -15.74866   -1.883963
+             |
+  employment |
+  Part-time  |   2.331923   1.021694     2.28   0.025     .3011958     4.36265
+  Full-time  |   3.163289   .9631389     3.28   0.001     1.248946    5.077632
+             |
+       _cons |   13.46507   1.689844     7.97   0.000     10.10632    16.82381
+-------------+----------------------------------------------------------------
+     sigma_u |  4.3899031
+     sigma_e |  3.0636075
+         rho |  .67248105   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 87) = 5.23                      Prob > F = 0.0000
+
+. 
+. pick noninteger `all'
+(1,789 observations deleted)
+
+. efit noninteger xtset xtset household year
+
+==== noninteger xtset:  xtset household year
+time variable must contain only integer values
+
+. 
+. pick step2 `all'
+(1,789 observations deleted)
+
+. efit step2 xtset xtset household year
+
+==== step2 xtset:  xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2025, but with gaps
+         Delta: 1 unit
+
+. efit step2 fd regress D.savings_pct `FD'
+
+==== step2 fd:  regress D.savings_pct D.income_k D.debt_ratio D.emp2 D.emp3
+no observations
+
+. efit step2 xtset_d2 xtset household year, delta(2)
+
+==== step2 xtset_d2:  xtset household year, delta(2)
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2025
+         Delta: 2 units
+
+. efit step2 fd_d2 regress D.savings_pct `FD'
+
+==== step2 fd_d2:  regress D.savings_pct D.income_k D.debt_ratio D.emp2 D.emp3
+
+      Source |       SS           df       MS      Number of obs   =        90
+-------------+----------------------------------   F(4, 85)        =     13.04
+       Model |  826.799739         4  206.699935   Prob > F        =    0.0000
+    Residual |  1347.41513        85  15.8519427   R-squared       =    0.3803
+-------------+----------------------------------   Adj R-squared   =    0.3511
+       Total |  2174.21487        89  24.4293806   Root MSE        =    3.9814
+
+------------------------------------------------------------------------------
+D.           |
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |
+         D1. |   .1289733   .0245701     5.25   0.000     .0801213    .1778253
+             |
+  debt_ratio |
+         D1. |  -2.133285   3.732359    -0.57   0.569    -9.554214    5.287644
+             |
+        emp2 |
+         D1. |   2.247209   .9832515     2.29   0.025     .2922419    4.202177
+             |
+        emp3 |
+         D1. |   3.864422   .9303503     4.15   0.000     2.014636    5.714207
+             |
+       _cons |   .6161891   .4213823     1.46   0.147    -.2216319     1.45401
+------------------------------------------------------------------------------
+
+. efit step2 fe xtreg savings_pct `XT', fe
+
+==== step2 fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.2811                                         min =          4
+     Between = 0.4256                                         avg =        4.0
+     Overall = 0.3459                                         max =          4
+
+                                                F(4, 86)          =       8.41
+corr(u_i, Xb) = 0.2416                          Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1314428   .0279139     4.71   0.000     .0759518    .1869337
+  debt_ratio |  -2.377985   4.018602    -0.59   0.556     -10.3667     5.61073
+             |
+  employment |
+  Part-time  |   2.426178   1.118877     2.17   0.033     .2019231    4.650432
+  Full-time  |   3.449746   1.080596     3.19   0.002     1.301593      5.5979
+             |
+       _cons |   7.984864    2.11286     3.78   0.000     3.784637    12.18509
+-------------+----------------------------------------------------------------
+     sigma_u |  3.5183519
+     sigma_e |   3.160545
+         rho |  .55341943   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 86) = 4.45                      Prob > F = 0.0000
+
+. 
+. pick nopairs `all'
+(1,849 observations deleted)
+
+. xtset household year
+
+Panel variable: household (weakly balanced)
+ Time variable: year, 2019 to 2023, but with gaps
+         Delta: 1 unit
+
+. efit nopairs fd regress D.savings_pct `FD'
+
+==== nopairs fd:  regress D.savings_pct D.income_k D.debt_ratio D.emp2 D.emp3
+no observations
+
+. 
+. pick singletons `all'
+(1,879 observations deleted)
+
+. xtset household year
+
+Panel variable: household (weakly balanced)
+ Time variable: year, 2019 to 2024
+         Delta: 1 unit
+
+. efit singletons fe xtreg savings_pct `XT', fe
+
+==== singletons fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+note: income_k omitted because of collinearity.
+note: debt_ratio omitted because of collinearity.
+note: 2.employment omitted because of collinearity.
+note: 3.employment omitted because of collinearity.
+
+Fixed-effects (within) regression               Number of obs     =         30
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  =      .                                         min =          1
+                                                              avg =        1.0
+                                                              max =          1
+
+                                                F(0, 0)           =       0.00
+corr(u_i, Xb) =      .                          Prob > F          =          .
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |          0  (omitted)
+  debt_ratio |          0  (omitted)
+             |
+  employment |
+  Part-time  |          0  (omitted)
+  Full-time  |          0  (omitted)
+             |
+       _cons |    15.8353          .        .       .            .           .
+-------------+----------------------------------------------------------------
+     sigma_u |  5.8245528
+     sigma_e |          .
+         rho |          .   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. efit singletons re xtreg savings_pct `XA', re sa
+
+==== singletons re:  xtreg savings_pct income_k debt_ratio educ_yrs i.employment i.region, re sa
+insufficient observations
+
+. 
+. pick oneunit `all'
+(1,903 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2024
+         Delta: 1 unit
+
+. efit oneunit fe xtreg savings_pct `XT', fe
+
+==== oneunit fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+no observations
+
+. efit oneunit re xtreg savings_pct `XA', re sa
+
+==== oneunit re:  xtreg savings_pct income_k debt_ratio educ_yrs i.employment i.region, re sa
+no observations
+
+. 
+. pick negsu `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit negsu re xtreg savings_pct income_k debt_ratio, re sa
+
+==== negsu re:  xtreg savings_pct income_k debt_ratio, re sa
+
+Random-effects GLS regression                   Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.1211                                         min =          4
+     Between = 0.8333                                         avg =        4.0
+     Overall = 0.1665                                         max =          4
+
+                                                Wald chi2(2)      =      23.37
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0210225   .0203022     1.04   0.300     -.018769    .0608141
+  debt_ratio |  -11.34015   2.457739    -4.61   0.000    -16.15723    -6.52307
+       _cons |   18.16961   1.314384    13.82   0.000     15.59347    20.74576
+-------------+----------------------------------------------------------------
+     sigma_u |          0
+     sigma_e |  3.1533717
+         rho |          0   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. capture noisily xttest0
+
+Breusch and Pagan Lagrangian multiplier test for random effects
+
+        savings_pct[household,t] = Xb + u[household] + e[household,t]
+
+        Estimated results:
+                         |       Var     SD = sqrt(Var)
+                ---------+-----------------------------
+               savings~t |   9.032615       3.005431
+                       e |   9.943753       3.153372
+                       u |          0              0
+
+        Test: Var(u) = 0
+                             chibar2(01) =     0.00
+                          Prob > chibar2 =   1.0000
+
+. local xrc = _rc
+
+. local lm = r(lm)
+
+. local lmp = r(p)
+
+. rpost negsu xttest0 "" "" rc `xrc'
+
+. rpost negsu xttest0 "" "" lm `lm'
+
+. rpost negsu xttest0 "" "" lm_p `lmp'
+
+. efit negsu pool regress savings_pct income_k debt_ratio
+
+==== negsu pool:  regress savings_pct income_k debt_ratio
+
+      Source |       SS           df       MS      Number of obs   =       120
+-------------+----------------------------------   F(2, 117)       =     11.69
+       Model |  178.959951         2  89.4799753   Prob > F        =    0.0000
+    Residual |  895.921283       117  7.65744687   R-squared       =    0.1665
+-------------+----------------------------------   Adj R-squared   =    0.1522
+       Total |  1074.88123       119  9.03261541   Root MSE        =    2.7672
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0210225   .0203022     1.04   0.303    -.0191849    .0612299
+  debt_ratio |  -11.34015   2.457739    -4.61   0.000    -16.20757   -6.472727
+       _cons |   18.16961   1.314384    13.82   0.000     15.56655    20.77268
+------------------------------------------------------------------------------
+
+. 
+. pick hneg `all'
+(1,849 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2021
+         Delta: 1 unit
+
+. efit hneg fe xtreg savings_pct income_k debt_ratio, fe
+
+==== hneg fe:  xtreg savings_pct income_k debt_ratio, fe
+
+Fixed-effects (within) regression               Number of obs     =         60
+Group variable: household                       Number of groups  =         20
+
+R-squared:                                      Obs per group:
+     Within  = 0.2112                                         min =          3
+     Between = 0.1175                                         avg =        3.0
+     Overall = 0.1216                                         max =          3
+
+                                                F(2, 38)          =       5.09
+corr(u_i, Xb) = 0.0964                          Prob > F          =     0.0110
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0156626   .0264353     0.59   0.557    -.0378528     .069178
+  debt_ratio |  -10.56673   3.377635    -3.13   0.003    -17.40439   -3.729064
+       _cons |   17.80109   1.745566    10.20   0.000     14.26738    21.33481
+-------------+----------------------------------------------------------------
+     sigma_u |  3.3267247
+     sigma_e |  2.2527747
+         rho |  .68560492   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(19, 38) = 5.70                      Prob > F = 0.0000
+
+. estimates store fe
+
+. efit hneg re xtreg savings_pct income_k debt_ratio, re sa
+
+==== hneg re:  xtreg savings_pct income_k debt_ratio, re sa
+
+Random-effects GLS regression                   Number of obs     =         60
+Group variable: household                       Number of groups  =         20
+
+R-squared:                                      Obs per group:
+     Within  = 0.1953                                         min =          3
+     Between = 0.2301                                         avg =        3.0
+     Overall = 0.1715                                         max =          3
+
+                                                Wald chi2(2)      =      12.10
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0024
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0420426   .0266087     1.58   0.114    -.0101095    .0941946
+  debt_ratio |  -10.65533   3.511227    -3.03   0.002    -17.53721   -3.773448
+       _cons |   16.46815   1.893895     8.70   0.000     12.75618    20.18011
+-------------+----------------------------------------------------------------
+     sigma_u |  2.4091906
+     sigma_e |  2.2527747
+         rho |  .53351376   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. estimates store re
+
+. foreach v in plain sigmamore sigmaless {
+  2.     local opt = cond("`v'" == "plain", "", ", `v'")
+  3.     capture noisily hausman fe re `opt'
+  4.     local hc = r(chi2)
+  5.     local hd = r(df)
+  6.     local hp = r(p)
+  7.     rpost hneg haus_`v' "" "" chi2 `hc'
+  8.     rpost hneg haus_`v' "" "" df `hd'
+  9.     rpost hneg haus_`v' "" "" p `hp'
+ 10. }
+
+                 ---- Coefficients ----
+             |      (b)          (B)            (b-B)     sqrt(diag(V_b-V_B))
+             |       fe           re         Difference       Std. err.
+-------------+----------------------------------------------------------------
+    income_k |    .0156626     .0420426         -.02638               .
+  debt_ratio |   -10.56673    -10.65533        .0885991               .
+------------------------------------------------------------------------------
+                          b = Consistent under H0 and Ha; obtained from xtreg.
+           B = Inconsistent under Ha, efficient under H0; obtained from xtreg.
+
+Test of H0: Difference in coefficients not systematic
+
+chi2(2) = (b-B)'[(V_b-V_B)^(-1)](b-B)
+        = -624.21
+
+Warning: chi2 < 0 ==> model fitted on these data
+         fails to meet the asymptotic assumptions
+         of the Hausman test; see suest for a
+         generalized test.
+
+                 ---- Coefficients ----
+             |      (b)          (B)            (b-B)     sqrt(diag(V_b-V_B))
+             |       fe           re         Difference       Std. err.
+-------------+----------------------------------------------------------------
+    income_k |    .0156626     .0420426         -.02638        .0093807
+  debt_ratio |   -10.56673    -10.65533        .0885991        .8163626
+------------------------------------------------------------------------------
+                          b = Consistent under H0 and Ha; obtained from xtreg.
+           B = Inconsistent under Ha, efficient under H0; obtained from xtreg.
+
+Test of H0: Difference in coefficients not systematic
+
+    chi2(2) = (b-B)'[(V_b-V_B)^(-1)](b-B)
+            =   8.72
+Prob > chi2 = 0.0128
+
+                 ---- Coefficients ----
+             |      (b)          (B)            (b-B)     sqrt(diag(V_b-V_B))
+             |       fe           re         Difference       Std. err.
+-------------+----------------------------------------------------------------
+    income_k |    .0156626     .0420426         -.02638        .0087894
+  debt_ratio |   -10.56673    -10.65533        .0885991        .7649004
+------------------------------------------------------------------------------
+                          b = Consistent under H0 and Ha; obtained from xtreg.
+           B = Inconsistent under Ha, efficient under H0; obtained from xtreg.
+
+Test of H0: Difference in coefficients not systematic
+
+    chi2(2) = (b-B)'[(V_b-V_B)^(-1)](b-B)
+            =   9.93
+Prob > chi2 = 0.0070
+
+. estimates drop _all
+
+. 
+. pick tinv `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit tinv fe xtreg savings_pct educ_yrs i.region, fe
+
+==== tinv fe:  xtreg savings_pct educ_yrs i.region, fe
+note: educ_yrs omitted because of collinearity.
+note: 2.region omitted because of collinearity.
+note: 3.region omitted because of collinearity.
+note: 4.region omitted because of collinearity.
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.0000                                         min =          4
+                                                              avg =        4.0
+                                                              max =          4
+
+                                                F(0, 90)          =       0.00
+corr(u_i, Xb) =      .                          Prob > F          =          .
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    educ_yrs |          0  (omitted)
+             |
+      region |
+    Midwest  |          0  (omitted)
+      South  |          0  (omitted)
+       West  |          0  (omitted)
+             |
+       _cons |   15.80786   .3047045    51.88   0.000     15.20251    16.41321
+-------------+----------------------------------------------------------------
+     sigma_u |   4.254665
+     sigma_e |  3.3378704
+         rho |  .61901418   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 90) = 6.50                      Prob > F = 0.0000
+
+. efit tinv cre xtreg savings_pct educ_yrs i.region, cre sa
+
+==== tinv cre:  xtreg savings_pct educ_yrs i.region, cre sa
+note: educ_yrs omitted from xt_means because of collinearity.
+note: 2.region omitted from xt_means because of collinearity.
+note: 3.region omitted from xt_means because of collinearity.
+note: 4.region omitted from xt_means because of collinearity.
+
+Correlated random-effects regression            Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  =      .                                         min =          4
+     Between = 0.3473                                         avg =        4.0
+     Overall = 0.2351                                         max =          4
+
+                                                Wald chi2(4)      =      13.30
+corr(xit_vars*b, xt_means*γ) = 0.8745           Prob > chi2       =     0.0099
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+xit_vars     |
+    educ_yrs |    .743963   .2679322     2.78   0.005     .2188255      1.2691
+             |
+      region |
+    Midwest  |   3.059191   2.291187     1.34   0.182    -1.431454    7.549836
+      South  |   4.287167   2.069492     2.07   0.038     .2310363    8.343298
+       West  |   2.335501   2.030577     1.15   0.250    -1.644357     6.31536
+             |
+       _cons |   3.063074   4.002377     0.77   0.444     -4.78144    10.90759
+-------------+----------------------------------------------------------------
+xt_means     |
+    educ_yrs |          0  (omitted)
+             |
+      region |
+    Midwest  |          0  (omitted)
+      South  |          0  (omitted)
+       West  |          0  (omitted)
+-------------+----------------------------------------------------------------
+     sigma_u |  3.3046204
+     sigma_e |  3.3378704
+         rho |  .49499448   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+Mundlak test (xt_means = 0): chi2(0) =      .             Prob > chi2 =      .
+
+. 
+. pick wvary `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit wvary fe xtreg savings_pct `XT' [pweight = hh_weight], fe
+
+==== wvary fe:  xtreg savings_pct income_k debt_ratio i.employment [pweight = hh_weight], fe
+weight must be constant within household
+
+. 
+. pick wzero `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit wzero fe xtreg savings_pct `XT' [pweight = hh_weight], fe
+
+==== wzero fe:  xtreg savings_pct income_k debt_ratio i.employment [pweight = hh_weight], fe
+
+Fixed-effects (within) regression               Number of obs     =        116
+Group variable: household                       Number of groups  =         29
+
+R-squared:                                      Obs per group:
+     Within  = 0.3195                                         min =          4
+     Between = 0.6945                                         avg =        4.0
+     Overall = 0.4858                                         max =          4
+
+                                                F(4, 28)          =      22.16
+corr(u_i, Xb) = 0.3359                          Prob > F          =     0.0000
+
+                             (Std. err. adjusted for 29 clusters in household)
+------------------------------------------------------------------------------
+             |               Robust
+ savings_pct | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0897538   .0312057     2.88   0.008     .0258317    .1536759
+  debt_ratio |   -2.37272   3.547103    -0.67   0.509    -9.638632    4.893191
+             |
+  employment |
+  Part-time  |   5.087493   .9762264     5.21   0.000     3.087783    7.087202
+  Full-time  |   6.086133   .8644747     7.04   0.000     4.315337     7.85693
+             |
+       _cons |   6.496187    1.61386     4.03   0.000     3.190344    9.802029
+-------------+----------------------------------------------------------------
+     sigma_u |  2.3208861
+     sigma_e |  3.4035996
+         rho |  .31739505   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. pick wneg `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit wneg fe xtreg savings_pct `XT' [pweight = hh_weight], fe
+
+==== wneg fe:  xtreg savings_pct income_k debt_ratio i.employment [pweight = hh_weight], fe
+negative weights encountered
+
+. 
+. pick constunit `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit constunit fe xtreg savings_pct `XT', fe
+
+==== constunit fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.1510                                         min =          4
+     Between = 0.5919                                         avg =        4.0
+     Overall = 0.4168                                         max =          4
+
+                                                F(4, 86)          =       3.82
+corr(u_i, Xb) = 0.4947                          Prob > F          =     0.0066
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0609509   .0282149     2.16   0.034     .0048614    .1170403
+  debt_ratio |   -2.18772   3.361326    -0.65   0.517    -8.869815    4.494375
+             |
+  employment |
+  Part-time  |   1.620241   1.164351     1.39   0.168    -.6944125    3.934894
+  Full-time  |   3.417064   1.180923     2.89   0.005     1.069467    5.764661
+             |
+       _cons |   11.78569   2.048415     5.75   0.000     7.713578    15.85781
+-------------+----------------------------------------------------------------
+     sigma_u |  4.9830562
+     sigma_e |  3.2753616
+         rho |  .69830307   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 86) = 6.61                      Prob > F = 0.0000
+
+. efit constunit re xtreg savings_pct `XA', re sa
+
+==== constunit re:  xtreg savings_pct income_k debt_ratio educ_yrs i.employment i.region, re sa
+
+Random-effects GLS regression                   Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.1497                                         min =          4
+     Between = 0.6784                                         avg =        4.0
+     Overall = 0.5622                                         max =          4
+
+                                                Wald chi2(8)      =      66.83
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0766982   .0280269     2.74   0.006     .0217666    .1316299
+  debt_ratio |  -2.357614   3.366019    -0.70   0.484    -8.954889    4.239661
+    educ_yrs |   1.044142   .2977234     3.51   0.000      .460615    1.627669
+             |
+  employment |
+  Part-time  |   1.919206   1.144069     1.68   0.093    -.3231277     4.16154
+  Full-time  |   4.713316   1.073773     4.39   0.000      2.60876    6.817873
+             |
+      region |
+    Midwest  |   1.881396   2.014494     0.93   0.350     -2.06694    5.829732
+      South  |   1.830712   2.039072     0.90   0.369    -2.165795    5.827219
+       West  |   4.589492   1.934512     2.37   0.018     .7979177    8.381066
+             |
+       _cons |   -6.81158   4.588679    -1.48   0.138    -15.80523    2.182066
+-------------+----------------------------------------------------------------
+     sigma_u |  3.1260766
+     sigma_e |  3.2753616
+         rho |  .47669213   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. pick textunit `all'
+(1,789 observations deleted)
+
+. encode household_txt, generate(hh)
+
+. xtset hh year
+
+Panel variable: hh (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit textunit fe xtreg savings_pct `XT', fe
+
+==== textunit fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: hh                              Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.1899                                         min =          4
+     Between = 0.6298                                         avg =        4.0
+     Overall = 0.3816                                         max =          4
+
+                                                F(4, 86)          =       5.04
+corr(u_i, Xb) = 0.4382                          Prob > F          =     0.0011
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0295907   .0322916     0.92   0.362    -.0346029    .0937842
+  debt_ratio |  -4.843399   3.494833    -1.39   0.169     -11.7909    2.104098
+             |
+  employment |
+  Part-time  |   .2487767   1.276285     0.19   0.846    -2.288395    2.785948
+  Full-time  |    3.20072   1.267188     2.53   0.013     .6816347    5.719806
+             |
+       _cons |   14.72509   2.082021     7.07   0.000     10.58616    18.86401
+-------------+----------------------------------------------------------------
+     sigma_u |  3.7426806
+     sigma_e |  3.1922591
+         rho |  .57887247   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 86) = 4.03                      Prob > F = 0.0000
+
+. 
+. pick fewunits `all'
+(1,837 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2024
+         Delta: 1 unit
+
+. efit fewunits fe xtreg savings_pct `XT', fe vce(cluster household)
+
+==== fewunits fe:  xtreg savings_pct income_k debt_ratio i.employment, fe vce(cluster household)
+
+Fixed-effects (within) regression               Number of obs     =         72
+Group variable: household                       Number of groups  =         12
+
+R-squared:                                      Obs per group:
+     Within  = 0.1617                                         min =          6
+     Between = 0.7906                                         avg =        6.0
+     Overall = 0.4482                                         max =          6
+
+                                                F(4, 11)          =       3.96
+corr(u_i, Xb) = 0.5567                          Prob > F          =     0.0314
+
+                             (Std. err. adjusted for 12 clusters in household)
+------------------------------------------------------------------------------
+             |               Robust
+ savings_pct | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1025652   .0519469     1.97   0.074     -.011769    .2168995
+  debt_ratio |  -10.93179   4.305723    -2.54   0.028    -20.40862   -1.454954
+             |
+  employment |
+  Part-time  |    2.19845   .7294269     3.01   0.012     .5929921    3.803908
+  Full-time  |   3.184651   1.610338     1.98   0.074    -.3596792    6.728982
+             |
+       _cons |   11.02888   2.897149     3.81   0.003       4.6523    17.40547
+-------------+----------------------------------------------------------------
+     sigma_u |   5.101553
+     sigma_e |  4.3063606
+         rho |   .5839242   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. pick missing `all'
+(1,789 observations deleted)
+
+. * the row with year missing is left out, as the module's listwise deletion
+. * (the time variable among its columns) leaves it out
+. efit missing fe xtreg savings_pct `XT' if !missing(year), fe i(household)
+
+==== missing fe:  xtreg savings_pct income_k debt_ratio i.employment if !missing(year), fe i(household)
+
+Fixed-effects (within) regression               Number of obs     =        116
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.3191                                         min =          3
+     Between = 0.4596                                         avg =        3.9
+     Overall = 0.3865                                         max =          4
+
+                                                F(4, 82)          =       9.61
+corr(u_i, Xb) = 0.2465                          Prob > F          =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1131207    .029258     3.87   0.000     .0549172    .1713243
+  debt_ratio |  -10.31035   3.217679    -3.20   0.002    -16.71134   -3.909362
+             |
+  employment |
+  Part-time  |   -.011488   1.430795    -0.01   0.994    -2.857794    2.834818
+  Full-time  |    3.01723   1.311862     2.30   0.024     .4075181    5.626943
+             |
+       _cons |   12.12148   2.294691     5.28   0.000      7.55661    16.68635
+-------------+----------------------------------------------------------------
+     sigma_u |  3.6049754
+     sigma_e |  3.1624935
+         rho |  .56510534   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 82) = 4.22                      Prob > F = 0.0000
+
+. efit missing re xtreg savings_pct `XA' if !missing(year), re sa i(household)
+
+==== missing re:  xtreg savings_pct income_k debt_ratio educ_yrs i.employment i.region if !missing(year), re sa i(household)
+
+Random-effects GLS regression                   Number of obs     =        116
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.3105                                         min =          3
+     Between = 0.5664                                         avg =        3.9
+     Overall = 0.4475                                         max =          4
+
+                                                Wald chi2(8)      =      64.80
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1405569   .0285967     4.92   0.000     .0845084    .1966055
+  debt_ratio |   -9.50852   3.244424    -2.93   0.003    -15.86747   -3.149567
+    educ_yrs |   .3642572   .3069905     1.19   0.235    -.2374331    .9659475
+             |
+  employment |
+  Part-time  |   1.441136   1.351634     1.07   0.286    -1.208018    4.090291
+  Full-time  |    4.56931   1.238988     3.69   0.000     2.140939    6.997681
+             |
+      region |
+    Midwest  |   1.846905    1.63655     1.13   0.259    -1.360675    5.054485
+      South  |   .5770833   2.073112     0.28   0.781    -3.486142    4.640309
+       West  |   2.691155   1.676526     1.61   0.108    -.5947755    5.977085
+             |
+       _cons |   2.326676   5.156841     0.45   0.652    -7.780548     12.4339
+-------------+----------------------------------------------------------------
+     sigma_u |  2.6029465
+     sigma_e |  3.1624935
+         rho |   .4038537   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. pick collinear `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit collinear fe xtreg savings_pct `XT' extra, fe
+
+==== collinear fe:  xtreg savings_pct income_k debt_ratio i.employment extra, fe
+note: extra omitted because of collinearity.
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.1720                                         min =          4
+     Between = 0.5201                                         avg =        4.0
+     Overall = 0.3112                                         max =          4
+
+                                                F(4, 86)          =       4.47
+corr(u_i, Xb) = 0.3890                          Prob > F          =     0.0025
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0537934   .0264791     2.03   0.045     .0011547    .1064321
+  debt_ratio |  -6.413913   2.723505    -2.36   0.021    -11.82806   -.9997634
+             |
+  employment |
+  Part-time  |   1.195208   .9170745     1.30   0.196    -.6278756    3.018292
+  Full-time  |    2.75451   .9650169     2.85   0.005     .8361195      4.6729
+             |
+       extra |          0  (omitted)
+       _cons |   13.28957   1.794145     7.41   0.000     9.722924    16.85621
+-------------+----------------------------------------------------------------
+     sigma_u |  4.4651774
+     sigma_e |  2.9835794
+         rho |  .69133553   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 86) = 6.93                      Prob > F = 0.0000
+
+. efit collinear pool regress savings_pct `XA' extra
+
+==== collinear pool:  regress savings_pct income_k debt_ratio educ_yrs i.employment i.region extra
+note: extra omitted because of collinearity.
+
+      Source |       SS           df       MS      Number of obs   =       120
+-------------+----------------------------------   F(8, 111)       =     11.14
+       Model |  1764.03461         8  220.504326   Prob > F        =    0.0000
+    Residual |  2196.89147       111  19.7918151   R-squared       =    0.4454
+-------------+----------------------------------   Adj R-squared   =    0.4054
+       Total |  3960.92608       119  33.2850931   Root MSE        =    4.4488
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0685377   .0344013     1.99   0.049     .0003693    .1367061
+  debt_ratio |  -5.553182   3.854601    -1.44   0.152    -13.19133    2.084966
+    educ_yrs |   .4314219   .2270197     1.90   0.060    -.0184328    .8812767
+             |
+  employment |
+  Part-time  |   3.985675     1.1721     3.40   0.001      1.66308     6.30827
+  Full-time  |   7.535769   1.122475     6.71   0.000     5.311509    9.760029
+             |
+      region |
+    Midwest  |   2.230928   1.124296     1.98   0.050     .0030596    4.458795
+      South  |  -.5519605   1.371197    -0.40   0.688    -3.269079    2.165158
+       West  |   3.358012   1.177384     2.85   0.005     1.024948    5.691077
+             |
+       extra |          0  (omitted)
+       _cons |   1.455176   3.520248     0.41   0.680     -5.52043    8.430782
+------------------------------------------------------------------------------
+
+. 
+. pick constcov `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit constcov fe xtreg savings_pct `XT' extra, fe
+
+==== constcov fe:  xtreg savings_pct income_k debt_ratio i.employment extra, fe
+note: extra omitted because of collinearity.
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.2154                                         min =          4
+     Between = 0.5946                                         avg =        4.0
+     Overall = 0.4116                                         max =          4
+
+                                                F(4, 86)          =       5.90
+corr(u_i, Xb) = 0.4121                          Prob > F          =     0.0003
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0984885   .0304169     3.24   0.002     .0380218    .1589553
+  debt_ratio |  -.8809419    3.37288    -0.26   0.795    -7.586005    5.824122
+             |
+  employment |
+  Part-time  |   .5850247   1.106431     0.53   0.598    -1.614487    2.784536
+  Full-time  |   3.363636   1.051673     3.20   0.002      1.27298    5.454292
+             |
+       extra |          0  (omitted)
+       _cons |   8.210747   2.047732     4.01   0.000      4.13999     12.2815
+-------------+----------------------------------------------------------------
+     sigma_u |  3.6636845
+     sigma_e |  3.2999837
+         rho |  .55208626   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 86) = 4.05                      Prob > F = 0.0000
+
+. efit constcov pool regress savings_pct `XA' extra
+
+==== constcov pool:  regress savings_pct income_k debt_ratio educ_yrs i.employment i.region extra
+note: extra omitted because of collinearity.
+
+      Source |       SS           df       MS      Number of obs   =       120
+-------------+----------------------------------   F(8, 111)       =     12.94
+       Model |  1827.96471         8  228.495589   Prob > F        =    0.0000
+    Residual |  1960.53784       111  17.6625031   R-squared       =    0.4825
+-------------+----------------------------------   Adj R-squared   =    0.4452
+       Total |  3788.50255       119  31.8361559   Root MSE        =    4.2027
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .1260988   .0310825     4.06   0.000     .0645067    .1876908
+  debt_ratio |  -3.270757   3.663605    -0.89   0.374    -10.53044    3.988922
+    educ_yrs |   .4400906   .2620169     1.68   0.096    -.0791133    .9592945
+             |
+  employment |
+  Part-time  |   1.148188    1.05605     1.09   0.279    -.9444451    3.240821
+  Full-time  |   5.997663   .9912016     6.05   0.000     4.033531    7.961795
+             |
+      region |
+    Midwest  |   2.264008   1.120851     2.02   0.046     .0429667    4.485049
+      South  |   4.051216   1.552225     2.61   0.010     .9753789    7.127053
+       West  |   2.942367   1.088983     2.70   0.008     .7844742    5.100259
+             |
+       extra |          0  (omitted)
+       _cons |  -2.032407   3.844144    -0.53   0.598    -9.649835     5.58502
+------------------------------------------------------------------------------
+
+. 
+. pick absentlevel `all'
+(1,789 observations deleted)
+
+. xtset household year
+
+Panel variable: household (strongly balanced)
+ Time variable: year, 2019 to 2022
+         Delta: 1 unit
+
+. efit absentlevel fe xtreg savings_pct `XT', fe
+
+==== absentlevel fe:  xtreg savings_pct income_k debt_ratio i.employment, fe
+
+Fixed-effects (within) regression               Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.2221                                         min =          4
+     Between = 0.5765                                         avg =        4.0
+     Overall = 0.3868                                         max =          4
+
+                                                F(3, 87)          =       8.28
+corr(u_i, Xb) = 0.4300                          Prob > F          =     0.0001
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0532058   .0328019     1.62   0.108    -.0119916    .1184031
+  debt_ratio |  -8.888274   3.973343    -2.24   0.028    -16.78572   -.9908235
+             |
+  employment |
+  Full-time  |   3.203358   .9395577     3.41   0.001     1.335885    5.070831
+       _cons |   13.38655   2.294724     5.83   0.000     8.825537    17.94756
+-------------+----------------------------------------------------------------
+     sigma_u |  5.4961468
+     sigma_e |  3.5839927
+         rho |  .70164418   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+F test that all u_i=0: F(29, 87) = 6.17                      Prob > F = 0.0000
+
+. efit absentlevel re xtreg savings_pct `XA', re sa
+
+==== absentlevel re:  xtreg savings_pct income_k debt_ratio educ_yrs i.employment i.region, re sa
+
+Random-effects GLS regression                   Number of obs     =        120
+Group variable: household                       Number of groups  =         30
+
+R-squared:                                      Obs per group:
+     Within  = 0.2104                                         min =          4
+     Between = 0.6969                                         avg =        4.0
+     Overall = 0.5812                                         max =          4
+
+                                                Wald chi2(7)      =      84.24
+corr(u_i, X) = 0 (assumed)                      Prob > chi2       =     0.0000
+
+------------------------------------------------------------------------------
+ savings_pct | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+    income_k |   .0887603   .0316392     2.81   0.005     .0267486     .150772
+  debt_ratio |  -5.918707   3.887471    -1.52   0.128    -13.53801    1.700597
+    educ_yrs |   1.239995   .3088379     4.02   0.000     .6346838    1.845306
+             |
+  employment |
+  Full-time  |   4.451328   .9024919     4.93   0.000     2.682477     6.22018
+             |
+      region |
+    Midwest  |   -1.33671   2.232928    -0.60   0.549    -5.713169    3.039749
+      South  |  -1.436453   1.901823    -0.76   0.450    -5.163957    2.291051
+       West  |   1.052856   1.879418     0.56   0.575    -2.630736    4.736448
+             |
+       _cons |  -6.394736   4.750487    -1.35   0.178    -15.70552    2.916047
+-------------+----------------------------------------------------------------
+     sigma_u |  3.0281675
+     sigma_e |  3.5839927
+         rho |  .41652877   (fraction of variance due to u_i)
+------------------------------------------------------------------------------
+
+. 
+. frame F_ref {
+.     compress
+  variable case was str16 now str11
+  variable fit was str16 now str14
+  variable term was str48 now str15
+  variable col was str48 now str15
+  variable quantity was str24 now str12
+  variable strvalue was str244 now str1
+  (536,280 bytes saved)
+.     display "reference rows: " _N
+reference rows: 1635
+.     save "`refdir'/stata_panel_edge_behavior.dta"
+file validation/reference/stata_panel_edge_behavior.dta saved
+. }
+
+. display "Done"
+Done
+
+. log close pe
+      name:  pe
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/69_stata_panel_edge.log
+  log type:  text
+ closed on:  10 Nov 2026, 09:00:25
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

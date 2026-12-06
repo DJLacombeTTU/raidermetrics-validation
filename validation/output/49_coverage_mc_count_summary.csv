@@ -1,0 +1,66 @@
+"design","fit","quantity","coverage_pkg","coverage_ref"
+"A","cluster","_cons",0.9,0.9
+"A","oim","_cons",0.48,0.48
+"B","oim","_cons",0.958,0.958
+"A","pw_cluster","_cons",0.898,0.898
+"A","pw_robust","_cons",0.844,0.844
+"A","robust","_cons",0.796,0.796
+"B","robust","_cons",0.956,0.956
+"A","cluster","2.f1",0.926,0.926
+"A","oim","2.f1",0.622,0.622
+"B","oim","2.f1",0.95,0.95
+"A","pw_cluster","2.f1",0.916,0.916
+"A","pw_robust","2.f1",0.942,0.942
+"A","robust","2.f1",0.948,0.948
+"B","robust","2.f1",0.948,0.948
+"A","cluster","3.f1",0.912,0.912
+"A","oim","3.f1",0.576,0.576
+"B","oim","3.f1",0.946,0.946
+"A","pw_cluster","3.f1",0.924,0.924
+"A","pw_robust","3.f1",0.942,0.942
+"A","robust","3.f1",0.948,0.948
+"B","robust","3.f1",0.948,0.948
+"A","cluster","AME 2.f1",0.92,0.92
+"A","oim","AME 2.f1",0.616,0.616
+"B","oim","AME 2.f1",0.944,0.944
+"A","pw_cluster","AME 2.f1",0.91,0.91
+"A","pw_robust","AME 2.f1",0.946,0.946
+"A","robust","AME 2.f1",0.954,0.954
+"B","robust","AME 2.f1",0.946,0.946
+"A","cluster","AME 3.f1",0.936,0.936
+"A","oim","AME 3.f1",0.528,0.528
+"B","oim","AME 3.f1",0.944,0.944
+"A","pw_cluster","AME 3.f1",0.916,0.916
+"A","pw_robust","AME 3.f1",0.928,0.928
+"A","robust","AME 3.f1",0.932,0.932
+"B","robust","AME 3.f1",0.948,0.948
+"A","cluster","AME x1",0.908,0.908
+"A","oim","AME x1",0.418,0.418
+"B","oim","AME x1",0.958,0.958
+"A","pw_cluster","AME x1",0.866,0.866
+"A","pw_robust","AME x1",0.858,0.858
+"A","robust","AME x1",0.88,0.88
+"B","robust","AME x1",0.948,0.948
+"A","cluster","AME x2",0.898,0.898
+"A","oim","AME x2",0.326,0.326
+"B","oim","AME x2",0.94,0.94
+"A","pw_cluster","AME x2",0.896,0.896
+"A","pw_robust","AME x2",0.822,0.822
+"A","robust","AME x2",0.804,0.804
+"B","robust","AME x2",0.942,0.942
+"B","oim","lnalpha",0.958,0.958
+"B","robust","lnalpha",0.954,0.954
+"A","cluster","x1",0.922,0.922
+"A","oim","x1",0.53,0.53
+"B","oim","x1",0.958,0.958
+"A","pw_cluster","x1",0.876,0.876
+"A","pw_robust","x1",0.888,0.888
+"A","robust","x1",0.942,0.942
+"B","robust","x1",0.954,0.954
+"A","cluster","x2",0.886,0.886
+"A","oim","x2",0.426,0.426
+"B","oim","x2",0.936,0.936
+"A","pw_cluster","x2",0.9,0.9
+"A","pw_robust","x2",0.864,0.864
+"A","robust","x2",0.844,0.844
+"B","robust","x2",0.932,0.932

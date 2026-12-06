@@ -1,0 +1,698 @@
+# clickthrough_truncatedreg.yaml
+#
+# The click-through of TOBIT_SPEC.md, Section 7, for Truncated Regression, as
+# data for uitest/run.mjs, in the format of clickthrough_tobitreg.yaml.
+# Numeric checks name a source on limreg_fit(), never a number, and a text
+# that holds counts or values from the data names an R source (text_source),
+# the message of the same model run headless with
+# raidermetrics::truncatedreg(). Items 8 to 10 are Tobit's. Items 11 and 12
+# use data generated at run time (the generated section): expected.R writes
+# each to the run's temporary folder, and the item imports it from there.
+
+analysis: Truncated Regression
+menu: Econometrics
+spec: TOBIT_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  tru: read_omv("data/sim_truncated.omv")
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  run: 'function(data, ...) raidermetrics::truncatedreg(data, dep = "assets_k", covs = c("x1", "x2"), factors = "f1", ...)'
+  me: 'function(fit, type) lapply(fit$margins, function(m) m[[type]])'
+  truc: 'transform(read_omv("data/sim_truncated.omv"), c10 = cluster_id %% 10 + 1)'
+
+# Data made at run time (TOBIT_SPEC.md, Section 0, "Settled at the T3
+# approval"; Section 7, items 11 and 12)
+  r3d: 'append_rows(tru, assets_k = c(300, 450.5, 600), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+generated:
+  # Item 11: 40,000 latent rows, y* = 1 + 0.5 x + N(0, 1), kept above 3
+  # (1,515 rows); the fitted model puts 5.434348% within the limit
+  heavy: 'local({ set.seed(50961027); x <- stats::rnorm(40000); ys <- 1 + 0.5 * x + stats::rnorm(40000); data.frame(y = ys, x = x)[ys > 3, ] })'
+  # Item 12: script 57's lognormal outcome t_ln (its Stata draws, read from
+  # the reference file), above 250 on sim_truncated's x1 and x2: no maximum
+  nomax: 'local({ d <- read_omv("data/sim_truncated.omv"); e <- as.data.frame(haven::read_dta("validation/reference/stata_limreg_edge_behavior.dta")); x <- e[e$block == "draws" & e$quantity == "t_ln", ]; data.frame(t_ln = x$value[order(as.integer(x$term))], x1 = d$x1, x2 = d$x2) })'
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_truncatedreg: ../legacy_1_0_0_truncatedreg.omv
+  legacy_1_1_0_truncatedreg: ../legacy_1_1_0_truncatedreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", model = "truncated", lower = 250)
+  u_pc: 'raidermetrics:::limreg_plot_context(u_f, tru, "assets_k", c("x1", "x2"), "f1", model = "truncated", lower = 250, stats = "xb")'
+  u_ep: 'raidermetrics:::plot_effect_data(u_pc, "x1", "x2")$rows'
+  zero: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 0)
+  oim: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250)
+  robust: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "robust")
+  cluster: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "cluster", cluster = "cluster_id")
+  pw_robust: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "robust", weights = "w")
+  pw_cluster: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "cluster", cluster = "cluster_id", weights = "w")
+  ci90: limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, ciWidth = 90)
+  c10: limreg_fit(truc, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "cluster", cluster = "c10")
+  heavyfit: limreg_fit(heavy, "y", "x", NULL, "truncated", lower = 3)
+  ame: me(oim, "ame")
+  mem: me(oim, "mem")
+  ame_r: me(robust, "ame")
+  r3_add: limreg_fit(r3d, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250)
+  r3_filt: limreg_fit(r3f, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250)
+  r3_nox2: limreg_fit(r3d, "assets_k", "x1", "f1", "truncated", lower = 250)
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_fint: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")), marginStats = "xb")'
+  x8_sq: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE, marginStats = "xb")'
+  x8_tr: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, transforms = list(x1 = "ihs"), marginStats = "xb")'
+  x8_hier: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_cme: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE, marginStats = "xb")'
+  x8_cmeu: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE, marginStats = "xb")'
+  x8_tests: 'limreg_fit(tru, "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE, marginStats = "xb")'
+  x8_legacy: 'limreg_fit(read_omv(legacy("legacy_1_0_0_truncatedreg")), "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "robust")'
+  v_legacy: 'limreg_fit(read_omv(legacy("legacy_1_1_0_truncatedreg")), "assets_k", c("x1", "x2"), "f1", "truncated", lower = 250, seType = "robust", marginStats = "xb", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 91, 92 and
+  # 93's Stata references for the bundled model truncated below 250
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "truncated", case = "oim", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, eq, quantity = "b") st("stata_diag_grids", family = "limreg", model = "truncated", case = "oim", spec = "bundled", block = block, eq = eq, term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, eq, quantity = "b") st("stata_diag_elas", family = "limreg", model = "truncated", case = "oim", spec = "bundled", block = "el_avg", eq = eq, term = term, col = col, quantity = quantity)'
+setups:
+  # The model: assets_k on x1, x2 and f1, truncated below at 250
+  model: &model
+    - open_library: Simulated advisory clients
+    - analysis: Truncated Regression
+    - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+    - text: {Lower value: 250}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated advisory clients, then the lower limit at 250
+    steps:
+      - name: defaults (lower limit 0)
+        do:
+          - open_library: Simulated advisory clients
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {radio_checked: {seType: oim}}
+          - {disabled: Upper value}
+          - {number: {table: modelFit, col: N}, source: zero$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: zero$fit$ll}
+          - numbers: {table: coefs, fit: zero, from: coefs, rows: [Intercept, x1], cols: {Estimate: estimate}}
+          - {note: outcomeSummary, equals: "The sample holds only units with assets_k > 0 (no upper limit): units below the limit are not in the data."}
+          - {hidden: meXb}
+          - {hidden: meCompare}
+          - {collapsed: Marginal Effects}
+      - name: the lower limit at 250
+        do: [{text: {Lower value: 250}}]
+        check:
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: "LR χ²"}, source: oim$fit$chi2}
+          - {number: {table: modelFit, col: p}, source: oim$fit$chi2_p}
+          - {note: modelFit, equals: "Likelihood-ratio test of the slopes against the model with the intercept only, σ estimated again."}
+          - {note: modelFit, equals: "AIC = -2ll + 2p and BIC = -2ll + p ln(N), where p counts the coefficients and σ."}
+          - {visible: outcomeSummary}
+          - {number: {table: outcomeSummary, row: 1, col: N}, source: oim$summary$n}
+          - {number: {table: outcomeSummary, row: 1, col: Mean}, source: oim$summary$mean}
+          - {number: {table: outcomeSummary, row: 1, col: SD}, source: oim$summary$sd}
+          - {number: {table: outcomeSummary, row: 1, col: Minimum}, source: oim$summary$min}
+          - {number: {table: outcomeSummary, row: 1, col: Maximum}, source: oim$summary$max}
+          - {note: outcomeSummary, equals: "The sample holds only units with assets_k > 250 (no upper limit): units below the limit are not in the data."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, equals: "assets_k* = xb + e, with e normal, mean 0 and standard deviation σ, in the whole population; a unit is in the sample only if assets_k* > 250. The coefficients are effects on assets_k* in the whole population."}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information of the coefficients and ln σ together. They assume that the model holds: e normal with a constant variance. z tests and normal-based confidence intervals."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - {number: {table: scale, row: ln σ, col: Estimate}, source: 'oim$scale$estimate[1]'}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'oim$scale$estimate[2]'}
+          - {number: {table: scale, row: "σ", col: Lower}, source: 'oim$scale$lower[2]'}
+          - {notice_count: 0}
+
+  - id: "2"
+    title: Each standard-error type
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {radio_checked: {seType: robust}}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'robust$scale$se[1]'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: "LR χ²"}}
+      - name: clustered on cluster_id
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). They allow correlation within clusters but assume independent clusters, and, like robust standard errors, they do not correct the estimates if the normal model fails. z tests and normal-based confidence intervals."}
+          - {notice_count: 0}
+
+  - id: "3"
+    title: Probability weights
+    steps:
+      - name: weights with model-based, the default
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+      - name: weighted robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {number: {table: outcomeSummary, row: 2, col: Mean}, source: pw_robust$summary$w_mean}
+          - {number: {table: outcomeSummary, row: 2, col: SD}, source: pw_robust$summary$w_sd}
+          - {note: outcomeSummary, equals: "The Weighted row weights each row by w (probability weights); N, Minimum and Maximum are not weighted."}
+      - name: weighted clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, "f1: Middle income"], cols: {Estimate: estimate, SE: se}}
+
+  - id: "4"
+    title: The marginal effects, one table per statistic, and the comparison
+    steps:
+      - name: the mean in the truncated population alone
+        do: [*model, {expand: Marginal Effects}, {checkbox: {"Mean in the truncated population, E(y | a < y < b)": true}}]
+        check:
+          - {visible: meE}
+          - {hidden: meCompare}
+          - {table_title: meE, equals: "Marginal Effects on the Mean in the Truncated Population, E(assets_k | assets_k > 250)"}
+          - numbers: {table: meE, fit: ame, from: e, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se, z: z}}
+          - {note: meE, equals: "E(assets_k | assets_k > 250), the mean among units like those sampled."}
+      - name: all three statistics
+        do: [{checkbox: {"Latent mean, E(y*)": true, "Probability of being in the sample, Pr(a < y* < b)": true}}]
+        check:
+          - {visible: meXb}
+          - {visible: mePr}
+          - {visible: meCompare}
+          - {table_title: mePr, equals: "Marginal Effects on the Probability of Being in the Sample, Pr(assets_k* > 250)"}
+          - numbers: {table: mePr, fit: ame, from: pr, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meCompare, fit: ame, from: xb, rows: [x2], cols: {Latent mean: estimate}}
+          - numbers: {table: meCompare, fit: ame, from: e, rows: [x1], cols: {"E(y | a < y < b)": estimate}}
+          - numbers: {table: meCompare, fit: ame, from: pr, rows: [x1, x2], cols: {"Pr(a < y* < b)": estimate}}
+          - {note: meCompare, equals: "One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because the sample holds only part of the distribution, and each is in its own units. The standard errors and tests are in each statistic's table."}
+      - name: at the means
+        do: [{select: {Evaluated: At the means (MEM)}}]
+        check:
+          - numbers: {table: meE, fit: mem, from: e, rows: [x1, "f1: Middle income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meCompare, fit: mem, from: pr, rows: [x2], cols: {"Pr(a < y* < b)": estimate}}
+      - name: all off
+        do: [{checkbox: {"Latent mean, E(y*)": false, "Mean in the truncated population, E(y | a < y < b)": false, "Probability of being in the sample, Pr(a < y* < b)": false}}]
+        check:
+          - {hidden: meXb}
+          - {hidden: meE}
+          - {hidden: mePr}
+          - {hidden: meCompare}
+
+  - id: "5"
+    title: The scale and the summary off and on
+    steps:
+      - name: model
+        do: [*model]
+        check:
+          - {visible: scale}
+      - name: off
+        do: [{checkbox: {"Scale (σ)": false, Outcome summary: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {hidden: scale}
+          - {hidden: outcomeSummary}
+          - {no_blank: [coefs, modelFit]}
+      - name: on again
+        do: [{checkbox: {"Scale (σ)": true, Outcome summary: true}}]
+        check:
+          - {number: {table: scale, row: "σ", col: SE}, source: 'oim$scale$se[2]'}
+          - {number: {table: outcomeSummary, row: 1, col: Mean}, source: oim$summary$mean}
+
+  - id: "6"
+    title: The limits
+    steps:
+      - name: both off
+        do: [*model, {checkbox: {Lower truncation limit: false}}]
+        check:
+          - {error: "Set a lower truncation limit, an upper one or both. Without a limit the model is linear regression."}
+      - name: the wrong order
+        do: [{checkbox: {Lower truncation limit: true, Upper truncation limit: true}}, {text: {Upper value: 200}}]
+        check:
+          - {error: "The lower limit (250) must be below the upper limit (200)."}
+
+  - id: "7"
+    title: Values at or beyond a truncation limit
+    steps:
+      - name: the lower limit at 300
+        do: [*model, {text: {Lower value: 300}}]
+        check:
+          - {error: from_source, text_source: 'msg(run(tru, lower = 300))'}
+
+  - id: "11"
+    title: Heavy truncation, on data generated at run time from seed 50961027
+    steps:
+      - name: y above 3
+        do:
+          - open_generated: heavy
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [y], Covariates: [x]}
+          - text: {Lower value: 3}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::truncatedreg(heavy, dep = "y", covs = "x", lower = 3))', type: warning}
+          - {notice: "The fitted model puts on average only 5.4% of the population within the truncation limits. With so little of the distribution observed, the estimates are imprecise and depend heavily on the normal model.", type: warning}
+          - {number: {table: modelFit, col: N}, source: heavyfit$fit$n}
+          - numbers: {table: coefs, fit: heavyfit, from: coefs, rows: [Intercept, x], cols: {Estimate: estimate, SE: se}}
+
+  - id: "12"
+    title: No maximum, on the lognormal outcome of script 57
+    steps:
+      - name: t_ln above 250
+        do:
+          - open_generated: nomax
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [t_ln], Covariates: [x1, x2]}
+          - text: {Lower value: 250}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::truncatedreg(nomax, dep = "t_ln", covs = c("x1", "x2"), lower = 250))'}
+
+  - id: "13"
+    title: Confidence level 90%, and the interval off
+    steps:
+      - name: 90%
+        do: [*model, {text: {Confidence level: 90}}]
+        check:
+          - numbers: {table: coefs, fit: ci90, from: coefs, rows: [x1, "f1: High income"], cols: {Lower: lower, Upper: upper}}
+          - {number: {table: scale, row: "σ", col: Upper}, source: 'ci90$scale$upper[2]'}
+      - name: interval off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, scale]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {no_blank: [coefs, scale]}
+
+  - id: "14"
+    title: Few clusters
+    steps:
+      - name: ten clusters
+        do:
+          - open_library: Simulated advisory clients
+          - compute: {name: c10, formula: "cluster_id % 10 + 1"}
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [c10]}
+          - text: {Lower value: 250}
+          - radio: {seType: cluster}
+        check:
+          - {notice: "There are only 10 clusters. With fewer than 30 clusters, clustered standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution.", type: warning}
+          - {number: {table: modelFit, col: Clusters}, source: c10$fit$n_clusters}
+          - numbers: {table: coefs, fit: c10, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "15"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated advisory clients
+          - data_weights: w
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Lower value: 250}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "16"
+    title: Syntax mode, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {"Probability of being in the sample, Pr(a < y* < b)": true}
+          - syntax_mode: true
+        check:
+          - {syntax: "raidermetrics::truncatedreg(", contains: "lower = 250"}
+          - {syntax: "raidermetrics::truncatedreg(", contains: "upperOn = FALSE"}
+          - {syntax: "raidermetrics::truncatedreg(", contains: "mePr = TRUE"}
+          - syntax_run:
+              data: data/sim_truncated.omv
+              numbers:
+                - {table: coefs, row: '"cov:x1"', col: est, source: 'cf(oim, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: '"cov:x2"', col: se, source: 'cf(oim, "coefs", "x2", "se")'}
+                - {table: scale, row: 1, col: est, source: 'oim$scale$estimate[1]'}
+                - {table: modelFit, row: 1, col: ll, source: oim$fit$ll}
+                - {table: mePr, row: '"cov:x1"', col: est, source: 'cf(ame, "pr", "x1", "estimate")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::truncatedreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_truncated.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true, "Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::truncatedreg(", contains: "linkTest = TRUE"}
+          - syntax_run:
+              data: data/sim_truncated.omv
+              numbers:
+                - {table: linkTest, row: 1, col: est, source: 'stl("_hat", "b")'}
+                - {table: elXb, row: 1, col: est, source: 'ste("x1", "eyex", "xb")'}
+
+  - id: "17"
+    title: Save and reopen
+    steps:
+      - name: saved
+        do: [*model, {radio: {seType: robust}}, {expand: Marginal Effects}, {checkbox: {"Mean in the truncated population, E(y | a < y < b)": true}}]
+        check:
+          - {no_error: true}
+      - name: save
+        do: [{save_as: truncatedreg_saved.omv}]
+        check:
+          - {title_contains: truncatedreg_saved}
+      - name: reopened
+        do: [{reopen: truncatedreg_saved.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'cf(robust, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'cf(robust, "coefs", "x1", "se")'}
+          - {number: {table: meE, row: x2, col: SE}, source: 'cf(ame_r, "e", "x2", "se")'}
+      - name: the options restored
+        do: [{edit_analysis: Truncated Regression}]
+        check:
+          - {radio_checked: {seType: robust}}
+
+  - id: "18"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated 401(k) contributions, Simulated advisory clients]}
+      - name: Simulated advisory clients
+        do: [{open_library: Simulated advisory clients}]
+        check:
+          - {columns: [assets_k, x1, x2, f1, cluster_id, w]}
+          - {measure: assets_k, equals: continuous}
+          - {measure: f1, equals: nominal}
+
+  - id: "19"
+    title: Everything on (timed)
+    steps:
+      - name: every table on, model-based
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {"Latent mean, E(y*)": true, "Mean in the truncated population, E(y | a < y < b)": true, "Probability of being in the sample, Pr(a < y* < b)": true}
+        check:
+          - {visible: meCompare}
+      - name: robust, timed from the click
+        do: [{radio: {seType: robust}}]
+        timed: true
+        check:
+          - {timing: true}
+          - numbers: {table: meE, fit: ame_r, from: e, rows: [x1], cols: {Effect: estimate, SE: se}}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated advisory clients
+          - rename: {x1: "x one"}
+          - analysis: Truncated Regression
+          - assign: {Dependent Variable: [assets_k], Covariates: ["x one", x2], Factors: [f1]}
+          - text: {Lower value: 250}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(oim, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {assets_k: 300, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {assets_k: 450.5, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {assets_k: 600, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: assets_k}]
+        check:
+          - {error: "Argument 'dep' contains 'assets_k' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [assets_k]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(tru$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_truncatedreg reopened
+        do: [{open_legacy: legacy_1_0_0_truncatedreg}, {edit_analysis: Truncated Regression}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b), the model truncated
+  # below 250. The 1.1.0 file (V5) is V7's
+  - id: "V1"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {text: {Lower value: 250}}, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: SE}, source: 'stl("_hatsq", "se")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V2"
+    title: 1.2.0, the margins plot, each statistic
+    steps:
+      - name: the latent mean
+        do: [*model, {text: {Lower value: 250}}, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, "xb")'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "xb", "se")'}
+      - name: the mean in the truncated population
+        do: [{select: {Statistic: Mean in the truncated population}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, "e")'}
+      - name: the probability of being in the sample
+        do: [{select: {Statistic: Probability of being in the sample}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 50, col: Estimate}, source: 'stg("mp", 50, "pr")'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "pr", "se")'}
+  - id: "V3"
+    title: 1.2.0, the effect plot
+    steps:
+      - name: x1 across x2
+        do: [*model, {text: {Lower value: 250}}, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "xb")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "xb", "se")'}
+      - name: the mean in the truncated population
+        do: [{select: {"Statistic#2": Mean in the truncated population}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "e")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "e", "se")'}
+  - id: "V4"
+    title: 1.2.0, the elasticities
+    steps:
+      - name: the latent mean and the probability, the three kinds
+        do: [*model, {text: {Lower value: 250}}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true, "Probability of being in the sample, Pr(a < y* < b)": true, Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {table_title: elPr, equals: "Average Elasticities of the Probability of Being in the Sample, Pr(assets_k* > 250)"}
+          - {number: {table: elXb, row: [x1, ey/ex], col: Estimate}, source: 'ste("x1", "eyex", "xb")'}
+          - {number: {table: elXb, row: [x2, dy/ex], col: SE}, source: 'ste("x2", "dyex", "xb", "se")'}
+          - {number: {table: elPr, row: [x1, ey/dx], col: Estimate}, source: 'ste("x1", "eydx", "pr")'}
+  - id: "V5"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_truncatedreg reopened
+        do: [{open_legacy: legacy_1_1_0_truncatedreg}, {edit_analysis: Truncated Regression}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: linkTest}
+          - {hidden: elXb}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the linear prediction saved
+    steps:
+      - name: Linear prediction ticked
+        do: [*model, {expand: Save}, {checkbox: {Linear prediction: true}}]
+        check:
+          - column:
+              name: Linear prediction (assets_k)
+              rows: {1: 'at_row(u_f, 1)', 2000: 'at_row(u_f, 2000)'}
+  - id: "U2"
+    title: 1.4.0, the effect plot's values opened as data (the latent mean)
+    steps:
+      - name: x1 across x2, the Action clicked
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}},
+             {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true}},
+             {open_data: {button: "Open plotted values as data#2", title: "Plotted values: Effect Plot, Truncated Regression"}}]
+        check:
+          - title_contains: "Plotted values: Effect Plot, Truncated Regression"
+          - columns: [x2, Effect, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_ep)
+          - measure: Effect
+            equals: continuous
+          - column: {name: Effect, rows: {1: 'u_ep$estimate[1]', 50: 'u_ep$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_ep$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_ep$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated advisory clients

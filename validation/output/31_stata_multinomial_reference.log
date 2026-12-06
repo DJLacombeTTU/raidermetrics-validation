@@ -1,0 +1,507 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/31_stata_multinomial_reference.log
+  log type:  text
+ opened on:  30 Oct 2026, 22:16:52
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run 30 Oct 2026 22:16:52
+
+. display "Reference folder: `refdir'"
+Reference folder: validation/reference
+
+. display "Tolerances: `TOL'; probit intpoints(100)"
+Tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); probit intpoints(100)
+
+. which mlogit
+C:\Program Files\Stata19\ado\base\m\mlogit.ado
+*! version 11.4.4  23aug2023
+
+. which mprobit
+C:\Program Files\Stata19\ado\base\m\mprobit.ado
+*! version 1.6.3  01jun2023
+
+. 
+. capture frame drop F
+
+. frame create F str8 family str24 case str8 link str8 se_type str4 weights str8 base str60 term str24 quantity double value str244 strvalue
+
+. 
+. capture program drop setc
+
+. program define setc
+  1.     args case link se wt base
+  2.     global C_case "`case'"
+  3.     global C_link "`link'"
+  4.     global C_se "`se'"
+  5.     global C_wt "`wt'"
+  6.     global C_base "`base'"
+  7. end
+
+. 
+. capture program drop prow
+
+. program define prow
+  1.     args family term quantity value strvalue
+  2.     frame post F ("`family'") ("$C_case") ("$C_link") ("$C_se") ("$C_wt") ("$C_base") ("`term'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * The fit command for the current case
+. capture program drop fitcmd
+
+. program define fitcmd, rclass
+  1.     args link se wt base extra
+  2.     local cmd = cond("`link'" == "logit", "mlogit", "mprobit")
+  3.     local ip = cond("`link'" == "probit", "intpoints(100)", "")
+  4.     local wexp = cond("`wt'" == "w", "[pweight = w]", "")
+  5.     local vce = cond("`se'" == "oim", "vce(oim)", cond("`se'" == "robust", "vce(robust)", "vce(cluster cluster_id)"))
+  6.     return local cmd "`cmd' mode x1 x2 i.f1 `wexp', baseoutcome(`base') `vce' `ip' $TOL `extra'"
+  7. end
+
+. global TOL "`TOL'"
+
+. 
+. * The columns of e(b) that are estimated (not the base equation's, not a base
+. * level's): their positions in $KEEP, their canonical names in $KEEPN
+. capture program drop keepcols
+
+. program define keepcols
+  1.     tempname B
+  2.     matrix `B' = e(b)
+  3.     _ms_omit_info `B'
+  4.     tempname OM
+  5.     matrix `OM' = r(omit)
+  6.     local names : colfullnames `B'
+  7.     global KEEP ""
+  8.     global KEEPN ""
+  9.     local k = colsof(`B')
+ 10.     forvalues j = 1/`k' {
+ 11.         if `OM'[1, `j'] == 0 {
+ 12.             local t : word `j' of `names'
+ 13.             global KEEP "$KEEP `j'"
+ 14.             global KEEPN "$KEEPN `t'"
+ 15.         }
+ 16.     }
+ 17. end
+
+. 
+. * Post r(table)'s rows for the kept columns
+. capture program drop post_rtable
+
+. program define post_rtable
+  1.     args family T
+  2.     local i = 0
+  3.     foreach j of global KEEP {
+  4.         local ++i
+  5.         local t : word `i' of $KEEPN
+  6.         foreach q in b se z pvalue ll ul {
+  7.             local r = rownumb(`T', "`q'")
+  8.             if !missing(`r') prow `family' "`t'" `q' `T'[`r',`j']
+  9.         }
+ 10.     }
+ 11. end
+
+. 
+. * Post e(V) for the kept rows and columns
+. capture program drop post_vcov
+
+. program define post_vcov
+  1.     tempname V
+  2.     matrix `V' = e(V)
+  3.     local i = 0
+  4.     foreach a of global KEEP {
+  5.         local ++i
+  6.         local ta : word `i' of $KEEPN
+  7.         local l = 0
+  8.         foreach b of global KEEP {
+  9.             local ++l
+ 10.             local tb : word `l' of $KEEPN
+ 11.             prow vcov "`ta'|`tb'" V `V'[`a',`b']
+ 12.         }
+ 13.     }
+ 14. end
+
+. 
+. * The canonical name of a margins column: x1:1bn._predict -> x1:out1,
+. * 2.f1:3._predict -> 2.f1:out3, 2._predict#3.f1 -> 3.f1:out2. Base-level
+. * columns (1b.f1:...) are left out of dydx results ("" returned)
+. capture program drop mcanon
+
+. program define mcanon, rclass
+  1.     args t
+  2.     if ustrregexm("`t'", "^([0-9]+)[a-z]*\._predict#([0-9]+)[a-z]*\.(.+)$") {
+  3.         return local name = ustrregexs(2) + "." + ustrregexs(3) + ":out" + ustrregexs(1)
+  4.         exit
+  5.     }
+  6.     if ustrregexm("`t'", "^[0-9]+b[a-z]*\.") {
+  7.         return local name ""
+  8.         exit
+  9.     }
+ 10.     if ustrregexm("`t'", "^(.+):([0-9]+)[a-z]*\._predict$") {
+ 11.         return local name = ustrregexs(1) + ":out" + ustrregexs(2)
+ 12.         exit
+ 13.     }
+ 14.     display as error "margins column `t' not recognized"
+ 15.     exit 498
+ 16. end
+
+. 
+. capture program drop post_margins
+
+. program define post_margins
+  1.     args family
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local names : colfullnames `T'
+  5.     local k = colsof(`T')
+  6.     forvalues j = 1/`k' {
+  7.         local t : word `j' of `names'
+  8.         mcanon "`t'"
+  9.         local nm "`r(name)'"
+ 10.         if "`nm'" == "" continue
+ 11.         foreach q in b se z pvalue ll ul {
+ 12.             local r = rownumb(`T', "`q'")
+ 13.             if !missing(`r') prow `family' "`nm'" `q' `T'[`r',`j']
+ 14.         }
+ 15.     }
+ 16. end
+
+. 
+. capture program drop post_test
+
+. program define post_test
+  1.     args family term
+  2.     foreach s in chi2 df p {
+  3.         prow `family' "`term'" `s' r(`s')
+  4.     }
+  5. end
+
+. 
+. * The null log likelihood: the constant-only fit, and the closed form
+. capture program drop null_ll
+
+. program define null_ll, rclass
+  1.     args link wt
+  2.     local wexp = cond("`wt'" == "w", "[pweight = w]", "")
+  3.     local ip = cond("`link'" == "probit", "intpoints(100)", "")
+  4.     local cmd = cond("`link'" == "logit", "mlogit", "mprobit")
+  5.     quietly `cmd' mode `wexp', baseoutcome(1) `ip' $TOL
+  6.     return scalar ll0 = e(ll)
+  7.     preserve
+  8.     if "`wt'" == "w" collapse (sum) W = w, by(mode)
+  9.     else {
+ 10.         generate byte one = 1
+ 11.         collapse (sum) W = one, by(mode)
+ 12.     }
+ 13.     quietly summarize W
+ 14.     generate double t = W * ln(W / r(sum))
+ 15.     quietly summarize t
+ 16.     return scalar closed = r(sum)
+ 17.     restore
+ 18. end
+
+. 
+. use "validation/data/sim_multinomial.dta", clear
+
+. assert _N == 2000
+
+. tabulate mode
+
+Travel mode |      Freq.     Percent        Cum.
+------------+-----------------------------------
+        Car |        781       39.05       39.05
+        Bus |        549       27.45       66.50
+      Train |        405       20.25       86.75
+       Walk |        265       13.25      100.00
+------------+-----------------------------------
+      Total |      2,000      100.00
+
+. local labs "Car Bus Train Walk"
+
+. 
+. * ------------------------------------------------------------- the grid
+. foreach link in logit probit {
+  2.     null_ll `link' ""
+  3.     scalar LL0_unw_`link' = r(ll0)
+  4.     display as text "`link': null ll, constant-only fit " %21.15g r(ll0) ", closed form " %21.15g r(closed) "; reldif " %9.3e reldif(r(ll0), r(closed))
+  5.     assert reldif(r(ll0), r(closed)) < 1e-12
+  6.     null_ll `link' w
+  7.     scalar LL0_w_`link' = r(ll0)
+  8.     display as text "`link', weighted: null ll, constant-only fit " %21.15g r(ll0) ", closed form " %21.15g r(closed) "; reldif " %9.3e reldif(r(ll0), r(closed))
+  9.     assert reldif(r(ll0), r(closed)) < 1e-12
+ 10. }
+logit: null ll, constant-only fit     -2626.54701660614, closed form     -2626.54701660614; reldif  0.00e+00
+logit, weighted: null ll, constant-only fit     -6169.82758276168, closed form     -6169.82758276169; reldif  7.37e-16
+probit: null ll, constant-only fit     -2626.54701660614, closed form     -2626.54701660614; reldif  1.73e-16
+probit, weighted: null ll, constant-only fit     -6169.82758276169, closed form     -6169.82758276168; reldif  4.42e-16
+
+. 
+. foreach link in logit probit {
+  2.     foreach c in oim robust cluster pw_robust pw_cluster {
+  3.         local wt = cond(substr("`c'", 1, 3) == "pw_", "w", "")
+  4.         local se = subinstr("`c'", "pw_", "", 1)
+  5.         foreach base in 1 3 {
+  6.             if `base' == 3 & !(("`link'" == "logit" & inlist("`c'", "oim", "cluster")) | ("`link'" == "probit" & "`c'" == "oim")) continue
+  7.             local bname : word `base' of `labs'
+  8.             setc `link'_`c'_b`base' `link' `se' "`wt'" `bname'
+  9.             fitcmd `link' `se' "`wt'" `base'
+ 10.             local cmd "`r(cmd)'"
+ 11.             display as text _n "==== $C_case: `cmd'"
+ 12.             timer clear 1
+ 13.             timer on 1
+ 14.             quietly `cmd'
+ 15.             tempname T G
+ 16.             matrix `T' = r(table)
+ 17.             matrix `G' = e(gradient)
+ 18.             timer off 1
+ 19.             quietly timer list 1
+ 20.             mata: st_numscalar("GMAX", max(abs(st_matrix("`G'"))))
+ 21.             display as text "  converged " e(converged) ", iterations " e(ic) ", max |gradient| " %9.3e scalar(GMAX) ", ll " %21.15g e(ll) ", " %6.1f r(t1) " s"
+ 22.             assert e(converged) == 1
+ 23.             assert scalar(GMAX) < 1e-9
+ 24.             keepcols
+ 25.             post_rtable coef `T'
+ 26.             post_vcov
+ 27.             foreach s in N N_clust ll ll_0 chi2 df_m p r2_p rank ic converged k_out baseout {
+ 28.                 prow fit "" `s' e(`s')
+ 29.             }
+ 30.             foreach s in chi2type vce vcetype wtype {
+ 31.                 prow fit "" `s' . "`e(`s')'"
+ 32.             }
+ 33.             prow fit "" max_abs_gradient scalar(GMAX)
+ 34.             local w2 = cond("`wt'" == "w", "w", "unw")
+ 35.             local ll0 = scalar(LL0_`w2'_`link')
+ 36.             prow fit "" ll0_null_fit `ll0'
+ 37.             prow fit "" lr_model 2*(e(ll)-(`ll0'))
+ 38.             prow fit "" r2_mcfadden 1-e(ll)/(`ll0')
+ 39.             * Relative risk ratios (logit)
+.             if "`link'" == "logit" {
+ 40.                 quietly mlogit, rrr
+ 41.                 tempname R
+ 42.                 matrix `R' = r(table)
+ 43.                 post_rtable rrr `R'
+ 44.             }
+ 45.             * Margins (every case at base 1; at base 3, the logit OIM fit only, as a check)
+.             if `base' == 1 | ("`link'" == "logit" & "`c'" == "oim") {
+ 46.                 quietly `cmd'
+ 47.                 timer clear 2
+ 48.                 timer on 2
+ 49.                 quietly margins, dydx(*)
+ 50.                 post_margins ame
+ 51.                 quietly margins, dydx(*) atmeans
+ 52.                 tempname AT
+ 53.                 matrix `AT' = r(at)
+ 54.                 post_margins mem
+ 55.                 local an : colnames `AT'
+ 56.                 forvalues j = 1/`=colsof(`AT')' {
+ 57.                     local a : word `j' of `an'
+ 58.                     prow mem "at:`a'" at `AT'[1,`j']
+ 59.                 }
+ 60.                 quietly margins f1
+ 61.                 post_margins pm
+ 62.                 timer off 2
+ 63.                 quietly timer list 2
+ 64.                 display as text "  margins: " %6.1f r(t2) " s"
+ 65.                 quietly `cmd'
+ 66.             }
+ 67.             * estat ic
+.             quietly estat ic
+ 68.             tempname S
+ 69.             matrix `S' = r(S)
+ 70.             local sn : colnames `S'
+ 71.             forvalues j = 1/`=colsof(`S')' {
+ 72.                 local a : word `j' of `sn'
+ 73.                 prow ic "" `a' `S'[1,`j']
+ 74.             }
+ 75.             * The tests, at base 1 only (neither depends on the base)
+.             if `base' == 1 {
+ 76.                 estimates store full
+ 77.                 quietly test x1
+ 78.                 post_test ptest x1
+ 79.                 quietly test x2
+ 80.                 post_test ptest x2
+ 81.                 quietly test 2.f1 3.f1
+ 82.                 post_test ptest f1
+ 83.                 forvalues a = 1/3 {
+ 84.                     forvalues b = `=`a' + 1'/4 {
+ 85.                         local na : word `a' of `labs'
+ 86.                         local nb : word `b' of `labs'
+ 87.                         if `a' == 1 quietly test [`nb']: x1 x2 2.f1 3.f1
+ 88.                         else quietly test ([`na']x1 = [`nb']x1) ([`na']x2 = [`nb']x2) ([`na']2.f1 = [`nb']2.f1) ([`na']3.f1 = [`nb']3.f1)
+ 89.                         post_test ctest "`na' & `nb'"
+ 90.                         prow ctest "`na' & `nb'" type . "Wald"
+ 91.                     }
+ 92.                 }
+ 93.                 if "`c'" == "oim" {
+ 94.                     * LR: each predictor dropped, on the same rows
+.                     foreach v in x1 x2 f1 {
+ 95.                         local rhs = cond("`v'" == "x1", "x2 i.f1", cond("`v'" == "x2", "x1 i.f1", "x1 x2"))
+ 96.                         local cmdr = subinstr("`cmd'", "x1 x2 i.f1", "`rhs'", 1)
+ 97.                         quietly `cmdr'
+ 98.                         assert e(converged) == 1
+ 99.                         estimates store red
+100.                         quietly lrtest full red
+101.                         prow ptest_lr "`v'" chi2 r(chi2)
+102.                         prow ptest_lr "`v'" df r(df)
+103.                         prow ptest_lr "`v'" p r(p)
+104.                         estimates drop red
+105.                     }
+106.                     * LR: each pair of outcomes combined, by constraints()
+.                     forvalues a = 1/3 {
+107.                         forvalues b = `=`a' + 1'/4 {
+108.                             local na : word `a' of `labs'
+109.                             local nb : word `b' of `labs'
+110.                             constraint drop _all
+111.                             local k = 0
+112.                             foreach s in x1 x2 2.f1 3.f1 {
+113.                                 local ++k
+114.                                 if `a' == 1 constraint `k' [`nb']`s' = 0
+115.                                 else constraint `k' [`na']`s' = [`nb']`s'
+116.                             }
+117.                             quietly `cmd' constraints(1/4)
+118.                             assert e(converged) == 1
+119.                             estimates store con
+120.                             quietly lrtest full con
+121.                             prow ctest_lr "`na' & `nb'" chi2 r(chi2)
+122.                             prow ctest_lr "`na' & `nb'" df r(df)
+123.                             prow ctest_lr "`na' & `nb'" p r(p)
+124.                             estimates drop con
+125.                         }
+126.                     }
+127.                     constraint drop _all
+128.                 }
+129.                 estimates drop full
+130.             }
+131.         }
+132.     }
+133. }
+
+==== logit_oim_b1: mlogit mode x1 x2 i.f1 , baseoutcome(1) vce(oim)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  5.44e-14, ll     -2352.50028921448,    0.2 s
+  margins:    8.1 s
+
+==== logit_oim_b3: mlogit mode x1 x2 i.f1 , baseoutcome(3) vce(oim)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  6.63e-14, ll     -2352.50028921448,    0.2 s
+  margins:    9.7 s
+
+==== logit_robust_b1: mlogit mode x1 x2 i.f1 , baseoutcome(1) vce(robust)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  5.44e-14, ll     -2352.50028921448,    0.3 s
+  margins:    5.5 s
+
+==== logit_cluster_b1: mlogit mode x1 x2 i.f1 , baseoutcome(1) vce(cluster cluster_id)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  5.44e-14, ll     -2352.50028921448,    0.2 s
+  margins:    3.8 s
+
+==== logit_cluster_b3: mlogit mode x1 x2 i.f1 , baseoutcome(3) vce(cluster cluster_id)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  6.63e-14, ll     -2352.50028921448,    0.1 s
+
+==== logit_pw_robust_b1: mlogit mode x1 x2 i.f1 [pweight = w], baseoutcome(1) vce(robust)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  1.67e-13, ll     -5519.95175086406,    0.1 s
+  margins:    5.4 s
+
+==== logit_pw_cluster_b1: mlogit mode x1 x2 i.f1 [pweight = w], baseoutcome(1) vce(cluster cluster_id)  tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 5, max |gradient|  1.67e-13, ll     -5519.95175086406,    0.4 s
+  margins:   12.1 s
+
+==== probit_oim_b1: mprobit mode x1 x2 i.f1 , baseoutcome(1) vce(oim) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  6.95e-14, ll     -2353.10068934144,    7.2 s
+  margins:   78.4 s
+
+==== probit_oim_b3: mprobit mode x1 x2 i.f1 , baseoutcome(3) vce(oim) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  6.64e-14, ll     -2353.10068934144,    8.8 s
+
+==== probit_robust_b1: mprobit mode x1 x2 i.f1 , baseoutcome(1) vce(robust) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  6.95e-14, ll     -2353.10068934144,    9.5 s
+  margins:   84.6 s
+
+==== probit_cluster_b1: mprobit mode x1 x2 i.f1 , baseoutcome(1) vce(cluster cluster_id) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  6.95e-14, ll     -2353.10068934144,    8.7 s
+  margins:   83.6 s
+
+==== probit_pw_robust_b1: mprobit mode x1 x2 i.f1 [pweight = w], baseoutcome(1) vce(robust) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  8.39e-14, ll     -5524.83767304008,    9.4 s
+  margins:   81.3 s
+
+==== probit_pw_cluster_b1: mprobit mode x1 x2 i.f1 [pweight = w], baseoutcome(1) vce(cluster cluster_id) intpoints(100) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14) 
+  converged 1, iterations 4, max |gradient|  8.39e-14, ll     -5524.83767304008,    9.3 s
+  margins:   81.4 s
+
+. 
+. * ---------------------------------------------------------------- files
+. * The LR tests join their families, with quantities lr_chi2, lr_df and lr_p,
+. * so that the Wald and LR rows of a term or pair never collide
+. frame F: save "`refdir'/_mnreg_all_tmp.dta", replace
+(file validation/reference/_mnreg_all_tmp.dta not found)
+file validation/reference/_mnreg_all_tmp.dta saved
+
+. foreach f of local families {
+  2.     preserve
+  3.     use "`refdir'/_mnreg_all_tmp.dta", clear
+  4.     keep if family == "`f'" | ("`f'" == "ptest" & family == "ptest_lr") | ("`f'" == "ctest" & family == "ctest_lr")
+  5.     replace quantity = "lr_" + quantity if inlist(family, "ptest_lr", "ctest_lr")
+  6.     replace family = "`f'"
+  7.     assert _N > 0
+  8.     save "`refdir'/stata_mnreg_`f'.dta"
+  9.     display as text "wrote `refdir'/stata_mnreg_`f'.dta: " _N " rows"
+ 10.     restore
+ 11. }
+(7,249 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_coef.dta saved
+wrote validation/reference/stata_mnreg_coef.dta: 1170 rows
+(5,494 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_vcov.dta saved
+wrote validation/reference/stata_mnreg_vcov.dta: 2925 rows
+(8,146 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_fit.dta saved
+wrote validation/reference/stata_mnreg_fit.dta: 273 rows
+(7,789 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_rrr.dta saved
+wrote validation/reference/stata_mnreg_rrr.dta: 630 rows
+(7,363 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_ame.dta saved
+wrote validation/reference/stata_mnreg_ame.dta: 1056 rows
+(7,308 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_mem.dta saved
+wrote validation/reference/stata_mnreg_mem.dta: 1111 rows
+(7,627 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_pm.dta saved
+wrote validation/reference/stata_mnreg_pm.dta: 792 rows
+(8,341 observations deleted)
+(0 real changes made)
+(0 real changes made)
+file validation/reference/stata_mnreg_ic.dta saved
+wrote validation/reference/stata_mnreg_ic.dta: 78 rows
+(8,311 observations deleted)
+(18 real changes made)
+(18 real changes made)
+file validation/reference/stata_mnreg_ptest.dta saved
+wrote validation/reference/stata_mnreg_ptest.dta: 108 rows
+(8,143 observations deleted)
+(36 real changes made)
+(36 real changes made)
+file validation/reference/stata_mnreg_ctest.dta saved
+wrote validation/reference/stata_mnreg_ctest.dta: 276 rows
+
+. erase "`refdir'/_mnreg_all_tmp.dta"
+
+. log close ref
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/31_stata_multinomial_reference.log
+  log type:  text
+ closed on:  30 Oct 2026, 22:28:45
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

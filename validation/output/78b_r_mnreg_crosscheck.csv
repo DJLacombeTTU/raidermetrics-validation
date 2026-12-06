@@ -1,0 +1,3 @@
+"model","case","spec","item","value"
+"mlogit","oim","main","logit: nnet::multinom() ll against the reference, rel diff",4.10782519111308e-15
+"mprobit","oim","main","probit: ll by integrate() against the Gauss-Legendre rule, rel diff",2.22044604925031e-16

@@ -1,0 +1,21 @@
+"model","case","item","value"
+"tobit","two_oim","survreg: max rel diff of b",3.5985655614006e-15
+"tobit","two_oim","survreg: rel diff of log(scale)",1.12933081523274e-16
+"tobit","two_oim","survreg: max rel diff of SEs (robust x n/(n - 1))",8.18471891290132e-16
+"tobit","two_oim","censReg: max rel diff of b and logSigma",9.39978184224861e-08
+"tobit","two_robust","survreg: max rel diff of b",3.5985655614006e-15
+"tobit","two_robust","survreg: rel diff of log(scale)",1.12933081523274e-16
+"tobit","two_robust","survreg: max rel diff of SEs (robust x n/(n - 1))",7.90633900081923e-16
+"tobit","two_pw_robust","survreg: max rel diff of b",6.20588695677047e-16
+"tobit","two_pw_robust","survreg: rel diff of log(scale)",1.12911225980004e-16
+"tobit","two_pw_robust","survreg: max rel diff of SEs (robust x n/(n - 1))",1.96193276664753e-15
+"tobit","lower_oim","survreg: max rel diff of b",1.72341619896526e-15
+"tobit","lower_oim","survreg: rel diff of log(scale)",0
+"tobit","lower_oim","survreg: max rel diff of SEs (robust x n/(n - 1))",1.23379344995074e-15
+"tobit","lower_oim","censReg: max rel diff of b and logSigma",3.15416484364035e-08
+"tobit","upper_oim","survreg: max rel diff of b",3.43078320570723e-15
+"tobit","upper_oim","survreg: rel diff of log(scale)",2.68382471787119e-16
+"tobit","upper_oim","survreg: max rel diff of SEs (robust x n/(n - 1))",1.58574801489757e-15
+"tobit","upper_oim","censReg: max rel diff of b and logSigma",8.18327091259267e-09
+"truncated","lower_oim","truncreg package: max rel diff of b",0.0100437508963455
+"truncated","lower_oim","truncreg package: rel diff of sigma",2.43839851832227e-05

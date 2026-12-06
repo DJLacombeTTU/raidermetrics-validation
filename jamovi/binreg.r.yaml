@@ -1,0 +1,903 @@
+---
+name:  binreg
+title: Binary Regression (Logit/Probit)
+jrs:   '1.1'
+
+items:
+    - name: modelFit
+      title: Model Fit
+      type: Table
+      rows: 1
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+      columns:
+        - name: n
+          title: N
+          type: integer
+        - name: ll
+          title: Log likelihood
+          type: number
+        - name: r2p
+          title: Pseudo R²
+          type: number
+        - name: chi2
+          title: LR χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: aic
+          title: AIC
+          type: number
+        - name: bic
+          title: BIC
+          type: number
+        - name: auc
+          title: AUC
+          type: number
+          visible: (auc)
+        - name: nclust
+          title: Clusters
+          type: integer
+          visible: (seType:cluster)
+
+    - name: coefs
+      title: Coefficients
+      type: Table
+      rows: 0
+      clearWith: &estimation
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+      columns: &coefColumns
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: oddsRatios
+      title: Odds Ratios
+      type: Table
+      rows: 0
+      visible: (oddsRatios && link:logit)
+      clearWith: *estimation
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Odds ratio
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: ame
+      title: Average Marginal Effects
+      type: Table
+      rows: 0
+      visible: (ame)
+      clearWith: *estimation
+      columns: &effectColumns
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: mem
+      title: Marginal Effects at the Means
+      type: Table
+      rows: 0
+      visible: (mem)
+      clearWith: *estimation
+      columns: *effectColumns
+
+    - name: predMargins
+      title: Predictive Margins
+      type: Table
+      rows: 0
+      visible: (predMargins)
+      clearWith: *estimation
+      columns:
+        - name: factor
+          title: Factor
+          type: text
+          combineBelow: true
+        - name: level
+          title: Level
+          type: text
+        - name: est
+          title: Predicted probability
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: classification
+      title: Classification
+      type: Group
+      items:
+        # The compiler drops a visible: key on a Group, and jmvcore and the
+        # client show a group whenever a child is visible, so the visibility
+        # is on each table
+        - name: classCounts
+          title: Classification Table
+          type: Table
+          rows: 3
+          visible: (classTable)
+          clearWith:
+            - dep
+            - eventLevel
+            - covs
+            - modelTerms
+            - transforms
+            - factors
+            - link
+            - seType
+            - cluster
+            - weights
+            - cutoff
+          columns:
+            - name: observed
+              title: Observed
+              type: text
+            - name: predEvent
+              title: Predicted event
+              type: integer
+            - name: predNonEvent
+              title: Predicted non-event
+              type: integer
+            - name: total
+              title: Total
+              type: integer
+
+        - name: classStats
+          title: Classification Statistics
+          type: Table
+          rows: 5
+          visible: (classTable)
+          clearWith:
+            - dep
+            - eventLevel
+            - covs
+            - modelTerms
+            - transforms
+            - factors
+            - link
+            - seType
+            - cluster
+            - weights
+            - cutoff
+          columns:
+            - name: statistic
+              title: Statistic
+              type: text
+            - name: pct
+              title: "%"
+              type: number
+
+    - name: cme
+      title: Conditional Marginal Effects
+      type: Table
+      rows: 0
+      visible: (cme)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: moderator
+          title: At
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: cmeDiff
+      title: Differences Between Conditional Effects
+      type: Table
+      rows: 0
+      visible: (cme && cmeDiff)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - cme
+        - cmeFocal
+        - cmeModerator
+        - cmeValues
+        - cmeDiff
+      columns:
+        - name: term
+          title: Effect of
+          type: text
+        - name: contrast
+          title: Difference
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+
+    - name: turningPoints
+      title: Turning Points
+      type: Table
+      rows: 0
+      visible: (turningPoints)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - turningPoints
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: est
+          title: Turning point
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: upper
+          title: Upper
+          superTitle: 95% Confidence Interval
+          type: number
+          visible: (ci)
+        - name: tpX
+          title: In units of x
+          type: number
+
+    - name: termTests
+      title: Tests of Model Terms
+      type: Table
+      rows: 0
+      visible: (termTests)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - termTests
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: varTests
+      title: Tests of Each Variable
+      type: Table
+      rows: 0
+      visible: (varTests)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+        - ciWidth
+        - varTests
+      columns:
+        - name: term
+          title: Variable
+          type: text
+        - name: stat
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: df2
+          title: df2
+          type: integer
+          visible: false
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: genElas
+      title: Average Elasticities
+      type: Table
+      rows: 0
+      visible: (eyex || dyex || eydx)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - eyex
+        - dyex
+        - eydx
+        - elasAt
+      columns:
+        - name: variable
+          title: Variable
+          type: text
+        - name: kind
+          title: Kind
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: stat
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: rocArea
+      title: Area Under the ROC Curve
+      type: Table
+      rows: 0
+      visible: (rocArea)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - ciWidth
+      columns:
+        - name: area
+          title: Area
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: hlTest
+      title: Hosmer–Lemeshow Test
+      type: Table
+      rows: 0
+      visible: (hlTest)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - hlGroups
+      columns:
+        - name: chi2
+          title: χ²
+          type: number
+        - name: df
+          title: df
+          type: integer
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+        - name: groups
+          title: Groups
+          type: integer
+
+    - name: hlGroupsTable
+      title: Hosmer–Lemeshow Groups
+      type: Table
+      rows: 0
+      visible: (hlTest && hlTable)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - hlGroups
+      columns:
+        - name: group
+          title: Group
+          type: integer
+        - name: cutoff
+          title: Upper cutoff
+          type: number
+        - name: obs1
+          title: Observed
+          type: number
+          superTitle: Events
+        - name: exp1
+          title: Expected
+          type: number
+          superTitle: Events
+        - name: obs0
+          title: Observed
+          type: number
+          superTitle: Non-events
+        - name: exp0
+          title: Expected
+          type: number
+          superTitle: Non-events
+        - name: total
+          title: Total
+          type: number
+
+    - name: linkTest
+      title: Link Test
+      type: Table
+      rows: 0
+      visible: (linkTest)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - linkTest
+      columns:
+        - name: term
+          title: Term
+          type: text
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: z
+          title: z
+          type: number
+        - name: p
+          title: p
+          type: number
+          format: zto,pvalue
+
+    - name: rocPlot
+      title: ROC Curve
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .rocPlot
+      requiresData: false
+      visible: (rocPlot)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+
+    - name: marginsPlot
+      title: Margins Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .marginsPlot
+      requiresData: false
+      visible: (marginsPlot)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpLines
+        - mpLineValues
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+        - mpBand
+        - mpRug
+
+    - name: mpTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (marginsPlot && mpTable)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - mpVar
+        - mpLines
+        - mpLineValues
+        - mpAt
+        - mpRange
+        - mpMin
+        - mpMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: number
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Estimate
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    - name: effectPlot
+      title: Effect Plot
+      type: Image
+      width: 500
+      height: 400
+      renderFun: .effectPlot
+      requiresData: false
+      visible: (effectPlot)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+        - epBand
+
+    - name: epTable
+      title: Plotted Values
+      type: Table
+      rows: 0
+      visible: (effectPlot && epTable)
+      clearWith:
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - weights
+        - seType
+        - cluster
+        - ciWidth
+        - cmeFocal
+        - cmeModerator
+        - epRange
+        - epMin
+        - epMax
+      columns:
+        - name: line
+          title: ''
+          type: text
+        - name: x
+          title: x
+          type: text
+        - name: eq
+          title: ''
+          type: text
+          visible: false
+        - name: est
+          title: Effect
+          type: number
+        - name: se
+          title: SE
+          type: number
+        - name: lower
+          title: Lower
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+        - name: upper
+          title: Upper
+          type: number
+          superTitle: 95% Confidence Interval
+          visible: (ci)
+
+    # 1.4.0 (IMPROVEMENTS_SPEC.md, Section 5.2): the Output columns, cleared only
+    # by the fit's options; titles and descriptions set in R
+    - name: probOV
+      title: Predicted probability
+      type: Output
+      varTitle: Predicted probability
+      measureType: continuous
+      clearWith: &fit
+        - dep
+        - eventLevel
+        - covs
+        - modelTerms
+        - transforms
+        - factors
+        - link
+        - seType
+        - cluster
+        - weights
+...

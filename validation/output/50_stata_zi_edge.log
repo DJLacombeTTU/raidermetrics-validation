@@ -1,0 +1,1572 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  ze
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/50_stata_zi_edge.log
+  log type:  text
+ opened on:   6 Nov 2026, 09:58:20
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time) "; maxiter " c(maxiter)
+Stata 19 (SE), run  6 Nov 2026 09:58:20; maxiter 300
+
+. display "Tight tolerances: `TOL'; reference folder `refdir'"
+Tight tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); reference folder validation/reference
+
+. which zip
+C:\Program Files\Stata19\ado\base\z\zip.ado
+*! version 1.8.4  03feb2021
+
+. which zinb
+C:\Program Files\Stata19\ado\base\z\zinb.ado
+*! version 1.10.6  18may2021
+
+. do validation/50a_stata_zi_ml.do
+
+. * 50a_stata_zi_ml.do
+. *
+. * The Stata ml evaluator for the zero-inflated Poisson (ZIP) and NB2 (ZINB)
+. * models with a logit or probit inflation equation (COUNT_SPEC.md, Section 9,
+. * Z1, "The validation pipeline", the evaluator ziml): it polishes every Stata
+. * reference of script 51, and is the judged Stata reference of script 50
+. * wherever zip or zinb fails to reach the maximum. It defines programs only
+. * and writes nothing; scripts 50 and 51 run it with
+. *   do validation/50a_stata_zi_ml.do
+. * It also runs validation/45a_stata_count_ml.do, whose cntml polishes the fits
+. * without inflation. Validation-only; nothing here ships.
+. *
+. * The model, per row: eta = xb + offset (equation 1, the outcome's), zeta =
+. * zg (equation 2, inflate), a = ln alpha (equation 3, /lnalpha, ZINB);
+. * mu = exp(eta), pi = F(zeta), F invlogit() or normal(); p0 = exp(-mu) (ZIP)
+. * or (1 + alpha mu)^(-m), m = 1/alpha (ZINB). With lF = ln F, l1F = ln(1 - F),
+. * lf = ln f (f = F'), r = f'/f (logit 1 - 2F, probit -zeta):
+. *   y = 0:  ln L, L = F + (1 - F) p0, as a log-sum-exp; with
+. *           A = f/L, B = (1 - F) p0 / L and lp = ln p0's derivatives
+. *           lp_e, lp_ee, lp_a, lp_aa, lp_ea:
+. *           d/deta = B lp_e;  d/dzeta = A (1 - p0);  d/da = B lp_a;
+. *           d2/deta2 = B (lp_ee + lp_e^2) - (d/deta)^2, and the same pattern
+. *           in a and in (eta, a); d2/dzeta2 = A r (1 - p0) - (d/dzeta)^2;
+. *           d2/deta dzeta = -A p0 lp_e - (d/deta)(d/dzeta);
+. *           d2/dzeta da = -A p0 lp_a - (d/da)(d/dzeta);
+. *           ZIP: lp = -mu, lp_e = lp_ee = -mu. ZINB: lp = -m ln1p(alpha mu),
+. *           lp_e = -mu/(1 + alpha mu), lp_ee = -mu/(1 + alpha mu)^2,
+. *           lp_a = m {ln1p(alpha mu) - alpha mu/(1 + alpha mu)},
+. *           lp_ea = alpha mu^2/(1 + alpha mu)^2, lp_aa = -lp_a + lp_ea;
+. *   y > 0:  ln(1 - F) + the count model's ln P(y), whose derivatives are
+. *           cntml's (45a; NB2's dpsi and dtri by cntml's switch between the
+. *           stable sums and digamma/trigamma); in zeta, ln(1 - F) has the
+. *           derivatives -F and -F(1 - F) (logit) or -h and -h(h - zeta),
+. *           h = f/(1 - F) (probit); no cross terms with zeta.
+. *
+. * ziml y [xvars] [pweight] [if] [in], model(zip|zinb) link(logit|probit)
+. *      inflate(varlist | _cons) [exposure(varname) offset(varname) vce(...)
+. *      tolopts(...) from(matrix)]
+. *   fits by ml model lf2 from the matrix in from() (copied by position: the
+. *   command's e(b), whose order is ziml's), otherwise from 0 with the count
+. *   constant at the intercept-only Poisson maximizer and ln alpha 0; then up
+. *   to five plain Newton steps b + g V from an OIM evaluation (weights as
+. *   iweights) while the standardized gradient max_k |g_k| sqrt(V_kk) is at
+. *   least 1e-10, and evaluates the requested vce at the final b with
+. *   iterate(0), as cntml does. It posts e(cmd) "ziml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(zi_model), e(zi_link), e(ml_rc),
+. *   e(ml_converged), and e(converged) = 1 only when the standardized gradient
+. *   is below 1e-10.
+. 
+. do validation/45a_stata_count_ml.do
+
+. * 45a_stata_count_ml.do
+. *
+. * The Stata ml evaluator for Poisson and NB2 regression (COUNT_SPEC.md,
+. * Section 4, "The evaluator cntml"): it polishes every Stata reference of
+. * script 46, and is the judged Stata reference of script 45 wherever poisson
+. * or nbreg fails to reach the maximum (FD3's approach for fractional
+. * regression). It defines programs only and writes nothing; scripts 45 and 46
+. * run it with
+. *   do validation/45a_stata_count_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * Two evaluators: cntml_lf2p (Poisson, one equation) and cntml_lf2 (NB2).
+. * The log likelihoods, scores and observed information (COUNT_SPEC.md,
+. * Section 1), per row, eta = xb + offset, mu = exp(eta):
+. *   Poisson  y eta - mu - lngamma(y + 1); score y - mu; information mu.
+. *   NB2      a = ln alpha (equation 2, a constant), m = 1/alpha:
+. *            L1 + y ln mu - lngamma(y + 1) - (m + y) ln1p(alpha mu), where
+. *            L1 = lngamma(y + m) - lngamma(m) + y ln alpha = sum_{j<y}
+. *            ln1p(j alpha) (the stable form), used when alpha < 1e-4, the
+. *            largest y is between 1 and 1e5 and every y is a whole number;
+. *            otherwise the large-count form C - lngamma(m)
+. *            - y ln1p(1/(alpha mu)) - m ln1p(alpha mu), with C =
+. *            lngamma(y + m) - lngamma(y + 1), by Stirling's series without
+. *            cancelling terms for y >= 1e5 (validation/count_r_lib.R);
+. *            dpsi = psi(y + m) - psi(m) and dtri = psi'(y + m) - psi'(m) by
+. *            the same switch, as sum_{j<y} 1/(m + j) and -sum_{j<y} 1/(m + j)^2;
+. *            score in eta: (y - mu)/(1 + alpha mu);
+. *            score in a:   {ln1p(alpha mu) - dpsi}/alpha + (y - mu)/(1 + alpha mu);
+. *            d2/deta2:     -mu (1 + alpha y)/(1 + alpha mu)^2;
+. *            d2/deta da:   -(y - mu) alpha mu/(1 + alpha mu)^2;
+. *            d2/da2:       mu/(1 + alpha mu) + m^2 dtri - L/alpha
+. *                          - (y - mu) alpha mu/(1 + alpha mu)^2,
+. *                          L = ln1p(alpha mu) - dpsi.
+. *
+. * cntml y [xvars] [pweight] [if] [in], model(poisson|nb2)
+. *       [exposure(varname) offset(varname) vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() when given (e.g. the command's e(b)), otherwise from the
+. *   intercept-only Poisson maximizer ln(sum w y / sum w e) and ln alpha = 0;
+. *   then, as script 22 does for its gologit2 reference and script 38a for
+. *   fracml, takes up to five plain Newton steps b + g V (g and V = (-H)^-1
+. *   the analytic gradient and inverse Hessian at b, from an OIM evaluation
+. *   with the weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and evaluates the requested
+. *   fit at the final b with iterate(0). Equations: the outcome's (named after
+. *   it) and, for NB2, lnalpha. It posts e(cmd) "cntml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(cnt_model), e(cnt_stable) (1 if the
+. *   last evaluation used the stable sums), e(ml_rc) and e(ml_converged) (ml's
+. *   own return code and flag; r(430) is accepted, since ml started at the
+. *   maximum cannot meet its 1e-14 tests), and e(converged) = 1 only when the
+. *   standardized gradient is below 1e-10.
+. 
+. * Poisson: one equation, so ml passes todo b lnfj g1 H
+. capture program drop cntml_lf2p
+
+. program define cntml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         replace `lnfj' = $ML_y1 * `xb' - `mu' - lngamma($ML_y1 + 1)
+  8.         if (`todo' == 0) exit
+  9.         replace `g1' = $ML_y1 - `mu'
+ 10.         if (`todo' == 1) exit
+ 11.         mlmatsum `lnfj' `H' = -`mu', eq(1, 1)
+ 12.     }
+ 13. end
+
+. 
+. * NB2: two equations (the outcome's and lnalpha), so todo b lnfj g1 g2 H
+. capture program drop cntml_lf2
+
+. program define cntml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         tempname la
+  8.         mleval `la' = `b', eq(2) scalar
+  9.         local al = exp(scalar(`la'))
+ 10.         local m = 1 / `al'
+ 11.         tempvar L1 dpsi dtri L h11 h12 h22
+ 12.         summarize $ML_y1 if $ML_samp, meanonly
+ 13.         local ymax = r(max)
+ 14.         count if $ML_samp & $ML_y1 != floor($ML_y1)
+ 15.         if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 & r(N) == 0 {
+ 16.             global CNT_STABLE 1
+ 17.             generate double `L1' = 0
+ 18.             generate double `dpsi' = 0
+ 19.             generate double `dtri' = 0
+ 20.             forvalues j = 0/`=`ymax' - 1' {
+ 21.                 replace `L1' = `L1' + ln1p(`j' * `al') if $ML_y1 > `j'
+ 22.                 replace `dpsi' = `dpsi' + 1 / (`m' + `j') if $ML_y1 > `j'
+ 23.                 replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if $ML_y1 > `j'
+ 24.             }
+ 25.         }
+ 26.         else {
+ 27.             global CNT_STABLE 0
+ 28.             generate double `dpsi' = digamma($ML_y1 + `m') - digamma(`m')
+ 29.             generate double `dtri' = trigamma($ML_y1 + `m') - trigamma(`m')
+ 30.         }
+ 31.         if $CNT_STABLE {
+ 32.             replace `lnfj' = `L1' + $ML_y1 * `xb' - lngamma($ML_y1 + 1) - (`m' + $ML_y1) * ln1p(`al' * `mu')
+ 33.         }
+ 34.         else {
+ 35.             * the large-count form: ln G(y + m) - ln G(y + 1) by Stirling's
+.             * series for y >= 1e5 (a = y + m, b = y + 1), and
+.             * y ln alpha + y eta - y ln(1 + alpha mu) = -y ln1p(1/(alpha mu))
+.             tempvar C
+ 36.             generate double `C' = cond($ML_y1 >= 1e5, ///
+>                 (`m' - 1) * ln($ML_y1 + 1) + ($ML_y1 + `m' - 0.5) * ln1p((`m' - 1) / ($ML_y1 + 1)) - (`m' - 1) ///
+>                 + 1 / (12 * ($ML_y1 + `m')) - 1 / (12 * ($ML_y1 + 1)) - 1 / (360 * ($ML_y1 + `m')^3) + 1 / (360 * ($ML_y1 + 1)^3), ///
+>                 lngamma($ML_y1 + `m') - lngamma($ML_y1 + 1))
+ 37.             replace `lnfj' = `C' - lngamma(`m') - cond($ML_y1 > 0, $ML_y1 * ln1p(1 / (`al' * `mu')), 0) - `m' * ln1p(`al' * `mu')
+ 38.         }
+ 39.         if (`todo' == 0) exit
+ 40.         generate double `L' = ln1p(`al' * `mu') - `dpsi'
+ 41.         replace `g1' = ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 42.         replace `g2' = `L' / `al' + ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 43.         if (`todo' == 1) exit
+ 44.         generate double `h11' = -`mu' * (1 + `al' * $ML_y1) / (1 + `al' * `mu')^2
+ 45.         generate double `h12' = -($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 46.         generate double `h22' = `mu' / (1 + `al' * `mu') + `m'^2 * `dtri' - `L' / `al' - ($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 47.         tempname d11 d12 d22
+ 48.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 49.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 50.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 51.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 52.     }
+ 53. end
+
+. 
+. capture program drop cntml
+
+. program define cntml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "poisson", "nb2")
+  5.     assert "`exposure'" == "" | "`offset'" == ""
+  6.     global CNT_MODEL `model'
+  7.     global CNT_STABLE 0
+  8.     marksample touse
+  9.     if "`exposure'" != "" markout `touse' `exposure'
+ 10.     if "`offset'" != "" markout `touse' `offset'
+ 11.     local wexp ""
+ 12.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 13.     local eqopt ""
+ 14.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 15.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 16.     local eq1 "(`y': `y' = `xs'`eqopt')"
+ 17.     local eqs "`eq1'"
+ 18.     if "`model'" == "nb2" local eqs "`eq1' /lnalpha"
+ 19.     local ev = cond("`model'" == "poisson", "cntml_lf2p", "cntml_lf2")
+ 20.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 21.     ml model `mlspec'
+ 22.     if "`from'" != "" {
+ 23.         ml init `from', copy
+ 24.     }
+ 25.     else {
+ 26.         tempvar wv e wy
+ 27.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 28.         else quietly generate double `wv' = 1 if `touse'
+ 29.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 30.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 31.         else quietly generate double `e' = 1 if `touse'
+ 32.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 33.         quietly replace `e' = `wv' * `e' if `touse'
+ 34.         quietly summarize `wy' if `touse', meanonly
+ 35.         local sy = r(sum)
+ 36.         quietly summarize `e' if `touse', meanonly
+ 37.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 38.     }
+ 39.     * ml can stop with r(430) when it starts at the maximum (the command's
+.     * e(b)) and its 1e-14 tests cannot be met; the polish below is the
+.     * criterion, so r(430) is accepted and recorded (e(ml_rc))
+.     capture noisily ml maximize, `tolopts'
+ 40.     local mlrc = _rc
+ 41.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 42.     local conv0 = e(converged)
+ 43.     local ic0 = e(ic)
+ 44.     * Polish (script 22, script 38a): plain Newton steps from an OIM evaluation
+.     local polish_steps = 0
+ 45.     tempname b1 g1 V1
+ 46.     local hw ""
+ 47.     if "`weight'" != "" local hw "[iweight`exp']"
+ 48.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 49.     forvalues r = 0/5 {
+ 50.         matrix `b1' = e(b)
+ 51.         quietly ml model `hspec'
+ 52.         quietly ml init `b1', copy
+ 53.         quietly ml maximize, iterate(0)
+ 54.         matrix `g1' = e(gradient)
+ 55.         matrix `V1' = e(V)
+ 56.         mata: st_numscalar("CNT_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 57.         mata: st_numscalar("CNT_GMAX", max(abs(st_matrix("`g1'"))))
+ 58.         local sg = scalar(CNT_SG)
+ 59.         local gmax = scalar(CNT_GMAX)
+ 60.         if `sg' < 1e-10 | `r' == 5 {
+ 61.             quietly ml model `mlspec'
+ 62.             quietly ml init `b1', copy
+ 63.             quietly ml maximize, iterate(0)
+ 64.             continue, break
+ 65.         }
+ 66.         matrix `b1' = `b1' + `g1' * `V1'
+ 67.         quietly ml model `mlspec'
+ 68.         quietly ml init `b1', copy
+ 69.         quietly ml maximize, iterate(0)
+ 70.         local polish_steps = `r' + 1
+ 71.     }
+ 72.     ereturn scalar max_gradient = `gmax'
+ 73.     ereturn scalar std_gradient = `sg'
+ 74.     ereturn scalar converged = (`sg' < 1e-10)
+ 75.     ereturn scalar ml_rc = `mlrc'
+ 76.     ereturn scalar ml_converged = `conv0'
+ 77.     ereturn scalar ic = `ic0'
+ 78.     ereturn scalar polish_steps = `polish_steps'
+ 79.     ereturn scalar cnt_stable = $CNT_STABLE
+ 80.     ereturn local cnt_model "`model'"
+ 81.     ereturn local cmd "cntml"
+ 82. end
+
+. 
+end of do-file
+
+. 
+. * The per-row derivatives in (eta, zeta, a) into the variables named
+. capture program drop ziml_rows
+
+. program define ziml_rows
+  1.     args y xb zb la todo lnfj de dz da dee dzz daa dez dea dza
+  2.     tempvar mu lF l1F lf r p0 lp lpe lpee lpa lpaa lpea lc ce cee ca caa cea mx logL A B q1 d1 d2 h
+  3.     quietly {
+  4.         generate double `mu' = exp(`xb')
+  5.         if "$ZI_LINK" == "logit" {
+  6.             generate double `lF' = cond(`zb' > 0, -ln1p(exp(-`zb')), `zb' - ln1p(exp(`zb')))
+  7.             generate double `l1F' = cond(`zb' > 0, -`zb' - ln1p(exp(-`zb')), -ln1p(exp(`zb')))
+  8.             generate double `lf' = `lF' + `l1F'
+  9.             generate double `r' = 1 - 2 * exp(`lF')
+ 10.             generate double `d1' = -exp(`lF')
+ 11.             generate double `d2' = -exp(`lf')
+ 12.         }
+ 13.         else {
+ 14.             generate double `lF' = lnnormal(`zb')
+ 15.             generate double `l1F' = lnnormal(-`zb')
+ 16.             generate double `lf' = lnnormalden(`zb')
+ 17.             generate double `r' = -`zb'
+ 18.             generate double `h' = exp(`lf' - `l1F')
+ 19.             generate double `d1' = -`h'
+ 20.             generate double `d2' = -`h' * (`h' - `zb')
+ 21.         }
+ 22.         if "$ZI_MODEL" == "zip" {
+ 23.             generate double `lp' = -`mu'
+ 24.             generate double `lpe' = -`mu'
+ 25.             generate double `lpee' = -`mu'
+ 26.             generate double `lpa' = 0
+ 27.             generate double `lpaa' = 0
+ 28.             generate double `lpea' = 0
+ 29.             generate double `lc' = `y' * `xb' - `mu' - lngamma(`y' + 1)
+ 30.             generate double `ce' = `y' - `mu'
+ 31.             generate double `cee' = -`mu'
+ 32.             generate double `ca' = 0
+ 33.             generate double `caa' = 0
+ 34.             generate double `cea' = 0
+ 35.         }
+ 36.         else {
+ 37.             local al = exp(`la')
+ 38.             local m = 1 / `al'
+ 39.             tempvar q dpsi dtri L1 Lr
+ 40.             generate double `q' = `al' * `mu'
+ 41.             generate double `lp' = -`m' * ln1p(`q')
+ 42.             generate double `lpe' = -`mu' / (1 + `q')
+ 43.             generate double `lpee' = -`mu' / (1 + `q')^2
+ 44.             generate double `lpa' = `m' * (ln1p(`q') - `q' / (1 + `q'))
+ 45.             generate double `lpea' = `al' * `mu'^2 / (1 + `q')^2
+ 46.             generate double `lpaa' = -`lpa' + `lpea'
+ 47.             * the count part of the positive rows, as cntml (45a)
+.             summarize `y' if $ML_samp, meanonly
+ 48.             local ymax = r(max)
+ 49.             if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 {
+ 50.                 generate double `L1' = 0
+ 51.                 generate double `dpsi' = 0
+ 52.                 generate double `dtri' = 0
+ 53.                 forvalues j = 0/`=`ymax' - 1' {
+ 54.                     replace `L1' = `L1' + ln1p(`j' * `al') if `y' > `j'
+ 55.                     replace `dpsi' = `dpsi' + 1 / (`m' + `j') if `y' > `j'
+ 56.                     replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if `y' > `j'
+ 57.                 }
+ 58.                 generate double `lc' = `L1' + `y' * `xb' - lngamma(`y' + 1) - (`m' + `y') * ln1p(`q')
+ 59.             }
+ 60.             else {
+ 61.                 generate double `dpsi' = digamma(`y' + `m') - digamma(`m')
+ 62.                 generate double `dtri' = trigamma(`y' + `m') - trigamma(`m')
+ 63.                 generate double `lc' = lngamma(`y' + `m') - lngamma(`y' + 1) - lngamma(`m') ///
+>                     - cond(`y' > 0, `y' * ln1p(1 / `q'), 0) - `m' * ln1p(`q')
+ 64.             }
+ 65.             generate double `Lr' = ln1p(`q') - `dpsi'
+ 66.             generate double `ce' = (`y' - `mu') / (1 + `q')
+ 67.             generate double `ca' = `Lr' / `al' + `ce'
+ 68.             generate double `cee' = -`mu' * (1 + `al' * `y') / (1 + `q')^2
+ 69.             generate double `cea' = -(`y' - `mu') * `q' / (1 + `q')^2
+ 70.             generate double `caa' = `mu' / (1 + `q') + `m'^2 * `dtri' - `Lr' / `al' - (`y' - `mu') * `q' / (1 + `q')^2
+ 71.         }
+ 72.         * the zeros
+.         generate double `mx' = max(`lF', `l1F' + `lp')
+ 73.         generate double `logL' = `mx' + ln(exp(`lF' - `mx') + exp(`l1F' + `lp' - `mx'))
+ 74.         replace `lnfj' = cond(`y' == 0, `logL', `l1F' + `lc')
+ 75.         if (`todo' == 0) exit
+ 76.         generate double `A' = exp(`lf' - `logL')
+ 77.         generate double `B' = exp(`l1F' + `lp' - `logL')
+ 78.         generate double `p0' = exp(`lp')
+ 79.         generate double `q1' = -expm1(`lp')
+ 80.         replace `de' = cond(`y' == 0, `B' * `lpe', `ce')
+ 81.         replace `dz' = cond(`y' == 0, `A' * `q1', `d1')
+ 82.         replace `da' = cond(`y' == 0, `B' * `lpa', `ca')
+ 83.         replace `dee' = cond(`y' == 0, `B' * (`lpee' + `lpe'^2) - (`B' * `lpe')^2, `cee')
+ 84.         replace `daa' = cond(`y' == 0, `B' * (`lpaa' + `lpa'^2) - (`B' * `lpa')^2, `caa')
+ 85.         replace `dea' = cond(`y' == 0, `B' * (`lpea' + `lpe' * `lpa') - `B' * `lpe' * `B' * `lpa', `cea')
+ 86.         replace `dzz' = cond(`y' == 0, `A' * `r' * `q1' - (`A' * `q1')^2, `d2')
+ 87.         replace `dez' = cond(`y' == 0, -`A' * `p0' * `lpe' - `B' * `lpe' * `A' * `q1', 0)
+ 88.         replace `dza' = cond(`y' == 0, -`A' * `p0' * `lpa' - `B' * `lpa' * `A' * `q1', 0)
+ 89.     }
+ 90. end
+
+. 
+. * ZIP: two equations, so ml passes todo b lnfj g1 g2 H
+. capture program drop ziml_lf2p
+
+. program define ziml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb zb de dz da dee dzz daa dez dea dza
+  4.     mleval `xb' = `b', eq(1)
+  5.     mleval `zb' = `b', eq(2)
+  6.     quietly foreach v in de dz da dee dzz daa dez dea dza {
+  7.         generate double ``v'' = .
+  8.     }
+  9.     ziml_rows $ML_y1 `xb' `zb' 0 `todo' `lnfj' `de' `dz' `da' `dee' `dzz' `daa' `dez' `dea' `dza'
+ 10.     if (`todo' == 0) exit
+ 11.     quietly {
+ 12.         replace `g1' = `de'
+ 13.         replace `g2' = `dz'
+ 14.     }
+ 15.     if (`todo' == 1) exit
+ 16.     tempname h11 h12 h22
+ 17.     mlmatsum `lnfj' `h11' = `dee', eq(1, 1)
+ 18.     mlmatsum `lnfj' `h12' = `dez', eq(1, 2)
+ 19.     mlmatsum `lnfj' `h22' = `dzz', eq(2, 2)
+ 20.     matrix `H' = (`h11', `h12' \ `h12'', `h22')
+ 21. end
+
+. 
+. * ZINB: three equations, so todo b lnfj g1 g2 g3 H
+. capture program drop ziml_lf2
+
+. program define ziml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 g3 H
+  3.     tempvar xb zb de dz da dee dzz daa dez dea dza
+  4.     tempname la
+  5.     mleval `xb' = `b', eq(1)
+  6.     mleval `zb' = `b', eq(2)
+  7.     mleval `la' = `b', eq(3) scalar
+  8.     quietly foreach v in de dz da dee dzz daa dez dea dza {
+  9.         generate double ``v'' = .
+ 10.     }
+ 11.     ziml_rows $ML_y1 `xb' `zb' `=scalar(`la')' `todo' `lnfj' `de' `dz' `da' `dee' `dzz' `daa' `dez' `dea' `dza'
+ 12.     if (`todo' == 0) exit
+ 13.     quietly {
+ 14.         replace `g1' = `de'
+ 15.         replace `g2' = `dz'
+ 16.         replace `g3' = `da'
+ 17.     }
+ 18.     if (`todo' == 1) exit
+ 19.     tempname h11 h12 h13 h22 h23 h33
+ 20.     mlmatsum `lnfj' `h11' = `dee', eq(1, 1)
+ 21.     mlmatsum `lnfj' `h12' = `dez', eq(1, 2)
+ 22.     mlmatsum `lnfj' `h13' = `dea', eq(1, 3)
+ 23.     mlmatsum `lnfj' `h22' = `dzz', eq(2, 2)
+ 24.     mlmatsum `lnfj' `h23' = `dza', eq(2, 3)
+ 25.     mlmatsum `lnfj' `h33' = `daa', eq(3, 3)
+ 26.     matrix `H' = (`h11', `h12', `h13' \ `h12'', `h22', `h23' \ `h13'', `h23'', `h33')
+ 27. end
+
+. 
+. capture program drop ziml
+
+. program define ziml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) Link(string) INFlate(string) ///
+>         [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "zip", "zinb")
+  5.     assert inlist("`link'", "logit", "probit")
+  6.     assert "`exposure'" == "" | "`offset'" == ""
+  7.     global ZI_MODEL `model'
+  8.     global ZI_LINK `link'
+  9.     marksample touse
+ 10.     if "`exposure'" != "" markout `touse' `exposure'
+ 11.     if "`offset'" != "" markout `touse' `offset'
+ 12.     local zvars = cond(strtrim("`inflate'") == "_cons", "", "`inflate'")
+ 13.     if "`zvars'" != "" markout `touse' `zvars'
+ 14.     local wexp ""
+ 15.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 16.     local eqopt ""
+ 17.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 18.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 19.     local eqs "(`y': `y' = `xs'`eqopt') (inflate: `zvars')"
+ 20.     if "`model'" == "zinb" local eqs "`eqs' /lnalpha"
+ 21.     local ev = cond("`model'" == "zip", "ziml_lf2p", "ziml_lf2")
+ 22.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 23.     ml model `mlspec'
+ 24.     if "`from'" != "" {
+ 25.         ml init `from', copy
+ 26.     }
+ 27.     else {
+ 28.         tempvar wv e wy
+ 29.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 30.         else quietly generate double `wv' = 1 if `touse'
+ 31.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 32.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 33.         else quietly generate double `e' = 1 if `touse'
+ 34.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 35.         quietly replace `e' = `wv' * `e' if `touse'
+ 36.         quietly summarize `wy' if `touse', meanonly
+ 37.         local sy = r(sum)
+ 38.         quietly summarize `e' if `touse', meanonly
+ 39.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 40.     }
+ 41.     capture noisily ml maximize, `tolopts'
+ 42.     local mlrc = _rc
+ 43.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 44.     local conv0 = e(converged)
+ 45.     local ic0 = e(ic)
+ 46.     local polish_steps = 0
+ 47.     tempname b1 g1 V1
+ 48.     local hw ""
+ 49.     if "`weight'" != "" local hw "[iweight`exp']"
+ 50.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 51.     forvalues r = 0/5 {
+ 52.         matrix `b1' = e(b)
+ 53.         quietly ml model `hspec'
+ 54.         quietly ml init `b1', copy
+ 55.         quietly ml maximize, iterate(0)
+ 56.         matrix `g1' = e(gradient)
+ 57.         matrix `V1' = e(V)
+ 58.         mata: st_numscalar("ZI_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 59.         mata: st_numscalar("ZI_GMAX", max(abs(st_matrix("`g1'"))))
+ 60.         local sg = scalar(ZI_SG)
+ 61.         local gmax = scalar(ZI_GMAX)
+ 62.         if `sg' < 1e-10 | `r' == 5 {
+ 63.             quietly ml model `mlspec'
+ 64.             quietly ml init `b1', copy
+ 65.             quietly ml maximize, iterate(0)
+ 66.             continue, break
+ 67.         }
+ 68.         matrix `b1' = `b1' + `g1' * `V1'
+ 69.         quietly ml model `mlspec'
+ 70.         quietly ml init `b1', copy
+ 71.         quietly ml maximize, iterate(0)
+ 72.         local polish_steps = `r' + 1
+ 73.     }
+ 74.     ereturn scalar max_gradient = `gmax'
+ 75.     ereturn scalar std_gradient = `sg'
+ 76.     ereturn scalar converged = (`sg' < 1e-10)
+ 77.     ereturn scalar ml_rc = `mlrc'
+ 78.     ereturn scalar ml_converged = `conv0'
+ 79.     ereturn scalar ic = `ic0'
+ 80.     ereturn scalar polish_steps = `polish_steps'
+ 81.     ereturn local zi_model "`model'"
+ 82.     ereturn local zi_link "`link'"
+ 83.     ereturn local cmd "ziml"
+ 84. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_edge
+
+. frame create F_edge str24 case str8 model str8 family str8 se_type str10 weights str8 tol str10 cluster ///
+>     str6 block str40 term str40 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop setc
+
+. program define setc
+  1.     args case model family se wt tol cl
+  2.     global C_case "`case'"
+  3.     global C_model "`model'"
+  4.     global C_family "`family'"
+  5.     global C_se "`se'"
+  6.     global C_wt "`wt'"
+  7.     global C_tol "`tol'"
+  8.     global C_cl "`cl'"
+  9. end
+
+. 
+. capture program drop prow
+
+. program define prow
+  1.     args block term col quantity value strvalue
+  2.     frame post F_edge ("$C_case") ("$C_model") ("$C_family") ("$C_se") ("$C_wt") ("$C_tol") ("$C_cl") ///
+>         ("`block'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * The canonical name of a column of r(table): lnalpha as "lnalpha"; the
+. * inflation equation's as inflate:<term>; the count equation's without its
+. * equation; factor levels as <level>.<factor>
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     local pre ""
+  4.     if ustrregexm("`nm'", "lnalpha") local nm "lnalpha"
+  5.     else if ustrregexm("`nm'", "^inflate:(.*)$") {
+  6.         local pre "inflate:"
+  7.         local nm = ustrregexs(1)
+  8.     }
+  9.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+ 10.     if ustrregexm("`nm'", "^([0-9]+)[a-z]*\.(.+)$") local nm = ustrregexs(1) + "." + ustrregexs(2)
+ 11.     return local name "`pre'`nm'"
+ 12. end
+
+. 
+. capture program drop post_table
+
+. program define post_table
+  1.     args block T
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             prow `block' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13. end
+
+. 
+. capture program drop emsgs
+
+. program define emsgs
+  1.     args file rc
+  2.     local k = 0
+  3.     local nc = 0
+  4.     local bu = 0
+  5.     local last ""
+  6.     tempname fh
+  7.     file open `fh' using "`file'", read text
+  8.     file read `fh' line
+  9.     local eof = r(eof)
+ 10.     while `eof' == 0 {
+ 11.         local t `"`macval(line)'"'
+ 12.         file read `fh' line
+ 13.         local eof = r(eof)
+ 14.         while `eof' == 0 & substr(`"`macval(line)'"', 1, 2) == "> " {
+ 15.             local more = substr(`"`macval(line)'"', 3, .)
+ 16.             local t `"`macval(t)'`macval(more)'"'
+ 17.             file read `fh' line
+ 18.             local eof = r(eof)
+ 19.         }
+ 20.         local t = strtrim(subinstr(`"`macval(t)'"', `"""', "'", .))
+ 21.         if `"`macval(t)'"' != "" local last `"`macval(t)'"'
+ 22.         if strpos(`"`macval(t)'"', "(not concave)") local ++nc
+ 23.         else if strpos(`"`macval(t)'"', "(backed up)") local ++bu
+ 24.         else if ustrregexm(`"`macval(t)'"', "(WARNING|Warning|[Nn]ote:|convergence not achieved|not allowed|omitted|cannot be computed|invalid|must be|does not vary|never varies|never equal|responsible|negative|only one of|cannot specify|r\([0-9]+\);
+> )") {
+ 25.             local ++k
+ 26.             local t = usubstr(`"`macval(t)'"', 1, 244)
+ 27.             prow msg "" "" line`k' . `"`macval(t)'"'
+ 28.             display as text `"  message: `macval(t)'"'
+ 29.         }
+ 30.     }
+ 31.     file close `fh'
+ 32.     prow msg "" "" n_not_concave `nc'
+ 33.     prow msg "" "" n_backed_up `bu'
+ 34.     if `rc' != 0 {
+ 35.         local last = usubstr(`"`macval(last)'"', 1, 244)
+ 36.         prow msg "" "" last_line . `"`macval(last)'"'
+ 37.     }
+ 38. end
+
+. 
+. capture program drop rclear
+
+. program define rclear, rclass
+  1.     return clear
+  2. end
+
+. 
+. * Run the command line after the classification (exists) under capture
+. * noisily and record it (script 45's efit)
+. capture program drop efit
+
+. program define efit
+  1.     gettoken exists 0 : 0
+  2.     display as text _n "==== $C_case ($C_model, $C_family, $C_se, $C_wt, $C_tol): `0'"
+  3.     tempfile msgfile
+  4.     tempname T B
+  5.     ereturn clear
+  6.     rclear
+  7.     timer clear 1
+  8.     timer on 1
+  9.     quietly log off ze
+ 10.     quietly log using "`msgfile'.log", text name(msgs) replace
+ 11.     capture noisily `0'
+ 12.     local rc = _rc
+ 13.     capture matrix `T' = r(table)
+ 14.     quietly log close msgs
+ 15.     quietly log on ze
+ 16.     timer off 1
+ 17.     quietly timer list 1
+ 18.     prow fit "" "" seconds r(t1)
+ 19.     prow fit "" "" rc `rc'
+ 20.     prow fit "" "" exists `exists'
+ 21.     emsgs "`msgfile'.log" `rc'
+ 22.     erase "`msgfile'.log"
+ 23.     local posted = 0
+ 24.     if `rc' != 0 {
+ 25.         display as text "  return code `rc'"
+ 26.         capture confirm matrix e(b)
+ 27.         local nob = _rc
+ 28.         capture confirm matrix e(V)
+ 29.         if `nob' | _rc | "`e(cmd)'" == "" exit
+ 30.         local posted = 1
+ 31.         prow fit "" "" posted_after_error 1
+ 32.         display as text "  e(b) was posted: recorded"
+ 33.     }
+ 34.     if missing(rownumb(`T', "b")) {
+ 35.         assert `posted' | "`e(cmd)'" == "ziml"
+ 36.         quietly ereturn display
+ 37.         matrix `T' = r(table)
+ 38.     }
+ 39.     matrix `B' = e(b)
+ 40.     post_table coef `T'
+ 41.     foreach s in N N_clust N_zero ll ll_0 chi2 chi2_cp df_m p rank converged ic rc max_gradient std_gradient polish_steps ml_rc ml_converged {
+ 42.         prow fit "" "" `s' e(`s')
+ 43.     }
+ 44.     foreach s in chi2type vce cmd crittype {
+ 45.         prow fit "" "" `s' . "`e(`s')'"
+ 46.     }
+ 47.     local names : colfullnames `B'
+ 48.     local omitted ""
+ 49.     foreach t of local names {
+ 50.         if ustrregexm("`t'", "(^|:)[0-9]*o\.") local omitted "`omitted' `t'"
+ 51.     }
+ 52.     local omitted = strtrim("`omitted'")
+ 53.     prow fit "" "" omitted . "`omitted'"
+ 54.     mata: V_ = st_matrix("e(V)"); st_numscalar("E_RANK_V", hasmissing(V_) ? -1 : rank(V_)); ///
+>         st_numscalar("E_MAXB", max(abs(st_matrix("e(b)")))); ///
+>         st_numscalar("E_MAXSE", max(sqrt(diagonal(V_))))
+ 55.     prow fit "" "" rank_V scalar(E_RANK_V)
+ 56.     prow fit "" "" max_abs_b scalar(E_MAXB)
+ 57.     prow fit "" "" max_se scalar(E_MAXSE)
+ 58.     display as text "  N = " e(N) ", converged = " e(converged) ", iterations = " e(ic) ", rank of e(V) = " ///
+>         scalar(E_RANK_V) " of " colsof(`B') ", max |b| = " %12.4g scalar(E_MAXB) ", max SE = " %12.4g scalar(E_MAXSE) ///
+>         "; ll = " %21.0g e(ll) "; omitted:`omitted'"
+ 59. end
+
+. 
+. * zip and zinb at both tolerances and, when the estimate exists, ziml (tight).
+. * Arguments: case, exists for ZIP, exists for ZINB ("-" not run), the SE type
+. * ("default": robust for ZIP, model-based for ZINB), the weight variable ("-"
+. * for none), the cluster variable ("-" for none), the inflation equation (a
+. * varlist or _cons, quoted), then the outcome and the count equation and an
+. * optional if.
+. capture program drop zcase
+
+. program define zcase
+  1.     gettoken case 0 : 0
+  2.     gettoken ezip 0 : 0
+  3.     gettoken ezinb 0 : 0
+  4.     gettoken se 0 : 0
+  5.     gettoken wv 0 : 0
+  6.     gettoken cl 0 : 0
+  7.     gettoken infl 0 : 0
+  8.     if "`wv'" == "-" local wv ""
+  9.     if "`cl'" == "-" local cl ""
+ 10.     local wexp ""
+ 11.     if "`wv'" != "" local wexp "[pweight = `wv']"
+ 12.     local wlab = cond("`wv'" == "", "none", "`wv'")
+ 13.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+ 14.     local E "exposure(months_observed)"
+ 15.     local vars = strtrim("`0'")
+ 16.     local ifin ""
+ 17.     if ustrregexm("`vars'", "^(.*) (if .*)$") {
+ 18.         local ifin = ustrregexs(2)
+ 19.         local vars = ustrregexs(1)
+ 20.     }
+ 21.     foreach fam in zip zinb {
+ 22.         local ex = cond("`fam'" == "zip", "`ezip'", "`ezinb'")
+ 23.         if "`ex'" == "-" continue
+ 24.         local s = "`se'"
+ 25.         if "`s'" == "default" local s = cond("`fam'" == "zip", "robust", "oim")
+ 26.         local vce = cond("`s'" == "cluster", "vce(cluster `cl')", "vce(`s')")
+ 27.         setc `case' `fam' `fam' `s' `wlab' default `cl'
+ 28.         efit `ex' `fam' `vars' `wexp' `ifin', inflate(`infl') `E' `vce'
+ 29.         setc `case' `fam' `fam' `s' `wlab' tight `cl'
+ 30.         efit `ex' `fam' `vars' `wexp' `ifin', inflate(`infl') `E' `vce' `TOL'
+ 31.         if "`ex'" == "1" {
+ 32.             tempname BC
+ 33.             matrix `BC' = e(b)
+ 34.             setc `case' ziml `fam' `s' `wlab' tight `cl'
+ 35.             efit `ex' ziml `vars' `wexp' `ifin', model(`fam') link(logit) inflate(`infl') `E' `vce' tolopts(`TOL') from(`BC')
+ 36.         }
+ 37.         if "`ex'" == "2" {
+ 38.             * ZINB at alpha = 0: the module reports the ZIP fit with the ZINB
+.             * analysis's SEs; its Stata reference is zip (and ziml's ZIP)
+.             setc `case' zip `fam' `s' `wlab' tight `cl'
+ 39.             efit `ex' zip `vars' `wexp' `ifin', inflate(`infl') `E' `vce' `TOL'
+ 40.             tempname BC
+ 41.             matrix `BC' = e(b)
+ 42.             setc `case' ziml `fam' `s' `wlab' tight `cl'
+ 43.             efit `ex' ziml `vars' `wexp' `ifin', model(zip) link(logit) inflate(`infl') `E' `vce' tolopts(`TOL') from(`BC')
+ 44.         }
+ 45.     }
+ 46. end
+
+. 
+. * -------------------------------------------------------------------- data
+. use "validation/data/sim_count.dta", clear
+
+. assert _N == 2000
+
+. * Z0's draws (validation/exploration/z0_stata_zi.do), rebuilt in its order
+. generate long row = _n
+
+. generate double lnmonths = ln(months_observed)
+
+. generate byte middle = f1 == 2
+
+. generate byte high = f1 == 3
+
+. generate double oz = 0.3 * x1
+
+. set seed 47261027
+
+. generate double mu = months_observed * exp(-2.934827518208 + 0.5 * x1 - 0.4 * x2 + 0.3 * middle + 0.6 * high)
+
+. generate double pi_true = invlogit(-1.2 + 0.6 * x2 - 0.5 * high)
+
+. generate long y_pois = rpoisson(mu)
+
+. generate double u_zip = runiform()
+
+. generate long y_zip = cond(u_zip < pi_true, 0, rpoisson(mu))
+
+. generate double u_few = runiform()
+
+. generate long y_few = late_payments_zi + (late_payments_zi == 0 & u_few < 0.9)
+
+. foreach v in y_pois y_zip y_few {
+  2.     quietly count if `v' == 0
+  3.     local z_`v' = r(N)
+  4. }
+
+. display "zeros: y_pois `z_y_pois', y_zip `z_y_zip', y_few `z_y_few'"
+zeros: y_pois 593, y_zip 876, y_few 110
+
+. assert `z_y_pois' == 593 & `z_y_zip' == 876 & `z_y_few' == 110
+
+. * the edge variables
+. generate long y = late_payments_zi
+
+. generate byte dpos = mod(row, 10) == 0 & y > 0
+
+. generate byte dzero = mod(row, 10) == 0 & y == 0
+
+. generate double x_zint = cond(y == 0, exp(x2), 0)
+
+. generate double x_zpos = cond(y == 0, 0, exp(x1))
+
+. generate byte f4 = cond(dzero, 4, f1)
+
+. generate byte f4p = cond(dpos, 4, f1)
+
+. generate long y_nozero = y + 1
+
+. generate byte y_allzero = 0
+
+. generate double y_half = y / 2
+
+. generate long y_neg = cond(row == 1, -1, y)
+
+. generate double x2_miss = cond(row <= 25, ., x2)
+(25 missing values generated)
+
+. generate byte fsingle = 1
+
+. generate byte xconst = 5
+
+. generate byte g3 = 1 + mod(cluster_id, 3)
+
+. generate byte g5 = 1 + mod(cluster_id, 5)
+
+. generate byte g6 = 1 + mod(cluster_id, 6)
+
+. generate double w10 = 10 * w
+
+. setc data none none none none none ""
+
+. foreach v in y late_payments y_pois y_zip y_few dpos dzero x_zint x_zpos f4 f4p y_nozero y_half y_neg x2_miss g3 g5 g6 w10 {
+  2.     quietly summarize `v'
+  3.     prow data "`v'" "" n r(N)
+  4.     prow data "`v'" "" sum r(sum)
+  5. }
+
+. tabulate f4 dzero
+
+           |         dzero
+        f4 |         0          1 |     Total
+-----------+----------------------+----------
+         1 |       774          0 |       774 
+         2 |       662          0 |       662 
+         3 |       467          0 |       467 
+         4 |         0         97 |        97 
+-----------+----------------------+----------
+     Total |     1,903         97 |     2,000 
+
+. tabulate f4p dpos
+
+           |         dpos
+       f4p |         0          1 |     Total
+-----------+----------------------+----------
+         1 |       790          0 |       790 
+         2 |       649          0 |       649 
+         3 |       458          0 |       458 
+         4 |         0        103 |       103 
+-----------+----------------------+----------
+     Total |     1,897        103 |     2,000 
+
+. setc draws none none none none none ""
+
+. forvalues i = 1/`=_N' {
+  2.     prow draws "`i'" "" y_pois y_pois[`i']
+  3.     prow draws "`i'" "" y_zip y_zip[`i']
+  4.     prow draws "`i'" "" y_few y_few[`i']
+  5. }
+
+. 
+. * ------------------------------------------------------------------ fits
+. local CNT "x1 x2 i.f1"
+
+. local INF "x2 i.f1"
+
+. * Inflation-equation separation
+. zcase dpos_inf 0 0 default - - "`INF' dpos" y `CNT'
+
+==== dpos_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1 dpos) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        20.76, max SE =         .166; ll = -3160.738676232535909; omitted:
+
+==== dpos_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1 dpos) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 10 of 12, max |b| =        41.88, max SE =         .166; ll = -3160.738676155263875; omitted:
+
+==== dpos_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 dpos) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 11 of 13, max |b| =        19.62, max SE =         2631; ll = -2850.126585288530805; omitted:
+
+==== dpos_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 dpos) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 1 of 13, max |b| =        42.62, max SE =    259744242; ll =  -2850.12658514245004; omitted:
+
+. zcase dzero_inf 0 0 default - - "`INF' dzero" y `CNT'
+
+==== dzero_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        21.76, max SE =        .1751; ll = -3163.803803553850685; omitted:
+
+==== dzero_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        43.51, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== dzero_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 11 of 13, max |b| =        22.97, max SE =         6133; ll = -2831.000415825560594; omitted:
+
+==== dzero_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 1 of 13, max |b| =        46.22, max SE =    686084127; ll = -2831.000415697003064; omitted:
+
+. zcase dzero_both 0 0 default - - "`INF' dzero" y `CNT' dzero
+
+==== dzero_both (zip, zip, robust, none, default):  zip y x1 x2 i.f1 dzero  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(robust)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 9 of 13, max |b| =        337.5, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== dzero_both (zip, zip, robust, none, tight):  zip y x1 x2 i.f1 dzero  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 9 of 13, max |b| =        348.8, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== dzero_both (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1 dzero  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 10 of 14, max |b| =        408.5, max SE =        .4953; ll = -2831.000415697002609; omitted:
+
+==== dzero_both (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1 dzero  , inflate(x2 i.f1 dzero) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 10 of 14, max |b| =        456.3, max SE =        .4953; ll = -2831.000415697002609; omitted:
+
+. zcase xzint_inf 0 0 default - - "`INF' x_zint" y `CNT'
+
+==== xzint_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1 x_zint) exposure(months_observed) vce(robust)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 10 of 12, max |b| =        7.205, max SE =        .4821; ll = -3041.360014375108221; omitted:
+
+==== xzint_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1 x_zint) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 10 of 12, max |b| =        7.205, max SE =        .4821; ll = -3041.360014375108221; omitted:
+
+==== xzint_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 x_zint) exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 11 of 13, max |b| =         7.22, max SE =        .4118; ll = -2364.103283182299037; omitted:
+
+==== xzint_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 x_zint) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 11 of 13, max |b| =         7.22, max SE =        .4118; ll = -2364.103283182299037; omitted:
+
+. zcase xzpos_inf 0 0 default - - "`INF' x_zpos" y `CNT'
+
+==== xzpos_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1 x_zpos) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        797.2, max SE =         22.6; ll = -2165.005810661087708; omitted:
+
+==== xzpos_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1 x_zpos) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 12, max |b| =         8423, max SE =       .08409; ll = -2165.005810595609091; omitted:
+
+==== xzpos_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 x_zpos) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 13, max |b| =        755.5, max SE =       372471; ll =  -1925.74823567620092; omitted:
+
+==== xzpos_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 x_zpos) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 6 of 13, max |b| =         3456, max SE =       .08644; ll = -1925.748235493042785; omitted:
+
+. zcase f4_inf 0 0 default - - "x2 i.f4" y `CNT'
+
+==== f4_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f4) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        21.67, max SE =        .1751; ll = -3163.803803553079888; omitted:
+
+==== f4_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f4) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        43.42, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== f4_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f4) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 11 of 13, max |b| =        22.84, max SE =         5904; ll = -2831.000415827656525; omitted:
+
+==== f4_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f4) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 1 of 13, max |b| =        45.09, max SE =    400634094; ll = -2831.000415697003064; omitted:
+
+. zcase f4_inf_kept 1 1 default - - "x2 i.f4" y `CNT' if f4 != 4
+
+==== f4_inf_kept (zip, zip, robust, none, default):  zip y x1 x2 i.f1  if f4 != 4, inflate(x2 i.f4) exposure(months_observed) vce(robust)
+  N = 1903, converged = 1, iterations = 4, rank of e(V) = 9 of 11, max |b| =        2.777, max SE =        .1751; ll = -3163.803803517545475; omitted:
+
+==== f4_inf_kept (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  if f4 != 4, inflate(x2 i.f4) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1903, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        2.777, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== f4_inf_kept (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1  if f4 != 4, model(zip) link(logit) inflate(x2 i.f4) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 1903, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.777, max SE =        .1751; ll = -3163.803803517443612; omitted:
+
+==== f4_inf_kept (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  if f4 != 4, inflate(x2 i.f4) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  1,903
+  N = 1903, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        3.098, max SE =        .4952; ll = -2831.000415795766912; omitted:
+
+==== f4_inf_kept (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  if f4 != 4, inflate(x2 i.f4) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  1,903
+  N = 1903, converged = 1, iterations = 8, rank of e(V) = 10 of 12, max |b| =        3.098, max SE =        .4953; ll = -2831.000415697003064; omitted:
+
+==== f4_inf_kept (ziml, zinb, oim, none, tight):  ziml y x1 x2 i.f1  if f4 != 4, model(zinb) link(logit) inflate(x2 i.f4) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 1903, converged = 1, iterations = 1, rank of e(V) = 10 of 12, max |b| =        3.098, max SE =        .4953; ll = -2831.000415697003064; omitted:
+
+. zcase f4p_inf 0 0 default - - "x2 i.f4p" y `CNT'
+
+==== f4p_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f4p) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        20.66, max SE =         .166; ll = -3160.738676256622512; omitted:
+
+==== f4p_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f4p) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 10 of 12, max |b| =        42.78, max SE =         .166; ll = -3160.738676155263875; omitted:
+
+==== f4p_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f4p) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 11 of 13, max |b| =         19.7, max SE =         2575; ll = -2850.126585294910001; omitted:
+
+==== f4p_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f4p) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 1 of 13, max |b| =        42.07, max SE =    185971440; ll =  -2850.12658514245004; omitted:
+
+. * Negative controls
+. zcase dpos_cnt 1 5 default - - "`INF'" y `CNT' dpos
+
+==== dpos_cnt (zip, zip, robust, none, default):  zip y x1 x2 i.f1 dpos  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 10 of 12, max |b| =        2.811, max SE =        .1697; ll = -3206.309966567669107; omitted:
+
+==== dpos_cnt (zip, zip, robust, none, tight):  zip y x1 x2 i.f1 dpos  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        2.811, max SE =        .1697; ll = -3206.309966567592255; omitted:
+
+==== dpos_cnt (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1 dpos  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 10 of 12, max |b| =        2.811, max SE =        .1697; ll = -3206.309966567592255; omitted:
+
+==== dpos_cnt (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1 dpos  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 15, rank of e(V) = 11 of 13, max |b| =        15.09, max SE =        637.1; ll = -2866.675464402742364; omitted:
+
+==== dpos_cnt (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1 dpos  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 30, rank of e(V) = 3 of 13, max |b| =        34.97, max SE =     13182427; ll = -2866.675461704466215; omitted:
+
+. zcase xzpos_cnt 1 3 default - - "`INF'" y `CNT' x_zpos
+
+==== xzpos_cnt (zip, zip, robust, none, default):  zip y x1 x2 i.f1 x_zpos  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 10 of 12, max |b| =        2.819, max SE =        .1721; ll = -3211.355118294287877; omitted:
+
+==== xzpos_cnt (zip, zip, robust, none, tight):  zip y x1 x2 i.f1 x_zpos  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        2.819, max SE =        .1721; ll = -3211.355118294276963; omitted:
+
+==== xzpos_cnt (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1 x_zpos  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 10 of 12, max |b| =        2.819, max SE =        .1721; ll = -3211.355118294276963; omitted:
+
+==== xzpos_cnt (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1 x_zpos  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 11 of 13, max |b| =        290.3, max SE =       237556; ll = -2732.003298699472907; omitted:
+
+==== xzpos_cnt (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1 x_zpos  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 11 of 13, max |b| =        290.3, max SE =       237557; ll = -2732.003298569503841; omitted:
+
+. zcase ypois_icons 1 - default - - "_cons" y_pois `CNT'
+
+==== ypois_icons (zip, zip, robust, none, default):  zip y_pois x1 x2 i.f1  , inflate(_cons) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        5.801, max SE =        1.322; ll = -2963.958046535580706; omitted:
+
+==== ypois_icons (zip, zip, robust, none, tight):  zip y_pois x1 x2 i.f1  , inflate(_cons) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 6 of 7, max |b| =        5.801, max SE =        1.322; ll = -2963.958046535580706; omitted:
+
+==== ypois_icons (ziml, zip, robust, none, tight):  ziml y_pois x1 x2 i.f1  , model(zip) link(logit) inflate(_cons) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 6 of 7, max |b| =        5.801, max SE =        1.322; ll = -2963.958046535580252; omitted:
+
+. zcase lp_icons - 1 default - - "_cons" late_payments `CNT'
+
+==== lp_icons (zinb, zinb, oim, none, default):  zinb late_payments x1 x2 i.f1  , inflate(_cons) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 7 of 8, max |b| =        4.414, max SE =        2.799; ll = -3257.639361604482929; omitted:
+
+==== lp_icons (zinb, zinb, oim, none, tight):  zinb late_payments x1 x2 i.f1  , inflate(_cons) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 8, max |b| =        4.421, max SE =        2.843; ll = -3257.639356571341068; omitted:
+
+==== lp_icons (ziml, zinb, oim, none, tight):  ziml late_payments x1 x2 i.f1  , model(zinb) link(logit) inflate(_cons) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 7 of 8, max |b| =        4.421, max SE =        2.842; ll = -3257.639356571341978; omitted:
+
+. zcase lp_inf 1 5 default - - "`INF'" late_payments `CNT'
+
+==== lp_inf (zip, zip, robust, none, default):  zip late_payments x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 9 of 11, max |b| =        2.683, max SE =        .1945; ll = -3711.495339498882913; omitted:
+
+==== lp_inf (zip, zip, robust, none, tight):  zip late_payments x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        2.683, max SE =        .1945; ll = -3711.495339498882913; omitted:
+
+==== lp_inf (ziml, zip, robust, none, tight):  ziml late_payments x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.683, max SE =        .1945; ll = -3711.495339498882913; omitted:
+
+==== lp_inf (zinb, zinb, oim, none, default):  zinb late_payments x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 12, rank of e(V) = 5 of 12, max |b| =        30.29, max SE =      1279728; ll = -3255.647453960888015; omitted:
+
+==== lp_inf (zinb, zinb, oim, none, tight):  zinb late_payments x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 8 of 12, max |b| =        692.4, max SE =        2.122; ll = -3255.647452583038103; omitted:
+
+. zcase yzip_inf 1 2 default - - "`INF'" y_zip `CNT'
+
+==== yzip_inf (zip, zip, robust, none, default):  zip y_zip x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 9 of 11, max |b| =        2.981, max SE =        .2606; ll = -2792.080817675315302; omitted:
+
+==== yzip_inf (zip, zip, robust, none, tight):  zip y_zip x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        2.981, max SE =        .2606; ll = -2792.080817675315302; omitted:
+
+==== yzip_inf (ziml, zip, robust, none, tight):  ziml y_zip x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.981, max SE =        .2606; ll = -2792.080817675315302; omitted:
+
+==== yzip_inf (zinb, zinb, oim, none, default):  zinb y_zip x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 9 of 12, max |b| =        17.25, max SE =        .2551; ll = -2792.080759339320139; omitted:
+
+==== yzip_inf (zinb, zinb, oim, none, tight):  zinb y_zip x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 10 of 12, max |b| =        17.58, max SE =        451.3; ll = -2792.080733323838558; omitted:
+
+==== yzip_inf (zip, zinb, oim, none, tight):  zip y_zip x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        2.981, max SE =        .2551; ll = -2792.080817675315302; omitted:
+
+==== yzip_inf (ziml, zinb, oim, none, tight):  ziml y_zip x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.981, max SE =        .2551; ll = -2792.080817675315302; omitted:
+
+. * The boundary pi -> 0
+. zcase ypois_inf 5 - default - - "`INF'" y_pois `CNT'
+
+==== ypois_inf (zip, zip, robust, none, default):  zip y_pois x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 13, rank of e(V) = 9 of 11, max |b| =        20.72, max SE =         1.11; ll = -2962.554076717395674; omitted:
+
+==== ypois_inf (zip, zip, robust, none, tight):  zip y_pois x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 11, max |b| =          257, max SE =        1.107; ll = -2962.554074044527169; omitted:
+
+. zcase yfew_inf 3 3 default - - "`INF'" y_few `CNT'
+
+==== yfew_inf (zip, zip, robust, none, default):  zip y_few x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 12, rank of e(V) = 9 of 11, max |b| =        34.59, max SE =        10.21; ll = -3838.357906039509544; omitted:
+
+==== yfew_inf (zip, zip, robust, none, tight):  zip y_few x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 11, max |b| =        339.4, max SE =       .06985; ll = -3838.357905164008571; omitted:
+
+==== yfew_inf (zinb, zinb, oim, none, default):  zinb y_few x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 10 of 12, max |b| =        25.88, max SE =        34183; ll = -3486.600109710245761; omitted:
+
+==== yfew_inf (zinb, zinb, oim, none, tight):  zinb y_few x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 4 of 12, max |b| =        45.63, max SE =    664478126; ll = -3486.600109703703765; omitted:
+
+. * Outcomes
+. zcase nozero . . default - - "`INF'" y_nozero `CNT'
+
+==== nozero (zip, zip, robust, none, default):  zip y_nozero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  message: note: y_nozero never equal to zero; use poisson instead.
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 9 of 11, max |b| =        25.13, max SE =       .06004; ll = -4139.233293003705512; omitted:
+
+==== nozero (zip, zip, robust, none, tight):  zip y_nozero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: y_nozero never equal to zero; use poisson instead.
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 9 of 11, max |b| =        45.88, max SE =       .06004; ll = -4139.233292979335602; omitted:
+
+==== nozero (zinb, zinb, oim, none, default):  zinb y_nozero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: note: y_nozero never equal to zero; use poisson instead.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 12, max |b| =        26.91, max SE =        39946; ll = -3797.003666169507142; omitted:
+
+==== nozero (zinb, zinb, oim, none, tight):  zinb y_nozero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: y_nozero never equal to zero; use poisson instead.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 4 of 12, max |b| =        47.66, max SE =   1280213971; ll =  -3797.00366616513611; omitted:
+
+. zcase allzero . . default - - "`INF'" y_allzero `CNT'
+
+==== allzero (zip, zip, robust, none, default):  zip y_allzero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  message: y_allzero never varies; always equal to zero
+  return code 459
+
+==== allzero (zip, zip, robust, none, tight):  zip y_allzero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_allzero never varies; always equal to zero
+  return code 459
+
+==== allzero (zinb, zinb, oim, none, default):  zinb y_allzero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: y_allzero never varies; always equal to zero
+  return code 459
+
+==== allzero (zinb, zinb, oim, none, tight):  zinb y_allzero x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_allzero never varies; always equal to zero
+  return code 459
+
+. zcase y_half . . default - - "`INF'" y_half `CNT'
+
+==== y_half (zip, zip, robust, none, default):  zip y_half x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        4.024, max SE =        .6114; ll = -2162.528063775693226; omitted:
+
+==== y_half (zip, zip, robust, none, tight):  zip y_half x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 9 of 11, max |b| =        4.024, max SE =        .6114; ll = -2162.528063775693226; omitted:
+
+==== y_half (zinb, zinb, oim, none, default):  zinb y_half x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 9 of 12, max |b| =        343.5, max SE =        272.4; ll = -2055.332085712974276; omitted:
+
+==== y_half (zinb, zinb, oim, none, tight):  zinb y_half x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: convergence not achieved
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 9 of 12, max |b| =        458.4, max SE =        47.95; ll = -2055.801580318120159; omitted:
+
+. zcase y_neg . . default - - "`INF'" y_neg `CNT'
+
+==== y_neg (zip, zip, robust, none, default):  zip y_neg x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  return code 459
+
+==== y_neg (zip, zip, robust, none, tight):  zip y_neg x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  return code 459
+
+==== y_neg (zinb, zinb, oim, none, default):  zinb y_neg x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim)
+  return code 459
+
+==== y_neg (zinb, zinb, oim, none, tight):  zinb y_neg x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  return code 459
+
+. * The rest
+. zcase x2miss_inf 1 1 default - - "x2_miss i.f1" y `CNT'
+
+==== x2miss_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2_miss i.f1) exposure(months_observed) vce(robust)
+  N = 1975, converged = 1, iterations = 4, rank of e(V) = 9 of 11, max |b| =        2.782, max SE =        .1689; ll = -3187.763855112939382; omitted:
+
+==== x2miss_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2_miss i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1975, converged = 1, iterations = 6, rank of e(V) = 9 of 11, max |b| =        2.782, max SE =        .1689; ll = -3187.763855112904366; omitted:
+
+==== x2miss_inf (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2_miss i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 1975, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.782, max SE =        .1689; ll = -3187.763855112904366; omitted:
+
+==== x2miss_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2_miss i.f1) exposure(months_observed) vce(oim)
+  message: Zero-inflated negative binomial regression              Number of obs =  1,975
+  N = 1975, converged = 1, iterations = 7, rank of e(V) = 10 of 12, max |b| =        3.119, max SE =         .414; ll = -2853.401582425039578; omitted:
+
+==== x2miss_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2_miss i.f1) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  1,975
+  N = 1975, converged = 1, iterations = 8, rank of e(V) = 10 of 12, max |b| =        3.119, max SE =         .414; ll = -2853.401582425039123; omitted:
+
+==== x2miss_inf (ziml, zinb, oim, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2_miss i.f1) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 1975, converged = 1, iterations = 1, rank of e(V) = 10 of 12, max |b| =        3.119, max SE =         .414; ll = -2853.401582425039123; omitted:
+
+. zcase fsingle_inf 1 1 default - - "x2 i.fsingle" y `CNT'
+
+==== fsingle_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.fsingle) exposure(months_observed) vce(robust)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 7 of 9, max |b| =        2.808, max SE =       .09548; ll = -3218.795501798683745; omitted:inflate:1o.fsingle
+
+==== fsingle_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.fsingle) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 7 of 9, max |b| =        2.808, max SE =       .09548; ll = -3218.795501798656005; omitted:inflate:1o.fsingle
+
+==== fsingle_inf (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.fsingle) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 7 of 9, max |b| =        2.808, max SE =       .09548; ll = -3218.795501798656005; omitted:inflate:1o.fsingle
+
+==== fsingle_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.fsingle) exposure(months_observed) vce(oim)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 8 of 10, max |b| =        3.145, max SE =        .2756; ll = -2881.146652058716882; omitted:inflate:1o.fsingle
+
+==== fsingle_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.fsingle) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 8 of 10, max |b| =        3.145, max SE =        .2756; ll = -2881.146652058400832; omitted:inflate:1o.fsingle
+
+==== fsingle_inf (ziml, zinb, oim, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2 i.fsingle) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  message: note: 1.fsingle omitted because of collinearity.
+  message: 1.fsingle |          0  (omitted)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 8 of 10, max |b| =        3.145, max SE =        .2756; ll = -2881.146652058400832; omitted:inflate:1o.fsingle
+
+. zcase xconst_inf 1 1 default - - "`INF' xconst" y `CNT'
+
+==== xconst_inf (zip, zip, robust, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1 xconst) exposure(months_observed) vce(robust)
+  message: note: xconst omitted because of collinearity.
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 9 of 12, max |b| =        2.781, max SE =        .1678; ll = -3214.482177632346065; omitted:inflate:o.xconst
+
+==== xconst_inf (zip, zip, robust, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1 xconst) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: xconst omitted because of collinearity.
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 9 of 12, max |b| =        2.781, max SE =        .1678; ll = -3214.482177632312869; omitted:inflate:o.xconst
+
+==== xconst_inf (ziml, zip, robust, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1 xconst) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  message: note: xconst omitted because of collinearity.
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 9 of 12, max |b| =        2.781, max SE =        .1678; ll = -3214.482177632312869; omitted:inflate:o.xconst
+
+==== xconst_inf (zinb, zinb, oim, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 xconst) exposure(months_observed) vce(oim)
+  message: note: xconst omitted because of collinearity.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 10 of 13, max |b| =        3.115, max SE =        .4078; ll = -2880.354272568637498; omitted:inflate:o.xconst
+
+==== xconst_inf (zinb, zinb, oim, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1 xconst) exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: xconst omitted because of collinearity.
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 10 of 13, max |b| =        3.115, max SE =        .4078; ll = -2880.354272567718454; omitted:inflate:o.xconst
+
+==== xconst_inf (ziml, zinb, oim, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2 i.f1 xconst) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  message: note: xconst omitted because of collinearity.
+  message: xconst |          0  (omitted)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 10 of 13, max |b| =        3.115, max SE =        .4078; ll = -2880.354272567718454; omitted:inflate:o.xconst
+
+. foreach g in g3 g5 g6 {
+  2.     zcase few_clust 1 1 cluster - `g' "`INF'" y `CNT'
+  3. }
+
+==== few_clust (zip, zip, cluster, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g3)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 3 of 11, max |b| =        2.781, max SE =        .1408; ll = -3214.482177632346065; omitted:
+
+==== few_clust (zip, zip, cluster, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 2 of 11, max |b| =        2.781, max SE =        .1408; ll = -3214.482177632312869; omitted:
+
+==== few_clust (ziml, zip, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 11, max |b| =        2.781, max SE =        .1408; ll = -3214.482177632312869; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g3)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 3 of 12, max |b| =        3.115, max SE =        .4205; ll = -2880.354272568637498; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 2 of 12, max |b| =        3.115, max SE =        .4205; ll = -2880.354272567718454; omitted:
+
+==== few_clust (ziml, zinb, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 12, max |b| =        3.115, max SE =        .4205; ll = -2880.354272567718454; omitted:
+
+==== few_clust (zip, zip, cluster, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g5)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 5 of 11, max |b| =        2.781, max SE =        .2174; ll = -3214.482177632346065; omitted:
+
+==== few_clust (zip, zip, cluster, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 4 of 11, max |b| =        2.781, max SE =        .2174; ll = -3214.482177632312869; omitted:
+
+==== few_clust (ziml, zip, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 4 of 11, max |b| =        2.781, max SE =        .2174; ll = -3214.482177632312869; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g5)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 5 of 12, max |b| =        3.115, max SE =        .4407; ll = -2880.354272568637498; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 4 of 12, max |b| =        3.115, max SE =        .4407; ll = -2880.354272567718454; omitted:
+
+==== few_clust (ziml, zinb, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 4 of 12, max |b| =        3.115, max SE =        .4407; ll = -2880.354272567718454; omitted:
+
+==== few_clust (zip, zip, cluster, none, default):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g6)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 6 of 11, max |b| =        2.781, max SE =        .1891; ll = -3214.482177632346065; omitted:
+
+==== few_clust (zip, zip, cluster, none, tight):  zip y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 5 of 11, max |b| =        2.781, max SE =        .1891; ll = -3214.482177632312869; omitted:
+
+==== few_clust (ziml, zip, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 5 of 11, max |b| =        2.781, max SE =        .1891; ll = -3214.482177632312869; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, default):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g6)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 12, max |b| =        3.115, max SE =        .4031; ll = -2880.354272568637498; omitted:
+
+==== few_clust (zinb, zinb, cluster, none, tight):  zinb y x1 x2 i.f1  , inflate(x2 i.f1) exposure(months_observed) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression               Number of obs = 2,000
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 5 of 12, max |b| =        3.115, max SE =        .4031; ll = -2880.354272567718454; omitted:
+
+==== few_clust (ziml, zinb, cluster, none, tight):  ziml y x1 x2 i.f1  , model(zinb) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 5 of 12, max |b| =        3.115, max SE =        .4031; ll = -2880.354272567718454; omitted:
+
+. zcase w10 1 1 robust w10 - "`INF'" y `CNT'
+
+==== w10 (zip, zip, robust, w10, default):  zip y x1 x2 i.f1 [pweight = w10] , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 9 of 11, max |b| =        2.781, max SE =        .1884; ll = -82899.31884034916584; omitted:
+
+==== w10 (zip, zip, robust, w10, tight):  zip y x1 x2 i.f1 [pweight = w10] , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 9 of 11, max |b| =        2.781, max SE =        .1884; ll =  -82899.3188403484819; omitted:
+
+==== w10 (ziml, zip, robust, w10, tight):  ziml y x1 x2 i.f1 [pweight = w10] , model(zip) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000000)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 9 of 11, max |b| =        2.781, max SE =        .1884; ll =  -82899.3188403484819; omitted:
+
+==== w10 (zinb, zinb, robust, w10, default):  zinb y x1 x2 i.f1 [pweight = w10] , inflate(x2 i.f1) exposure(months_observed) vce(robust)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 9, rank of e(V) = 10 of 12, max |b| =        3.115, max SE =        .5075; ll = -72659.44941113582172; omitted:
+
+==== w10 (zinb, zinb, robust, w10, tight):  zinb y x1 x2 i.f1 [pweight = w10] , inflate(x2 i.f1) exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: Zero-inflated negative binomial regression              Number of obs =  2,000
+  N = 2000, converged = 1, iterations = 12, rank of e(V) = 10 of 12, max |b| =        3.115, max SE =        .5075; ll = -72659.44941113576351; omitted:
+
+==== w10 (ziml, zinb, robust, w10, tight):  ziml y x1 x2 i.f1 [pweight = w10] , model(zinb) link(logit) inflate(x2 i.f1) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)) from(__000001)
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 10 of 12, max |b| =        3.115, max SE =        .5075; ll = -72659.44941113576351; omitted:
+
+. foreach fam in zip zinb {
+  2.     setc both `fam' `fam' default none default ""
+  3.     efit . `fam' y `CNT', inflate(`INF') exposure(months_observed) offset(lnmonths)
+  4. }
+
+==== both (zip, zip, default, none, default):  zip y x1 x2 i.f1, inflate(x2 i.f1) exposure(months_observed) offset(lnmonths)
+  message: cannot specify both exposure() and offset()
+  return code 198
+
+==== both (zinb, zinb, default, none, default):  zinb y x1 x2 i.f1, inflate(x2 i.f1) exposure(months_observed) offset(lnmonths)
+  message: cannot specify both exposure() and offset()
+  return code 198
+
+. 
+. frame F_edge {
+.     compress
+  variable case was str24 now str11
+  variable model was str8 now str4
+  variable family was str8 now str4
+  variable se_type was str8 now str7
+  variable weights was str10 now str4
+  variable tol was str8 now str7
+  variable cluster was str10 now str2
+  variable block was str6 now str5
+  variable term was str40 now str17
+  variable col was str40 now str1
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str78
+  (5,000,992 bytes saved)
+.     save "`target'"
+file validation/reference/stata_zi_edge_behavior.dta saved
+. }
+
+. display as text "wrote `target'"
+wrote validation/reference/stata_zi_edge_behavior.dta
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  6 Nov 2026 10:04:37
+
+. log close ze
+      name:  ze
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/50_stata_zi_edge.log
+  log type:  text
+ closed on:   6 Nov 2026, 10:04:37
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

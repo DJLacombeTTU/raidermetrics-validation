@@ -1,0 +1,26 @@
+# NAMESPACE
+# Hand-written (CLAUDE.md, jamovi decisions): no roxygen.
+
+export(ols)
+export(ols_fit)
+export(binreg)
+export(binreg_fit)
+export(ordreg)
+export(ordreg_fit)
+export(mnreg)
+export(mnreg_fit)
+export(fracreg)
+export(fracreg_fit)
+export(poissonreg)
+export(nbreg)
+export(countreg_fit)
+export(tobitreg)
+export(truncatedreg)
+export(intreg)
+export(limreg_fit)
+export(panelreg)
+export(panelreg_fit)
+
+# The translation function used in ols.b.R. Everything else from jmvcore is
+# called with jmvcore::, so base functions are not masked.
+importFrom(jmvcore, .)

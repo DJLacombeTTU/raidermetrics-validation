@@ -1,0 +1,603 @@
+---
+name:  poissonreg
+title: Poisson Regression
+menuGroup: Econometrics
+version: '1.4.0'
+jas: '1.2'
+weightsSupport: none
+
+description:
+    main: >-
+        Poisson regression for a count, with an exposure or offset, robust,
+        cluster-robust or model-based standard errors, probability weights,
+        incidence-rate ratios, goodness-of-fit tests and marginal effects, and
+        the zero-inflated Poisson model.
+    R:
+        dontrun: true
+        usage: |
+            poissonreg(data, dep = "late_payments", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed")
+            poissonreg(data, dep = "late_payments", covs = c("x1", "x2"), factors = "f1", exposure = "months_observed", seType = "cluster", cluster = "cluster_id", weights = "w")
+
+options:
+    - name: data
+      type: Data
+      description:
+          R: the data as a data frame
+
+    - name: dep
+      title: Dependent Variable
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a string naming the outcome, a count (an outcome at or above 0
+            that is not a whole number is fitted, with a Notice)
+
+    - name: covs
+      title: Covariates
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: a vector of strings naming the numeric predictors
+
+    - name: factors
+      title: Factors
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - nominal
+        - ordinal
+      permitted:
+        - factor
+      description:
+          R: >-
+            a vector of strings naming the categorical predictors (treatment
+            contrasts, with the first level present as the reference)
+
+    - name: exposure
+      title: Exposure
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a string naming the exposure, every value greater than 0; its log
+            is the offset. Not with `offset`
+
+    - name: offset
+      title: Offset
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a string naming the offset, entered with coefficient 1. Not with
+            `exposure`
+
+    # Robust is the default (COUNT_SPEC.md, CD3), and it is listed first so
+    # that the list order and the default agree
+    - name: seType
+      title: Standard errors
+      type: List
+      options:
+        - name: robust
+          title: Robust
+        - name: cluster
+          title: Clustered
+        - name: oim
+          title: Model-based (OIM)
+      default: robust
+      description:
+          R: >-
+            `'robust'` (default), `'cluster'` or `'oim'`, the standard errors
+            to report
+
+    - name: cluster
+      title: Cluster Variable
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - nominal
+        - id
+      permitted:
+        - factor
+        - numeric
+        - id
+      description:
+          R: >-
+            a string naming the cluster variable, used only when `seType` is
+            `'cluster'`
+
+    - name: weights
+      title: Probability Weights
+      type: Variable
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a string naming the probability-weight variable, as in Stata's
+            `[pweight=]`; allowed only when `seType` is `'robust'` or
+            `'cluster'`
+
+    # The zero-inflated model (COUNT_SPEC.md, Section 9, Z1): off by default
+    # (ZD3), and with it off every 0.7.0 result is unchanged
+    - name: zeroInflated
+      title: Zero-inflated model
+      type: Bool
+      default: false
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default), fit the zero-inflated Poisson model,
+            with an inflation equation for the excess zeros
+
+    - name: inflCovs
+      title: Inflation covariates
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - continuous
+      permitted:
+        - numeric
+      description:
+          R: >-
+            a vector of strings naming the numeric predictors of the inflation
+            equation, used only when `zeroInflated` is `TRUE` (none: the
+            inflation equation has its intercept only)
+
+    - name: inflFactors
+      title: Inflation factors
+      type: Variables
+      rejectInf: false
+      default: null
+      suggested:
+        - nominal
+        - ordinal
+      permitted:
+        - factor
+      description:
+          R: >-
+            a vector of strings naming the categorical predictors of the
+            inflation equation, used only when `zeroInflated` is `TRUE`
+
+    - name: inflModelTerms
+      title: Inflation Model Terms
+      type: Terms
+      default: null
+      description:
+          R: >-
+            a list of terms of the inflation equation, each a character
+            vector: a main effect, a product of two variables (covariates or
+            factors of the inflation equation) or a covariate's square; or a
+            formula. `NULL` (default) gives the main effects of `inflCovs` and
+            `inflFactors`
+
+    - name: inflLink
+      title: Inflation link
+      type: List
+      options:
+        - name: logit
+          title: Logit
+        - name: probit
+          title: Probit
+      default: logit
+      description:
+          R: >-
+            `'logit'` (default) or `'probit'`, the link of the inflation
+            equation
+
+    - name: ziTable
+      title: Zero inflation comparison
+      type: Bool
+      default: true
+      description:
+          R: >-
+            `TRUE` (default) or `FALSE`, show the comparison with the model
+            without zero inflation (with `zeroInflated` only)
+
+    - name: ci
+      title: Confidence interval
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, show confidence intervals"
+
+    - name: ciWidth
+      title: Confidence level
+      type: Number
+      min: 50
+      max: 99.9
+      default: 95
+      description:
+          R: a number between 50 and 99.9 (default 95), the confidence level in percent
+
+    - name: irr
+      title: Incidence-rate ratios
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, show incidence-rate ratios"
+
+    - name: outcomeSummary
+      title: Outcome summary
+      type: Bool
+      default: true
+      description:
+          R: >-
+            `TRUE` (default) or `FALSE`, show the number of rows, the zeros,
+            the mean, the variance and the largest count of the outcome
+
+    - name: gof
+      title: Goodness of fit (deviance and Pearson)
+      type: Bool
+      default: true
+      description:
+          R: >-
+            `TRUE` (default) or `FALSE`, show the deviance and Pearson
+            goodness-of-fit tests
+
+    - name: freqTable
+      title: Observed and predicted frequencies
+      type: Bool
+      default: false
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default), show the observed and predicted
+            shares of each count
+
+    - name: ame
+      title: Average marginal effects
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, show average marginal effects"
+
+    - name: mem
+      title: Marginal effects at the means
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show marginal effects at the means"
+
+    - name: predMargins
+      title: Predictive margins by factor level
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show predictive margins for each factor level"
+
+    - name: modelTerms
+      title: Model Terms
+      type: Terms
+      default: null
+      description:
+          R: >-
+            a list of terms, each a character vector: a main effect (`"x1"`),
+            a product of two variables (`c("x1", "x2")`, covariates or
+            factors) or a covariate's square (`c("x1", "x1")`); or a formula
+            such as `~ x1 + x2 + x1:x2 + I(x1^2)`. `NULL` (default) gives the
+            main effects of `covs` and `factors`
+
+    - name: transforms
+      title: Transformations
+      type: Array
+      default: null
+      template:
+          type: Group
+          elements:
+            - name: var
+              type: Variable
+              rejectInf: false
+            - name: fn
+              type: List
+              options:
+                - name: none
+                  title: None
+                - name: log
+                  title: Log
+                - name: ihs
+                  title: IHS
+              default: none
+      description:
+          R: >-
+            a list of `list(var = "x1", fn = "log")`, one per covariate to
+            transform: `fn` is `'none'`, `'log'` or `'ihs'` (the inverse
+            hyperbolic sine); `NULL` (default) leaves every covariate as it is
+
+    - name: cme
+      title: Conditional marginal effects
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the effect of `cmeFocal` at values of `cmeModerator`"
+
+    - name: cmeFocal
+      title: Focal variable
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the variable whose effect is shown, a covariate or factor of the model
+
+    - name: cmeModerator
+      title: Moderator
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the variable at whose values the effect is shown, a covariate or factor of the model
+
+    - name: cmeValues
+      title: Moderator values
+      type: String
+      default: ''
+      description:
+          R: >-
+            the moderator's values, numbers separated by commas or spaces; empty
+            (default) gives its mean and one standard deviation either side,
+            its two values, or a factor's levels
+
+    - name: cmeDiff
+      title: Differences between them
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the differences between the conditional effects"
+
+    - name: turningPoints
+      title: Turning points
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), show the turning point of each squared covariate"
+
+    - name: termTests
+      title: Tests of each term
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), test each term of the model"
+
+    - name: varTests
+      title: Tests of each variable with all its terms
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), test each variable's main effect and every term containing it, jointly"
+
+    - name: linkTest
+      title: Link test
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the link test: the model refitted on its linear predictor and its square"
+
+    - name: countsPlot
+      title: Observed and predicted counts
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the plot of observed against predicted counts"
+
+    - name: marginsPlot
+      title: Margins plot
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the margins plot"
+
+    - name: mpVar
+      title: Horizontal axis
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming the margins plot's horizontal axis, a covariate of the model
+
+    - name: mpLines
+      title: Lines by
+      type: Variable
+      default: null
+      rejectInf: false
+      description:
+          R: a string naming a factor or covariate of the model, one line per level or value
+
+    - name: mpLineValues
+      title: Line values
+      type: String
+      default: ''
+      description:
+          R: >-
+            the line values of a covariate in Lines by, numbers separated by commas or spaces; empty (default) gives its mean and one standard deviation either side, or its two values
+
+    - name: mpAt
+      title: Other variables
+      type: List
+      options:
+        - name: average
+          title: Averaged over the rows
+        - name: means
+          title: At the means
+      default: average
+      description:
+          R: >-
+            `'average'` (default) or `'means'`, the margins averaged over the rows or at the means
+
+    - name: mpRange
+      title: Range
+      type: List
+      options:
+        - name: data
+          title: Observed range
+        - name: custom
+          title: Custom
+      default: data
+      description:
+          R: >-
+            `'data'` (default) or `'custom'`, the axis from the observed minimum to the maximum, or from `mpMin` to `mpMax`
+
+    - name: mpMin
+      title: From
+      type: Number
+      default: 0
+      description:
+          R: the custom range's lower end (default 0)
+
+    - name: mpMax
+      title: To
+      type: Number
+      default: 1
+      description:
+          R: the custom range's upper end (default 1)
+
+    - name: mpBand
+      title: Confidence band
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, the pointwise confidence band"
+
+    - name: mpRug
+      title: Rug of observed values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the observed values of the axis variable as a rug"
+
+    - name: mpTable
+      title: Table of plotted values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the margins plot's values as a table"
+
+    - name: effectPlot
+      title: Effect plot
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the effect of `cmeFocal` across `cmeModerator`"
+
+    - name: epRange
+      title: Range
+      type: List
+      options:
+        - name: data
+          title: Observed range
+        - name: custom
+          title: Custom
+      default: data
+      description:
+          R: >-
+            `'data'` (default) or `'custom'`, the moderator from its observed minimum to its maximum, or from `epMin` to `epMax`
+
+    - name: epMin
+      title: From
+      type: Number
+      default: 0
+      description:
+          R: the custom range's lower end (default 0)
+
+    - name: epMax
+      title: To
+      type: Number
+      default: 1
+      description:
+          R: the custom range's upper end (default 1)
+
+    - name: epBand
+      title: Confidence band
+      type: Bool
+      default: true
+      description:
+          R: "`TRUE` (default) or `FALSE`, the pointwise confidence band"
+
+    - name: epTable
+      title: Table of plotted values
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the effect plot's values as a table"
+
+    - name: eyex
+      title: Elasticity (ey/ex)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the elasticity ey/ex of each covariate"
+
+    - name: dyex
+      title: Semi-elasticity (dy/ex)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the semi-elasticity dy/ex of each covariate"
+
+    - name: eydx
+      title: Semi-elasticity (ey/dx)
+      type: Bool
+      default: false
+      description:
+          R: "`TRUE` or `FALSE` (default), the semi-elasticity ey/dx of each covariate"
+
+    - name: elasAt
+      title: Other variables
+      type: List
+      options:
+        - name: average
+          title: Averaged over the rows
+        - name: means
+          title: At the means
+      default: average
+      description:
+          R: >-
+            `'average'` (default) or `'means'`, the elasticities averaged over the rows or at the means
+
+    # 1.4.0 (IMPROVEMENTS_SPEC.md, Section 6.1): the Actions beside the tables of
+    # plotted values, which open the plot's values as a new data set
+    - name: mpOpen
+      title: Open plotted values as data
+      type: Action
+      action: open
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default). The plotted values open as a new data set only in jamovi. In R they are in the table of plotted values (mpTable = TRUE).
+
+    - name: epOpen
+      title: Open plotted values as data
+      type: Action
+      action: open
+      description:
+          R: >-
+            `TRUE` or `FALSE` (default). The plotted values open as a new data set only in jamovi. In R they are in the table of plotted values (epTable = TRUE).
+
+    # 1.4.0 (Section 5.1): the Output options, which save values to the
+    # spreadsheet; not arguments of the R function (decision 1's exception)
+    - name: meanOV
+      title: Predicted mean
+      type: Output
+...

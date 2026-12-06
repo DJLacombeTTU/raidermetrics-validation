@@ -1,0 +1,9 @@
+"model","case","spec","item","value"
+"poisson","oim","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.17529028260498e-13
+"poisson","robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.17529028260498e-13
+"poisson","cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",1.17529028260498e-13
+"poisson","pw_robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",7.70168569565199e-14
+"poisson","pw_cluster","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",7.70168569565199e-14
+"poisson_ni","oim","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.62872198942211e-14
+"poisson_ni","robust","main","max rel diff of b, glm() with the formula (epsilon 1e-12) against the reference",3.62872198942211e-14
+"poisson_ni","robust","main","non-integer outcome: SEs, sandwich() x n/(n - 1) on glm(quasipoisson) against the hand variance",2.36623469890068e-10

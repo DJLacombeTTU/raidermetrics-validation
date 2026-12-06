@@ -1,0 +1,1244 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  te
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/57_stata_tobit_edge.log
+  log type:  text
+ opened on:   8 Nov 2026, 14:33:44
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time) "; maxiter " c(maxiter)
+Stata 19 (SE), run  8 Nov 2026 14:33:44; maxiter 300
+
+. display "Tight tolerances: `TOL'; data folder `datadir'; reference folder `refdir'"
+Tight tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); data folder validation/data; reference folder validation/reference
+
+. which tobit
+C:\Program Files\Stata19\ado\base\t\tobit.ado
+*! version 2.1.2  27aug2025
+
+. which truncreg
+C:\Program Files\Stata19\ado\base\t\truncreg.ado
+*! version 1.9.6  09may2024
+
+. do validation/57a_stata_tobit_ml.do
+
+. * 57a_stata_tobit_ml.do
+. *
+. * The Stata ml evaluator for censored and truncated normal regression
+. * (TOBIT_SPEC.md, Section 4, "The evaluator limml"): it polishes every Stata
+. * reference of script 58, and is the judged Stata reference of script 57
+. * (COUNT_SPEC's cntml approach). It defines programs only and writes nothing;
+. * scripts 57 and 58 run it with
+. *   do validation/57a_stata_tobit_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * The model (TOBIT_SPEC.md, Section 1, "The general form"): y* = xb + e,
+. * e ~ N(0, sigma^2), s = ln sigma (equation 2, a constant). Row i has an
+. * observation interval [lo, hi] (lo = hi: a point; lo missing: -infinity;
+. * hi missing: +infinity) and a truncation interval (ta, tb) (missing:
+. * infinite). Its log likelihood:
+. *   point     lnnormalden(z) - s, z = (y - mu)/sigma
+. *   interval  ln{Phi(zh) - Phi(zl)}, [lo, hi] intersected with (ta, tb)
+. *   minus     ln{Phi(ztb) - Phi(zta)} (0 without truncation)
+. * ln{Phi(zh) - Phi(zl)} is computed as a difference of upper-tail
+. * probabilities when zl > 0 and of lower-tail ones otherwise. Derivatives in
+. * (mu, s), with r = phi(z)/P and the z-terms 0 at an infinite bound:
+. *   interval  g_mu = -(r_h - r_l)/sigma, g_s = -(z_h r_h - z_l r_l),
+. *             h_mumu = -(z_h r_h - z_l r_l)/sigma^2 - g_mu^2,
+. *             h_mus = (r_h - r_l)/sigma - (z_h^2 r_h - z_l^2 r_l)/sigma - g_mu g_s,
+. *             h_ss = (1 - z_h^2) z_h r_h - (1 - z_l^2) z_l r_l - g_s^2
+. *   point     g_mu = z/sigma, g_s = z^2 - 1, h_mumu = -1/sigma^2,
+. *             h_mus = -2z/sigma, h_ss = -2z^2
+. *
+. * limml y [xvars] [pweight] [if] [in], lo(varname) hi(varname) ta(varname)
+. *       tb(varname) [vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() (in limml's parameterization, ln sigma last) when given, otherwise
+. *   from OLS on the rows seen as points, ln sigma the log root mean square
+. *   residual; then, as cntml, up to five plain Newton steps b + g V from an
+. *   OIM evaluation (weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and the requested fit at the
+. *   final b with iterate(0). Equations: the outcome's (named after it) and
+. *   lnsigma. It posts e(cmd) "limml", e(max_gradient), e(std_gradient),
+. *   e(polish_steps), e(ml_rc) and e(ml_converged) (ml's own; r(430) is
+. *   accepted), and e(converged) = 1 only when the standardized gradient is
+. *   below 1e-10.
+. 
+. * log P(lo < y* < hi) and its derivatives, for variables lo and hi (missing:
+. * infinite), into the variables lp gm gs hmm hms hss
+. capture program drop limml_iv
+
+. program define limml_iv
+  1.     version 19
+  2.     args lo hi mu sig lp gm gs hmm hms hss
+  3.     tempvar zl zu rl ru zl0 zu0
+  4.     quietly {
+  5.         generate double `zl' = (`lo' - `mu') / `sig' if $ML_samp
+  6.         generate double `zu' = (`hi' - `mu') / `sig' if $ML_samp
+  7.         replace `lp' = cond(missing(`zl') & missing(`zu'), 0, ///
+>             cond(missing(`zl'), lnnormal(`zu'), ///
+>             cond(missing(`zu'), lnnormal(-`zl'), ///
+>             cond(`zl' > 0, lnnormal(-`zl') + ln1m(exp(lnnormal(-`zu') - lnnormal(-`zl'))), ///
+>                 lnnormal(`zu') + ln1m(exp(lnnormal(`zl') - lnnormal(`zu'))))))) if $ML_samp
+  8.         generate double `rl' = cond(missing(`zl'), 0, exp(lnnormalden(`zl') - `lp')) if $ML_samp
+  9.         generate double `ru' = cond(missing(`zu'), 0, exp(lnnormalden(`zu') - `lp')) if $ML_samp
+ 10.         generate double `zl0' = cond(missing(`zl'), 0, `zl') if $ML_samp
+ 11.         generate double `zu0' = cond(missing(`zu'), 0, `zu') if $ML_samp
+ 12.         replace `gm' = -(`ru' - `rl') / `sig' if $ML_samp
+ 13.         replace `gs' = -(`zu0' * `ru' - `zl0' * `rl') if $ML_samp
+ 14.         replace `hmm' = -(`zu0' * `ru' - `zl0' * `rl') / `sig'^2 - `gm'^2 if $ML_samp
+ 15.         replace `hms' = (`ru' - `rl') / `sig' - (`zu0'^2 * `ru' - `zl0'^2 * `rl') / `sig' - `gm' * `gs' if $ML_samp
+ 16.         replace `hss' = (1 - `zu0'^2) * `zu0' * `ru' - (1 - `zl0'^2) * `zl0' * `rl' - `gs'^2 if $ML_samp
+ 17.     }
+ 18. end
+
+. 
+. capture program drop limml_lf2
+
+. program define limml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar mu pt lo hi z lp gm gs hmm hms hss tlp tgm tgs thmm thms thss h11 h12 h22
+  4.     tempname s
+  5.     mleval `mu' = `b', eq(1)
+  6.     mleval `s' = `b', eq(2) scalar
+  7.     local sig = exp(scalar(`s'))
+  8.     quietly {
+  9.         generate byte `pt' = ($LIM_LO == $LIM_HI) & !missing($LIM_LO) if $ML_samp
+ 10.         * an interval row's bounds, intersected with the truncation interval;
+.         * max() and min() ignore a missing argument
+.         generate double `lo' = cond(`pt', ., max($LIM_LO, $LIM_TA)) if $ML_samp
+ 11.         generate double `hi' = cond(`pt', ., min($LIM_HI, $LIM_TB)) if $ML_samp
+ 12.         replace `lo' = . if `pt' == 0 & missing($LIM_LO) & missing($LIM_TA)
+ 13.         replace `hi' = . if `pt' == 0 & missing($LIM_HI) & missing($LIM_TB)
+ 14.         foreach v in lp gm gs hmm hms hss tlp tgm tgs thmm thms thss {
+ 15.             generate double ``v'' = 0 if $ML_samp
+ 16.         }
+ 17.         limml_iv `lo' `hi' `mu' `sig' `lp' `gm' `gs' `hmm' `hms' `hss'
+ 18.         limml_iv $LIM_TA $LIM_TB `mu' `sig' `tlp' `tgm' `tgs' `thmm' `thms' `thss'
+ 19.         generate double `z' = ($ML_y1 - `mu') / `sig' if $ML_samp
+ 20.         replace `lnfj' = cond(`pt', lnnormalden(`z') - scalar(`s'), `lp') - `tlp'
+ 21.         if (`todo' == 0) exit
+ 22.         replace `g1' = cond(`pt', `z' / `sig', `gm') - `tgm'
+ 23.         replace `g2' = cond(`pt', `z'^2 - 1, `gs') - `tgs'
+ 24.         if (`todo' == 1) exit
+ 25.         generate double `h11' = cond(`pt', -1 / `sig'^2, `hmm') - `thmm' if $ML_samp
+ 26.         generate double `h12' = cond(`pt', -2 * `z' / `sig', `hms') - `thms' if $ML_samp
+ 27.         generate double `h22' = cond(`pt', -2 * `z'^2, `hss') - `thss' if $ML_samp
+ 28.         tempname d11 d12 d22
+ 29.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 30.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 31.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 32.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 33.     }
+ 34. end
+
+. 
+. capture program drop limml
+
+. program define limml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], LO(varname) HI(varname) TA(varname) TB(varname) [VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     global LIM_LO `lo'
+  5.     global LIM_HI `hi'
+  6.     global LIM_TA `ta'
+  7.     global LIM_TB `tb'
+  8.     marksample touse
+  9.     local wexp ""
+ 10.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 11.     local eqs "(`y': `y' = `xs') /lnsigma"
+ 12.     local mlspec "lf2 limml_lf2 `eqs' `wexp' if `touse', `vce'"
+ 13.     ml model `mlspec'
+ 14.     if "`from'" != "" {
+ 15.         ml init `from', copy
+ 16.     }
+ 17.     else {
+ 18.         tempvar pt
+ 19.         quietly generate byte `pt' = (`lo' == `hi') & !missing(`lo') if `touse'
+ 20.         quietly regress `y' `xs' if `touse' & `pt'
+ 21.         tempname b0
+ 22.         matrix `b0' = (e(b), ln(sqrt(e(rss) / e(N))))
+ 23.         ml model `mlspec'
+ 24.         ml init `b0', copy
+ 25.     }
+ 26.     capture noisily ml maximize, `tolopts'
+ 27.     local mlrc = _rc
+ 28.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 29.     local conv0 = e(converged)
+ 30.     local ic0 = e(ic)
+ 31.     local polish_steps = 0
+ 32.     tempname b1 g1 V1
+ 33.     local hw ""
+ 34.     if "`weight'" != "" local hw "[iweight`exp']"
+ 35.     local hspec "lf2 limml_lf2 `eqs' `hw' if `touse'"
+ 36.     forvalues r = 0/5 {
+ 37.         matrix `b1' = e(b)
+ 38.         quietly ml model `hspec'
+ 39.         quietly ml init `b1', copy
+ 40.         quietly ml maximize, iterate(0)
+ 41.         matrix `g1' = e(gradient)
+ 42.         matrix `V1' = e(V)
+ 43.         mata: st_numscalar("LIM_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 44.         mata: st_numscalar("LIM_GMAX", max(abs(st_matrix("`g1'"))))
+ 45.         local sg = scalar(LIM_SG)
+ 46.         local gmax = scalar(LIM_GMAX)
+ 47.         if `sg' < 1e-10 | `r' == 5 {
+ 48.             quietly ml model `mlspec'
+ 49.             quietly ml init `b1', copy
+ 50.             quietly ml maximize, iterate(0)
+ 51.             continue, break
+ 52.         }
+ 53.         matrix `b1' = `b1' + `g1' * `V1'
+ 54.         quietly ml model `mlspec'
+ 55.         quietly ml init `b1', copy
+ 56.         quietly ml maximize, iterate(0)
+ 57.         local polish_steps = `r' + 1
+ 58.     }
+ 59.     ereturn scalar max_gradient = `gmax'
+ 60.     ereturn scalar std_gradient = `sg'
+ 61.     ereturn scalar converged = (`sg' < 1e-10)
+ 62.     ereturn scalar ml_rc = `mlrc'
+ 63.     ereturn scalar ml_converged = `conv0'
+ 64.     ereturn scalar ic = `ic0'
+ 65.     ereturn scalar polish_steps = `polish_steps'
+ 66.     ereturn local cmd "limml"
+ 67. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_edge
+
+. frame create F_edge str16 case str10 model str8 cmd str8 se_type str8 weights str8 tol str10 cluster ///
+>     str6 block str40 term str40 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop setc
+
+. program define setc
+  1.     args case model cmd se wt tol cl
+  2.     global C_case "`case'"
+  3.     global C_model "`model'"
+  4.     global C_cmd "`cmd'"
+  5.     global C_se "`se'"
+  6.     global C_wt "`wt'"
+  7.     global C_tol "`tol'"
+  8.     global C_cl "`cl'"
+  9. end
+
+. 
+. capture program drop prow
+
+. program define prow
+  1.     args block term col quantity value strvalue
+  2.     frame post F_edge ("$C_case") ("$C_model") ("$C_cmd") ("$C_se") ("$C_wt") ("$C_tol") ("$C_cl") ///
+>         ("`block'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * A term's name: the equation dropped; /lnsigma, /var(e.y), /sigma as
+. * "lnsigma"; factor levels as <level>.<factor>
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "lnsigma|var\(e\.|sigma") local nm "lnsigma"
+  4.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  5.     if ustrregexm("`nm'", "^([0-9]+)[a-z]*\.(.+)$") local nm = ustrregexs(1) + "." + ustrregexs(2)
+  6.     return local name "`nm'"
+  7. end
+
+. 
+. capture program drop post_table
+
+. program define post_table
+  1.     args block T
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             prow `block' "`r(name)'" "" `q' `=`T'[`i', `j']'
+ 11.         }
+ 12.     }
+ 13. end
+
+. 
+. capture program drop emsgs
+
+. program define emsgs
+  1.     args file rc
+  2.     local k = 0
+  3.     local nc = 0
+  4.     local bu = 0
+  5.     local last ""
+  6.     tempname fh
+  7.     file open `fh' using "`file'", read text
+  8.     file read `fh' line
+  9.     local eof = r(eof)
+ 10.     while `eof' == 0 {
+ 11.         local t `"`macval(line)'"'
+ 12.         file read `fh' line
+ 13.         local eof = r(eof)
+ 14.         while `eof' == 0 & substr(`"`macval(line)'"', 1, 2) == "> " {
+ 15.             local more = substr(`"`macval(line)'"', 3, .)
+ 16.             local t `"`macval(t)'`macval(more)'"'
+ 17.             file read `fh' line
+ 18.             local eof = r(eof)
+ 19.         }
+ 20.         local t = strtrim(subinstr(`"`macval(t)'"', `"""', "'", .))
+ 21.         if `"`macval(t)'"' != "" local last `"`macval(t)'"'
+ 22.         if strpos(`"`macval(t)'"', "(not concave)") local ++nc
+ 23.         else if strpos(`"`macval(t)'"', "(backed up)") local ++bu
+ 24.         else if ustrregexm(`"`macval(t)'"', "(WARNING|Warning|[Nn]ote:|convergence not achieved|not allowed|omitted|cannot be computed|invalid|must be|negative|truncated\)|initial values|r\([0-9]+\);)") {
+ 25.             local ++k
+ 26.             local t = usubstr(`"`macval(t)'"', 1, 244)
+ 27.             prow msg "" "" line`k' . `"`macval(t)'"'
+ 28.             display as text `"  message: `macval(t)'"'
+ 29.         }
+ 30.     }
+ 31.     file close `fh'
+ 32.     prow msg "" "" n_not_concave `nc'
+ 33.     prow msg "" "" n_backed_up `bu'
+ 34.     if `rc' != 0 {
+ 35.         local last = usubstr(`"`macval(last)'"', 1, 244)
+ 36.         prow msg "" "" last_line . `"`macval(last)'"'
+ 37.     }
+ 38. end
+
+. 
+. capture program drop rclear
+
+. program define rclear, rclass
+  1.     return clear
+  2. end
+
+. 
+. * Run the command after the classification (exists) under capture noisily
+. * and record it (script 45's efit)
+. capture program drop efit
+
+. program define efit
+  1.     gettoken exists 0 : 0
+  2.     display as text _n "==== $C_case ($C_model, $C_cmd, $C_se, $C_wt, $C_tol): `0'"
+  3.     tempfile msgfile
+  4.     tempname T B
+  5.     ereturn clear
+  6.     rclear
+  7.     timer clear 1
+  8.     timer on 1
+  9.     quietly log off te
+ 10.     quietly log using "`msgfile'.log", text name(msgs) replace
+ 11.     capture noisily `0'
+ 12.     local rc = _rc
+ 13.     capture matrix `T' = r(table)
+ 14.     quietly log close msgs
+ 15.     quietly log on te
+ 16.     timer off 1
+ 17.     quietly timer list 1
+ 18.     prow fit "" "" seconds r(t1)
+ 19.     prow fit "" "" rc `rc'
+ 20.     prow fit "" "" exists `exists'
+ 21.     emsgs "`msgfile'.log" `rc'
+ 22.     erase "`msgfile'.log"
+ 23.     if `rc' != 0 {
+ 24.         display as text "  return code `rc'"
+ 25.         capture confirm matrix e(b)
+ 26.         local nob = _rc
+ 27.         capture confirm matrix e(V)
+ 28.         if `nob' | _rc | "`e(cmd)'" == "" exit
+ 29.         prow fit "" "" posted_after_error 1
+ 30.     }
+ 31.     if missing(rownumb(`T', "b")) {
+ 32.         quietly ereturn display
+ 33.         matrix `T' = r(table)
+ 34.     }
+ 35.     matrix `B' = e(b)
+ 36.     post_table coef `T'
+ 37.     foreach s in N N_clust ll ll_0 chi2 df_m p rank converged ic std_gradient max_gradient polish_steps ml_rc ml_converged N_unc N_lc N_rc {
+ 38.         prow fit "" "" `s' e(`s')
+ 39.     }
+ 40.     foreach s in chi2type vce cmd crittype {
+ 41.         prow fit "" "" `s' . "`e(`s')'"
+ 42.     }
+ 43.     local names : colfullnames `B'
+ 44.     local omitted ""
+ 45.     foreach t of local names {
+ 46.         if ustrregexm("`t'", "(^|:)[0-9]*o\.") local omitted "`omitted' `t'"
+ 47.     }
+ 48.     local omitted = strtrim("`omitted'")
+ 49.     prow fit "" "" omitted . "`omitted'"
+ 50.     mata: V_ = st_matrix("e(V)"); st_numscalar("E_RANK_V", hasmissing(V_) ? -1 : rank(V_)); ///
+>         st_numscalar("E_MAXB", max(abs(st_matrix("e(b)")))); st_numscalar("E_MAXSE", max(sqrt(diagonal(V_))))
+ 51.     prow fit "" "" rank_V scalar(E_RANK_V)
+ 52.     prow fit "" "" max_abs_b scalar(E_MAXB)
+ 53.     prow fit "" "" max_se scalar(E_MAXSE)
+ 54.     display as text "  N = " e(N) ", converged = " e(converged) ", rank of e(V) = " scalar(E_RANK_V) " of " colsof(`B') ///
+>         ", max |b| = " %12.4g scalar(E_MAXB) "; ll = " %21.0g e(ll) "; omitted: `omitted'"
+ 55. end
+
+. 
+. * The rows of the general form for limml: LO, HI (observation), TA, TB
+. * (truncation); missing infinite
+. capture program drop mkrows
+
+. program define mkrows
+  1.     args model y L U
+  2.     capture drop LO HI TA TB
+  3.     if "`model'" == "tobit" {
+  4.         quietly generate double LO = cond(!missing(`L') & `y' <= `L', ., cond(!missing(`U') & `y' >= `U', `U', `y'))
+  5.         quietly generate double HI = cond(!missing(`L') & `y' <= `L', `L', cond(!missing(`U') & `y' >= `U', ., `y'))
+  6.         quietly generate double TA = .
+  7.         quietly generate double TB = .
+  8.     }
+  9.     else {
+ 10.         quietly generate double LO = `y'
+ 11.         quietly generate double HI = `y'
+ 12.         quietly generate double TA = `L'
+ 13.         quietly generate double TB = `U'
+ 14.     }
+ 15. end
+
+. 
+. * The command at both tolerances and, when the estimate exists, limml.
+. * Arguments: model, case, exists, SE type (oim, robust, cluster), the weight
+. * variable ("-" for none), the cluster variable ("-" for none), the lower and
+. * upper limits ("." for none), then the varlist (outcome first) and an
+. * optional if.
+. capture program drop fcase
+
+. program define fcase
+  1.     gettoken model 0 : 0
+  2.     gettoken case 0 : 0
+  3.     gettoken ex 0 : 0
+  4.     gettoken se 0 : 0
+  5.     gettoken wv 0 : 0
+  6.     gettoken cl 0 : 0
+  7.     gettoken L 0 : 0
+  8.     gettoken U 0 : 0
+  9.     if "`wv'" == "-" local wv ""
+ 10.     if "`cl'" == "-" local cl ""
+ 11.     local wexp ""
+ 12.     if "`wv'" != "" local wexp "[pweight = `wv']"
+ 13.     local wlab = cond("`wv'" == "", "none", "`wv'")
+ 14.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+ 15.     local vars = strtrim("`0'")
+ 16.     local ifin ""
+ 17.     if ustrregexm("`vars'", "^(.*) (if .*)$") {
+ 18.         local ifin = ustrregexs(2)
+ 19.         local vars = ustrregexs(1)
+ 20.     }
+ 21.     local vce = cond("`se'" == "cluster", "vce(cluster `cl')", "vce(`se')")
+ 22.     local lims ""
+ 23.     if "`L'" != "." local lims "ll(`L')"
+ 24.     if "`U'" != "." local lims "`lims' ul(`U')"
+ 25.     local cmd = cond("`model'" == "tobit", "tobit", "truncreg")
+ 26.     setc `case' `model' `cmd' `se' `wlab' default `cl'
+ 27.     efit `ex' `cmd' `vars' `wexp' `ifin', `lims' `vce'
+ 28.     setc `case' `model' `cmd' `se' `wlab' tight `cl'
+ 29.     efit `ex' `cmd' `vars' `wexp' `ifin', `lims' `vce' `TOL'
+ 30.     if "`ex'" == "1" {
+ 31.         gettoken y : vars
+ 32.         mkrows `model' `y' `L' `U'
+ 33.         setc `case' `model' limml `se' `wlab' tight `cl'
+ 34.         efit `ex' limml `vars' `wexp' `ifin', lo(LO) hi(HI) ta(TA) tb(TB) `vce' tolopts(`TOL')
+ 35.     }
+ 36. end
+
+. 
+. * ================================================================ Tobit
+. use "`datadir'/sim_tobit.dta", clear
+
+. rename contrib_pct c
+
+. generate long row = _n
+
+. generate byte grp = cond(c <= 0, 0, cond(c >= 15, 2, 1))
+
+. bysort grp (row): generate long rk = _n
+
+. sort row
+
+. generate byte fl = cond(grp == 0 & rk <= 40, 4, f1)
+
+. generate byte flu = cond(grp == 2 & rk <= 40, 4, f1)
+
+. generate byte fr = cond((grp == 0 & rk <= 40) | (grp == 1 & rk == 1), 4, f1)
+
+. generate double xc = cond(grp == 0, exp(x2), 0)
+
+. generate double xa = x1 + cond(grp == 0, exp(x2), 0)
+
+. generate double xb = x1
+
+. generate double xcp = cond(grp == 0, 0, exp(x1))
+
+. generate double y_pf = min(max(1 + 2 * x1 - 1.6 * x2 + 1.2 * (f1 == 2) + 2.4 * (f1 == 3), 0), 15)
+
+. generate double y_allc = 0
+
+. generate double y_both = cond(c < 7.5, 0, 15)
+
+. generate double x1_miss = cond(row <= 25, ., x1)
+(25 missing values generated)
+
+. generate double x3 = x1 + x2
+
+. generate byte g3 = 1 + mod(cluster_id, 3)
+
+. generate byte g5 = 1 + mod(cluster_id, 5)
+
+. generate byte g6 = 1 + mod(cluster_id, 6)
+
+. generate double w_miss = cond(inrange(row, 26, 45), ., w)
+(20 missing values generated)
+
+. generate double w_zero = cond(inrange(row, 46, 65), 0, w)
+
+. generate double w_neg = cond(inrange(row, 66, 85), -w, w)
+
+. generate double w_all = cond(inrange(row, 26, 45), ., cond(inrange(row, 46, 65), 0, cond(inrange(row, 66, 85), -w, w)))
+(20 missing values generated)
+
+. setc data tobit none none none none ""
+
+. foreach v in c fl flu fr xc xa xb xcp y_pf y_both x1_miss x3 g3 g5 g6 w_miss w_zero w_neg w_all {
+  2.     quietly summarize `v'
+  3.     prow data "`v'" "" n r(N)
+  4.     prow data "`v'" "" sum r(sum)
+  5. }
+
+. tabulate fl grp
+
+           |               grp
+        fl |         0          1          2 |     Total
+-----------+---------------------------------+----------
+         1 |       274        478         51 |       803 
+         2 |       179        441         57 |       677 
+         3 |        90        327         63 |       480 
+         4 |        40          0          0 |        40 
+-----------+---------------------------------+----------
+     Total |       583      1,246        171 |     2,000 
+
+. fcase tobit f_lim 0 oim - - 0 15 c x1 x2 i.fl
+
+==== f_lim (tobit, tobit, oim, none, default):  tobit c x1 x2 i.fl  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =         49.7; ll = -4858.675445357780518; omitted: 
+
+==== f_lim (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.fl  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 3 of 8, max |b| =        60.36; ll = -4858.675442654781364; omitted: 
+
+. fcase tobit f_lim_kept 1 oim - - 0 15 c x1 x2 i.fl if fl != 4
+
+==== f_lim_kept (tobit, tobit, oim, none, default):  tobit c x1 x2 i.fl  if fl != 4, ll(0) ul(15) vce(oim)
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =         49.7; ll = -4858.675442654781364; omitted: 
+
+==== f_lim_kept (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.fl  if fl != 4, ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =         49.7; ll = -4858.675442654781364; omitted: 
+
+==== f_lim_kept (tobit, limml, oim, none, tight):  limml c x1 x2 i.fl  if fl != 4, lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =         3.08; ll = -4858.675442654782273; omitted: 
+
+. fcase tobit f_lim_up 0 oim - - 0 15 c x1 x2 i.flu
+
+==== f_lim_up (tobit, tobit, oim, none, default):  tobit c x1 x2 i.flu  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        47.96; ll = -4804.552820382993559; omitted: 
+
+==== f_lim_up (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.flu  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 3 of 8, max |b| =         67.7; ll = -4804.552817766192675; omitted: 
+
+. fcase tobit f_lim_up_kept 1 oim - - 0 15 c x1 x2 i.flu if flu != 4
+
+==== f_lim_up_kept (tobit, tobit, oim, none, default):  tobit c x1 x2 i.flu  if flu != 4, ll(0) ul(15) vce(oim)
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =        46.95; ll = -4804.552817766193584; omitted: 
+
+==== f_lim_up_kept (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.flu  if flu != 4, ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =        46.95; ll = -4804.552817766192675; omitted: 
+
+==== f_lim_up_kept (tobit, limml, oim, none, tight):  limml c x1 x2 i.flu  if flu != 4, lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1960, converged = 1, rank of e(V) = 6 of 7, max |b| =        2.849; ll = -4804.552817766193584; omitted: 
+
+. fcase tobit f_rare 1 oim - - 0 15 c x1 x2 i.fr
+
+==== f_rare (tobit, tobit, oim, none, default):  tobit c x1 x2 i.fr  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        49.79; ll =  -4863.15074929326056; omitted: 
+
+==== f_rare (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.fr  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        49.79; ll =  -4863.15074929326056; omitted: 
+
+==== f_rare (tobit, limml, oim, none, tight):  limml c x1 x2 i.fr  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        15.26; ll =  -4863.15074929326147; omitted: 
+
+. fcase tobit x_cint 0 oim - - 0 15 c xc x1 x2 i.f1
+
+==== x_cint (tobit, tobit, oim, none, default):  tobit c xc x1 x2 i.f1  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        859.1; ll = -3961.167189767302261; omitted: 
+
+==== x_cint (tobit, tobit, oim, none, tight):  tobit c xc x1 x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 1 of 8, max |b| =         1276; ll = -3961.167185593924842; omitted: 
+
+. fcase tobit comb 0 oim - - 0 15 c xa xb x2 i.f1
+
+==== comb (tobit, tobit, oim, none, default):  tobit c xa xb x2 i.f1  , ll(0) ul(15) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 6 of 8, max |b| =          803; ll = -3961.167211896383378; omitted: 
+
+==== comb (tobit, tobit, oim, none, tight):  tobit c xa xb x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 6 of 8, max |b| =          803; ll = -3961.167211896383378; omitted: 
+
+. fcase tobit x_cpos 1 oim - - 0 15 c xcp x1 x2 i.f1
+
+==== x_cpos (tobit, tobit, oim, none, default):  tobit c xcp x1 x2 i.f1  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        47.58; ll = -4822.037600779911372; omitted: 
+
+==== x_cpos (tobit, tobit, oim, none, tight):  tobit c xcp x1 x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        47.58; ll = -4822.037600779910463; omitted: 
+
+==== x_cpos (tobit, limml, oim, none, tight):  limml c xcp x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 7 of 8, max |b| =        2.576; ll = -4822.037600779910463; omitted: 
+
+. fcase tobit y_pf 0 oim - - 0 15 y_pf x1 x2 i.f1
+
+==== y_pf (tobit, tobit, oim, none, default):  tobit y_pf x1 x2 i.f1  , ll(0) ul(15) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 4 of 7, max |b| =          2.4; ll =  48138.52899262376741; omitted: 
+
+==== y_pf (tobit, tobit, oim, none, tight):  tobit y_pf x1 x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 4 of 7, max |b| =          2.4; ll =  48138.52899262376741; omitted: 
+
+. fcase tobit y_allc . oim - - 0 15 y_allc x1 x2 i.f1
+
+==== y_allc (tobit, tobit, oim, none, default):  tobit y_allc x1 x2 i.f1  , ll(0) ul(15) vce(oim)
+  message: initial values not feasible
+  return code 1400
+
+==== y_allc (tobit, tobit, oim, none, tight):  tobit y_allc x1 x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: initial values not feasible
+  return code 1400
+
+. fcase tobit y_both . oim - - 0 15 y_both x1 x2 i.f1
+
+==== y_both (tobit, tobit, oim, none, default):  tobit y_both x1 x2 i.f1  , ll(0) ul(15) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 1 of 2, max |b| =   7446824931; ll = -1290.634432491443022; omitted: 
+
+==== y_both (tobit, tobit, oim, none, tight):  tobit y_both x1 x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 1 of 2, max |b| =   7446824931; ll = -1290.634432491443022; omitted: 
+
+. fcase tobit no_cens 1 oim - - -10 100 c x1 x2 i.f1
+
+==== no_cens (tobit, tobit, oim, none, default):  tobit c x1 x2 i.f1  , ll(-10) ul(100) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        23.47; ll = -5993.564479795995794; omitted: 
+
+==== no_cens (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.f1  , ll(-10) ul(100) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        23.47; ll = -5993.564479795995794; omitted: 
+
+==== no_cens (tobit, limml, oim, none, tight):  limml c x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        4.598; ll = -5993.564479795996704; omitted: 
+
+. setc no_cens_ols tobit regress oim none default ""
+
+. efit 1 regress c x1 x2 i.f1
+
+==== no_cens_ols (tobit, regress, oim, none, default):  regress c x1 x2 i.f1
+  N = 2000, converged = ., rank of e(V) = 5 of 6, max |b| =        4.598; ll = -5993.564479795995794; omitted: 
+
+. fcase tobit beyond . oim - - 1 15 c x1 x2 i.f1
+
+==== beyond (tobit, tobit, oim, none, default):  tobit c x1 x2 i.f1  , ll(1) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        51.35; ll = -4631.201609799750258; omitted: 
+
+==== beyond (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.f1  , ll(1) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        51.35; ll = -4631.201609799750258; omitted: 
+
+. setc order tobit tobit oim none default ""
+
+. efit . tobit c x1 x2 i.f1, ll(15) ul(0)
+
+==== order (tobit, tobit, oim, none, default):  tobit c x1 x2 i.f1, ll(15) ul(0)
+  message: observations with ll() > ul() not allowed
+  return code 198
+
+. fcase tobit collinear 1 oim - - 0 15 c x1 x2 i.f1 x3
+
+==== collinear (tobit, tobit, oim, none, default):  tobit c x1 x2 i.f1 x3  , ll(0) ul(15) vce(oim)
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  N = 2000, converged = 1, rank of e(V) = 6 of 8, max |b| =        51.03; ll = -4898.381350047917294; omitted: c:o.x3
+
+==== collinear (tobit, tobit, oim, none, tight):  tobit c x1 x2 i.f1 x3  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  N = 2000, converged = 1, rank of e(V) = 6 of 8, max |b| =        51.03; ll = -4898.381350047917294; omitted: c:o.x3
+
+==== collinear (tobit, limml, oim, none, tight):  limml c x1 x2 i.f1 x3  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  message: note: x3 omitted because of collinearity.
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  N = 2000, converged = 1, rank of e(V) = 6 of 8, max |b| =        2.955; ll = -4898.381350047918204; omitted: c:o.x3
+
+. fcase tobit x1_miss 1 oim - - 0 15 c x1_miss x2 i.f1
+
+==== x1_miss (tobit, tobit, oim, none, default):  tobit c x1_miss x2 i.f1  , ll(0) ul(15) vce(oim)
+  N = 1975, converged = 1, rank of e(V) = 6 of 7, max |b| =        50.71; ll = -4825.984355577763381; omitted: 
+
+==== x1_miss (tobit, tobit, oim, none, tight):  tobit c x1_miss x2 i.f1  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1975, converged = 1, rank of e(V) = 6 of 7, max |b| =        50.71; ll = -4825.984355577763381; omitted: 
+
+==== x1_miss (tobit, limml, oim, none, tight):  limml c x1_miss x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1975, converged = 1, rank of e(V) = 6 of 7, max |b| =        3.017; ll = -4825.984355577763381; omitted: 
+
+. foreach g in g3 g5 g6 {
+  2.     fcase tobit few_clust 1 cluster - `g' 0 15 c x1 x2 i.f1
+  3. }
+
+==== few_clust (tobit, tobit, cluster, none, default):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g3)
+  N = 2000, converged = 1, rank of e(V) = 2 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, tobit, cluster, none, tight):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 2 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, limml, cluster, none, tight):  limml c x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 7, max |b| =        2.955; ll = -4898.381350047918204; omitted: 
+
+==== few_clust (tobit, tobit, cluster, none, default):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g5)
+  N = 2000, converged = 1, rank of e(V) = 4 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, tobit, cluster, none, tight):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 4 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, limml, cluster, none, tight):  limml c x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 4 of 7, max |b| =        2.955; ll = -4898.381350047918204; omitted: 
+
+==== few_clust (tobit, tobit, cluster, none, default):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g6)
+  N = 2000, converged = 1, rank of e(V) = 5 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, tobit, cluster, none, tight):  tobit c x1 x2 i.f1  , ll(0) ul(15) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 5 of 7, max |b| =        51.03; ll = -4898.381350047917294; omitted: 
+
+==== few_clust (tobit, limml, cluster, none, tight):  limml c x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 5 of 7, max |b| =        2.955; ll = -4898.381350047918204; omitted: 
+
+. foreach v in w_miss w_zero w_neg {
+  2.     setc `v' tobit tobit cluster `v' default cluster_id
+  3.     efit . tobit c x1 x2 i.f1 [pweight = `v'], ll(0) ul(15) vce(cluster cluster_id)
+  4. }
+
+==== w_miss (tobit, tobit, cluster, w_miss, default):  tobit c x1 x2 i.f1 [pweight = w_miss], ll(0) ul(15) vce(cluster cluster_id)
+  N = 1980, converged = 1, rank of e(V) = 6 of 7, max |b| =        50.05; ll = -11430.26263594553166; omitted: 
+
+==== w_zero (tobit, tobit, cluster, w_zero, default):  tobit c x1 x2 i.f1 [pweight = w_zero], ll(0) ul(15) vce(cluster cluster_id)
+  N = 1980, converged = 1, rank of e(V) = 6 of 7, max |b| =        51.21; ll = -11446.25666804920911; omitted: 
+
+==== w_neg (tobit, tobit, cluster, w_neg, default):  tobit c x1 x2 i.f1 [pweight = w_neg], ll(0) ul(15) vce(cluster cluster_id)
+  message: negative weights encountered
+  return code 402
+
+. fcase tobit w_kept 1 cluster w cluster_id 0 15 c x1 x2 i.f1 if w_all > 0 & !missing(w_all)
+
+==== w_kept (tobit, tobit, cluster, w, default):  tobit c x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), ll(0) ul(15) vce(cluster cluster_id)
+  N = 1940, converged = 1, rank of e(V) = 6 of 7, max |b| =         50.2; ll = -11223.81844477901177; omitted: 
+
+==== w_kept (tobit, tobit, cluster, w, tight):  tobit c x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), ll(0) ul(15) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 1940, converged = 1, rank of e(V) = 6 of 7, max |b| =         50.2; ll = -11223.81844477901177; omitted: 
+
+==== w_kept (tobit, limml, cluster, w, tight):  limml c x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1940, converged = 1, rank of e(V) = 6 of 7, max |b| =        2.988; ll = -11223.81844477901359; omitted: 
+
+. fcase tobit no_pred 1 oim - - 0 15 c
+
+==== no_pred (tobit, tobit, oim, none, default):  tobit c  , ll(0) ul(15) vce(oim)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.25; ll = -5069.427261081631514; omitted: 
+
+==== no_pred (tobit, tobit, oim, none, tight):  tobit c  , ll(0) ul(15) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.25; ll = -5069.427261081478719; omitted: 
+
+==== no_pred (tobit, limml, oim, none, tight):  limml c  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        4.344; ll = -5069.427261081478719; omitted: 
+
+. fcase tobit no_pred 1 cluster - cluster_id 0 15 c
+
+==== no_pred (tobit, tobit, cluster, none, default):  tobit c  , ll(0) ul(15) vce(cluster cluster_id)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.25; ll = -5069.427261081631514; omitted: 
+
+==== no_pred (tobit, tobit, cluster, none, tight):  tobit c  , ll(0) ul(15) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.25; ll = -5069.427261081478719; omitted: 
+
+==== no_pred (tobit, limml, cluster, none, tight):  limml c  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        4.344; ll = -5069.427261081478719; omitted: 
+
+. fcase tobit no_pred 1 cluster w cluster_id 0 15 c
+
+==== no_pred (tobit, tobit, cluster, w, default):  tobit c [pweight = w] , ll(0) ul(15) vce(cluster cluster_id)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.62; ll = -11994.02947905518158; omitted: 
+
+==== no_pred (tobit, tobit, cluster, w, tight):  tobit c [pweight = w] , ll(0) ul(15) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        61.62; ll = -11994.02947905518158; omitted: 
+
+==== no_pred (tobit, limml, cluster, w, tight):  limml c [pweight = w] , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        5.087; ll = -11994.02947905518158; omitted: 
+
+. 
+. * ================================================================ truncated
+. use "`datadir'/sim_truncated.dta", clear
+
+. rename assets_k a
+
+. generate long row = _n
+
+. set seed 48261028
+
+. generate double t_ln = 250 + exp(rnormal(4, 1))
+
+. generate double t_gam = 250 + rgamma(2, 50)
+
+. generate double t_beta = 250 + 750 * rbeta(0.5, 0.5)
+
+. generate double ulr = runiform()
+
+. generate double mu_lr = 250 + 200 * x1
+
+. generate double y_lr = mu_lr + 50 * (-invnormal((1 - ulr) * normal(-(250 - mu_lr) / 50)))
+
+. assert !missing(t_ln, t_gam, t_beta, y_lr) & t_ln > 250 & t_gam > 250 & t_beta > 250 & t_beta < 1000 & y_lr > 250
+
+. * the intercept-only condition (del Castillo 1994): the CV of y - 250, n denominator
+. foreach v in t_ln t_gam y_lr {
+  2.     tempvar z
+  3.     quietly generate double `z' = `v' - 250
+  4.     quietly summarize `z'
+  5.     local cv_`v' = sqrt(r(Var) * (r(N) - 1) / r(N)) / r(mean)
+  6.     local ex_`v' = cond(`cv_`v'' < 1, 1, 0)
+  7.     display "CV of `v' - 250: " %10.6f `cv_`v'' " -> exists " `ex_`v''
+  8.     drop `z'
+  9. }
+CV of t_ln - 250:   1.132344 -> exists 0
+CV of t_gam - 250:   0.705186 -> exists 1
+CV of y_lr - 250:   1.273401 -> exists 0
+
+. generate double y_at = cond(row == 1, 250, a)
+
+. gsort -a
+
+. local cut85 = a[301]
+
+. local cut97 = a[61]
+
+. sort row
+
+. display "cuts: " %21.0g `cut85' " " %21.0g `cut97'
+cuts:   528.735494276587815  664.4153412137679879
+
+. generate double x1_miss = cond(row <= 25, ., x1)
+(25 missing values generated)
+
+. generate double x3 = x1 + x2
+
+. generate byte g3 = 1 + mod(cluster_id, 3)
+
+. generate byte g5 = 1 + mod(cluster_id, 5)
+
+. generate byte g6 = 1 + mod(cluster_id, 6)
+
+. generate double w_miss = cond(inrange(row, 26, 45), ., w)
+(20 missing values generated)
+
+. generate double w_zero = cond(inrange(row, 46, 65), 0, w)
+
+. generate double w_neg = cond(inrange(row, 66, 85), -w, w)
+
+. generate double w_all = cond(inrange(row, 26, 45), ., cond(inrange(row, 46, 65), 0, cond(inrange(row, 66, 85), -w, w)))
+(20 missing values generated)
+
+. setc data truncated none none none none ""
+
+. foreach v in a t_ln t_gam t_beta y_lr y_at x1_miss x3 g3 g5 g6 w_miss w_zero w_neg w_all {
+  2.     quietly summarize `v'
+  3.     prow data "`v'" "" n r(N)
+  4.     prow data "`v'" "" sum r(sum)
+  5. }
+
+. foreach v in t_ln t_gam y_lr {
+  2.     prow data "`v'" "" cv `cv_`v''
+  3. }
+
+. prow data cut85 "" value `cut85'
+
+. prow data cut97 "" value `cut97'
+
+. forvalues i = 1/`=_N' {
+  2.     prow draws "`i'" "" t_ln `=t_ln[`i']'
+  3.     prow draws "`i'" "" t_gam `=t_gam[`i']'
+  4.     prow draws "`i'" "" t_beta `=t_beta[`i']'
+  5.     prow draws "`i'" "" y_lr `=y_lr[`i']'
+  6. }
+
+. fcase truncated t_ln0 `ex_t_ln' oim - - 250 . t_ln
+
+==== t_ln0 (truncated, truncreg, oim, none, default):  truncreg t_ln  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  return code 430
+  N = 2000, converged = ., rank of e(V) = 1 of 1, max |b| =        335.6; ll = -11986.80504728341111; omitted: 
+
+==== t_ln0 (truncated, truncreg, oim, none, tight):  truncreg t_ln  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  return code 430
+  N = 2000, converged = ., rank of e(V) = 1 of 1, max |b| =        335.6; ll = -11986.80504728341111; omitted: 
+
+. fcase truncated t_gam0 `ex_t_gam' oim - - 250 . t_gam
+
+==== t_gam0 (truncated, truncreg, oim, none, default):  truncreg t_gam  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =          289; ll = -10941.58835735429057; omitted: 
+
+==== t_gam0 (truncated, truncreg, oim, none, tight):  truncreg t_gam  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =          289; ll = -10941.58835735429057; omitted: 
+
+==== t_gam0 (truncated, limml, oim, none, tight):  limml t_gam  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =          289; ll = -10941.58835735398861; omitted: 
+
+. fcase truncated t_beta0 0 oim - - 250 1000 t_beta
+
+==== t_beta0 (truncated, truncreg, oim, none, default):  truncreg t_beta  , ll(250) ul(1000) vce(oim)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =       196585; ll = -13238.52896317230443; omitted: 
+
+==== t_beta0 (truncated, truncreg, oim, none, tight):  truncreg t_beta  , ll(250) ul(1000) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =       196585; ll = -13238.52896317230443; omitted: 
+
+. fcase truncated t_beta_x 0 oim - - 250 1000 t_beta x1 x2 i.f1
+
+==== t_beta_x (truncated, truncreg, oim, none, default):  truncreg t_beta x1 x2 i.f1  , ll(250) ul(1000) vce(oim)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 4 of 7, max |b| =        32254; ll = -13236.27228917871435; omitted: 
+
+==== t_beta_x (truncated, truncreg, oim, none, tight):  truncreg t_beta x1 x2 i.f1  , ll(250) ul(1000) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 4 of 7, max |b| =        32254; ll = -13236.27228917871435; omitted: 
+
+. fcase truncated t_ln_x 0 oim - - 250 . t_ln x1 x2 i.f1
+
+==== t_ln_x (truncated, truncreg, oim, none, default):  truncreg t_ln x1 x2 i.f1  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  return code 430
+
+==== t_ln_x (truncated, truncreg, oim, none, tight):  truncreg t_ln x1 x2 i.f1  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  return code 430
+
+. fcase truncated y_lr 1 oim - - 250 . y_lr x1 x2 i.f1
+
+==== y_lr (truncated, truncreg, oim, none, default):  truncreg y_lr x1 x2 i.f1  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        250.2; ll = -8842.679809870040117; omitted: 
+
+==== y_lr (truncated, truncreg, oim, none, tight):  truncreg y_lr x1 x2 i.f1  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        250.2; ll = -8842.679809868453958; omitted: 
+
+==== y_lr (truncated, limml, oim, none, tight):  limml y_lr x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        250.2; ll =  -8842.67980986839757; omitted: 
+
+. fcase truncated y_lr0 `ex_y_lr' oim - - 250 . y_lr
+
+==== y_lr0 (truncated, truncreg, oim, none, default):  truncreg y_lr  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  return code 430
+  N = 2000, converged = ., rank of e(V) = 1 of 1, max |b| =        337.8; ll = -12270.66470181057048; omitted: 
+
+==== y_lr0 (truncated, truncreg, oim, none, tight):  truncreg y_lr  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  return code 430
+  N = 2000, converged = ., rank of e(V) = 1 of 1, max |b| =        337.8; ll = -12270.66470181057048; omitted: 
+
+. fcase truncated beyond_trunc . oim - - 300 . a x1 x2 i.f1
+
+==== beyond_trunc (truncated, truncreg, oim, none, default):  truncreg a x1 x2 i.f1  , ll(300) vce(oim)
+  message: (380 obs truncated)
+  N = 1620, converged = 1, rank of e(V) = 6 of 7, max |b| =        267.4; ll = -9425.028766628587618; omitted: 
+
+==== beyond_trunc (truncated, truncreg, oim, none, tight):  truncreg a x1 x2 i.f1  , ll(300) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (380 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 1620, converged = 0, rank of e(V) = 6 of 7, max |b| =        267.4; ll = -9425.028766628587618; omitted: 
+
+. fcase truncated at_limit . oim - - 250 . y_at x1 x2 i.f1
+
+==== at_limit (truncated, truncreg, oim, none, default):  truncreg y_at x1 x2 i.f1  , ll(250) vce(oim)
+  message: (1 obs truncated)
+  N = 1999, converged = 1, rank of e(V) = 6 of 7, max |b| =        269.4; ll = -11831.71360263955285; omitted: 
+
+==== at_limit (truncated, truncreg, oim, none, tight):  truncreg y_at x1 x2 i.f1  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (1 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 1999, converged = 0, rank of e(V) = 6 of 7, max |b| =        269.4; ll = -11831.71360263955285; omitted: 
+
+. fcase truncated heavy85 1 oim - - `cut85' . a x1 x2 i.f1 if a > `cut85'
+
+==== heavy85 (truncated, truncreg, oim, none, default):  truncreg a x1 x2 i.f1  if a > 528.7354942765878, ll(528.7354942765878) vce(oim)
+  message: (0 obs truncated)
+  N = 300, converged = 1, rank of e(V) = 6 of 7, max |b| =          269; ll = -1608.254075909034555; omitted: 
+
+==== heavy85 (truncated, truncreg, oim, none, tight):  truncreg a x1 x2 i.f1  if a > 528.7354942765878, ll(528.7354942765878) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 300, converged = 0, rank of e(V) = 6 of 7, max |b| =          269; ll = -1608.254075909034555; omitted: 
+
+==== heavy85 (truncated, limml, oim, none, tight):  limml a x1 x2 i.f1  if a > 528.7354942765878, lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 300, converged = 1, rank of e(V) = 6 of 7, max |b| =          269; ll = -1608.254075908826053; omitted: 
+
+. fcase truncated heavy97 1 oim - - `cut97' . a x1 x2 i.f1 if a > `cut97'
+
+==== heavy97 (truncated, truncreg, oim, none, default):  truncreg a x1 x2 i.f1  if a > 664.415341213768, ll(664.415341213768) vce(oim)
+  message: (0 obs truncated)
+  N = 60, converged = 1, rank of e(V) = 6 of 7, max |b| =        622.3; ll = -311.0778660956412978; omitted: 
+
+==== heavy97 (truncated, truncreg, oim, none, tight):  truncreg a x1 x2 i.f1  if a > 664.415341213768, ll(664.415341213768) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 60, converged = 0, rank of e(V) = 6 of 7, max |b| =        622.3; ll = -311.0778660956412978; omitted: 
+
+==== heavy97 (truncated, limml, oim, none, tight):  limml a x1 x2 i.f1  if a > 664.415341213768, lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 60, converged = 1, rank of e(V) = 6 of 7, max |b| =        622.3; ll = -311.0778660956176509; omitted: 
+
+. fcase truncated collinear 1 oim - - 250 . a x1 x2 i.f1 x3
+
+==== collinear (truncated, truncreg, oim, none, default):  truncreg a x1 x2 i.f1 x3  , ll(250) vce(oim)
+  message: note: x3 omitted because of collinearity.
+  message: (0 obs truncated)
+  message: x3 |          0  (omitted)
+  N = 2000, converged = 1, rank of e(V) = 6 of 8, max |b| =        269.4; ll = -11838.55579863917228; omitted: eq1:o.x3
+
+==== collinear (truncated, truncreg, oim, none, tight):  truncreg a x1 x2 i.f1 x3  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: x3 omitted because of collinearity.
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: x3 |          0  (omitted)
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 6 of 8, max |b| =        269.4; ll = -11838.55579863917228; omitted: eq1:o.x3
+
+==== collinear (truncated, limml, oim, none, tight):  limml a x1 x2 i.f1 x3  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  message: note: x3 omitted because of collinearity.
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  N = 2000, converged = 1, rank of e(V) = 6 of 8, max |b| =        269.4; ll = -11838.55579863907224; omitted: a:o.x3
+
+. fcase truncated x1_miss 1 oim - - 250 . a x1_miss x2 i.f1
+
+==== x1_miss (truncated, truncreg, oim, none, default):  truncreg a x1_miss x2 i.f1  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  N = 1975, converged = 1, rank of e(V) = 6 of 7, max |b| =        272.4; ll = -11687.75324449863547; omitted: 
+
+==== x1_miss (truncated, truncreg, oim, none, tight):  truncreg a x1_miss x2 i.f1  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 1975, converged = 0, rank of e(V) = 6 of 7, max |b| =        272.4; ll = -11687.75324449863547; omitted: 
+
+==== x1_miss (truncated, limml, oim, none, tight):  limml a x1_miss x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1975, converged = 1, rank of e(V) = 6 of 7, max |b| =        272.4; ll = -11687.75324449844265; omitted: 
+
+. foreach g in g3 g5 g6 {
+  2.     fcase truncated few_clust 1 cluster - `g' 250 . a x1 x2 i.f1
+  3. }
+
+==== few_clust (truncated, truncreg, cluster, none, default):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g3)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 3 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, truncreg, cluster, none, tight):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 3 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, limml, cluster, none, tight):  limml a x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 7, max |b| =        269.4; ll = -11838.55579863907224; omitted: 
+
+==== few_clust (truncated, truncreg, cluster, none, default):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g5)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 5 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, truncreg, cluster, none, tight):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 5 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, limml, cluster, none, tight):  limml a x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 4 of 7, max |b| =        269.4; ll = -11838.55579863907224; omitted: 
+
+==== few_clust (truncated, truncreg, cluster, none, default):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g6)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 6 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, truncreg, cluster, none, tight):  truncreg a x1 x2 i.f1  , ll(250) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 6 of 7, max |b| =        269.4; ll = -11838.55579863917228; omitted: 
+
+==== few_clust (truncated, limml, cluster, none, tight):  limml a x1 x2 i.f1  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 5 of 7, max |b| =        269.4; ll = -11838.55579863907224; omitted: 
+
+. foreach v in w_miss w_zero w_neg {
+  2.     setc `v' truncated truncreg cluster `v' default cluster_id
+  3.     efit . truncreg a x1 x2 i.f1 [pweight = `v'], ll(250) vce(cluster cluster_id)
+  4. }
+
+==== w_miss (truncated, truncreg, cluster, w_miss, default):  truncreg a x1 x2 i.f1 [pweight = w_miss], ll(250) vce(cluster cluster_id)
+  message: (0 obs truncated)
+  N = 1980, converged = 1, rank of e(V) = 6 of 7, max |b| =        271.4; ll = -27367.06144400367339; omitted: 
+
+==== w_zero (truncated, truncreg, cluster, w_zero, default):  truncreg a x1 x2 i.f1 [pweight = w_zero], ll(250) vce(cluster cluster_id)
+  message: (0 obs truncated)
+  N = 1980, converged = 1, rank of e(V) = 6 of 7, max |b| =        269.2; ll = -27385.31664637595895; omitted: 
+
+==== w_neg (truncated, truncreg, cluster, w_neg, default):  truncreg a x1 x2 i.f1 [pweight = w_neg], ll(250) vce(cluster cluster_id)
+  message: negative weights encountered
+  return code 402
+
+. fcase truncated w_kept 1 cluster w cluster_id 250 . a x1 x2 i.f1 if w_all > 0 & !missing(w_all)
+
+==== w_kept (truncated, truncreg, cluster, w, default):  truncreg a x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), ll(250) vce(cluster cluster_id)
+  message: (0 obs truncated)
+  N = 1940, converged = 1, rank of e(V) = 6 of 7, max |b| =        269.5; ll = -26872.51772125834032; omitted: 
+
+==== w_kept (truncated, truncreg, cluster, w, tight):  truncreg a x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), ll(250) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 1940, converged = 0, rank of e(V) = 6 of 7, max |b| =        269.5; ll = -26872.51772125834032; omitted: 
+
+==== w_kept (truncated, limml, cluster, w, tight):  limml a x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 1940, converged = 1, rank of e(V) = 6 of 7, max |b| =        269.5; ll = -26872.51772125808202; omitted: 
+
+. fcase truncated no_pred 1 oim - - 250 . a
+
+==== no_pred (truncated, truncreg, oim, none, default):  truncreg a  , ll(250) vce(oim)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517671028; omitted: 
+
+==== no_pred (truncated, truncreg, oim, none, tight):  truncreg a  , ll(250) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517671028; omitted: 
+
+==== no_pred (truncated, limml, oim, none, tight):  limml a  , lo(LO) hi(HI) ta(TA) tb(TB) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517667208; omitted: 
+
+. fcase truncated no_pred 1 cluster - cluster_id 250 . a
+
+==== no_pred (truncated, truncreg, cluster, none, default):  truncreg a  , ll(250) vce(cluster cluster_id)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517671028; omitted: 
+
+==== no_pred (truncated, truncreg, cluster, none, tight):  truncreg a  , ll(250) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517671028; omitted: 
+
+==== no_pred (truncated, limml, cluster, none, tight):  limml a  , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        276.5; ll = -11984.55173517667208; omitted: 
+
+. fcase truncated no_pred 1 cluster w cluster_id 250 . a
+
+==== no_pred (truncated, truncreg, cluster, w, default):  truncreg a [pweight = w] , ll(250) vce(cluster cluster_id)
+  message: (0 obs truncated)
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        298.4; ll = -28060.90690431848998; omitted: 
+
+==== no_pred (truncated, truncreg, cluster, w, tight):  truncreg a [pweight = w] , ll(250) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: (0 obs truncated)
+  message: convergence not achieved
+  message: convergence not achieved
+  return code 430
+  N = 2000, converged = 0, rank of e(V) = 2 of 2, max |b| =        298.4; ll = -28060.90690431848998; omitted: 
+
+==== no_pred (truncated, limml, cluster, w, tight):  limml a [pweight = w] , lo(LO) hi(HI) ta(TA) tb(TB) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  N = 2000, converged = 1, rank of e(V) = 2 of 2, max |b| =        298.4; ll = -28060.90690431838448; omitted: 
+
+. 
+. frame F_edge {
+.     compress
+  variable case was str16 now str13
+  variable model was str10 now str9
+  variable se_type was str8 now str7
+  variable weights was str8 now str6
+  variable tol was str8 now str7
+  variable block was str6 now str5
+  variable term was str40 now str7
+  variable col was str40 now str1
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str65
+  (4,093,208 bytes saved)
+.     save "`target'"
+file validation/reference/stata_limreg_edge_behavior.dta saved
+. }
+
+. display as text "wrote `target'"
+wrote validation/reference/stata_limreg_edge_behavior.dta
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  8 Nov 2026 14:38:56
+
+. log close te
+      name:  te
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/57_stata_tobit_edge.log
+  log type:  text
+ closed on:   8 Nov 2026, 14:38:56
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

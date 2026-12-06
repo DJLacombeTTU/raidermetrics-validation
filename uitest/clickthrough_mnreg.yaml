@@ -1,0 +1,1141 @@
+# clickthrough_mnreg.yaml
+#
+# The click-through of MULTINOMIAL_SPEC.md, Section 7, as data for
+# uitest/run.mjs. The format is that of clickthrough_ordreg.yaml: steps of
+# actions (do) and checks (check); numeric checks name a source, never a
+# number: an R expression on mnreg_fit() (and binreg_fit(), ordreg_fit() and
+# ols_fit() in item 22, and a reference file in item 6) on the data the suite
+# opens, which uitest/expected.R evaluates. A row of a multinomial table is a
+# label, or a pair: [term, outcome] in the effects tables, [level, outcome]
+# in Predictive Margins, and [outcome, term] in Coefficients and Relative Risk
+# Ratios (outcome_first: those tables are grouped by outcome). kept: the
+# table is expected to keep its values through the step, so it need not be
+# recomputed (the step's watch checks that it never went blank). Quote
+# numbers used as labels: YAML 1.1 reads them otherwise.
+
+analysis: Multinomial Regression (Logit/Probit)
+menu: Econometrics
+spec: MULTINOMIAL_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  mn: read_omv("data/sim_multinomial.omv")
+  txt: utils::read.csv(fixture("mode_text"), stringsAsFactors = FALSE)
+  rb3: readRDS("validation/reference/r_mnreg_logit_oim_b3.rds")
+  # A value of test (b) by the pair's labels
+  ct: 'function(fit, a, b, field) { t <- fit$combine_tests; v <- t[[field]][t$label_a == a & t$label_b == b]; if (length(v) != 1) stop("ct(): ", length(v), " rows"); v }'
+  # The codes of mode_code as numbers (mode_code is Integer, Nominal, levels 1 to 4)
+  code: as.integer(as.character(read_omv("data/sim_multinomial.omv")$mode_code))
+
+# Fixtures in uitest/ (never shipped); the runner opens copies in its
+# temporary folder. mode_text.csv is written by uitest/make_fixtures.R
+  r3d: 'append_rows(mn, mode = c("Car", "Train", "Walk"), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+fixtures:
+  mode_text: uitest/fixtures/mode_text.csv
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_mnreg: ../legacy_1_0_0_mnreg.omv
+  legacy_1_1_0_mnreg: ../legacy_1_1_0_mnreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: mnreg_fit(mn, "mode", c("x1", "x2"), "f1")
+  u_pc: 'raidermetrics:::mnreg_plot_context(u_f, mn, "mode", c("x1", "x2"), "f1")'
+  u_ep: 'raidermetrics:::plot_effect_data(u_pc, "x1", "x2")$rows'
+  oim: mnreg_fit(mn, "mode", c("x1", "x2"), "f1")
+  probit: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", link = "probit")
+  robust: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", seType = "robust")
+  cluster: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  pw_cluster: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  train: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", baseLevel = "Train")
+  train_robust: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", seType = "robust", baseLevel = "Train")
+  pw_cluster_train: mnreg_fit(mn, "mode", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w", baseLevel = "Train")
+  # mode_code: Nominal (as bundled), and set to Continuous
+  mc_nom: mnreg_fit(mn, "mode_code", c("x1", "x2"), "f1")
+  mc_cont: mnreg_fit(transform(mn, mode_code = code), "mode_code", c("x1", "x2"), "f1")
+  # Item 7: Train's code 3 recoded to 1, copied into a Nominal data variable
+  y3: mnreg_fit(transform(mn, y3n = factor(ifelse(code == 3, 1, code))), "y3n", c("x1", "x2"), "f1")
+  # Item 15: computed outcomes with 10 and 11 categories
+  y10: mnreg_fit(transform(mn, y10 = (seq_len(nrow(mn)) - 1) %% 10 + 1), "y10", c("x1", "x2"), "f1")
+  y11: mnreg_fit(transform(mn, y11 = (seq_len(nrow(mn)) - 1) %% 11 + 1), "y11", c("x1", "x2"), "f1")
+  # Item 16: a computed covariate separating Bus from Car only (as M0's x_pb)
+  xb: mnreg_fit(transform(mn, xb = ifelse(code == 1, -abs(x1) - 0.01, ifelse(code == 2, abs(x1) + 0.01, 3 * x1))), "mode", c("x1", "x2", "xb"), "f1")
+  missing_x1: mnreg_fit(edit(mn, "x1", 1:3, NA), "mode", c("x1", "x2"), "f1")
+  # Item 18: the CSV's text outcome, alphabetical as imported, then in mode's order
+  txt_alpha: mnreg_fit(transform(txt, mode = factor(mode, levels = sort(unique(mode), method = "radix"))), "mode", c("x1", "x2"))
+  txt_natural: mnreg_fit(transform(txt, mode = factor(mode, levels = c("Car", "Bus", "Train", "Walk"))), "mode", c("x1", "x2"))
+  # Item 22: the other analyses on Simulated multinomial data
+  car_bin: binreg_fit(transform(mn, car = as.numeric(code == 1)), "car", c("x1", "x2"), "f1")
+  f1_ord: ordreg_fit(mn, "f1", c("x1", "x2"))
+  ols_mn: ols_fit(mn, "x1", "x2", "f1")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"))'
+  x8_hier: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), varTests = TRUE)'
+  x8_legacy: 'mnreg_fit(read_omv(legacy("legacy_1_0_0_mnreg")), "mode", c("x1", "x2"), "f1", seType = "robust")'
+  v_legacy: 'mnreg_fit(read_omv(legacy("legacy_1_1_0_mnreg")), "mode", c("x1", "x2"), "f1", seType = "robust", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), varTests = TRUE)'
+  x8_sq_t: 'mnreg_fit(mn, "mode", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")))'
+
+# The model unless an item says otherwise: mode on x1, x2 and f1, Logit,
+# Model-based (OIM), the Base outcome box at None
+  r3_add: mnreg_fit(r3d, "mode", c("x1", "x2"), "f1")
+  r3_filt: mnreg_fit(r3f, "mode", c("x1", "x2"), "f1")
+  r3_nox2: mnreg_fit(r3d, "mode", "x1", "f1")
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 92 and 93's
+  # Stata references for the bundled logit model; the multinomial probit's
+  # grid from the module's own functions on the same fit (pipeline 92d's
+  # references are R's, for the terms data)
+  stg: 'function(block, g, j, quantity = "b") st("stata_diag_grids", family = "multinomial", model = "mlogit", case = "oim", spec = "bundled", block = block, eq = paste0("out", j), term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, j, quantity = "b") st("stata_diag_elas", family = "multinomial", model = "mlogit", case = "oim", spec = "bundled", block = "el_avg", eq = paste0("out", j), term = term, col = col, quantity = quantity)'
+  v_mpp: 'raidermetrics:::plot_margins_data(raidermetrics:::mnreg_plot_context(mnreg_fit(mn, "mode", c("x1", "x2"), "f1", link = "probit"), mn, "mode", c("x1", "x2"), "f1", link = "probit"), "x1")$rows'
+setups:
+  model: &model
+    - open_library: Simulated multinomial data
+    - analysis: Multinomial Regression (Logit/Probit)
+    - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated multinomial data
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: oim$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: oim$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: oim$fit$chi2_p}
+          - {number: {table: modelFit, col: "Pseudo R²"}, source: oim$fit$r2_p}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: oim$fit$bic}
+          - {note: modelFit, equals: "LR test of the slopes in every equation against a model with intercepts only, χ² on the number of slopes."}
+          - {note: modelFit, equals: "McFadden's pseudo R², 1 - ll/ll0, where ll0 is the log likelihood of the model with intercepts only."}
+          - {column_visible: {table: coefs, col: Outcome}}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: Bus}
+          - numbers: {table: coefs, fit: oim, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x1], [Bus, "f1: High income"], [Train, x2], [Walk, "f1: Middle income"]], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient means that a one-unit increase makes the outcome more likely relative to Car. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - {column_visible: {table: ame, col: Outcome}}
+          - numbers: {table: ame, fit: oim, from: ame, rows: [[x1, Car], [x1, Walk], [x2, Bus], ["f1: High income", Train]], cols: {Effect: estimate, SE: se}}
+          - {text: {table: ame, row: 16, col: Outcome}, equals: Walk}
+          - {visible: predTests}
+          - {column_visible: {table: predTests, col: "LR χ²"}}
+          - numbers: {table: predTests, fit: oim, from: pred_tests, rows: [x1, x2, f1], cols: {"LR χ²": chi2, df: df, p: p}}
+          - {note: predTests, equals: "The test does not depend on the base outcome: it covers the term's coefficients in every equation at once."}
+          - {note: predTests, equals: "These tests assume that the observations are independent. When the observations come in groups, such as students within schools, and a predictor varies between the groups, the tests reject far too often, even when the hypothesis is true. For grouped data, choose Clustered standard errors."}
+          - {hidden: rrr}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {hidden: combineTests}
+          - {collapsed: Marginal Effects}
+          - {collapsed: Tests}
+          - {notice_count: 0}
+
+  - id: "2"
+    title: The Base outcome box
+    steps:
+      - name: at None, listing the levels
+        do: *model
+        check:
+          - {select_options: Base outcome, equals: ["- None -", Car, Bus, Train, Walk]}
+          - {selected: Base outcome, equals: "- None -"}
+          - {enabled: Base outcome}
+      - name: Train chosen
+        do: [{select: {Base outcome: Train}}]
+        check:
+          - {selected: Base outcome, equals: Train}
+          - numbers: {table: coefs, fit: train, from: coefs, outcome_first: true, rows: [[Car, x1], [Bus, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: Car}
+      - name: the choice sticks when another option changes
+        do: [{radio: {seType: robust}}]
+        check:
+          - {selected: Base outcome, equals: Train}
+          - numbers: {table: coefs, fit: train_robust, from: coefs, outcome_first: true, rows: [[Car, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "3"
+    title: Probit
+    steps:
+      - name: probit
+        do: [*model, {radio: {link: probit}}]
+        check:
+          - {number: {table: modelFit, col: Log likelihood}, source: probit$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: probit$fit$chi2}
+          - numbers: {table: coefs, fit: probit, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x1], [Train, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: probit, from: ame, rows: [[x1, Car], [x2, Walk], ["f1: Middle income", Train]], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predTests, fit: probit, from: pred_tests, rows: [x1, f1], cols: {"LR χ²": chi2}}
+          - {disabled: Relative risk ratios (logit only)}
+          - {hidden: rrr}
+          - {note: coefs, equals: "Probit: the outcomes' errors are independent standard normal variables, each with variance 1."}
+          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient favors the outcome over Car. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take into account. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+
+  - id: "4"
+    title: Robust, then Clustered on cluster_id (LR to Wald)
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {column_visible: {table: modelFit, col: "Wald χ²"}}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {note: modelFit, equals: "Wald test of the slopes in every equation using the selected standard errors, χ² on the number of slopes."}
+          - numbers: {table: coefs, fit: robust, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+          - {column_visible: {table: predTests, col: "Wald χ²"}}
+          - {note: predTests, equals: "Robust standard errors allow for unequal variances but not for grouped observations. When the observations come in groups, such as students within schools, and a predictor varies between the groups, these tests reject far too often, even when the hypothesis is true. For grouped data, choose Clustered standard errors."}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). z tests and normal-based confidence intervals."}
+      - name: clustered
+        do:
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
+          - radio: {seType: cluster}
+        check:
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - numbers: {table: coefs, fit: cluster, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+          - {note: modelFit, equals: "With few clusters, or clusters of very different sizes, the clustered test can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+          - {note: predTests, equals: "With few clusters, or clusters of very different sizes, the clustered tests can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). z tests and normal-based confidence intervals."}
+
+  - id: "5"
+    title: Relative risk ratios, greyed out under probit
+    steps:
+      - name: relative risk ratios
+        do: [*model, {checkbox: {Relative risk ratios (logit only): true}}]
+        check:
+          - {visible: rrr}
+          - {enabled: Relative risk ratios (logit only)}
+          - numbers: {table: rrr, fit: oim, from: rrr, outcome_first: true, rows: [[Bus, Intercept], [Bus, x1], [Train, x2], [Walk, "f1: High income"]], cols: {Relative risk ratio: estimate, SE: se}}
+          - {note: rrr, equals: "Relative risk ratios, exp(coefficient): the factor by which a one-unit increase multiplies the ratio of the outcome's probability to Car's."}
+          - {note: rrr, equals: "The intercept row is the relative risk of the outcome against Car when every covariate is 0 and every factor is at its reference level."}
+      - name: probit disables and hides
+        do: [{radio: {link: probit}}]
+        check:
+          - {disabled: Relative risk ratios (logit only)}
+          - {hidden: rrr}
+
+  - id: "6"
+    title: Base outcome Train changes only the coefficients
+    steps:
+      - name: every table on, base at None
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {Predictive margins by factor level: true}
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+        check:
+          - numbers: {table: coefs, fit: oim, from: coefs, outcome_first: true, rows: [[Bus, x1]], cols: {Estimate: estimate}}
+          - numbers: {table: ame, fit: oim, from: ame, rows: [[x1, Car]], cols: {Effect: estimate}}
+          - {number: {table: combineTests, row: Bus and Train, col: "LR χ²"}, source: 'ct(oim, "Bus", "Train", "chi2")'}
+      - name: Train chosen
+        do: [{select: {Base outcome: Train}}]
+        watch: [modelFit, ame, predMargins, predTests, combineTests, coefs]
+        check:
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: Car}
+          - numbers: {table: coefs, fit: train, from: coefs, outcome_first: true, rows: [[Car, x1], [Bus, x1], [Walk, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: coefs, row: [Bus, x1], col: Estimate}, source: 'rb3$coef$b[rb3$coef$term == "Bus:x1"]'}
+          - {note: coefs, equals: "Base outcome: Train. Each coefficient compares an outcome with Train: a positive coefficient means that a one-unit increase makes the outcome more likely relative to Train. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll, kept: true}
+          - numbers: {table: ame, fit: oim, from: ame, kept: true, rows: [[x1, Car], [x2, Train], ["f1: High income", Walk]], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: oim, from: pred_probs, kept: true, rows: [[Low income, Car], [High income, Walk]], cols: {Predicted probability: estimate, SE: se}}
+          - numbers: {table: predTests, fit: oim, from: pred_tests, kept: true, rows: [x1, x2, f1], cols: {"LR χ²": chi2}}
+          - {number: {table: combineTests, row: Car and Bus, col: "LR χ²"}, source: 'ct(oim, "Car", "Bus", "chi2")', kept: true}
+          - {number: {table: combineTests, row: Bus and Train, col: "LR χ²"}, source: 'ct(oim, "Bus", "Train", "chi2")', kept: true}
+          - {no_blank: [modelFit, ame, predMargins, predTests, combineTests]}
+          - {blanked: [coefs]}
+
+      # With no factors the table would have no rows: it is hidden, and the
+      # explanation is a Notice (jamovi shows no footnote on a table with no
+      # rows; CONVENTIONS 5)
+      - name: no factors
+        do: [{unassign: {Factors: [f1]}}]
+        check:
+          - {no_error: true}
+          - {hidden: predMargins}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+          - {visible: predTests}
+          - {visible: combineTests}
+      # With no predictors the two test tables and the two marginal-effects
+      # tables would have no rows: all four are hidden, with one Notice for
+      # the tests and one for the marginal effects (only while either of
+      # their checkboxes is on)
+      - name: no predictors
+        do: [{unassign: {Covariates: [x1, x2]}}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - {no_error: true}
+          - {hidden: predTests}
+          - {hidden: combineTests}
+          - {notice: "With no predictors there are no tests.", type: info}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {notice: "With no predictors there are no marginal effects.", type: info}
+      - name: marginal effects off
+        do: [{checkbox: {Average marginal effects: false, Marginal effects at the means: false}}]
+        check:
+          - {no_error: true}
+          - {no_notice: "With no predictors there are no marginal effects."}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+
+  - id: "7"
+    title: A stale base outcome
+    steps:
+      - name: Train chosen for mode
+        do:
+          - open_library: Simulated multinomial data
+          - compute: {name: y3, formula: "IF(mode_code == 3, 1, mode_code)"}
+          - copy_to_data: {from: y3, name: y3n, measure: nominal}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+          - select: {Base outcome: Train}
+        check:
+          - {selected: Base outcome, equals: Train}
+      - name: the outcome changed to one without Train
+        do:
+          - unassign: {Dependent Variable: [mode]}
+          - assign: {Dependent Variable: [y3n]}
+        check:
+          - {notice: "'Train' is not a level of 'y3n', so the default base outcome, 1, is used.", type: info}
+          - {selected: Base outcome, equals: "- None -"}
+          - numbers: {table: coefs, fit: y3, from: coefs, outcome_first: true, rows: [["2", x1], ["4", x2]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "8"
+    title: mode_code as Continuous, then Nominal
+    steps:
+      - name: Train chosen for mode
+        do: [*model, {select: {Base outcome: Train}}]
+        check:
+          - {selected: Base outcome, equals: Train}
+      - name: mode_code set to Continuous, as the outcome
+        do:
+          - measure: {mode_code: continuous}
+          - unassign: {Dependent Variable: [mode]}
+          - assign: {Dependent Variable: [mode_code]}
+        check:
+          - {disabled: Base outcome}
+          - {notice_count: 0}
+          - {note: coefs, equals: "Base outcome: 1 (the default; to choose another, set mode_code to Nominal and choose it in Base outcome). Each coefficient compares an outcome with 1: a positive coefficient means that a one-unit increase makes the outcome more likely relative to 1. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - numbers: {table: coefs, fit: mc_cont, from: coefs, outcome_first: true, rows: [["2", x1], ["4", "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: mode_code set back to Nominal
+        do: [{measure: {mode_code: nominal}}]
+        check:
+          - {enabled: Base outcome}
+          - {select_options: Base outcome, equals: ["- None -", "1", "2", "3", "4"]}
+          - {notice: "'Train' is not a level of 'mode_code', so the default base outcome, 1, is used.", type: info}
+          - numbers: {table: coefs, fit: mc_nom, from: coefs, outcome_first: true, rows: [["2", x1], ["4", "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "9"
+    title: Marginal effects at the means
+    steps:
+      - name: model
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {hidden: mem}
+      - name: MEMs on
+        do: [{checkbox: {Marginal effects at the means: true}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {visible: mem}
+          - {column_visible: {table: mem, col: Outcome}}
+          - numbers: {table: mem, fit: oim, from: mem, rows: [[x1, Car], [x2, Train], ["f1: Middle income", Walk]], cols: {Effect: estimate, SE: se}}
+          - {note: mem, equals: "Evaluated at the means of the covariates and at the proportions of each factor level in the sample."}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "10"
+    title: Predictive margins by factor level
+    steps:
+      - name: predictive margins
+        do: [*model, {expand: Marginal Effects}, {checkbox: {Predictive margins by factor level: true}}]
+        check:
+          - {visible: predMargins}
+          - {column_visible: {table: predMargins, col: Outcome}}
+          - {text: {table: predMargins, row: 12, col: Outcome}, equals: Walk}
+          - numbers: {table: predMargins, fit: oim, from: pred_probs, rows: [[Low income, Car], [Middle income, Train], [High income, Walk]], cols: {Predicted probability: estimate, SE: se}}
+          - {column_hidden: {table: predMargins, col: z}}
+          - {column_hidden: {table: predMargins, col: p}}
+          - {note: predMargins, equals: "The average predicted probability of each category with every row set to the given level."}
+
+  - id: "11"
+    title: Tests of each predictor under Robust, and with base Train
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {column_visible: {table: predTests, col: "Wald χ²"}}
+          - numbers: {table: predTests, fit: robust, from: pred_tests, rows: [x1, x2, f1], cols: {"Wald χ²": chi2, df: df, p: p}}
+          - {note: predTests, equals: "Wald test that all of the term's coefficients are zero in every equation, using the selected standard errors, χ² on the number of coefficients tested."}
+      - name: base Train
+        do: [{select: {Base outcome: Train}}]
+        watch: [predTests]
+        check:
+          - numbers: {table: predTests, fit: train_robust, from: pred_tests, kept: true, rows: [x1, x2, f1], cols: {"Wald χ²": chi2}}
+          - numbers: {table: predTests, fit: robust, from: pred_tests, kept: true, rows: [x1, x2, f1], cols: {"Wald χ²": chi2}}
+          - {no_blank: [predTests]}
+
+  - id: "12"
+    title: Tests for combining outcomes
+    steps:
+      - name: LR, six pairs
+        do: [*model, {expand: Tests}, {checkbox: {Tests for combining outcomes: true}}]
+        check:
+          - {visible: combineTests}
+          - {text: {table: combineTests, row: 1, col: Outcomes}, equals: Car and Bus}
+          - {text: {table: combineTests, row: 6, col: Outcomes}, equals: Train and Walk}
+          - {number: {table: combineTests, row: Car and Bus, col: "LR χ²"}, source: 'ct(oim, "Car", "Bus", "chi2")'}
+          - {number: {table: combineTests, row: Bus and Train, col: "LR χ²"}, source: 'ct(oim, "Bus", "Train", "chi2")'}
+          - {number: {table: combineTests, row: Train and Walk, col: df}, source: 'ct(oim, "Train", "Walk", "df")'}
+          - {note: combineTests, equals: "LR test against the model with the two outcomes' slopes constrained to be equal, χ² on the number of slopes."}
+          - {note: combineTests, equals: "Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. When one of the two is the base outcome, Car, the test is that the other outcome's coefficients are all zero."}
+      - name: clustered, Wald
+        do:
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
+          - radio: {seType: cluster}
+        check:
+          - {column_visible: {table: combineTests, col: "Wald χ²"}}
+          - {number: {table: combineTests, row: Car and Bus, col: "Wald χ²"}, source: 'ct(cluster, "Car", "Bus", "chi2")'}
+          - {number: {table: combineTests, row: Bus and Walk, col: "Wald χ²"}, source: 'ct(cluster, "Bus", "Walk", "chi2")'}
+          - {note: combineTests, equals: "With few clusters, or clusters of very different sizes, the clustered tests can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+      - name: base Train, the same statistics
+        do: [{select: {Base outcome: Train}}]
+        watch: [combineTests]
+        check:
+          - {number: {table: combineTests, row: Car and Bus, col: "Wald χ²"}, source: 'ct(cluster, "Car", "Bus", "chi2")', kept: true}
+          - {number: {table: combineTests, row: Bus and Walk, col: "Wald χ²"}, source: 'ct(cluster, "Bus", "Walk", "chi2")', kept: true}
+          - {note: combineTests, contains: "When one of the two is the base outcome, Train, the test is that the other outcome's coefficients are all zero."}
+          - {no_blank: [combineTests]}
+
+  - id: "13"
+    title: Probability weights under Model-based (OIM)
+    steps:
+      - name: weights with OIM
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+
+  - id: "14"
+    title: Clustered with w
+    steps:
+      - name: weighted clustered
+        do:
+          - *model
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_cluster$fit$ll}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: pw_cluster$fit$chi2}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {note: modelFit, equals: "AIC and BIC are not shown: with probability weights the log likelihood is a pseudo-likelihood, so information criteria are not defined."}
+          - {note: modelFit, contains: "Sum of weights: "}
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+          - {column_visible: {table: predTests, col: "Wald χ²"}}
+          - numbers: {table: predTests, fit: pw_cluster, from: pred_tests, rows: [x1, f1], cols: {"Wald χ²": chi2}}
+          - {number: {table: combineTests, row: Bus and Train, col: "Wald χ²"}, source: 'ct(pw_cluster, "Bus", "Train", "chi2")'}
+
+  - id: "15"
+    title: The outcome rules, and outcomes with many categories
+    steps:
+      - name: a computed two-category outcome
+        do:
+          - open_library: Simulated multinomial data
+          - compute: {name: y2, formula: "IF(mode_code <= 2, 1, 2)"}
+          - compute: {name: y10, formula: "(ROW() - 1) % 10 + 1"}
+          - compute: {name: y11, formula: "(ROW() - 1) % 11 + 1"}
+          - compute: {name: y31, formula: "(ROW() - 1) % 31 + 1"}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y2], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {error: "The dependent variable 'y2' has only two categories in the rows used. Use Binary Regression (Logit/Probit) for an outcome with two categories."}
+      - name: 11 categories
+        do:
+          - unassign: {Dependent Variable: [y2]}
+          - assign: {Dependent Variable: [y11]}
+        check:
+          - {notice: "'y11' has 11 categories, so the model has 50 coefficients. If it is a continuous measure, Linear Regression may be more suitable.", type: warning}
+          - numbers: {table: coefs, fit: y11, from: coefs, outcome_first: true, rows: [["2", x1], ["11", x2]], cols: {Estimate: estimate, SE: se}}
+      - name: 31 categories
+        do:
+          - unassign: {Dependent Variable: [y11]}
+          - assign: {Dependent Variable: [y31]}
+        check:
+          - {error: "'y31' has 31 categories, more than the 30 a multinomial model allows here. Combine categories, or if it is a continuous measure, use Linear Regression."}
+      - name: 10 categories, every table on
+        do:
+          - unassign: {Dependent Variable: [y31]}
+          - assign: {Dependent Variable: [y10]}
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+        check:
+          - {notice_count: 0}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: "2"}
+          - {text: {table: coefs, row: 45, col: Term}, equals: "f1: High income"}
+          - {text: {table: ame, row: 40, col: Outcome}, equals: "10"}
+          - {text: {table: combineTests, row: 45, col: Outcomes}, equals: 9 and 10}
+          - numbers: {table: coefs, fit: y10, from: coefs, outcome_first: true, rows: [["2", x1], ["10", "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: y10, from: ame, rows: [[x1, "1"], [x2, "10"]], cols: {Effect: estimate}}
+          - {number: {table: combineTests, row: 9 and 10, col: "LR χ²"}, source: 'ct(y10, "9", "10", "chi2")'}
+
+  - id: "16"
+    title: Separation
+    steps:
+      - name: a factor level with no Walk
+        do:
+          - open_library: Simulated multinomial data
+          - compute: {name: fw, formula: "IF(mode_code == 4, 1, IF(ROW() % 3 == 0, 2, 1))"}
+          - copy_to_data: {from: fw, name: fwn, measure: nominal}
+          - compute: {name: xs, formula: "IF(mode_code == 4, x1 + 100, x1)"}
+          - compute: {name: xq, formula: "IF(ROW() <= 200, 1, IF(mode_code == 4, 2 + ABS(x1), -ABS(x1)))"}
+          - compute: {name: xb, formula: "IF(mode_code == 1, -ABS(x1) - 0.01, IF(mode_code == 2, ABS(x1) + 0.01, 3 * x1))"}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [fwn]}
+        check:
+          - {error: "fwn = 2 has no rows in category 'Walk' of 'mode', so its coefficients would be infinite and the model cannot be estimated. Merge 2 with another level of fwn, or merge 'Walk' with another category of 'mode'."}
+      - name: a covariate splitting Walk from the rest
+        do:
+          - unassign: {Factors: [fwn]}
+          - assign: {Factors: [f1], Covariates: [xs]}
+        check:
+          - {error: "xs predicts the outcome perfectly: its values in categories 'Car', 'Bus' and 'Train' are all less than its values in category 'Walk'. Its coefficients would be infinite, so the model cannot be estimated. Remove xs from the model."}
+      - name: a quasi-complete split, with no Factors hint
+        do:
+          - unassign: {Covariates: [xs]}
+          - assign: {Covariates: [xq]}
+        check:
+          - {error: "xq predicts the outcome perfectly except at xq = 1: apart from rows at that value, its values in categories 'Car', 'Bus' and 'Train' are all less than its values in category 'Walk'. Its coefficients would be infinite, so the model cannot be estimated. Remove xq from the model."}
+      - name: a covariate separating Bus from Car only is fitted
+        do:
+          - unassign: {Covariates: [xq]}
+          - assign: {Covariates: [xb]}
+        check:
+          - {no_error: true}
+          - {notice_count: 0}
+          - numbers: {table: coefs, fit: xb, from: coefs, outcome_first: true, rows: [[Bus, xb], [Train, xb], [Bus, x1]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "17"
+    title: An Integer outcome stored out of code order
+    steps:
+      # A copy of mode_code (Integer, Nominal), its levels reordered in Setup
+      # to 3, 1, 4, 2: the stored order the box lists
+      - name: stored as 3, 1, 4, 2
+        do:
+          - open_library: Simulated multinomial data
+          - copy_to_data: {from: mode_code, name: mt, measure: nominal}
+          - reorder_levels: {column: mt, order: ["3", "1", "4", "2"]}
+        check:
+          - {levels: mt, equals: ["3", "1", "4", "2"]}
+      - name: fitted in code order
+        do:
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mt], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {select_options: Base outcome, equals: ["- None -", "3", "1", "4", "2"]}
+          - {notice: "The categories of 'mt' are in the order of their numeric codes: 1, 2, 3, 4. Reordering its levels in the data setup does not change this order, so the default base outcome is 1; to use another, choose it in Base outcome.", type: info}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: "2"}
+          - numbers: {table: coefs, fit: mc_nom, from: coefs, outcome_first: true, rows: [["2", x1], ["3", x2], ["4", "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: levels reordered again change nothing
+        do: [{reorder_levels: {column: mt, order: ["2", "4", "1", "3"]}}]
+        check:
+          - numbers: {table: coefs, fit: mc_nom, from: coefs, outcome_first: true, kept: true, rows: [["2", x1], ["4", x2]], cols: {Estimate: estimate, SE: se}}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: "2"}
+          - {notice: "The categories of 'mt' are in the order of their numeric codes: 1, 2, 3, 4. Reordering its levels in the data setup does not change this order, so the default base outcome is 1; to use another, choose it in Base outcome.", type: info}
+
+  - id: "18"
+    title: A text outcome imported from a CSV, in alphabetical order
+    steps:
+      - name: imported, alphabetical, no Notice
+        do:
+          - open_fixture: mode_text
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2]}
+        check:
+          - {notice_count: 0}
+          - {select_options: Base outcome, equals: ["- None -", Bus, Car, Train, Walk]}
+          - {note: coefs, contains: "Base outcome: Bus (the default; choose another in Base outcome)."}
+          - numbers: {table: coefs, fit: txt_alpha, from: coefs, outcome_first: true, rows: [[Car, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+      - name: levels reordered in Setup
+        do: [{reorder_levels: {column: mode, order: [Car, Bus, Train, Walk]}}]
+        check:
+          - {notice_count: 0}
+          - {note: coefs, contains: "Base outcome: Car (the default; choose another in Base outcome)."}
+          - numbers: {table: coefs, fit: txt_natural, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "19"
+    title: Missing values in x1, and an empty dataset
+    steps:
+      - name: missing x1
+        do:
+          - open_library: Simulated multinomial data
+          - clear_cells: {column: x1, rows: [1, 3]}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: missing_x1$fit$n}
+          - {notice: "3 rows were excluded because they have missing values.", type: info}
+          - numbers: {table: coefs, fit: missing_x1, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+      - name: empty dataset
+        do:
+          - new_file: true
+          - analysis: Multinomial Regression (Logit/Probit)
+        check:
+          - {no_error: true}
+          - {box: Dependent Variable, equals: []}
+
+  - id: "20"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated multinomial data
+          - data_weights: w
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - numbers: {table: coefs, fit: oim, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, x2]], cols: {Estimate: estimate, SE: se}}
+
+  - id: "21"
+    title: Syntax mode, a weighted clustered fit with base Train, run in R
+    # The tables' rows are found by their keys, which jmvcore's asDF gives as
+    # row names in quotation marks ("eq:2|cov:x1")
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - syntax_mode: true
+          - select: {Base outcome: Train}
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - {syntax: "raidermetrics::mnreg(", contains: 'baseLevel = "Train"'}
+          - syntax_run:
+              data: data/sim_multinomial.omv
+              numbers:
+                - {table: coefs, row: '"eq:2|cov:x1"', col: est, source: 'ot(pw_cluster_train, "coefs", "x1", "Bus", "estimate")'}
+                - {table: coefs, row: '"eq:2|cov:x1"', col: se, source: 'ot(pw_cluster_train, "coefs", "x1", "Bus", "se")'}
+                - {table: coefs, row: '"eq:4|fac:2:f1:High income"', col: est, source: 'ot(pw_cluster_train, "coefs", "f1: High income", "Walk", "estimate")'}
+                - {table: modelFit, row: 1, col: ll, source: pw_cluster_train$fit$ll}
+                - {table: ame, row: '"out:1:cov:x1"', col: est, source: 'ot(pw_cluster_train, "ame", "x1", "Car", "estimate")'}
+                - {table: predTests, row: '"cov:x2"', col: chi2, source: 'cf(pw_cluster_train, "pred_tests", "x2", "chi2")'}
+                - {table: combineTests, row: '"pair:2:3"', col: chi2, source: 'ct(pw_cluster_train, "Bus", "Train", "chi2")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::mnreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_multinomial.omv
+              numbers:
+                - {table: predTests, row: "x1 \u00D7 x2", col: chi2, source: 'x8_tests$pred_tests$chi2[x8_tests$pred_tests$label == "x1 \u00D7 x2"]'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {"Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::mnreg(", contains: "eyex = TRUE"}
+          - syntax_run:
+              data: data/sim_multinomial.omv
+              numbers:
+                - {table: genElas, row: 1, col: est, source: 'ste("x1", "eyex", 1)'}
+
+  - id: "22"
+    title: Save and reopen mnreg, binreg, ordreg and ols analyses
+    steps:
+      - name: four analyses
+        do:
+          - open_library: Simulated multinomial data
+          - compute: {name: car, formula: "IF(mode_code == 1, 1, 0)"}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+          - select: {Base outcome: Train}
+          - checkbox: {Relative risk ratios (logit only): true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [car], Covariates: [x1, x2], Factors: [f1]}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [f1], Covariates: [x1, x2]}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [x1], Covariates: [x2], Factors: [f1]}
+          - save_as: mnreg_four.omv
+        check:
+          - {title_contains: mnreg_four}
+      - name: reopened
+        do: [{reopen: mnreg_four.omv}]
+        check:
+          - {number: {table: coefs, row: [Car, x1], col: Estimate, analysis: Multinomial Regression (Logit/Probit)}, source: 'ot(train, "coefs", "x1", "Car", "estimate")'}
+          - {number: {table: rrr, row: [Walk, x2], col: Relative risk ratio, analysis: Multinomial Regression (Logit/Probit)}, source: 'ot(train, "rrr", "x2", "Walk", "estimate")'}
+          - {number: {table: mem, row: [x1, Train], col: Effect, analysis: Multinomial Regression (Logit/Probit)}, source: 'ot(train, "mem", "x1", "Train", "estimate")'}
+          - {number: {table: predMargins, row: [High income, Bus], col: Predicted probability, analysis: Multinomial Regression (Logit/Probit)}, source: 'ot(train, "pred_probs", "High income", "Bus", "estimate")'}
+          - {number: {table: combineTests, row: Car and Walk, col: "LR χ²", analysis: Multinomial Regression (Logit/Probit)}, source: 'ct(train, "Car", "Walk", "chi2")'}
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Binary Regression (Logit/Probit)}, source: 'cf(car_bin, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Ordered Regression (Logit/Probit)}, source: 'cf(f1_ord, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x2, col: Estimate, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_mn, "coefs", "x2", "estimate")'}
+      - name: the base outcome restored
+        do: [{edit_analysis: Multinomial Regression (Logit/Probit)}]
+        check:
+          - {selected: Base outcome, equals: Train}
+
+  - id: "23"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data, Simulated multinomial data]}
+      - name: Simulated multinomial data
+        do: [{open_library: Simulated multinomial data}]
+        check:
+          - {columns: [x1, x2, f1, cluster_id, w, mode, mode_code]}
+          - {levels: mode, equals: [Car, Bus, Train, Walk]}
+          - {measure: mode, equals: nominal}
+          - {measure: mode_code, equals: nominal}
+          - {levels: mode_code, equals: ["1", "2", "3", "4"]}
+
+  - id: "24"
+    title: The probit with everything on (timed)
+    steps:
+      - name: every table on, logit
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+          - expand: Tests
+          - checkbox: {Tests for combining outcomes: true}
+        check:
+          - {visible: combineTests}
+      - name: probit, timed from the click
+        do: [{radio: {link: probit}}]
+        timed: true
+        check:
+          - {timing: probit with every table on, n = 2000, J = 4}
+          - {no_error: true}
+          - {number: {table: modelFit, col: Log likelihood}, source: probit$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: probit$fit$chi2}
+          - numbers: {table: coefs, fit: probit, from: coefs, outcome_first: true, rows: [[Bus, x1], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: probit, from: ame, rows: [[x1, Car], ["f1: High income", Walk]], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: probit, from: mem, rows: [[x2, Bus]], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: probit, from: pred_probs, rows: [[Middle income, Train]], cols: {Predicted probability: estimate, SE: se}}
+          - numbers: {table: predTests, fit: probit, from: pred_tests, rows: [x1, x2, f1], cols: {"LR χ²": chi2}}
+          - {number: {table: combineTests, row: Car and Bus, col: "LR χ²"}, source: 'ct(probit, "Car", "Bus", "chi2")'}
+          - {number: {table: combineTests, row: Train and Walk, col: "LR χ²"}, source: 'ct(probit, "Train", "Walk", "chi2")'}
+          - {text: {table: combineTests, row: 6, col: Outcomes}, equals: Train and Walk}
+
+  - id: "25"
+    title: Every visibility rule
+    steps:
+      - name: defaults
+        do: [*model, {expand: Marginal Effects}, {expand: Tests}]
+        check:
+          - {enabled: Confidence level}
+          - {enabled: Base outcome}
+          - {enabled: Relative risk ratios (logit only)}
+          - {column_visible: {table: coefs, col: Lower}}
+          - {column_visible: {table: ame, col: Lower}}
+          - {hidden: rrr}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {visible: predTests}
+          - {hidden: combineTests}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {column_visible: {table: modelFit, col: AIC}}
+      - name: CI off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, ame, predTests]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: ame, col: Upper}}
+          - {no_blank: [coefs, ame, predTests]}
+      - name: CI on, every table on
+        do:
+          - checkbox: {Confidence interval: true}
+          - checkbox: {Relative risk ratios (logit only): true, Marginal effects at the means: true, Predictive margins by factor level: true, Tests for combining outcomes: true}
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {visible: rrr}
+          - {column_visible: {table: rrr, col: Lower}}
+          - {visible: mem}
+          - {column_visible: {table: mem, col: Lower}}
+          - {visible: predMargins}
+          - {column_visible: {table: predMargins, col: Lower}}
+          - {visible: combineTests}
+      - name: base outcome changed
+        do: [{select: {Base outcome: Walk}}]
+        watch: [coefs, rrr, ame, mem, predMargins, predTests, combineTests, modelFit]
+        check:
+          - {blanked: [coefs, rrr]}
+          - {no_blank: [ame, mem, predMargins, predTests, combineTests, modelFit]}
+          - {text: {table: coefs, row: 1, col: Outcome}, equals: Car}
+      - name: probit
+        do: [{radio: {link: probit}}]
+        check:
+          - {disabled: Relative risk ratios (logit only)}
+          - {hidden: rrr}
+          - {visible: mem}
+      - name: logit, robust
+        do: [{radio: {link: logit}}, {radio: {seType: robust}}]
+        check:
+          - {enabled: Relative risk ratios (logit only)}
+          - {visible: rrr}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+      - name: clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {column_visible: {table: modelFit, col: Clusters}}
+          - {column_visible: {table: modelFit, col: AIC}}
+      - name: weighted
+        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
+      - name: tables off
+        do: [{checkbox: {Relative risk ratios (logit only): false, Marginal effects at the means: false, Predictive margins by factor level: false, Average marginal effects: false, Tests of each predictor across outcomes: false, Tests for combining outcomes: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {hidden: rrr}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {hidden: ame}
+          - {hidden: predTests}
+          - {hidden: combineTests}
+          - {no_blank: [coefs, modelFit]}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated multinomial data
+          - rename: {x1: "x one"}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [mode], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: [Bus, "x one"], col: Estimate}, source: 'ot(oim, "coefs", "x1", "Bus", "estimate")'}
+          - {number: {table: coefs, row: [Bus, "x one"], col: SE}, source: 'ot(oim, "coefs", "x1", "Bus", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {mode: Car, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {mode: Train, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {mode: Walk, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: [Bus, "x one"], col: Estimate}, source: 'ot(r3_add, "coefs", "x1", "Bus", "estimate")'}
+          - {number: {table: coefs, row: [Bus, "x one"], col: SE}, source: 'ot(r3_add, "coefs", "x1", "Bus", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: [Bus, "x one"], col: Estimate}, source: 'ot(r3_filt, "coefs", "x1", "Bus", "estimate")'}
+          - {number: {table: coefs, row: [Bus, "x one"], col: SE}, source: 'ot(r3_filt, "coefs", "x1", "Bus", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: [Bus, "x one"], col: Estimate}, source: 'ot(r3_add, "coefs", "x1", "Bus", "estimate")'}
+          - {number: {table: coefs, row: [Bus, "x one"], col: SE}, source: 'ot(r3_add, "coefs", "x1", "Bus", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: [Bus, "x one"], col: Estimate}, source: 'ot(r3_nox2, "coefs", "x1", "Bus", "estimate")'}
+          - {number: {table: coefs, row: [Bus, "x one"], col: SE}, source: 'ot(r3_nox2, "coefs", "x1", "Bus", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: mode}]
+        check:
+          - {error: "Argument 'dep' contains 'mode' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [mode]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: predTests, row: "x1 \u00D7 x2", col: "LR \u03C7\u00B2"}, source: 'x8_tests$pred_tests$chi2[x8_tests$pred_tests$label == "x1 \u00D7 x2"]'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: predTests, row: "x1 \u00D7 f1", col: "LR \u03C7\u00B2"}, source: 'x8_fint$pred_tests$chi2[x8_fint$pred_tests$label == "x1 \u00D7 f1"]'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: predTests, row: "x1\u00B2", col: "LR \u03C7\u00B2"}, source: 'x8_sq_t$pred_tests$chi2[x8_sq_t$pred_tests$label == "x1\u00B2"]'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(mn$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: [Bus, "asinh(x1)"], col: Estimate}, source: 'ot(x8_tr, "coefs", "asinh(x1)", "Bus")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {notice: "Turning points are not shown in Multinomial Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability."}
+          - {hidden: turningPoints}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$chi2[x8_tests$var_tests$label == "x1"]'}
+          - {number: {table: predTests, row: "x1 \u00D7 x2", col: "LR \u03C7\u00B2"}, source: 'x8_tests$pred_tests$chi2[x8_tests$pred_tests$label == "x1 \u00D7 x2"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_mnreg reopened
+        do: [{open_legacy: legacy_1_0_0_mnreg}, {edit_analysis: Multinomial Regression (Logit/Probit)}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [[Bus, x1]], cols: {Estimate: estimate, SE: se}, outcome_first: true}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V5)
+  # is V7's; V6 is the display-flag item (the review's point 1)
+  - id: "V1"
+    title: 1.2.0, the margins plot, a curve per category
+    steps:
+      - name: x1
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, 1)'}
+          - {number: {table: mpTable, row: 4, col: Estimate}, source: 'stg("mp", 1, 4)'}
+          - {number: {table: mpTable, row: 200, col: SE}, source: 'stg("mp", 50, 4, "se")'}
+          - {text: {table: mpTable, row: 2, col: Outcome}, text_source: 'levels(mn$mode)[2]', equals: from_source}
+      - name: one panel per category
+        do: [{checkbox: {One panel per category: true}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 4, col: Estimate}, source: 'stg("mp", 1, 4)', kept: true}
+          - {no_error: true}
+  - id: "V2"
+    title: 1.2.0, the effect plot, a panel per category
+    steps:
+      - name: x1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, 1)'}
+          - {number: {table: epTable, row: 200, col: Effect}, source: 'stg("ep", 50, 4)'}
+          - {number: {table: epTable, row: 200, col: SE}, source: 'stg("ep", 50, 4, "se")'}
+  - id: "V3"
+    title: 1.2.0, the elasticities per category
+    steps:
+      - name: the three kinds
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: 1, col: Estimate}, source: 'ste("x1", "eyex", 1)'}
+          - {number: {table: genElas, row: 4, col: SE}, source: 'ste("x1", "eyex", 4, "se")'}
+          - {number: {table: genElas, row: 24, col: Estimate}, source: 'ste("x2", "eydx", 4)'}
+  - id: "V4"
+    title: 1.2.0, the margins plot under the probit link
+    steps:
+      - name: probit, x1, timed
+        do: [*model, {radio: {link: probit}}, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        timed: true
+        check:
+          - {image_drawn: marginsPlot}
+          - {timing: the multinomial probit's margins plot, 50 points}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpp$estimate[1]'}
+          - {number: {table: mpTable, row: 100, col: Estimate}, source: 'v_mpp$estimate[100]'}
+          - {number: {table: mpTable, row: 200, col: SE}, source: 'v_mpp$se[200]'}
+  - id: "V6"
+    title: 1.2.0, the display flags (Rug, then Band) redraw the probit's plot, each toggle timed (V7-F1, the owner's option A; the grid is computed again)
+    steps:
+      - name: the probit's margins plot drawn
+        do: [*model, {radio: {link: probit}}, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        timed: true
+        check:
+          - {image_drawn: marginsPlot}
+          - {timing: the grid computed (the reference time)}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpp$estimate[1]'}
+      - name: Rug ticked
+        do: [{checkbox: {Rug of observed values: true}}]
+        timed: true
+        check:
+          - {image_changed: marginsPlot}
+          - {timing: Rug ticked}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpp$estimate[1]', kept: true}
+          - {number: {table: mpTable, row: 200, col: SE}, source: 'v_mpp$se[200]', kept: true}
+      - name: Rug unticked
+        do: [{checkbox: {Rug of observed values: false}}]
+        timed: true
+        check:
+          - {image_changed: marginsPlot}
+          - {timing: Rug unticked}
+          - {number: {table: mpTable, row: 100, col: Estimate}, source: 'v_mpp$estimate[100]', kept: true}
+      - name: Band ticked
+        do: [{checkbox: {Confidence band: true}}]
+        timed: true
+        check:
+          - {image_changed: marginsPlot}
+          - {timing: Band ticked}
+          - {number: {table: mpTable, row: 1, col: SE}, source: 'v_mpp$se[1]', kept: true}
+      - name: Band unticked
+        do: [{checkbox: {Confidence band: false}}]
+        timed: true
+        check:
+          - {image_changed: marginsPlot}
+          - {timing: Band unticked}
+          - {number: {table: mpTable, row: 200, col: Estimate}, source: 'v_mpp$estimate[200]', kept: true}
+  - id: "V5"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_mnreg reopened
+        do: [{open_legacy: legacy_1_1_0_mnreg}, {edit_analysis: Multinomial Regression (Logit/Probit)}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [[Bus, x1], [Bus, "x1 \u00D7 x2"]], cols: {Estimate: estimate, SE: se}, outcome_first: true}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$chi2[v_legacy$var_tests$label == "x1"]'}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the predicted probabilities saved, one column per category
+    steps:
+      - name: Predicted probabilities ticked
+        do: [*model, {expand: Save}, {checkbox: {Predicted probabilities: true}}]
+        check:
+          - columns: [x1, x2, f1, cluster_id, w, mode, mode_code, "Predicted probability of Car (mode)", "Predicted probability of Bus (mode)", "Predicted probability of Train (mode)", "Predicted probability of Walk (mode)"]
+          - column: {name: "Predicted probability of Car (mode)", rows: {1: 'at_row(u_f, 1, col = 1)', 2000: 'at_row(u_f, 2000, col = 1)'}}
+          - column: {name: "Predicted probability of Walk (mode)", rows: {2: 'at_row(u_f, 2, col = 4)'}}
+  - id: "U2"
+    title: 1.4.0, the effect plot's values opened as data (an Outcome column)
+    steps:
+      - name: x1 across x2, the Action clicked
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}},
+             {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true}},
+             {open_data: {button: "Open plotted values as data#2", title: "Plotted values: Effect Plot, Multinomial Regression (Logit/Probit)"}}]
+        check:
+          - title_contains: "Plotted values: Effect Plot, Multinomial Regression (Logit/Probit)"
+          - columns: [x2, Outcome, Effect, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_ep)
+          - measure: Effect
+            equals: continuous
+          - measure: Outcome
+            equals: nominal
+          - column: {name: Effect, rows: {1: 'u_ep$estimate[1]', 200: 'u_ep$estimate[200]'}}
+          - column: {name: SE, rows: {200: 'u_ep$se[200]'}}
+          - column: {name: Upper, rows: {1: 'u_ep$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated multinomial data
+  # 1.4.0's item U3 (setSize2, IMPROVEMENTS_SPEC.md, Sections 7 and 11.4), written in U5: one
+  # panel per category, four categories, so M is 500 x max(400, 220 x 4) and there is no strip;
+  # a resize scales the panels, so the element is M x scale with the scales jamovi sends (and
+  # the PNG that times the device pixel ratio)
+  - id: "U3"
+    title: 1.4.0, the margins plot with one panel per category resized, the panels scaled (M 500 x 880, B 0)
+    steps:
+      - name: x1, one panel per category, at the default size
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {checkbox: {One panel per category: true}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 880], b: [0, 0]}
+      - name: resized by 50 px each way
+        do: [{resize_image: {image: marginsPlot, keys: 5}}]
+        check:
+          - {image_changed: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 880], b: [0, 0]}

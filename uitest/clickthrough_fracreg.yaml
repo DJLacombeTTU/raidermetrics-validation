@@ -1,0 +1,938 @@
+# clickthrough_fracreg.yaml
+#
+# The click-through of FRACTIONAL_SPEC.md, Section 7, as data for
+# uitest/run.mjs. The format is that of clickthrough_mnreg.yaml: steps of
+# actions (do) and checks (check); numeric checks name a source, never a
+# number: an R expression on fracreg_fit() (and binreg_fit(), ordreg_fit(),
+# mnreg_fit() and ols_fit() in items 10 and 15) on the data the suite opens,
+# which uitest/expected.R evaluates. A text that holds counts or values from
+# the data (a row count, the sum of weights, the mean, a rejection's range)
+# names an R source too (text_source): the message of the same model run
+# headless with raidermetrics::fracreg(), so no such number is typed here.
+# The computed variables' formulas and their R versions are written side by
+# side. Quote numbers used as labels: YAML 1.1 reads them otherwise.
+
+analysis: Fractional Regression (Logit/Probit)
+menu: Econometrics
+spec: FRACTIONAL_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  fr: read_omv("data/sim_fractional.omv")
+  # The message of a headless call that is rejected
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  # The Notices of a headless call, in order
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  # The one footnote of a table that starts with `start`
+  fnote: 'function(table, start) { n <- unname(vapply(table$notes, function(x) x$note, "")); n <- n[startsWith(n, start)]; if (length(n) != 1) stop("fnote(): ", length(n), " notes start with ", start); n }'
+  # The headless analysis on the default model, with any other options
+  run: 'function(data, ...) raidermetrics::fracreg(data, dep = "stock_share", covs = c("x1", "x2"), factors = "f1", ...)'
+  # The computed variables of items 10, 11, 19 and 20, as jamovi computes them
+  #   yb  = IF(stock_share >= 0.25, 1, 0), Ordinal (integer IF values), copied to ybn and ybo
+  #   y01 = IF(stock_share >= 0.25, 1.0, 0.0), Continuous (decimal IF values)
+  #   pct = stock_share * 100
+  #   y12 = IF(ROW() == 1, 1.2, stock_share)
+  #   yc  = 0.3
+  #   fz  = IF(stock_share == 0, IF(ROW() % 2 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1)), copied to fzn (Nominal),
+  #         its levels then put in the order 1, 2, 3 in Setup (as frn's)
+  #   xp  = IF(stock_share == 0, EXP(x2), 0)
+  #   xz  = IF(stock_share == 0, 0, EXP(x1))
+  #   fr1 = IF(stock_share == 0, IF(ROW() % 2 == 0, 1, IF(x1 > 0, 3, 2)), IF(x1 > 0, 3, 2)), copied to frn (Nominal)
+  #   c10 = cluster_id % 10 + 1
+  frc: 'transform(read_omv("data/sim_fractional.omv"),
+    yb = as.numeric(stock_share >= 0.25), y01 = as.numeric(stock_share >= 0.25), pct = stock_share * 100,
+    y12 = ifelse(seq_along(stock_share) == 1, 1.2, stock_share), yc = 0.3,
+    fzn = factor(ifelse(stock_share == 0 & seq_along(stock_share) %% 2 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+    xp = ifelse(stock_share == 0, exp(x2), 0), xz = ifelse(stock_share == 0, 0, exp(x1)),
+    frn = factor(ifelse(stock_share == 0 & seq_along(stock_share) %% 2 == 0, 1, ifelse(x1 > 0, 3, 2)), levels = 1:3),
+    c10 = cluster_id %% 10 + 1)'
+  r3d: 'append_rows(fr, stock_share = c(0.25, 0, 0.6), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_fracreg: ../legacy_1_0_0_fracreg.omv
+  legacy_1_1_0_fracreg: ../legacy_1_1_0_fracreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1")
+  u_pc: 'raidermetrics:::fracreg_plot_context(u_f, fr, "stock_share", c("x1", "x2"), "f1")'
+  u_mp: 'raidermetrics:::plot_margins_data(u_pc, "x1")$rows'
+  robust: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1")
+  probit: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", link = "probit")
+  cluster: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  oim: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", seType = "oim")
+  probit_oim: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", link = "probit", seType = "oim")
+  pw_robust: fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", weights = "w")
+  yb: fracreg_fit(frc, "yb", c("x1", "x2"), "f1")
+  y01_binreg: binreg_fit(frc, "y01", c("x1", "x2"), "f1", seType = "robust")
+  xz: fracreg_fit(frc, "stock_share", c("x1", "x2", "xz"), "f1")
+  frn: fracreg_fit(frc, "stock_share", c("x1", "x2"), "frn")
+  c10: fracreg_fit(frc, "stock_share", c("x1", "x2"), "f1", seType = "cluster", cluster = "c10")
+  missing_x1: fracreg_fit(edit(fr, "x1", 1:3, NA), "stock_share", c("x1", "x2"), "f1")
+  # Item 15: the other analyses on Simulated stock shares
+  yb_bin: binreg_fit(frc, "yb", c("x1", "x2"), "f1")
+  f1_ord: ordreg_fit(fr, "f1", c("x1", "x2"))
+  f1_mn: mnreg_fit(fr, "f1", c("x1", "x2"))
+  ols_fr: ols_fit(fr, "x1", "x2", "f1")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"))'
+  x8_hier: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'fracreg_fit(fr, "stock_share", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'fracreg_fit(read_omv(legacy("legacy_1_0_0_fracreg")), "stock_share", c("x1", "x2"), "f1", seType = "oim")'
+  v_legacy: 'fracreg_fit(read_omv(legacy("legacy_1_1_0_fracreg")), "stock_share", c("x1", "x2"), "f1", seType = "oim", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+# The model unless an item says otherwise: stock_share on x1, x2 and f1,
+# Logit, Robust (the default, not clicked)
+  r3_add: fracreg_fit(r3d, "stock_share", c("x1", "x2"), "f1")
+  r3_filt: fracreg_fit(r3f, "stock_share", c("x1", "x2"), "f1")
+  r3_nox2: fracreg_fit(r3d, "stock_share", "x1", "f1")
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 91, 92 and
+  # 93's Stata references for the bundled model at robust SEs (the default)
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "fracreg_logit", case = "robust", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, quantity = "b") st("stata_diag_grids", family = "fractional", model = "logit", case = "robust", spec = "bundled", block = block, eq = "", term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(block, term, col, quantity = "b") st("stata_diag_elas", family = "fractional", model = "logit", case = "robust", spec = "bundled", block = block, eq = "", term = term, col = col, quantity = quantity)'
+setups:
+  model: &model
+    - open_library: Simulated stock shares
+    - analysis: Fractional Regression (Logit/Probit)
+    - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated stock shares
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {radio_checked: {seType: robust}}
+          - {number: {table: modelFit, col: N}, source: robust$fit$n}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: robust$fit$ll}
+          - {number: {table: modelFit, col: "Deviance R²"}, source: robust$fit$r2_dev}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: robust$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: robust$fit$chi2_p}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - {note: modelFit, equals: "Deviance R² = 1 - D/D0, where D = 2(llsat - ll) is the model's deviance and D0 = 2(llsat - ll0) that of the intercept-only model; llsat is the largest possible log pseudolikelihood, reached when every predicted mean equals the outcome. It runs from 0 to 1 and, for a 0/1 outcome, equals McFadden's pseudo R²."}
+          - {note: modelFit, equals: "The estimates maximize a log pseudolikelihood: the log likelihood of a 0/1 outcome, applied to an outcome between 0 and 1. It is not a true likelihood, so likelihood-ratio tests, AIC and BIC are not available."}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {visible: outcomeSummary}
+          - {text: {table: outcomeSummary, row: 1, col: Value}, equals: "0"}
+          - {text: {table: outcomeSummary, row: 2, col: Value}, equals: Between 0 and 1}
+          - {text: {table: outcomeSummary, row: 3, col: Value}, equals: "1"}
+          - {number: {table: outcomeSummary, row: 1, col: N}, source: 'robust$outcome_summary$n[1]'}
+          - {number: {table: outcomeSummary, row: 2, col: N}, source: 'robust$outcome_summary$n[2]'}
+          - {number: {table: outcomeSummary, row: 3, col: N}, source: 'robust$outcome_summary$n[3]'}
+          - {number: {table: outcomeSummary, row: 1, col: "% of rows"}, source: 'robust$outcome_summary$percent[1]'}
+          - {number: {table: outcomeSummary, row: 2, col: "% of rows"}, source: 'robust$outcome_summary$percent[2]'}
+          - {number: {table: outcomeSummary, row: 3, col: "% of rows"}, source: 'robust$outcome_summary$percent[3]'}
+          - {column_hidden: {table: outcomeSummary, col: Weighted %}}
+          - {note: outcomeSummary, equals: "The rows used to fit the model."}
+          - {note: outcomeSummary, text_source: 'fnote(run(fr)$outcomeSummary, "Mean of")'}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, equals: "The model is for the mean of 'stock_share': E(stock_share | predictors) = F(xb), where F is the logistic distribution function, so every predicted mean lies between 0 and 1."}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They allow any variance of 'stock_share' given the predictors, but assume that the observations are independent; for grouped observations, such as people within households, choose Clustered. z tests and normal-based confidence intervals."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - numbers: {table: ame, fit: robust, from: ame, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {note: ame, equals: "Effects on the mean of 'stock_share'. For a covariate, the average derivative; for a factor level, the average change in the mean from the reference level. An effect of 0.05 is 5 percentage points. Delta-method standard errors."}
+          - {hidden: oddsRatios}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {collapsed: Marginal Effects}
+          - {notice_count: 0}
+
+  - id: "2"
+    title: Probit
+    steps:
+      - name: probit
+        do: [*model, {radio: {link: probit}}]
+        check:
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: probit$fit$ll}
+          - {number: {table: modelFit, col: "Deviance R²"}, source: probit$fit$r2_dev}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: probit$fit$chi2}
+          - numbers: {table: coefs, fit: probit, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: probit, from: ame, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {disabled: Odds ratios (logit only)}
+          - {hidden: oddsRatios}
+          - {note: coefs, equals: "The model is for the mean of 'stock_share': E(stock_share | predictors) = F(xb), where F is the standard normal distribution function, so every predicted mean lies between 0 and 1."}
+
+  - id: "3"
+    title: Clustered on cluster_id
+    steps:
+      - name: clustered
+        do:
+          - *model
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
+          - radio: {seType: cluster}
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [x1, x2, "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). They allow any variance and any correlation within clusters, but assume that the clusters are independent. z tests and normal-based confidence intervals."}
+          - {note: modelFit, equals: "With few clusters, or clusters of very different sizes, the clustered test can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+          - {notice_count: 0}
+
+  - id: "4"
+    title: Model-based (OIM)
+    steps:
+      - name: model-based, every table with SEs on
+        do:
+          - *model
+          - radio: {seType: oim}
+          - checkbox: {Odds ratios (logit only): true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+        check:
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: oim$fit$chi2}
+          - {column_hidden: {table: modelFit, col: "LR χ²"}}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - {note: oddsRatios, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - {note: ame, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - {note: mem, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - {note: predMargins, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+
+  - id: "5"
+    title: Odds ratios
+    steps:
+      - name: odds ratios
+        do: [*model, {checkbox: {Odds ratios (logit only): true}}]
+        check:
+          - {visible: oddsRatios}
+          - numbers: {table: oddsRatios, fit: robust, from: odds_ratios, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Odds ratio: estimate, SE: se}}
+          - {note: oddsRatios, equals: "Odds ratios, exp(coefficient): the factor by which a one-unit increase multiplies the odds of the mean of 'stock_share', E/(1 - E), with E its predicted mean."}
+          - {note: oddsRatios, equals: "The intercept row is the odds of the mean, E/(1 - E), when every covariate is 0 and every factor is at its reference level."}
+
+  - id: "6"
+    title: Marginal effects at the means
+    steps:
+      # The model runs first, so the watch sees only the MEMs checkbox
+      - name: model
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {hidden: mem}
+      - name: MEMs on
+        do: [{checkbox: {Marginal effects at the means: true}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {visible: mem}
+          - numbers: {table: mem, fit: robust, from: mem, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {note: mem, equals: "Evaluated at the means of the covariates and at the proportions of each factor level in the sample."}
+          - {note: mem, equals: "Effects on the mean of 'stock_share'. For a covariate, the derivative at the means; for a factor level, the change in the mean from the reference level at the means. An effect of 0.05 is 5 percentage points. Delta-method standard errors."}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "7"
+    title: Predictive margins by factor level
+    steps:
+      - name: predictive margins
+        do: [*model, {expand: Marginal Effects}, {checkbox: {Predictive margins by factor level: true}}]
+        check:
+          - numbers: {table: predMargins, fit: robust, from: pred_margins, rows: [Low income, Middle income, High income], cols: {Predicted mean: estimate, SE: se}}
+          - {text: {table: predMargins, row: 3, col: Level}, equals: High income}
+          - {column_hidden: {table: predMargins, col: z}}
+          - {column_hidden: {table: predMargins, col: p}}
+          - {note: predMargins, equals: "The average predicted mean of 'stock_share' with every row set to the given level."}
+
+      # With no factors the table would have no rows: it is hidden, and the
+      # explanation is a Notice (jamovi shows no footnote on a table with no
+      # rows; CONVENTIONS 5)
+      - name: no factors
+        do: [{unassign: {Factors: [f1]}}]
+        check:
+          - {no_error: true}
+          - {hidden: predMargins}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+      # With no predictors the two marginal-effects tables would have no
+      # rows: both are hidden, with one Notice while either checkbox is on
+      - name: no predictors
+        do: [{unassign: {Covariates: [x1, x2]}}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - {no_error: true}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {notice: "With no predictors there are no marginal effects.", type: info}
+      - name: marginal effects off
+        do: [{checkbox: {Average marginal effects: false, Marginal effects at the means: false}}]
+        check:
+          - {no_error: true}
+          - {no_notice: "With no predictors there are no marginal effects."}
+
+  - id: "8"
+    title: Probability weights under Model-based (OIM)
+    steps:
+      - name: weights with OIM
+        do: [*model, {radio: {seType: oim}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+
+  - id: "9"
+    title: Robust with w
+    steps:
+      - name: weighted robust
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
+          - {number: {table: modelFit, col: "Deviance R²"}, source: pw_robust$fit$r2_dev}
+          - {note: modelFit, text_source: 'fnote(run(fr, weights = "w")$modelFit, "Sum of weights")'}
+          - {column_visible: {table: outcomeSummary, col: Weighted %}}
+          - {number: {table: outcomeSummary, row: 1, col: Weighted %}, source: '100 * pw_robust$outcome_summary$weighted_share[1]'}
+          - {number: {table: outcomeSummary, row: 2, col: Weighted %}, source: '100 * pw_robust$outcome_summary$weighted_share[2]'}
+          - {number: {table: outcomeSummary, row: 3, col: Weighted %}, source: '100 * pw_robust$outcome_summary$weighted_share[3]'}
+          - {note: outcomeSummary, text_source: 'fnote(run(fr, weights = "w")$outcomeSummary, "Weighted mean of")'}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They allow any variance of 'stock_share' given the predictors, but assume that the observations are independent; for grouped observations, such as people within households, choose Clustered. z tests and normal-based confidence intervals. Estimates are weighted by w (probability weights)."}
+
+  - id: "10"
+    title: The outcome rules
+    steps:
+      # The computed variables are made before the analysis opens; jamovi
+      # cannot set a computed variable to Nominal, so yb's values are copied
+      # into the data variables ybn (Nominal) and ybo (Ordinal). jamovi makes
+      # an IF() of integers Ordinal and an IF() of decimals Continuous
+      # (compute/nodes.py, Call._determine_d_m_types), so the 0/1 outcome
+      # fitted as Continuous is y01, with 1.0 and 0.0
+      - name: stock_share times 100
+        do:
+          - open_library: Simulated stock shares
+          - compute: {name: yb, formula: "IF(stock_share >= 0.25, 1, 0)"}
+          - compute: {name: y01, formula: "IF(stock_share >= 0.25, 1.0, 0.0)"}
+          - compute: {name: pct, formula: "stock_share * 100"}
+          - compute: {name: y12, formula: "IF(ROW() == 1, 1.2, stock_share)"}
+          - compute: {name: yc, formula: "0.3"}
+          - copy_to_data: {from: yb, name: ybn, measure: nominal}
+          - copy_to_data: {from: yb, name: ybo, measure: ordinal}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [pct], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::fracreg(frc, dep = "pct", covs = c("x1", "x2"), factors = "f1"))'}
+      - name: one value above 1, no hint
+        do: [{unassign: {Dependent Variable (between 0 and 1): [pct]}}, {assign: {Dependent Variable (between 0 and 1): [y12]}}]
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::fracreg(frc, dep = "y12", covs = c("x1", "x2"), factors = "f1"))'}
+      - name: a 0/1 outcome
+        do: [{unassign: {Dependent Variable (between 0 and 1): [y12]}}, {assign: {Dependent Variable (between 0 and 1): [y01]}}]
+        check:
+          - {measure: y01, equals: continuous}
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::fracreg(frc, dep = "y01", covs = c("x1", "x2"), factors = "f1"))', type: info}
+          - {notice_count: 1}
+          - numbers: {table: coefs, fit: y01_binreg, from: coefs, rows: [x1, x2, "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: y01_binreg, from: ame, rows: [x1, x2], cols: {Effect: estimate, SE: se}}
+      - name: a constant outcome
+        do: [{unassign: {Dependent Variable (between 0 and 1): [y01]}}, {assign: {Dependent Variable (between 0 and 1): [yc]}}]
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::fracreg(frc, dep = "yc", covs = c("x1", "x2"), factors = "f1"))'}
+      - name: a Nominal copy of the 0/1 outcome
+        do: [{unassign: {Dependent Variable (between 0 and 1): [yc]}}, {try_assign: {Dependent Variable (between 0 and 1): [ybn]}}]
+        check:
+          - {box: Dependent Variable (between 0 and 1), equals: [ybn]}
+          - {no_error: true}
+          - notices:
+              - {type: info, text: "ybn is set to Nominal or Ordinal in jamovi, so its numeric codes were used as the dependent variable."}
+              - {type: info, text: "'ybn' takes only the values 0 and 1 in the rows used, so the estimates equal those of a binary logit with the same standard errors. Binary Regression (Logit/Probit) also offers likelihood-ratio tests and a classification table for a 0/1 outcome."}
+          - numbers: {table: coefs, fit: yb, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: an Ordinal copy of the 0/1 outcome
+        do: [{unassign: {Dependent Variable (between 0 and 1): [ybn]}}, {try_assign: {Dependent Variable (between 0 and 1): [ybo]}}]
+        check:
+          - {box: Dependent Variable (between 0 and 1), equals: [ybo]}
+          - {no_error: true}
+          - {notice: "ybo is set to Nominal or Ordinal in jamovi, so its numeric codes were used as the dependent variable.", type: info}
+          - numbers: {table: coefs, fit: yb, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: a text variable is refused
+        do: [{unassign: {Dependent Variable (between 0 and 1): [ybo], Factors: [f1]}}, {try_assign: {Dependent Variable (between 0 and 1): [f1]}}]
+        check:
+          - {box: Dependent Variable (between 0 and 1), equals: []}
+
+  - id: "11"
+    title: Separation
+    steps:
+      - name: a factor level with only rows at 0
+        do:
+          - open_library: Simulated stock shares
+          - compute: {name: fz, formula: "IF(stock_share == 0, IF(ROW() % 2 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fz, name: fzn, measure: nominal}
+          # jamovi gives the pasted fzn the levels 3, 2, 1 (FRACTIONAL_SPEC,
+          # Section 7, item 11); put them in the R data's order, confirmed by
+          # the runner
+          - reorder_levels: {column: fzn, order: ["1", "2", "3"]}
+          - compute: {name: xp, formula: "IF(stock_share == 0, EXP(x2), 0)"}
+          - compute: {name: xz, formula: "IF(stock_share == 0, 0, EXP(x1))"}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [fzn]}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::fracreg(frc, dep = "stock_share", covs = c("x1", "x2"), factors = "fzn"))', type: warning}
+          - {notice_count: 1}
+          - {text: {table: coefs, row: "fzn: 3", col: Estimate}, equals: omitted}
+      - name: a covariate splitting the zeros from the ones
+        do: [{unassign: {Factors: [fzn]}}, {assign: {Factors: [f1], Covariates: [xp]}}]
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::fracreg(frc, dep = "stock_share", covs = c("x1", "x2", "xp"), factors = "f1"))'}
+      - name: zero at the rows at 0 only, fitted
+        do: [{unassign: {Covariates: [xp]}}, {assign: {Covariates: [xz]}}]
+        check:
+          - {no_error: true}
+          - {notice_count: 0}
+          - numbers: {table: coefs, fit: xz, from: coefs, rows: [xz, x1, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "12"
+    title: Missing values in x1, and an empty dataset
+    steps:
+      - name: missing x1
+        do:
+          - open_library: Simulated stock shares
+          - clear_cells: {column: x1, rows: [1, 3]}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: missing_x1$fit$n}
+          - {notice: from_source, text_source: 'notices(run(edit(fr, "x1", 1:3, NA)))', type: info}
+          - numbers: {table: coefs, fit: missing_x1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: empty dataset
+        do:
+          - new_file: true
+          - analysis: Fractional Regression (Logit/Probit)
+        check:
+          - {no_error: true}
+          - {box: Dependent Variable (between 0 and 1), equals: []}
+
+  - id: "13"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated stock shares
+          - data_weights: w
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: robust$fit$n}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "14"
+    title: Syntax mode, Robust with w, run in R
+    # The tables' rows are found by their keys, which jmvcore's asDF gives as
+    # row names in quotation marks ("cov:x1")
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - syntax_mode: true
+          - assign: {Probability Weights (Robust and Clustered SEs only): [w]}
+        check:
+          - {syntax: "raidermetrics::fracreg(", contains: 'seType = "robust"'}
+          - {syntax: "raidermetrics::fracreg(", contains: "weights = w"}
+          - syntax_run:
+              data: data/sim_fractional.omv
+              numbers:
+                - {table: coefs, row: '"cov:x1"', col: est, source: 'cf(pw_robust, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: '"cov:x1"', col: se, source: 'cf(pw_robust, "coefs", "x1", "se")'}
+                - {table: coefs, row: '"fac:2:f1:High income"', col: est, source: 'cf(pw_robust, "coefs", "f1: High income", "estimate")'}
+                - {table: modelFit, row: 1, col: ll, source: pw_robust$fit$ll}
+                - {table: modelFit, row: 1, col: r2dev, source: pw_robust$fit$r2_dev}
+                - {table: ame, row: '"cov:x2"', col: est, source: 'cf(pw_robust, "ame", "x2", "estimate")'}
+                - {table: outcomeSummary, row: 2, col: wpct, source: '100 * pw_robust$outcome_summary$weighted_share[2]'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::fracreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_fractional.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}, {expand: "Marginal Effects"}, {checkbox: {"Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::fracreg(", contains: "linkTest = TRUE"}
+          - syntax_run:
+              data: data/sim_fractional.omv
+              numbers:
+                - {table: linkTest, row: 1, col: est, source: 'stl("_hat", "b")'}
+                - {table: genElas, row: 1, col: est, source: 'ste("el_avg", "x1", "eyex")'}
+
+  - id: "15"
+    title: Save and reopen fracreg, mnreg, binreg, ordreg and ols analyses
+    steps:
+      - name: five analyses
+        do:
+          - open_library: Simulated stock shares
+          - compute: {name: yb, formula: "IF(stock_share >= 0.25, 1, 0)"}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+          - checkbox: {Odds ratios (logit only): true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+          - analysis: Multinomial Regression (Logit/Probit)
+          - assign: {Dependent Variable: [f1], Covariates: [x1, x2]}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [yb], Covariates: [x1, x2], Factors: [f1]}
+          - analysis: Ordered Regression (Logit/Probit)
+          - assign: {Dependent Variable: [f1], Covariates: [x1, x2]}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [x1], Covariates: [x2], Factors: [f1]}
+          - save_as: fracreg_five.omv
+        check:
+          - {title_contains: fracreg_five}
+      - name: reopened
+        do: [{reopen: fracreg_five.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Fractional Regression (Logit/Probit)}, source: 'cf(robust, "coefs", "x1", "estimate")'}
+          - {number: {table: oddsRatios, row: x2, col: Odds ratio, analysis: Fractional Regression (Logit/Probit)}, source: 'cf(robust, "odds_ratios", "x2", "estimate")'}
+          - {number: {table: mem, row: x1, col: Effect, analysis: Fractional Regression (Logit/Probit)}, source: 'cf(robust, "mem", "x1", "estimate")'}
+          - {number: {table: predMargins, row: High income, col: Predicted mean, analysis: Fractional Regression (Logit/Probit)}, source: 'cf(robust, "pred_margins", "High income", "estimate")'}
+          - {number: {table: outcomeSummary, row: 2, col: N, analysis: Fractional Regression (Logit/Probit)}, source: 'robust$outcome_summary$n[2]'}
+          - {number: {table: coefs, row: [Middle income, x1], col: Estimate, analysis: Multinomial Regression (Logit/Probit)}, source: 'ot(f1_mn, "coefs", "x1", "Middle income", "estimate")'}
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Binary Regression (Logit/Probit)}, source: 'cf(yb_bin, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Ordered Regression (Logit/Probit)}, source: 'cf(f1_ord, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x2, col: Estimate, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_fr, "coefs", "x2", "estimate")'}
+      - name: the options restored
+        do: [{edit_analysis: Fractional Regression (Logit/Probit)}]
+        check:
+          - {radio_checked: {seType: robust}}
+
+  - id: "16"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data, Simulated multinomial data, Simulated stock shares]}
+      - name: Simulated stock shares
+        do: [{open_library: Simulated stock shares}]
+        check:
+          - {columns: [stock_share, x1, x2, f1, cluster_id, w]}
+          - {measure: stock_share, equals: continuous}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+
+  - id: "17"
+    title: Every visibility rule
+    steps:
+      - name: defaults
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {enabled: Confidence level}
+          - {enabled: Odds ratios (logit only)}
+          - {column_visible: {table: coefs, col: Lower}}
+          - {column_visible: {table: ame, col: Lower}}
+          - {hidden: oddsRatios}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {visible: outcomeSummary}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {column_hidden: {table: outcomeSummary, col: Weighted %}}
+      - name: CI off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, ame, modelFit, outcomeSummary]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: ame, col: Upper}}
+          - {no_blank: [coefs, ame, modelFit, outcomeSummary]}
+      - name: CI on, every table on
+        do:
+          - checkbox: {Confidence interval: true}
+          - checkbox: {Odds ratios (logit only): true, Marginal effects at the means: true, Predictive margins by factor level: true}
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {visible: oddsRatios}
+          - {column_visible: {table: oddsRatios, col: Lower}}
+          - {visible: mem}
+          - {column_visible: {table: mem, col: Lower}}
+          - {visible: predMargins}
+          - {column_visible: {table: predMargins, col: Lower}}
+      - name: probit
+        do: [{radio: {link: probit}}]
+        watch: [coefs, outcomeSummary]
+        check:
+          - {disabled: Odds ratios (logit only)}
+          - {hidden: oddsRatios}
+          - {blanked: [coefs]}
+          - {no_blank: [outcomeSummary]}
+      - name: logit, clustered
+        do: [{radio: {link: logit}}, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {enabled: Odds ratios (logit only)}
+          - {visible: oddsRatios}
+          - {column_visible: {table: modelFit, col: Clusters}}
+      - name: weighted
+        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {column_visible: {table: outcomeSummary, col: Weighted %}}
+      - name: tables off
+        do: [{checkbox: {Odds ratios (logit only): false, Outcome summary: false, Average marginal effects: false, Marginal effects at the means: false, Predictive margins by factor level: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {hidden: oddsRatios}
+          - {hidden: outcomeSummary}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {hidden: predMargins}
+          - {no_blank: [coefs, modelFit]}
+
+  - id: "18"
+    title: The unused cluster variable
+    steps:
+      - name: cluster_id under Robust
+        do: [*model, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}]
+        check:
+          - {notice: "cluster_id is in the Cluster Variable box but is not used, because the standard errors are not clustered. Choose Clustered to use it.", type: info}
+          - {notice_count: 1}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "19"
+    title: A reference level left out
+    steps:
+      - name: the first level has only rows at 0
+        do:
+          - open_library: Simulated stock shares
+          - compute: {name: fr1, formula: "IF(stock_share == 0, IF(ROW() % 2 == 0, 1, IF(x1 > 0, 3, 2)), IF(x1 > 0, 3, 2))"}
+          - copy_to_data: {from: fr1, name: frn, measure: nominal}
+          # jamovi gives the pasted frn the levels 3, 2, 1 (item 11)
+          - reorder_levels: {column: frn, order: ["1", "2", "3"]}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [frn]}
+        check:
+          - {notice_count: 2}
+          - {notice: from_source, text_source: 'notices(raidermetrics::fracreg(frc, dep = "stock_share", covs = c("x1", "x2"), factors = "frn"))[1]', type: warning}
+          - {notice: "The first level of frn was left out because it predicts the outcome perfectly, so 2 is the reference level.", type: info}
+          - {note: coefs, equals: "Reference level of frn: 2."}
+          - numbers: {table: coefs, fit: frn, from: coefs, rows: [x1, "frn: 3", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "20"
+    title: Few clusters
+    steps:
+      - name: ten clusters
+        do:
+          - open_library: Simulated stock shares
+          - compute: {name: c10, formula: "cluster_id % 10 + 1"}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [c10]}
+          - radio: {seType: cluster}
+        check:
+          - {notice: from_source, text_source: 'notices(raidermetrics::fracreg(frc, dep = "stock_share", covs = c("x1", "x2"), factors = "f1", seType = "cluster", cluster = "c10"))', type: warning}
+          - {number: {table: modelFit, col: Clusters}, source: c10$fit$n_clusters}
+          - {note: modelFit, equals: "With few clusters, or clusters of very different sizes, the clustered test can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+          - numbers: {table: coefs, fit: c10, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "21"
+    title: The probit with Model-based (OIM)
+    steps:
+      - name: probit, model-based
+        do: [*model, {radio: {link: probit}}, {radio: {seType: oim}}]
+        check:
+          - {note: coefs, equals: "The model is for the mean of 'stock_share': E(stock_share | predictors) = F(xb), where F is the standard normal distribution function, so every predicted mean lies between 0 and 1."}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information. They assume that the variance of 'stock_share' given the predictors is E(1 - E), with E its predicted mean, as for a 0/1 outcome. For an outcome between 0 and 1 that rarely holds, and these standard errors can be far too large or far too small. Robust standard errors, the default, do not need it. z tests and normal-based confidence intervals."}
+          - numbers: {table: coefs, fit: probit_oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "22"
+    title: Everything on, both links (timed)
+    steps:
+      - name: every table on, logit
+        do:
+          - *model
+          - checkbox: {Odds ratios (logit only): true}
+          - expand: Marginal Effects
+          - checkbox: {Marginal effects at the means: true, Predictive margins by factor level: true}
+        check:
+          - {visible: oddsRatios}
+          - {visible: predMargins}
+          - numbers: {table: mem, fit: robust, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+      - name: probit, timed from the click
+        do: [{radio: {link: probit}}]
+        timed: true
+        check:
+          - {timing: probit with every table on, n = 2000}
+          - {no_error: true}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: probit$fit$ll}
+          - numbers: {table: coefs, fit: probit, from: coefs, rows: [x1, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: ame, fit: probit, from: ame, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mem, fit: probit, from: mem, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: predMargins, fit: probit, from: pred_margins, rows: [Middle income], cols: {Predicted mean: estimate, SE: se}}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated stock shares
+          - rename: {x1: "x one"}
+          - analysis: Fractional Regression (Logit/Probit)
+          - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: robust$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(robust, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(robust, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {stock_share: 0.25, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {stock_share: 0, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {stock_share: 0.6, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: stock_share}]
+        check:
+          - {error: "Argument 'dep' contains 'stock_share' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable (between 0 and 1): [stock_share]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(fr$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_fracreg reopened
+        do: [{open_legacy: legacy_1_0_0_fracreg}, {edit_analysis: Fractional Regression (Logit/Probit)}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V5)
+  # is V7's
+  - id: "V1"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: SE}, source: 'stl("_hatsq", "se")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V2"
+    title: 1.2.0, the margins plot, averaged then at the means
+    steps:
+      - name: x1
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "se")'}
+      - name: at the means
+        do: [{select: {"Other variables#2": At the means}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 25, col: Estimate}, source: 'stg("mpm", 25)'}
+  - id: "V3"
+    title: 1.2.0, the effect plot
+    steps:
+      - name: x1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1)'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "se")'}
+  - id: "V4"
+    title: 1.2.0, the elasticities, averaged then at the means
+    steps:
+      - name: the three kinds
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: [x1, ey/ex], col: Estimate}, source: 'ste("el_avg", "x1", "eyex")'}
+          - {number: {table: genElas, row: [x2, ey/dx], col: SE}, source: 'ste("el_avg", "x2", "eydx", "se")'}
+      - name: at the means
+        do: [{select: {Other variables: At the means}}]
+        check:
+          - {table_title: genElas, equals: Elasticities at the Means}
+          - {number: {table: genElas, row: [x1, dy/ex], col: Estimate}, source: 'ste("el_means", "x1", "dyex")'}
+  - id: "V5"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_fracreg reopened
+        do: [{open_legacy: legacy_1_1_0_fracreg}, {edit_analysis: Fractional Regression (Logit/Probit)}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: linkTest}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, Predicted values and Residuals saved
+    steps:
+      - name: both ticked
+        do: [*model, {expand: Save}, {checkbox: {Predicted values: true, Residuals: true}}]
+        check:
+          - column:
+              name: Predicted values (stock_share)
+              rows: {1: 'at_row(u_f, 1)', 2000: 'at_row(u_f, 2000)'}
+          - column:
+              name: Residuals (stock_share)
+              rows: {1: 'at_row(u_f, 1, values = fr$stock_share[u_f$positions] - u_f$fitted)', 2000: 'at_row(u_f, 2000, values = fr$stock_share[u_f$positions] - u_f$fitted)'}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data
+    steps:
+      - name: the margins plot on x1, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Fractional Regression (Logit/Probit)"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Fractional Regression (Logit/Probit)"
+          - columns: [x1, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 50: 'u_mp$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_mp$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated stock shares

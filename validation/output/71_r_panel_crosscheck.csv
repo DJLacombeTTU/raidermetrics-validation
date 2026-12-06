@@ -1,0 +1,253 @@
+"data","case","tool","quantity","term","reference","crosscheck","rel"
+"b","fe_model","plm within","b","income_k",0.0832977914426825,0.0832977914426826,9.99627065793009e-16
+"b","fe_model","plm within","V","income_k",0.000100585292524788,0.000100585292524786,1.67073468214888e-14
+"b","fe_model","plm within","b","debt_ratio",-2.96942208058725,-2.96942208058726,7.47770437812324e-16
+"b","fe_model","plm within","V","debt_ratio",1.59179400618468,1.59179400618465,1.4786290205017e-14
+"b","fe_model","plm within","b","2.employment",0.705473970731706,0.705473970731711,6.45227831190139e-15
+"b","fe_model","plm within","V","2.employment",0.153859928273586,0.153859928273583,1.58747679241877e-14
+"b","fe_model","plm within","b","3.employment",2.99119858809706,2.99119858809706,8.9079182830034e-16
+"b","fe_model","plm within","V","3.employment",0.164190673410986,0.164190673410982,2.53567164069245e-14
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","income_k",0.0832977914426825,0.0832977914426826,9.99627065793009e-16
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","income_k",0.000111151340457221,0.000111151340457217,3.07260068055029e-14
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","debt_ratio",-2.96942208058725,-2.96942208058726,7.47770437812324e-16
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","debt_ratio",1.4724004784384,1.47240047843837,1.61360805534215e-14
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","2.employment",0.705473970731706,0.705473970731711,6.45227831190139e-15
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","2.employment",0.179711515961913,0.179711515961907,2.98079177905977e-14
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","3.employment",2.99119858809706,2.99119858809706,8.9079182830034e-16
+"b","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","3.employment",0.185531783088551,0.185531783088543,4.3683232839386e-14
+"b","re_model","plm random, random.models within, between","b","_cons",0.140541622393698,0.140541622392999,4.97477500152327e-12
+"b","re_model","plm random, random.models within, between","V","_cons",2.67628513542368,2.6762851354223,5.16555464126355e-13
+"b","re_model","plm random, random.models within, between","b","income_k",0.106500154580918,0.106500154580921,2.84070737174838e-14
+"b","re_model","plm random, random.models within, between","V","income_k",0.000101832104500614,0.000101832104500609,5.24362697371033e-14
+"b","re_model","plm random, random.models within, between","b","debt_ratio",-3.0073192542078,-3.00731925420753,9.06690483447746e-14
+"b","re_model","plm random, random.models within, between","V","debt_ratio",1.67238488383803,1.67238488383796,4.22212524452585e-14
+"b","re_model","plm random, random.models within, between","b","educ_yrs",0.589097668329025,0.589097668329032,1.30038519616666e-14
+"b","re_model","plm random, random.models within, between","V","educ_yrs",0.0111936662891875,0.0111936662891832,3.77980765961762e-13
+"b","re_model","plm random, random.models within, between","b","2.employment",1.29036994107625,1.29036994107628,1.78961382911186e-14
+"b","re_model","plm random, random.models within, between","V","2.employment",0.159099844763602,0.159099844763599,1.90154663356132e-14
+"b","re_model","plm random, random.models within, between","b","3.employment",4.38262886389721,4.38262886389722,1.82392943266314e-15
+"b","re_model","plm random, random.models within, between","V","3.employment",0.157487292147238,0.157487292147235,1.60378488104352e-14
+"b","re_model","plm random, random.models within, between","b","2.region",0.389564863274643,0.389564863274776,3.40991186370803e-13
+"b","re_model","plm random, random.models within, between","V","2.region",0.367370276726653,0.367370276726644,2.4932174793152e-14
+"b","re_model","plm random, random.models within, between","b","3.region",-0.727434205069557,-0.72743420506943,1.7429407158558e-13
+"b","re_model","plm random, random.models within, between","V","3.region",0.405154575366716,0.405154575366702,3.41160571716913e-14
+"b","re_model","plm random, random.models within, between","b","4.region",1.63221459397501,1.63221459397515,8.51603234011994e-14
+"b","re_model","plm random, random.models within, between","V","4.region",0.40319927363514,0.403199273635133,1.84486797258462e-14
+"b","re_cluster","plm random, vcovHC sss","b","_cons",0.140541622393698,0.140541622392999,4.97477500152327e-12
+"b","re_cluster","plm random, vcovHC sss","V","_cons",3.07772393580221,3.0777239358024,6.16124436633562e-14
+"b","re_cluster","plm random, vcovHC sss","b","income_k",0.106500154580918,0.106500154580921,2.84070737174838e-14
+"b","re_cluster","plm random, vcovHC sss","V","income_k",0.000106238457799854,0.000106238457799853,1.37772419062491e-14
+"b","re_cluster","plm random, vcovHC sss","b","debt_ratio",-3.0073192542078,-3.00731925420753,9.06690483447746e-14
+"b","re_cluster","plm random, vcovHC sss","V","debt_ratio",1.46070744578918,1.46070744578918,1.36810519456591e-15
+"b","re_cluster","plm random, vcovHC sss","b","educ_yrs",0.589097668329025,0.589097668329032,1.30038519616666e-14
+"b","re_cluster","plm random, vcovHC sss","V","educ_yrs",0.0128210605525101,0.0128210605525111,7.75284187812455e-14
+"b","re_cluster","plm random, vcovHC sss","b","2.employment",1.29036994107625,1.29036994107628,1.78961382911186e-14
+"b","re_cluster","plm random, vcovHC sss","V","2.employment",0.171290062582025,0.171290062582026,6.3194994075688e-15
+"b","re_cluster","plm random, vcovHC sss","b","3.employment",4.38262886389721,4.38262886389722,1.82392943266314e-15
+"b","re_cluster","plm random, vcovHC sss","V","3.employment",0.168297289489596,0.168297289489597,7.42139642587953e-15
+"b","re_cluster","plm random, vcovHC sss","b","2.region",0.389564863274643,0.389564863274776,3.40991186370803e-13
+"b","re_cluster","plm random, vcovHC sss","V","2.region",0.475213010400884,0.475213010400879,1.12140669585313e-14
+"b","re_cluster","plm random, vcovHC sss","b","3.region",-0.727434205069557,-0.72743420506943,1.7429407158558e-13
+"b","re_cluster","plm random, vcovHC sss","V","3.region",0.443238939414639,0.44323893941464,1.75335704544361e-15
+"b","re_cluster","plm random, vcovHC sss","b","4.region",1.63221459397501,1.63221459397515,8.51603234011994e-14
+"b","re_cluster","plm random, vcovHC sss","V","4.region",0.630464376934862,0.630464376934854,1.33833017309762e-14
+"b","re_model","plm ercomp","sigma_u","",2.2225288233717,2.2225288233717,1.59850060950428e-15
+"b","be_model","plm between","b","_cons",-4.76996495001185,-4.76996495001014,3.59556631215221e-13
+"b","be_model","plm between","V","_cons",7.46702954413271,7.4670295441322,6.88701312840597e-14
+"b","be_model","plm between","b","income_k",0.200979194368575,0.200979194368544,1.54535842436161e-13
+"b","be_model","plm between","V","income_k",0.00168593599693653,0.00168593599693636,9.6720164370486e-14
+"b","be_model","plm between","b","debt_ratio",-3.62667997294466,-3.6266799729454,2.05594590341769e-13
+"b","be_model","plm between","V","debt_ratio",29.533696277241,29.5336962772397,4.41477391749485e-14
+"b","be_model","plm between","b","educ_yrs",0.323658197305683,0.323658197305669,4.32209356250757e-14
+"b","be_model","plm between","V","educ_yrs",0.0108947438526709,0.0108947438526709,6.8467061250564e-15
+"b","be_model","plm between","b","2.employment",4.63833199559539,4.63833199559568,6.26161179315625e-14
+"b","be_model","plm between","V","2.employment",2.50724900593901,2.50724900593901,1.23985470194102e-15
+"b","be_model","plm between","b","3.employment",10.3465136498994,10.3465136499001,7.17649619953407e-14
+"b","be_model","plm between","V","3.employment",1.79598179346379,1.79598179346371,4.77227652379261e-14
+"b","be_model","plm between","b","2.region",0.425077983573928,0.425077983573927,3.26476278332135e-15
+"b","be_model","plm between","V","2.region",0.335423620216427,0.335423620216427,9.92973921075209e-16
+"b","be_model","plm between","b","3.region",-1.28661755909118,-1.28661755909117,6.90320455697422e-15
+"b","be_model","plm between","V","3.region",0.370614072709471,0.370614072709471,4.49344657843905e-16
+"b","be_model","plm between","b","4.region",1.66848149953077,1.66848149953079,1.06465480132673e-14
+"b","be_model","plm between","V","4.region",0.368297747966527,0.368297747966527,6.02894278205611e-16
+"b","pool_cluster","lm + vcovCL HC1","b","_cons",-1.3947213472693,-1.39472134726971,2.96914641047095e-13
+"b","pool_cluster","lm + vcovCL HC1","V","_cons",2.84565467710406,2.84565467710409,1.23286384185793e-14
+"b","pool_cluster","lm + vcovCL HC1","b","income_k",0.137520550368034,0.137520550368039,3.7741942031444e-14
+"b","pool_cluster","lm + vcovCL HC1","V","income_k",0.000150127151041138,0.000150127151041143,3.62900106939801e-14
+"b","pool_cluster","lm + vcovCL HC1","b","debt_ratio",-3.07637066153353,-3.07637066153291,2.02818648494167e-13
+"b","pool_cluster","lm + vcovCL HC1","V","debt_ratio",1.79226801985554,1.79226801985565,5.74850946085166e-14
+"b","pool_cluster","lm + vcovCL HC1","b","educ_yrs",0.502424193829214,0.502424193829216,4.19849157882083e-15
+"b","pool_cluster","lm + vcovCL HC1","V","educ_yrs",0.0104841976847028,0.0104841976847026,1.15822542621028e-14
+"b","pool_cluster","lm + vcovCL HC1","b","2.employment",2.12619821918761,2.1261982191876,4.38617308710503e-15
+"b","pool_cluster","lm + vcovCL HC1","V","2.employment",0.211209248992433,0.211209248992434,3.15390456598309e-15
+"b","pool_cluster","lm + vcovCL HC1","b","3.employment",6.25960210095292,6.25960210095285,1.10674633338217e-14
+"b","pool_cluster","lm + vcovCL HC1","V","3.employment",0.224636789428206,0.224636789428206,1.72980596636863e-15
+"b","pool_cluster","lm + vcovCL HC1","b","2.region",0.391356039964997,0.391356039965013,4.15600262927162e-14
+"b","pool_cluster","lm + vcovCL HC1","V","2.region",0.388583274935932,0.388583274935931,2.7142492778872e-15
+"b","pool_cluster","lm + vcovCL HC1","b","3.region",-0.917122812847751,-0.917122812847737,1.48897650473736e-14
+"b","pool_cluster","lm + vcovCL HC1","V","3.region",0.363146159422888,0.363146159422888,1.98720252791105e-15
+"b","pool_cluster","lm + vcovCL HC1","b","4.region",1.63321958115989,1.6332195811599,8.15730869822191e-15
+"b","pool_cluster","lm + vcovCL HC1","V","4.region",0.486627635360282,0.48662763536028,3.65034106228903e-15
+"b","pool_pw","lm weights + vcovCL HC1","b","_cons",-1.27973441624454,-1.27973441624369,6.58637690442763e-13
+"b","pool_pw","lm weights + vcovCL HC1","V","_cons",2.93206583160451,2.93206583160282,5.77666513524788e-13
+"b","pool_pw","lm weights + vcovCL HC1","b","income_k",0.134489410666923,0.134489410666909,1.07729005573832e-13
+"b","pool_pw","lm weights + vcovCL HC1","V","income_k",0.000140368052132815,0.000140368052132793,1.56024704706202e-13
+"b","pool_pw","lm weights + vcovCL HC1","b","debt_ratio",-2.7668150592479,-2.76681505924879,3.19406071124193e-13
+"b","pool_pw","lm weights + vcovCL HC1","V","debt_ratio",2.03705559836117,2.03705559836115,8.50221230980937e-15
+"b","pool_pw","lm weights + vcovCL HC1","b","educ_yrs",0.511798030738156,0.511798030738166,1.93064144950162e-14
+"b","pool_pw","lm weights + vcovCL HC1","V","educ_yrs",0.0120485322385201,0.0120485322385151,4.1926391215474e-13
+"b","pool_pw","lm weights + vcovCL HC1","b","2.employment",2.18679129007315,2.18679129007306,3.73663526937124e-14
+"b","pool_pw","lm weights + vcovCL HC1","V","2.employment",0.217180449744807,0.217180449744812,2.4665323697924e-14
+"b","pool_pw","lm weights + vcovCL HC1","b","3.employment",6.37453172440761,6.37453172440766,7.24528166477962e-15
+"b","pool_pw","lm weights + vcovCL HC1","V","3.employment",0.224426329150945,0.224426329150954,3.96991734718633e-14
+"b","pool_pw","lm weights + vcovCL HC1","b","2.region",0.454003075445229,0.454003075445162,1.47335868084302e-13
+"b","pool_pw","lm weights + vcovCL HC1","V","2.region",0.413582766614176,0.413582766614185,2.34885305908613e-14
+"b","pool_pw","lm weights + vcovCL HC1","b","3.region",-1.29888838313686,-1.29888838313688,1.60692736450116e-14
+"b","pool_pw","lm weights + vcovCL HC1","V","3.region",0.322219900197921,0.322219900197926,1.58495049813459e-14
+"b","pool_pw","lm weights + vcovCL HC1","b","4.region",1.34808550681074,1.34808550681065,7.01669153923655e-14
+"b","pool_pw","lm weights + vcovCL HC1","V","4.region",0.576079393350167,0.576079393350189,3.89295388036842e-14
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","income_k",0.0828293583143359,0.0828293583143358,1.84301398673926e-15
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","income_k",0.000138304813267858,0.000138304813267877,1.37382370315699e-13
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","debt_ratio",-3.16944268612078,-3.16944268612078,7.00579334964411e-16
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","debt_ratio",1.6478095845923,1.64780958459235,2.81630370785915e-14
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","2.employment",0.963506059578965,0.963506059578975,1.09466034272248e-14
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","2.employment",0.215241577067307,0.215241577067312,2.21795392457812e-14
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","3.employment",3.47037441592279,3.47037441592281,4.86270008702076e-15
+"b","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","3.employment",0.224393779344366,0.224393779344366,1.97906203615628e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","b","_cons",0.237993724039668,0.237993724039668,1.16623140915273e-16
+"b","fd_cluster","lm on the differences + vcovCL HC1","V","_cons",0.00888186451022994,0.00888186451022994,3.90621467818787e-16
+"b","fd_cluster","lm on the differences + vcovCL HC1","b","D.income_k",0.0753366211068656,0.0753366211068656,5.52631148195326e-16
+"b","fd_cluster","lm on the differences + vcovCL HC1","V","D.income_k",7.33455882797619e-05,7.33455882797619e-05,5.54328929957263e-16
+"b","fd_cluster","lm on the differences + vcovCL HC1","b","D.debt_ratio",-3.69684234780296,-3.69684234780295,1.44151955015551e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","V","D.debt_ratio",1.33744059661308,1.33744059661307,2.15828641012944e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","b","D.emp2",1.02619545589839,1.02619545589839,1.73101218602175e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","V","D.emp2",0.150117945478592,0.150117945478591,5.36186190323278e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","b","D.emp3",2.74770294397231,2.74770294397231,1.13135390991588e-15
+"b","fd_cluster","lm on the differences + vcovCL HC1","V","D.emp3",0.146658247194904,0.146658247194904,5.67760275603375e-16
+"b","cre_model","plm random on the Mundlak formula","error","Lapack routine dgesv: system is exactly singular: U[11,11] = 0",NA,NA,NA
+"u","fe_model","plm within","b","income_k",0.0756666817068519,0.0756666817068518,7.33627403489416e-16
+"u","fe_model","plm within","V","income_k",0.000123901863327804,0.000123901863327809,3.60957764587475e-14
+"u","fe_model","plm within","b","debt_ratio",-5.35962186053152,-5.35962186053151,9.94299720553842e-16
+"u","fe_model","plm within","V","debt_ratio",1.85139576901888,1.8513957690189,9.71462358286511e-15
+"u","fe_model","plm within","b","2.employment",1.71970024645903,1.71970024645903,2.58236405306372e-15
+"u","fe_model","plm within","V","2.employment",0.229161839781108,0.229161839781092,7.19439673351878e-14
+"u","fe_model","plm within","b","3.employment",2.50664261650782,2.50664261650782,1.5944845357408e-15
+"u","fe_model","plm within","V","3.employment",0.249918685153379,0.249918685153347,1.29160948574797e-13
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","income_k",0.0756666817068519,0.0756666817068518,7.33627403489416e-16
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","income_k",0.000133360818027947,0.000133360818027956,6.70711836900323e-14
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","debt_ratio",-5.35962186053152,-5.35962186053151,9.94299720553842e-16
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","debt_ratio",1.87346257351439,1.87346257351443,2.3348631453136e-14
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","2.employment",1.71970024645903,1.71970024645903,2.58236405306372e-15
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","2.employment",0.224245761150284,0.224245761150248,1.62390205375166e-13
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","b","3.employment",2.50664261650782,2.50664261650782,1.5944845357408e-15
+"u","fe_cluster","plm within, vcovHC sss x (N-k)/(N-k-1)","V","3.employment",0.266963210479407,0.266963210479337,2.62622643319188e-13
+"u","re_model","plm random, random.models within, between","b","_cons",-0.64106028296942,-0.641060282970471,1.63971967635568e-12
+"u","re_model","plm random, random.models within, between","V","_cons",2.66696473979055,2.66696473979186,4.91551810910083e-13
+"u","re_model","plm random, random.models within, between","b","income_k",0.111240674144174,0.111240674144173,8.10905016935466e-15
+"u","re_model","plm random, random.models within, between","V","income_k",0.000119363611402639,0.000119363611402643,3.1564079748544e-14
+"u","re_model","plm random, random.models within, between","b","debt_ratio",-5.29491599886171,-5.29491599886162,1.76128826384709e-14
+"u","re_model","plm random, random.models within, between","V","debt_ratio",1.86569201900561,1.86569201900567,3.30860611185222e-14
+"u","re_model","plm random, random.models within, between","b","educ_yrs",0.668834942828653,0.668834942828729,1.13705598073554e-13
+"u","re_model","plm random, random.models within, between","V","educ_yrs",0.0112883644649925,0.0112883644649971,4.09693787022604e-13
+"u","re_model","plm random, random.models within, between","b","2.employment",2.83357124831271,2.83357124831263,2.80536332412661e-14
+"u","re_model","plm random, random.models within, between","V","2.employment",0.220049780391204,0.220049780391206,9.71225383003771e-15
+"u","re_model","plm random, random.models within, between","b","3.employment",4.770890358288,4.77089035828786,2.97865883472146e-14
+"u","re_model","plm random, random.models within, between","V","3.employment",0.209278778482083,0.209278778482085,1.07426163377498e-14
+"u","re_model","plm random, random.models within, between","b","2.region",0.855072985894708,0.85507298589474,3.72639544604507e-14
+"u","re_model","plm random, random.models within, between","V","2.region",0.446718836747078,0.446718836747094,3.57880846731651e-14
+"u","re_model","plm random, random.models within, between","b","3.region",-0.749314441540065,-0.74931444154008,1.95578025894333e-14
+"u","re_model","plm random, random.models within, between","V","3.region",0.411289419217419,0.41128941921743,2.65888113858258e-14
+"u","re_model","plm random, random.models within, between","b","4.region",0.603083626499753,0.603083626499712,6.79296001558501e-14
+"u","re_model","plm random, random.models within, between","V","4.region",0.436116901013106,0.436116901013114,1.73107635817677e-14
+"u","re_cluster","plm random, vcovHC sss","b","_cons",-0.64106028296942,-0.641060282970471,1.63971967635568e-12
+"u","re_cluster","plm random, vcovHC sss","V","_cons",2.78963637488994,2.78963637489004,3.58183142131584e-14
+"u","re_cluster","plm random, vcovHC sss","b","income_k",0.111240674144174,0.111240674144173,8.10905016935466e-15
+"u","re_cluster","plm random, vcovHC sss","V","income_k",0.000117364475836607,0.000117364475836611,3.57968915929066e-14
+"u","re_cluster","plm random, vcovHC sss","b","debt_ratio",-5.29491599886171,-5.29491599886162,1.76128826384709e-14
+"u","re_cluster","plm random, vcovHC sss","V","debt_ratio",1.88110342291088,1.881103422911,6.23248833490484e-14
+"u","re_cluster","plm random, vcovHC sss","b","educ_yrs",0.668834942828653,0.668834942828729,1.13705598073554e-13
+"u","re_cluster","plm random, vcovHC sss","V","educ_yrs",0.0112951334317692,0.011295133431767,1.9428059087275e-13
+"u","re_cluster","plm random, vcovHC sss","b","2.employment",2.83357124831271,2.83357124831263,2.80536332412661e-14
+"u","re_cluster","plm random, vcovHC sss","V","2.employment",0.211207821092682,0.211207821092685,1.51125615485454e-14
+"u","re_cluster","plm random, vcovHC sss","b","3.employment",4.770890358288,4.77089035828786,2.97865883472146e-14
+"u","re_cluster","plm random, vcovHC sss","V","3.employment",0.236156828081615,0.236156828081622,2.67969014140737e-14
+"u","re_cluster","plm random, vcovHC sss","b","2.region",0.855072985894708,0.85507298589474,3.72639544604507e-14
+"u","re_cluster","plm random, vcovHC sss","V","2.region",0.511387860757833,0.511387860757848,2.8874299451756e-14
+"u","re_cluster","plm random, vcovHC sss","b","3.region",-0.749314441540065,-0.74931444154008,1.95578025894333e-14
+"u","re_cluster","plm random, vcovHC sss","V","3.region",0.552473895170001,0.552473895170016,2.67269935405201e-14
+"u","re_cluster","plm random, vcovHC sss","b","4.region",0.603083626499753,0.603083626499712,6.79296001558501e-14
+"u","re_cluster","plm random, vcovHC sss","V","4.region",0.467419263384229,0.467419263384245,3.39656289242173e-14
+"u","re_model","plm ercomp","sigma_u","",2.55119891622772,2.55119891622773,4.69991132000051e-15
+"u","be_model","plm between","b","_cons",-7.32297002651057,-7.32297002651161,1.41662793983068e-13
+"u","be_model","plm between","V","_cons",5.04575870274975,5.04575870274982,1.51381285935423e-14
+"u","be_model","plm between","b","income_k",0.248801768964945,0.248801768964941,1.82953458084314e-14
+"u","be_model","plm between","V","income_k",0.000929498500544084,0.000929498500544021,6.8119966665993e-14
+"u","be_model","plm between","b","debt_ratio",-2.15795799644252,-2.15795799644082,7.85917378935677e-13
+"u","be_model","plm between","V","debt_ratio",15.0174715499556,15.0174715499561,3.51309459483168e-14
+"u","be_model","plm between","b","educ_yrs",0.358657337813781,0.358657337813832,1.41928577258032e-13
+"u","be_model","plm between","V","educ_yrs",0.0109043926765859,0.0109043926765858,1.04995989057059e-14
+"u","be_model","plm between","b","2.employment",5.89694727831187,5.896947278312,2.15381803537978e-14
+"u","be_model","plm between","V","2.employment",1.58926848458683,1.58926848458681,9.08147330680835e-15
+"u","be_model","plm between","b","3.employment",9.06919851016185,9.0691985101618,4.89667537161602e-15
+"u","be_model","plm between","V","3.employment",0.900955081063352,0.900955081063342,1.12136883807402e-14
+"u","be_model","plm between","b","2.region",0.512244749748383,0.512244749748443,1.16170940061638e-13
+"u","be_model","plm between","V","2.region",0.393468929549658,0.393468929549658,2.82162819284322e-16
+"u","be_model","plm between","b","3.region",-0.782137342470516,-0.782137342470506,1.32011010961328e-14
+"u","be_model","plm between","V","3.region",0.375647255478093,0.375647255478094,1.32997207831445e-15
+"u","be_model","plm between","b","4.region",0.617655436995541,0.617655436995541,1.79747956243308e-16
+"u","be_model","plm between","V","4.region",0.377691524238261,0.377691524238262,1.02882387790539e-15
+"u","pool_cluster","lm + vcovCL HC1","b","_cons",-1.96867775812132,-1.96867775812007,6.35000380621403e-13
+"u","pool_cluster","lm + vcovCL HC1","V","_cons",2.57454042297199,2.57454042297192,2.86337740815159e-14
+"u","pool_cluster","lm + vcovCL HC1","b","income_k",0.148405530350438,0.148405530350428,6.78901515643118e-14
+"u","pool_cluster","lm + vcovCL HC1","V","income_k",0.000173131505713886,0.000173131505713887,5.63607386889773e-15
+"u","pool_cluster","lm + vcovCL HC1","b","debt_ratio",-5.72398864357706,-5.72398864357774,1.191688294307e-13
+"u","pool_cluster","lm + vcovCL HC1","V","debt_ratio",2.601659834839,2.60165983483919,7.06675524662905e-14
+"u","pool_cluster","lm + vcovCL HC1","b","educ_yrs",0.550300228643664,0.550300228643633,5.60861116860717e-14
+"u","pool_cluster","lm + vcovCL HC1","V","educ_yrs",0.0103792714471437,0.0103792714471436,1.23678755176607e-14
+"u","pool_cluster","lm + vcovCL HC1","b","2.employment",3.78689979726522,3.78689979726512,2.74411472888615e-14
+"u","pool_cluster","lm + vcovCL HC1","V","2.employment",0.256142605414762,0.256142605414759,1.04025460925791e-14
+"u","pool_cluster","lm + vcovCL HC1","b","3.employment",6.65860770374078,6.65860770374073,7.3363404568891e-15
+"u","pool_cluster","lm + vcovCL HC1","V","3.employment",0.289148055582991,0.289148055582982,3.09090625915253e-14
+"u","pool_cluster","lm + vcovCL HC1","b","2.region",0.537740319916608,0.537740319916496,2.08731879742642e-13
+"u","pool_cluster","lm + vcovCL HC1","V","2.region",0.457859627532728,0.457859627532737,2.14595766411624e-14
+"u","pool_cluster","lm + vcovCL HC1","b","3.region",-0.786014553702735,-0.78601455370282,1.07912809860567e-13
+"u","pool_cluster","lm + vcovCL HC1","V","3.region",0.482210286777294,0.482210286777304,2.08363833131956e-14
+"u","pool_cluster","lm + vcovCL HC1","b","4.region",0.596981310921549,0.596981310921462,1.46732561037302e-13
+"u","pool_cluster","lm + vcovCL HC1","V","4.region",0.391927206455078,0.391927206455084,1.58632746987252e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","_cons",-2.10992789553313,-2.10992789553147,7.87180286281566e-13
+"u","pool_pw","lm weights + vcovCL HC1","V","_cons",2.67068004701171,2.67068004701086,3.15439220069882e-13
+"u","pool_pw","lm weights + vcovCL HC1","b","income_k",0.146666236916553,0.146666236916541,8.38347001751967e-14
+"u","pool_pw","lm weights + vcovCL HC1","V","income_k",0.000174065118006977,0.000174065118006961,8.9537791419269e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","debt_ratio",-5.81902895317393,-5.81902895317396,6.41060457467882e-15
+"u","pool_pw","lm weights + vcovCL HC1","V","debt_ratio",2.57279506762513,2.57279506762499,5.60981304020052e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","educ_yrs",0.590670604974278,0.590670604974207,1.20670162998951e-13
+"u","pool_pw","lm weights + vcovCL HC1","V","educ_yrs",0.00960691096777583,0.00960691096777475,1.12314770655919e-13
+"u","pool_pw","lm weights + vcovCL HC1","b","2.employment",3.57166193579766,3.57166193579766,2.48673708672757e-16
+"u","pool_pw","lm weights + vcovCL HC1","V","2.employment",0.308689172902166,0.308689172902164,4.67554439452313e-15
+"u","pool_pw","lm weights + vcovCL HC1","b","3.employment",6.38574424282032,6.38574424282042,1.62732598039377e-14
+"u","pool_pw","lm weights + vcovCL HC1","V","3.employment",0.316517961361335,0.316517961361342,2.10456876415503e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","2.region",0.39315067069181,0.393150670691733,1.96685493449809e-13
+"u","pool_pw","lm weights + vcovCL HC1","V","2.region",0.537964207032448,0.537964207032455,1.34143676581596e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","3.region",-0.753047089534114,-0.753047089534159,5.9267164311787e-14
+"u","pool_pw","lm weights + vcovCL HC1","V","3.region",0.463603409410538,0.463603409410544,1.36501827033793e-14
+"u","pool_pw","lm weights + vcovCL HC1","b","4.region",0.367639438683661,0.367639438683617,1.17170925702892e-13
+"u","pool_pw","lm weights + vcovCL HC1","V","4.region",0.387426495290147,0.387426495290153,1.3611767473518e-14
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","income_k",0.0771945495470973,0.0771945495470969,5.03374993310543e-15
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","income_k",0.00015212998259216,0.000152129982592163,2.38748287217225e-14
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","debt_ratio",-5.54392232005223,-5.54392232005226,4.96643520980007e-15
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","debt_ratio",2.02322514928584,2.02322514928575,4.14846863144661e-14
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","2.employment",1.5076878474037,1.50768784740369,5.59644690489562e-15
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","2.employment",0.291140539097892,0.29114053909789,7.62671545546503e-15
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","b","3.employment",2.4002186532465,2.40021865324649,3.5153859735814e-15
+"u","fe_pw","lm + factor(unit), weights; vcovCL HC0 x Stata's factor","V","3.employment",0.348572680811859,0.348572680811854,1.35364821008554e-14
+"u","fd_cluster","lm on the differences + vcovCL HC1","b","_cons",0.464083247579506,0.464083247579506,1.19614641383382e-16
+"u","fd_cluster","lm on the differences + vcovCL HC1","V","_cons",0.0203222967015337,0.0203222967015337,6.82884814232985e-16
+"u","fd_cluster","lm on the differences + vcovCL HC1","b","D.income_k",0.0932449939999913,0.0932449939999913,2.97662903121979e-16
+"u","fd_cluster","lm on the differences + vcovCL HC1","V","D.income_k",0.000132757639270037,0.000132757639270037,8.16677803587762e-16
+"u","fd_cluster","lm on the differences + vcovCL HC1","b","D.debt_ratio",-5.09685928196877,-5.09685928196879,2.61389917956607e-15
+"u","fd_cluster","lm on the differences + vcovCL HC1","V","D.debt_ratio",1.916029077898,1.91602907789801,3.47663729355236e-15
+"u","fd_cluster","lm on the differences + vcovCL HC1","b","D.emp2",2.03305838028588,2.03305838028588,1.52903846691963e-15
+"u","fd_cluster","lm on the differences + vcovCL HC1","V","D.emp2",0.189526778775775,0.189526778775775,2.92893445400303e-16
+"u","fd_cluster","lm on the differences + vcovCL HC1","b","D.emp3",2.84453910367048,2.84453910367049,2.18567884332417e-15
+"u","fd_cluster","lm on the differences + vcovCL HC1","V","D.emp3",0.214780076933428,0.214780076933429,2.45532986218459e-15
+"u","cre_model","plm random on the Mundlak formula","error","Lapack routine dgesv: system is exactly singular: U[10,10] = 0",NA,NA,NA

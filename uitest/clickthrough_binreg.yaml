@@ -1,0 +1,865 @@
+# clickthrough_binreg.yaml
+#
+# The click-through of LOGIT_SPEC.md, Section 7, as data for uitest/run.mjs.
+# Each item has steps; each step has actions (do) and checks (check), and the
+# runner saves a screenshot after every step. Numeric checks name a source,
+# never a number: an R expression on binreg_fit() or ols_fit(), or st() on a
+# Stata reference file. uitest/expected.R evaluates the sources; the runner
+# passes a displayed number when it equals the source rounded to the digits
+# shown (within half a unit in the last digit). Quote Yes and No: YAML 1.1
+# reads them as booleans.
+
+analysis: Binary Regression (Logit/Probit)
+menu: Econometrics
+spec: LOGIT_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  bin: read_omv("data/sim_binary.omv")
+
+# Saved files from earlier versions, outside the repository; the runner opens
+# copies in its temporary folder
+  r3d: 'append_rows(bin, ybin = c(1, 0, 1), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+legacy:
+  legacy_1_0_0_binreg: ../legacy_1_0_0_binreg.omv
+  legacy_1_1_0_binreg: ../legacy_1_1_0_binreg.omv
+  ols_0.2.0: ../clickthrough_pw.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: binreg_fit(bin, "ybin", c("x1", "x2"), "f1")
+  u_ep: 'raidermetrics:::plot_effect_data(v_pc, "f1", "x2")$rows'
+  # 1.4.0's item U4 (D-6, IMPROVEMENTS_SPEC.md, Section 9.3; written in U5): cluster_id missing
+  # at rows 1 to 50, which only Clustered drops; the area under the ROC curve on each sample
+  u_dd: 'local({ d <- bin; d$cluster_id[1:50] <- NA; d })'
+  u_do: binreg_fit(u_dd, "ybin", c("x1", "x2"), "f1", cluster = "cluster_id")
+  u_dc: binreg_fit(u_dd, "ybin", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  u_ro: 'raidermetrics:::binreg_diag_roc(raidermetrics:::binreg_diag_design(u_do, u_dd, "ybin", c("x1", "x2"), "f1", cluster = "cluster_id"))'
+  u_rc: 'raidermetrics:::binreg_diag_roc(raidermetrics:::binreg_diag_design(u_dc, u_dd, "ybin", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id"))'
+  oim: binreg_fit(bin, "ybin", c("x1", "x2"), "f1")
+  probit: binreg_fit(bin, "ybin", c("x1", "x2"), "f1", link = "probit")
+  robust: binreg_fit(bin, "ybin", c("x1", "x2"), "f1", seType = "robust")
+  cluster: binreg_fit(bin, "ybin", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  pw_cluster: binreg_fit(bin, "ybin", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  cut03: binreg_fit(bin, "ybin", c("x1", "x2"), "f1", cutoff = 0.3)
+  reversed: binreg_fit(bin, "ybin_f", c("x1", "x2"), "f1", eventLevel = "No")
+  missing_x1: binreg_fit(edit(bin, "x1", 1:3, NA), "ybin", c("x1", "x2"), "f1")
+  ols_bin: ols_fit(bin, "x1", "x2", "f1")
+  ols_legacy: ols_fit(read_omv(legacy("ols_0.2.0")), "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  ols_lib: ols_fit(read_omv("data/sim_ols.omv"), "y", c("x1", "x2"), "f1")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"))'
+  x8_hier: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'binreg_fit(read_omv(legacy("legacy_1_0_0_binreg")), "ybin", c("x1", "x2"), "f1", seType = "robust")'
+  v_legacy: 'binreg_fit(read_omv(legacy("legacy_1_1_0_binreg")), "ybin", c("x1", "x2"), "f1", seType = "robust", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+# The model unless an item says otherwise: ybin on x1, x2 and f1, Logit, OIM
+  r3_add: binreg_fit(r3d, "ybin", c("x1", "x2"), "f1")
+  r3_filt: binreg_fit(r3f, "ybin", c("x1", "x2"), "f1")
+  r3_nox2: binreg_fit(r3d, "ybin", "x1", "f1")
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 89, 92 and
+  # 93's Stata references (st()) for the bundled model; the module's own
+  # functions on the same fit for the settings they do not cover
+  v_fit: binreg_fit(bin, "ybin", c("x1", "x2"), "f1")
+  v_pc: raidermetrics:::binreg_plot_context(v_fit, bin, "ybin", c("x1", "x2"), "f1")
+  v_mpf: 'raidermetrics:::plot_margins_data(v_pc, "x1", lines = "f1")$rows'
+  v_int: 'binreg_fit(bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  v_epi: 'raidermetrics:::plot_effect_data(raidermetrics:::binreg_plot_context(v_int, bin, "ybin", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"))), "x1", "x2")$rows'
+  stb: 'function(block, quantity, term = "", model = "logit", case = "oim") st("stata_diag_binreg", family = "binary", model = model, case = case, spec = "bundled", block = block, term = term, quantity = quantity)'
+  stg: 'function(block, g, quantity = "b") st("stata_diag_grids", family = "binary", model = "logit", case = "oim", spec = "bundled", block = block, eq = "", term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(block, term, col, quantity = "b") st("stata_diag_elas", family = "binary", model = "logit", case = "oim", spec = "bundled", block = block, eq = "", term = term, col = col, quantity = quantity)'
+setups:
+  model: &model
+    - open_library: Simulated binary data
+    - analysis: Binary Regression (Logit/Probit)
+    - assign: {Dependent Variable: [ybin], Covariates: [x1, x2], Factors: [f1]}
+
+items:
+  - id: "1"
+    title: Defaults
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {number: {table: modelFit, col: N}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "N")'}
+          - {number: {table: modelFit, col: Log likelihood}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "ll")'}
+          - {number: {table: modelFit, col: "LR χ²"}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "chi2")'}
+          - {number: {table: modelFit, col: df}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "df_m")'}
+          - {number: {table: modelFit, col: p}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "p")'}
+          - {number: {table: modelFit, col: "Pseudo R²"}, source: 'st("stata_binreg_fit", model = "logit", se_type = "oim", weights = "none", quantity = "r2_p")'}
+          - {number: {table: modelFit, col: AIC}, source: oim$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: oim$fit$bic}
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "x1", quantity = "b")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "x1", quantity = "se")'}
+          - {number: {table: coefs, row: x2, col: Estimate}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "x2", quantity = "b")'}
+          - {number: {table: coefs, row: x2, col: SE}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "x2", quantity = "se")'}
+          - {number: {table: coefs, row: "f1: Middle income", col: Estimate}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "2.f1", quantity = "b")'}
+          - {number: {table: coefs, row: "f1: Middle income", col: SE}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "2.f1", quantity = "se")'}
+          - {number: {table: coefs, row: "f1: High income", col: Estimate}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "3.f1", quantity = "b")'}
+          - {number: {table: coefs, row: "f1: High income", col: SE}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "3.f1", quantity = "se")'}
+          - {number: {table: coefs, row: Intercept, col: Estimate}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "_cons", quantity = "b")'}
+          - {number: {table: coefs, row: Intercept, col: SE}, source: 'st("stata_binreg_coef", model = "logit", se_type = "oim", weights = "none", term = "_cons", quantity = "se")'}
+          - {note: coefs, equals: "Event: ybin = 1."}
+          - numbers: {table: ame, fit: oim, from: ame, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+
+  - id: "2"
+    title: Probit
+    steps:
+      - name: probit
+        do: [*model, {radio: {link: probit}}]
+        check:
+          - {number: {table: modelFit, col: Log likelihood}, source: probit$fit$ll}
+          - {number: {table: modelFit, col: "LR χ²"}, source: probit$fit$chi2}
+          - numbers: {table: coefs, fit: probit, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "3"
+    title: Logit, Robust, then Clustered on cluster_id
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {column_visible: {table: modelFit, col: Log likelihood}}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: clustered
+        do:
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
+          - radio: {seType: cluster}
+        check:
+          - {column_visible: {table: modelFit, col: Log likelihood}}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "4"
+    title: Odds ratios
+    steps:
+      - name: odds ratios
+        do: [*model, {checkbox: {Odds ratios (logit only): true}}]
+        check:
+          - {visible: oddsRatios}
+          - {enabled: Odds ratios (logit only)}
+          - numbers: {table: oddsRatios, fit: oim, from: odds_ratios, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Odds ratio: estimate, SE: se}}
+          - {note: oddsRatios, equals: "The intercept row is the odds of the event when every covariate is 0 and every factor is at its reference level."}
+      - name: probit disables and hides
+        do: [{radio: {link: probit}}]
+        check:
+          - {disabled: Odds ratios (logit only)}
+          - {hidden: oddsRatios}
+      - name: logit restores
+        do: [{radio: {link: logit}}]
+        check:
+          - {enabled: Odds ratios (logit only)}
+          - {visible: oddsRatios}
+
+  - id: "5"
+    title: Marginal effects at the means
+    steps:
+      - name: model
+        do: [*model, {expand: Marginal Effects}]
+        check:
+          - {hidden: mem}
+      - name: MEMs on
+        do: [{checkbox: {Marginal effects at the means: true}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {visible: mem}
+          - numbers: {table: mem, fit: oim, from: mem, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - {no_blank: [coefs, ame, modelFit]}
+      - name: MEMs off
+        do: [{checkbox: {Marginal effects at the means: false}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {hidden: mem}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "6"
+    title: Predictive margins
+    steps:
+      - name: predictive margins
+        do: [*model, {expand: Marginal Effects}, {checkbox: {Predictive margins by factor level: true}}]
+        check:
+          - numbers: {table: predMargins, fit: oim, from: pred_margins, rows: [Low income, Middle income, High income], cols: {Predicted probability: estimate, SE: se}}
+          - {column_hidden: {table: predMargins, col: z}}
+          - {column_hidden: {table: predMargins, col: p}}
+
+      # With no factors the table would have no rows: it is hidden, and the
+      # explanation is a Notice (jamovi shows no footnote on a table with no
+      # rows; CONVENTIONS 5)
+      - name: no factors
+        do: [{unassign: {Factors: [f1]}}]
+        check:
+          - {no_error: true}
+          - {hidden: predMargins}
+          - {notice: "There are no factors in the model, so there are no predictive margins.", type: info}
+      # With no predictors the two marginal-effects tables would have no
+      # rows: both are hidden, with one Notice while either checkbox is on
+      - name: no predictors
+        do: [{unassign: {Covariates: [x1, x2]}}, {checkbox: {Marginal effects at the means: true}}]
+        check:
+          - {no_error: true}
+          - {hidden: ame}
+          - {hidden: mem}
+          - {notice: "With no predictors there are no marginal effects.", type: info}
+      - name: marginal effects off
+        do: [{checkbox: {Average marginal effects: false, Marginal effects at the means: false}}]
+        check:
+          - {no_error: true}
+          - {no_notice: "With no predictors there are no marginal effects."}
+
+  - id: "7"
+    title: Classification and AUC
+    steps:
+      - name: cutoff 0.5
+        do: [*model, {expand: Classification}, {checkbox: {Classification table: true}}, {checkbox: {Area under the ROC curve (AUC): true}}]
+        check:
+          - {number: {table: classStats, row: Sensitivity, col: "%"}, source: oim$classification$sensitivity}
+          - {number: {table: classStats, row: Specificity, col: "%"}, source: oim$classification$specificity}
+          - {number: {table: classStats, row: Correctly classified, col: "%"}, source: oim$classification$correct}
+          - {number: {table: modelFit, col: AUC}, source: oim$auc}
+      - name: cutoff 0.3
+        do: [{text: {Cutoff: 0.3}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {number: {table: classStats, row: Sensitivity, col: "%"}, source: cut03$classification$sensitivity}
+          - {number: {table: classStats, row: Specificity, col: "%"}, source: cut03$classification$specificity}
+          - {number: {table: classStats, row: Correctly classified, col: "%"}, source: cut03$classification$correct}
+          - {note: classCounts, equals: "Classified as the event when the predicted probability is at least 0.3."}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "8"
+    title: Probability weights under Model-based (OIM)
+    steps:
+      - name: weights with OIM
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+
+  - id: "9"
+    title: Clustered on cluster_id, with w
+    steps:
+      - name: weighted clustered
+        do:
+          - *model
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+          - expand: Classification
+          - checkbox: {Classification table: true, Area under the ROC curve (AUC): true}
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'cf(pw_cluster, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'cf(pw_cluster, "coefs", "x1", "se")'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: pw_cluster$fit$chi2}
+          - {note: modelFit, contains: "Sum of weights: 4,636.452."}
+          - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_cluster$fit$ll}
+          - {number: {table: modelFit, col: "Pseudo R²"}, source: pw_cluster$fit$r2_p}
+          - {note: modelFit, contains: "Pseudo R² is computed from the pseudo-likelihood."}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {column_hidden: {table: modelFit, col: AUC}}
+          - {note: modelFit, contains: "AIC and BIC are not shown: with probability weights the log likelihood is a pseudo-likelihood, so information criteria are not defined."}
+          - {note: modelFit, contains: "AUC is not shown with probability weights, because it describes the unweighted sample, not the population the weights represent."}
+          - {hidden: classCounts}
+          - {hidden: classStats}
+          - {number: {table: ame, row: x1, col: Effect}, source: 'cf(pw_cluster, "ame", "x1", "estimate")'}
+          - {number: {table: ame, row: x1, col: SE}, source: 'cf(pw_cluster, "ame", "x1", "se")'}
+
+  - id: "10"
+    title: Event level
+    steps:
+      - name: ybin_f, event Yes
+        do:
+          - open_library: Simulated binary data
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {selected: Event level, equals: "- None -"}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate}}
+          - {note: coefs, equals: "Event: ybin_f = Yes (the default; choose another level in Event level)."}
+      - name: event No
+        do: [{select: {Event level: "No"}}]
+        check:
+          - numbers: {table: coefs, fit: reversed, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate}}
+          - numbers: {table: ame, fit: reversed, from: ame, rows: [x1, x2], cols: {Effect: estimate}}
+          - {note: coefs, equals: "Event: ybin_f = No."}
+
+  - id: "11"
+    title: Toggles update in place
+    steps:
+      - name: model
+        do: *model
+        check:
+          - {visible: coefs}
+      - name: CI off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, ame]
+        check:
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {no_blank: [coefs, ame]}
+      - name: CI on
+        do: [{checkbox: {Confidence interval: true}}]
+        watch: [coefs, ame]
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {no_blank: [coefs, ame]}
+      - name: AME off and on
+        do: [{expand: Marginal Effects}, {checkbox: {Average marginal effects: false}}, {checkbox: {Average marginal effects: true}}]
+        watch: [coefs, modelFit]
+        check:
+          - {visible: ame}
+          - {no_blank: [coefs, modelFit]}
+      - name: odds ratios on and off
+        do: [{checkbox: {Odds ratios (logit only): true}}, {checkbox: {Odds ratios (logit only): false}}]
+        watch: [coefs, ame, modelFit]
+        check:
+          - {hidden: oddsRatios}
+          - {no_blank: [coefs, ame, modelFit]}
+
+  - id: "12"
+    title: The outcome rule
+    steps:
+      # A computed variable cannot be set to Nominal in 2.7.41, so its values
+      # are copied into a data variable, y12n, which is set to Nominal. Both
+      # edits come before the analysis opens.
+      - name: Continuous ybin + 1
+        do:
+          - open_library: Simulated binary data
+          - compute: {name: y12, formula: ybin + 1}
+          - copy_to_data: {from: y12, name: y12n, measure: nominal}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [y12], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {error: "The dependent variable 'y12' must be coded 0 and 1, or have exactly two levels. It has the values 1, 2. It has two values, so set its measure type to Nominal and choose the event level."}
+      - name: Nominal copy of ybin + 1
+        do:
+          - unassign: {Dependent Variable: [y12]}
+          - assign: {Dependent Variable: [y12n]}
+        check:
+          - {no_error: true}
+          - {note: coefs, equals: "Event: y12n = 2 (the default; choose another level in Event level)."}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: f1 as the outcome
+        do:
+          - unassign: {Dependent Variable: [y12n], Factors: [f1]}
+          - assign: {Dependent Variable: [f1]}
+        check:
+          - {error: "The dependent variable 'f1' must be coded 0 and 1, or have exactly two levels. It has the values Low income, Middle income, High income."}
+
+  - id: "13"
+    title: Missing values, and an empty dataset
+    steps:
+      - name: missing x1
+        do:
+          - open_library: Simulated binary data
+          - clear_cells: {column: x1, rows: [1, 3]}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: missing_x1$fit$n}
+          - {notice: "3 rows were excluded because they have missing values.", type: info}
+          - numbers: {table: coefs, fit: missing_x1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+      - name: empty dataset
+        do:
+          - new_file: true
+          - analysis: Binary Regression (Logit/Probit)
+        check:
+          - {no_error: true}
+          - {box: Dependent Variable, equals: []}
+
+  - id: "14"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated binary data
+          - data_weights: w
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - numbers: {table: coefs, fit: oim, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "15"
+    title: Syntax mode
+    steps:
+      - name: item 9 in syntax mode, run in R
+        do:
+          - *model
+          - syntax_mode: true
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - {syntax: "raidermetrics::binreg(", contains: "weights = w"}
+          - syntax_run:
+              data: data/sim_binary.omv
+              numbers:
+                - {table: coefs, row: x1, col: est, source: 'cf(pw_cluster, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: x1, col: se, source: 'cf(pw_cluster, "coefs", "x1", "se")'}
+                - {table: modelFit, row: 1, col: chi2, source: pw_cluster$fit$chi2}
+                - {table: modelFit, row: 1, col: ll, source: pw_cluster$fit$ll}
+                - {table: ame, row: x1, col: est, source: 'cf(pw_cluster, "ame", "x1", "estimate")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::binreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_binary.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Area under the ROC curve, with SE": true}}, {expand: "Marginal Effects"}, {checkbox: {"Elasticity (ey/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::binreg(", contains: "rocArea = TRUE"}
+          - syntax_run:
+              data: data/sim_binary.omv
+              numbers:
+                - {table: rocArea, row: 1, col: area, source: 'stb("roc", "area")'}
+                - {table: genElas, row: 1, col: est, source: 'ste("el_avg", "x1", "eyex")'}
+
+  - id: "16"
+    title: Save and reopen
+    steps:
+      - name: binreg and ols analyses
+        do:
+          - *model
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [x1], Covariates: [x2], Factors: [f1]}
+          - save_as: binreg_and_ols.omv
+        check:
+          - {title_contains: binreg_and_ols}
+      - name: reopened
+        do: [{reopen: binreg_and_ols.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Binary Regression (Logit/Probit)}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: modelFit, col: N, analysis: Binary Regression (Logit/Probit)}, source: oim$fit$n}
+          - {number: {table: coefs, row: x2, col: Estimate, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_bin, "coefs", "x2", "estimate")'}
+          - {number: {table: coefs, row: x2, col: SE, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_bin, "coefs", "x2", "se")'}
+      - name: file saved under 0.2.0
+        do: [{open_legacy: ols_0.2.0}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_legacy, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE, analysis: Linear Regression (Robust SE)}, source: 'cf(ols_legacy, "coefs", "x1", "se")'}
+          - {number: {table: modelFit, col: Clusters, analysis: Linear Regression (Robust SE)}, source: ols_legacy$fit$n_clusters}
+
+  - id: "17"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data]}
+      - name: Simulated OLS data
+        do:
+          - open_library: Simulated OLS data
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {columns: [y, x1, x2, f1, cluster_id, w]}
+          - numbers: {table: coefs, fit: ols_lib, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: Simulated binary data
+        do: [{open_library: Simulated binary data}]
+        check:
+          - {columns: [x1, x2, f1, cluster_id, w, ybin, ybin_f]}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+          - {levels: ybin_f, equals: ["No", "Yes"]}
+          - {measure: ybin, equals: continuous}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated binary data
+          - rename: {x1: "x one"}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: oim$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(oim, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(oim, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {ybin: 1, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {ybin: 0, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {ybin: 1, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: ybin}]
+        check:
+          - {error: "Argument 'dep' contains 'ybin' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [ybin]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(bin$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_binreg reopened
+        do: [{open_legacy: legacy_1_0_0_binreg}, {edit_analysis: Binary Regression (Logit/Probit)}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The 1.1.0 file (V9)
+  # is V7's
+  - id: "V1"
+    title: 1.2.0, the area under the ROC curve with its SE and interval
+    steps:
+      - name: the ROC area ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Area under the ROC curve, with SE": true}}]
+        check:
+          - {number: {table: rocArea, row: 1, col: Area}, source: 'stb("roc", "area")'}
+          - {number: {table: rocArea, row: 1, col: SE}, source: 'stb("roc", "se")'}
+          - {number: {table: rocArea, row: 1, col: Lower}, source: 'stb("roc", "lb")'}
+          - {number: {table: rocArea, row: 1, col: Upper}, source: 'stb("roc", "ub")'}
+          - {note: rocArea, text_source: 'sprintf("%s events and %s non-events. DeLong, DeLong and Clarke-Pearson''s standard error; the interval is clipped to 0 and 1.", format(sum(bin$ybin == 1), big.mark = ","), format(sum(bin$ybin == 0), big.mark = ","))', equals: from_source}
+  - id: "V2"
+    title: 1.2.0, Hosmer-Lemeshow with its groups table, then 5 groups
+    steps:
+      - name: 10 groups and the table
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Hosmer–Lemeshow test": true, Groups table: true}}]
+        check:
+          - {number: {table: hlTest, row: 1, col: "χ²"}, source: 'stb("hl10", "chi2")'}
+          - {number: {table: hlTest, row: 1, col: df}, source: 'stb("hl10", "df")'}
+          - {number: {table: hlTest, row: 1, col: p}, source: 'stb("hl10", "p")'}
+          - {number: {table: hlTest, row: 1, col: Groups}, source: 'stb("hl10", "m")'}
+          - {number: {table: hlGroupsTable, row: 1, col: Upper cutoff}, source: 'stb("hltab10", "cut", "1")'}
+          - {number: {table: hlGroupsTable, row: 1, col: Observed}, source: 'stb("hltab10", "obs1", "1")'}
+          - {number: {table: hlGroupsTable, row: 1, col: Expected}, source: 'stb("hltab10", "exp1", "1")'}
+          - {number: {table: hlGroupsTable, row: 10, col: Total}, source: 'stb("hltab10", "n", "10")'}
+          - {note: hlTest, equals: "The result depends on the number of groups, and the test has low power: a large p-value is weak evidence of fit."}
+      - name: 5 groups
+        do: [{text: {Groups: 5}}]
+        check:
+          - {number: {table: hlTest, row: 1, col: "χ²"}, source: 'stb("hl5", "chi2")'}
+          - {number: {table: hlTest, row: 1, col: df}, source: 'stb("hl5", "df")'}
+  - id: "V3"
+    title: 1.2.0, the ROC curve
+    steps:
+      - name: the ROC curve ticked
+        do: [*model, {expand: Plots}, {checkbox: {ROC curve: true}}]
+        check:
+          - {image_drawn: rocPlot}
+          - {no_error: true}
+          - {no_notice: "The ROC curve is not drawn with probability weights: it is defined for unweighted data."}
+  - id: "V4"
+    title: 1.2.0, the link test, logit then probit
+    steps:
+      - name: logit
+        do: [*model, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stb("link", "b", "_hat")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: Estimate}, source: 'stb("link", "b", "_hatsq")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: SE}, source: 'stb("link", "se", "_hatsq")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stb("link", "stat", "_hatsq")'}
+          - {note: linkTest, equals: "The model refitted on its linear predictor and its square. A nonzero coefficient on the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."}
+      - name: probit
+        do: [{radio: {link: probit}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stb("link", "b", "_hat", model = "probit")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stb("link", "stat", "_hatsq", model = "probit")'}
+  - id: "V5"
+    title: 1.2.0, the margins plot, then by f1
+    steps:
+      - name: x1, one curve
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "se")'}
+      - name: Lines by f1
+        do: [{assign_from: {supplier: 4, box: Lines by, vars: [f1]}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpf$estimate[1]'}
+          - {number: {table: mpTable, row: 101, col: Estimate}, source: 'v_mpf$estimate[101]'}
+          - {number: {table: mpTable, row: 150, col: SE}, source: 'v_mpf$se[150]'}
+          - {text: {table: mpTable, row: 101, col: f1}, equals: High income}
+  - id: "V6"
+    title: 1.2.0, the effect plot with an interaction
+    steps:
+      - name: x1 x x2, the effect of x1 across x2
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'v_epi$estimate[1]'}
+          - {number: {table: epTable, row: 25, col: Effect}, source: 'v_epi$estimate[25]'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'v_epi$se[50]'}
+  - id: "V7"
+    title: 1.2.0, the elasticities
+    steps:
+      - name: the three kinds
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {number: {table: genElas, row: [x1, ey/ex], col: Estimate}, source: 'ste("el_avg", "x1", "eyex")'}
+          - {number: {table: genElas, row: [x1, ey/ex], col: SE}, source: 'ste("el_avg", "x1", "eyex", "se")'}
+          - {number: {table: genElas, row: [x2, dy/ex], col: Estimate}, source: 'ste("el_avg", "x2", "dyex")'}
+          - {number: {table: genElas, row: [x2, ey/dx], col: z}, source: 'ste("el_avg", "x2", "eydx") / ste("el_avg", "x2", "eydx", "se")'}
+          - {note: genElas, equals: "Factors have no elasticity and are not listed."}
+  - id: "V8"
+    title: 1.2.0, probability weights, the hidden items
+    steps:
+      - name: weighted and robust, the ROC area, Hosmer-Lemeshow and the ROC curve
+        do: [*model, {radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}, {expand: Diagnostics}, {checkbox: {"Area under the ROC curve, with SE": true, "Hosmer–Lemeshow test": true}}, {expand: Plots}, {checkbox: {ROC curve: true}}]
+        check:
+          - {image_absent: rocPlot}
+          - {text: {table: rocArea, row: 1, col: Area}, equals: ""}
+          - {text: {table: hlTest, row: 1, col: "χ²"}, equals: ""}
+          - {notice: "The ROC curve is not drawn with probability weights: it is defined for unweighted data."}
+  - id: "V9"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_binreg reopened
+        do: [{open_legacy: legacy_1_1_0_binreg}, {edit_analysis: Binary Regression (Logit/Probit)}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: rocArea}
+          - {hidden: hlTest}
+          - {hidden: hlGroupsTable}
+          - {hidden: linkTest}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: rocPlot}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the predicted probability saved
+    steps:
+      - name: Predicted probability ticked
+        do: [*model, {expand: Save}, {checkbox: {Predicted probability: true}}]
+        check:
+          - column:
+              name: Predicted probability of 1 (ybin)
+              rows: {1: 'at_row(u_f, 1)', 2: 'at_row(u_f, 2)', 2000: 'at_row(u_f, 2000)'}
+  - id: "U2"
+    title: 1.4.0, the effect plot's values opened as data (a focal factor, so a Line column)
+    steps:
+      - name: f1 across x2, the Action clicked
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [f1]}},
+             {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true}},
+             {open_data: {button: "Open plotted values as data#2", title: "Plotted values: Effect Plot, Binary Regression (Logit/Probit)"}}]
+        check:
+          - title_contains: "Plotted values: Effect Plot, Binary Regression (Logit/Probit)"
+          - columns: [f1, x2, Effect, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_ep)
+          - measure: Effect
+            equals: continuous
+          - measure: f1
+            equals: nominal
+          - column: {name: Effect, rows: {1: 'u_ep$estimate[1]', 51: 'u_ep$estimate[51]'}}
+          - column: {name: SE, rows: {51: 'u_ep$se[51]'}}
+          - column: {name: Upper, rows: {1: 'u_ep$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated binary data
+  # 1.4.0's items U3 (setSize2, IMPROVEMENTS_SPEC.md, Section 7) and U4 (D-6, Section 9.3),
+  # written in U5 (Section 11.4). U3: the margins plot by f1 has a legend strip below it, B,
+  # and its panel, M; a resize scales M and keeps B, so the element is M x scale + B with the
+  # scales jamovi sends (and the PNG that times the device pixel ratio)
+  - id: "U3"
+    title: 1.4.0, the margins plot with a legend strip (Lines by f1) resized, the panel scaled and the strip kept (M 500 x 400, B 0 x 50)
+    steps:
+      - name: x1, Lines by f1, at the default size
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {assign_from: {supplier: 4, box: Lines by, vars: [f1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 400], b: [0, 50]}
+      - name: resized by 50 px each way
+        do: [{resize_image: {image: marginsPlot, keys: 5}}]
+        check:
+          - {image_changed: marginsPlot}
+          - image_size: {image: marginsPlot, m: [500, 400], b: [0, 50]}
+  # U4: the ROC curve's clearWith holds seType and cluster (D-6, the owner's (a) at Stop 1),
+  # so it redraws when Clustered drops the rows whose cluster value is missing, and again when
+  # it no longer does; the area's table beside it follows the same rows
+  - id: "U4"
+    title: 1.4.0, the ROC curve redraws when Standard Errors is switched to and from Clustered (cluster_id missing at rows 1 to 50)
+    steps:
+      - name: Model-based (OIM) with cluster_id assigned (rows 1 to 50 kept), the ROC curve and its area
+        do:
+          - open_library: Simulated binary data
+          - clear_cells: {column: cluster_id, rows: [1, 50]}
+          - analysis: Binary Regression (Logit/Probit)
+          - assign: {Dependent Variable: [ybin], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [cluster_id]}
+          - expand: Diagnostics
+          - checkbox: {"Area under the ROC curve, with SE": true}
+          - expand: Plots
+          - checkbox: {ROC curve: true}
+        check:
+          - {image_drawn: rocPlot}
+          - {number: {table: modelFit, col: N}, source: u_do$fit$n}
+          - {number: {table: rocArea, row: 1, col: SE}, source: u_ro$se}
+      - name: Clustered drops rows 1 to 50, and the ROC curve redraws
+        do: [{radio: {seType: cluster}}]
+        check:
+          - {image_changed: rocPlot}
+          - {number: {table: modelFit, col: N}, source: u_dc$fit$n}
+          - {number: {table: rocArea, row: 1, col: SE}, source: u_rc$se}
+      - name: back to Model-based (OIM), and the ROC curve redraws
+        do: [{radio: {seType: oim}}]
+        check:
+          - {image_changed: rocPlot}
+          - {number: {table: modelFit, col: N}, source: u_do$fit$n}
+          - {number: {table: rocArea, row: 1, col: SE}, source: u_ro$se}

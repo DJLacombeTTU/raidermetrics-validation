@@ -1,0 +1,520 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  edge
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/21a_stata_brant_omitted.log
+  log type:  text
+ opened on:  29 Oct 2026, 17:26:14
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run 29 Oct 2026 17:26:14
+
+. display "Tight tolerances: `TOL'"
+Tight tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+
+. 
+. * ---------------------------------------------------------------- packages
+. which brant
+%USERPROFILE%\ado\plus\b\brant.ado
+*! version 4.0.0 2017-08-23 | long freese | stata 15 parameter naming fix
+
+. quietly findfile brant.ado
+
+. display as text "  brant is read from `r(fn)'"
+  brant is read from %USERPROFILE%\ado\plus/b/brant.ado
+
+. 
+. * ------------------------------------------- script 21's frame and programs
+. capture frame drop F_edge
+
+. frame create F_edge str24 case str4 data str12 model str8 link str8 se_type str10 weights str8 tol ///
+>     str6 block str40 term str40 col str24 quantity double value str244 strvalue
+
+. 
+. * Labels of the current fit: case, data, model, link, se_type, weights, tol
+. capture program drop setc
+
+. program define setc
+  1.     args case data model link se wt tol
+  2.     global C_case "`case'"
+  3.     global C_data "`data'"
+  4.     global C_model "`model'"
+  5.     global C_link "`link'"
+  6.     global C_se "`se'"
+  7.     global C_wt "`wt'"
+  8.     global C_tol "`tol'"
+  9. end
+
+. 
+. * Post one row, labeled with the current fit. `value' must be an expression
+. * without spaces.
+. capture program drop prow
+
+. program define prow
+  1.     args block term col quantity value strvalue
+  2.     frame post F_edge ("$C_case") ("$C_data") ("$C_model") ("$C_link") ("$C_se") ("$C_wt") ("$C_tol") ///
+>         ("`block'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * The canonical name of a column of r(table), as in script 22. $G_EQS holds
+. * gologit2's equation names in order (empty for ologit and oprobit).
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local eq ""
+  3.     local nm "`t'"
+  4.     if ustrregexm("`t'", "^([^:]*):(.*)$") {
+  5.         local eq = ustrregexs(1)
+  6.         local nm = ustrregexs(2)
+  7.     }
+  8.     if ustrregexm("`nm'", "^([0-9]+)[a-z]*\.(.+)$") local nm = ustrregexs(1) + "." + ustrregexs(2)
+  9.     if "`eq'" == "/" | substr("`nm'", 1, 1) == "/" {
+ 10.         return local name = subinstr("`nm'", "/", "", 1)
+ 11.         exit
+ 12.     }
+ 13.     local eqs "$G_EQS"
+ 14.     if "`eqs'" != "" & "`eq'" != "" {
+ 15.         local j : list posof "`eq'" in eqs
+ 16.         assert `j' > 0
+ 17.         return local name "eq`j':`nm'"
+ 18.         exit
+ 19.     }
+ 20.     return local name "`nm'"
+ 21. end
+
+. 
+. * Post the rows b, se, z, pvalue, ll and ul of the matrix `T' (an r(table))
+. capture program drop post_table
+
+. program define post_table
+  1.     args block T
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             prow `block' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13. end
+
+. 
+. * The messages a command printed, from the text log `file' of its run: every
+. * line that is a warning, a note or an error message, as quoted (block msg,
+. * quantity line<k>, the text in strvalue, double quotes shown as '), the
+. * number of iteration lines marked "(not concave)" and "(backed up)", and,
+. * when the return code `rc' is not 0, the last line printed (last_line, the
+. * error message). A line Stata wrapped is joined first: its continuation
+. * lines begin "> ". emsgs replaces r(), so results are read before it runs.
+. capture program drop emsgs
+
+. program define emsgs
+  1.     args file rc
+  2.     local k = 0
+  3.     local nc = 0
+  4.     local bu = 0
+  5.     local last ""
+  6.     tempname fh
+  7.     file open `fh' using "`file'", read text
+  8.     file read `fh' line
+  9.     local eof = r(eof)
+ 10.     while `eof' == 0 {
+ 11.         local t `"`macval(line)'"'
+ 12.         file read `fh' line
+ 13.         local eof = r(eof)
+ 14.         while `eof' == 0 & substr(`"`macval(line)'"', 1, 2) == "> " {
+ 15.             local more = substr(`"`macval(line)'"', 3, .)
+ 16.             local t `"`macval(t)'`macval(more)'"'
+ 17.             file read `fh' line
+ 18.             local eof = r(eof)
+ 19.         }
+ 20.         local t = strtrim(subinstr(`"`macval(t)'"', `"""', "'", .))
+ 21.         if `"`macval(t)'"' != "" local last `"`macval(t)'"'
+ 22.         if strpos(`"`macval(t)'"', "(not concave)") local ++nc
+ 23.         else if strpos(`"`macval(t)'"', "(backed up)") local ++bu
+ 24.         else if ustrregexm(`"`macval(t)'"', "(WARNING|Warning|[Nn]ote:|convergence not achieved|completely determined|predicted probabilit|not allowed|categories|conformability|can be retained|cannot be computed|r\([0-9]+\);)") {
+ 25.             local ++k
+ 26.             local t = usubstr(`"`macval(t)'"', 1, 244)
+ 27.             prow msg "" "" line`k' . `"`macval(t)'"'
+ 28.         }
+ 29.     }
+ 30.     file close `fh'
+ 31.     prow msg "" "" n_not_concave `nc'
+ 32.     prow msg "" "" n_backed_up `bu'
+ 33.     if `rc' != 0 {
+ 34.         local last = usubstr(`"`macval(last)'"', 1, 244)
+ 35.         prow msg "" "" last_line . `"`macval(last)'"'
+ 36.     }
+ 37. end
+
+. 
+. * Clear r(): an r-class program that returns nothing leaves r() empty
+. capture program drop rclear
+
+. program define rclear, rclass
+  1.     return clear
+  2. end
+
+. 
+. * Run the command line `0' under capture noisily and record it: the return
+. * code, the messages it printed (emsgs), and, when the return code is 0 or
+. * the command still posted e(b), r(table), the e() results, the omitted
+. * terms, the rank of e(V) and e(cat). For gologit2 also the count of
+. * in-sample rows with a negative predicted probability.
+. capture program drop efit
+
+. program define efit
+  1.     display as text _n "==== $C_case ($C_data, $C_model, $C_link, $C_se, $C_wt, $C_tol): `0'"
+  2.     * Stata adds .log to a text log's name without an extension, so the
+.     * temporary log is named with it, and erased after reading
+.     tempfile msgfile
+  3.     tempname T B
+  4.     * Only this command's results are read: e() and r() are cleared first
+.     ereturn clear
+  5.     rclear
+  6.     quietly log using "`msgfile'.log", text name(msgs) replace
+  7.     capture noisily `0'
+  8.     local rc = _rc
+  9.     * r(table) is copied at once (without one, the copy is a 1 x 1 missing)
+.     capture matrix `T' = r(table)
+ 10.     quietly log close msgs
+ 11.     prow fit "" "" rc `rc'
+ 12.     emsgs "`msgfile'.log" `rc'
+ 13.     erase "`msgfile'.log"
+ 14.     local posted = 0
+ 15.     if `rc' != 0 {
+ 16.         display as text "  return code `rc'"
+ 17.         * Estimates were posted only if e(b), e(V) and e(cmd) all exist
+.         * (ologit leaves a stub e(b) after r(148), with neither of the others)
+.         capture confirm matrix e(b)
+ 18.         local nob = _rc
+ 19.         capture confirm matrix e(V)
+ 20.         if `nob' | _rc | "`e(cmd)'" == "" exit
+ 21.         local posted = 1
+ 22.         prow fit "" "" posted_after_error 1
+ 23.         display as text "  e(b) was posted: recorded"
+ 24.     }
+ 25.     * A command that stopped before its table: the table of e(b) and e(V)
+.     if missing(rownumb(`T', "b")) {
+ 26.         assert `posted'
+ 27.         quietly ereturn display
+ 28.         matrix `T' = r(table)
+ 29.     }
+ 30.     assert !missing(rownumb(`T', "b"))
+ 31.     matrix `B' = e(b)
+ 32.     global G_EQS ""
+ 33.     if "`e(cmd)'" == "gologit2" {
+ 34.         local eqs : coleq `B'
+ 35.         local eqs : list uniq eqs
+ 36.         global G_EQS "`eqs'"
+ 37.     }
+ 38.     post_table coef `T'
+ 39.     foreach s in N N_clust ll ll_0 chi2 df_m p r2_p rank k_cat converged ic {
+ 40.         prow fit "" "" `s' e(`s')
+ 41.     }
+ 42.     foreach s in chi2type vce {
+ 43.         prow fit "" "" `s' . "`e(`s')'"
+ 44.     }
+ 45.     local names : colfullnames `B'
+ 46.     local omitted ""
+ 47.     foreach t of local names {
+ 48.         if ustrregexm("`t'", "(^|:)[0-9]*o\.") local omitted "`omitted' `t'"
+ 49.     }
+ 50.     local omitted = strtrim("`omitted'")
+ 51.     prow fit "" "" omitted . "`omitted'"
+ 52.     mata: st_numscalar("E_RANK_V", rank(st_matrix("e(V)")))
+ 53.     prow fit "" "" rank_V scalar(E_RANK_V)
+ 54.     tempname C
+ 55.     capture matrix `C' = e(cat)
+ 56.     if _rc == 0 {
+ 57.         forvalues j = 1/`=colsof(`C')' {
+ 58.             prow fit "`j'" "" cat `C'[1,`j']
+ 59.         }
+ 60.     }
+ 61.     display as text "  N = " e(N) ", converged = " e(converged) ", iterations = " e(ic) ", rank of e(V) = " ///
+>         scalar(E_RANK_V) " of " colsof(`B') "; `e(chi2type)' chi2(" e(df_m) ") = " %21.0g e(chi2) "; omitted:`omitted'"
+ 62.     if "`e(cmd)'" == "gologit2" {
+ 63.         local J = e(k_cat)
+ 64.         local vl ""
+ 65.         forvalues j = 1/`J' {
+ 66.             tempvar p`j'
+ 67.             local vl "`vl' `p`j''"
+ 68.         }
+ 69.         capture quietly predict double `vl' if e(sample)
+ 70.         if _rc {
+ 71.             assert `posted'
+ 72.             prow neg "" "" n_negative .
+ 73.             display as text "  no prediction after the error"
+ 74.         }
+ 75.         else {
+ 76.             local cond "0"
+ 77.             foreach v of local vl {
+ 78.                 local cond "`cond' | `v' < 0"
+ 79.             }
+ 80.             quietly count if e(sample) & (`cond')
+ 81.             prow neg "" "" n_negative r(N)
+ 82.             display as text "  in-sample rows with a negative predicted probability: " r(N)
+ 83.         }
+ 84.     }
+ 85.     global G_EQS ""
+ 86. end
+
+. 
+. * brant, detail after the current ologit fit, under capture noisily, with
+. * its messages (emsgs; rows labeled model brant)
+. capture program drop ebrant
+
+. program define ebrant
+  1.     display as text _n "==== $C_case: brant, detail"
+  2.     tempfile msgfile
+  3.     tempname M C D P
+  4.     rclear
+  5.     quietly log using "`msgfile'.log", text name(msgs) replace
+  6.     capture noisily brant, detail
+  7.     local rc = _rc
+  8.     * brant's results are read before emsgs replaces r()
+.     if `rc' == 0 {
+  9.         scalar `C' = r(chi2)
+ 10.         scalar `D' = r(df)
+ 11.         scalar `P' = r(p)
+ 12.         matrix `M' = r(ivtests)
+ 13.     }
+ 14.     quietly log close msgs
+ 15.     prow brant "_all" "" rc `rc'
+ 16.     emsgs "`msgfile'.log" `rc'
+ 17.     erase "`msgfile'.log"
+ 18.     if `rc' != 0 exit
+ 19.     prow brant "_all" "" chi2 scalar(`C')
+ 20.     prow brant "_all" "" df scalar(`D')
+ 21.     prow brant "_all" "" p scalar(`P')
+ 22.     local rn : rownames `M'
+ 23.     forvalues i = 1/`=rowsof(`M')' {
+ 24.         local ri : word `i' of `rn'
+ 25.         canon `ri'
+ 26.         prow brant "`r(name)'" "" chi2 `M'[`i',1]
+ 27.         prow brant "`r(name)'" "" p `M'[`i',2]
+ 28.     }
+ 29. end
+
+. 
+. * The row count and sum of a constructed variable, or its count in each
+. * category (`kind' = cat), so the R tests can confirm their copy
+. capture program drop edata
+
+. program define edata
+  1.     args v kind
+  2.     global C_case "data"
+  3.     global C_model ""
+  4.     global C_link ""
+  5.     global C_se ""
+  6.     global C_wt ""
+  7.     global C_tol ""
+  8.     quietly summarize `v'
+  9.     prow data "`v'" "" n r(N)
+ 10.     prow data "`v'" "" sum r(sum)
+ 11.     if "`kind'" == "cat" {
+ 12.         quietly levelsof `v', local(vals)
+ 13.         foreach c of local vals {
+ 14.             quietly count if `v' == `c'
+ 15.             prow data "`v'" "`c'" count r(N)
+ 16.         }
+ 17.     }
+ 18. end
+
+. 
+. * ============================================================ sim_ordinal
+. use "validation/data/sim_ordinal.dta", clear
+
+. assert _N == 2000
+
+. global C_data "ord"
+
+. generate double x3 = x1 + x2
+
+. edata x3
+
+. 
+. * (a) The collinear model: ologit omits x3; brant's results are behavior
+. setc collinear ord ologit logit oim none tight
+
+. efit ologit y_ord x1 x2 i.f1 x3, `TOL'
+
+==== collinear (ord, ologit, logit, oim, none, tight): ologit y_ord x1 x2 i.f1 x3, tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+
+note: x3 omitted because of collinearity.
+Iteration 0:  Log likelihood = -2938.6775  
+Iteration 1:  Log likelihood = -2757.7386  
+Iteration 2:  Log likelihood = -2754.7779  
+Iteration 3:  Log likelihood = -2754.7719  
+Iteration 4:  Log likelihood = -2754.7719  
+Iteration 5:  Log likelihood = -2754.7719  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 367.81
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2754.7719                             Pseudo R2     = 0.0626
+
+--------------------------------------------------------------------------------
+         y_ord | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4801578   .0416302    11.53   0.000     .3985641    .5617515
+            x2 |  -.4077766   .0316301   -12.89   0.000    -.4697706   -.3457827
+               |
+            f1 |
+Middle income  |   .3864736   .0939169     4.12   0.000     .2023999    .5705473
+  High income  |   1.074338   .1073834    10.00   0.000     .8638702    1.284805
+               |
+            x3 |          0  (omitted)
+---------------+----------------------------------------------------------------
+         /cut1 |  -2.033525   .0889576                     -2.207878   -1.859171
+         /cut2 |  -.3682156   .0680857                      -.501661   -.2347702
+         /cut3 |   1.365419   .0744717                      1.219457    1.511381
+         /cut4 |   3.200048   .1064258                      2.991457    3.408639
+--------------------------------------------------------------------------------
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 8 of 10; LR chi2(4) =  367.8113194692996331; omitted:y_ord:o.x3
+
+. assert strpos("`e(omitted)'`: colfullnames e(b)'", "o.x3") > 0
+
+. setc collinear ord brant logit oim none tight
+
+. ebrant
+
+==== collinear: brant, detail
+
+Estimated coefficients from binary logits
+
+--------------------------------------------------------------
+    Variable |  y_gt_1      y_gt_2      y_gt_3      y_gt_4    
+-------------+------------------------------------------------
+          x1 |     0.551       0.487       0.411       0.509  
+             |      6.88        9.28        7.82        5.75  
+          x2 |    -0.508      -0.381      -0.388      -0.418  
+             |     -8.48       -9.71       -9.60       -6.19  
+             |
+          f1 |
+Middle in..  |     0.423       0.398       0.361       0.515  
+             |      2.39        3.49        2.96        2.31  
+High income  |     0.831       1.037       1.073       1.163  
+             |      3.76        7.51        8.32        5.33  
+             |
+          x3 | (omitted)   (omitted)   (omitted)   (omitted)  
+             |                                                
+       _cons |     2.136       0.380      -1.347      -3.306  
+             |     18.30        5.09      -15.30      -18.47  
+--------------------------------------------------------------
+                                                   Legend: b/t
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |       2.22      0.999      12
+ -------------+------------------------------
+           x1 |      -0.00   -999.000       3
+           x2 |      -0.00   -999.000       3
+         2.f1 |       0.63      0.890       3
+         3.f1 |       1.42      0.701       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. 
+. * (b) The same model without x3: the numeric reference
+. setc nox3 ord ologit logit oim none tight
+
+. efit ologit y_ord x1 x2 i.f1, `TOL'
+
+==== nox3 (ord, ologit, logit, oim, none, tight): ologit y_ord x1 x2 i.f1, tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+
+Iteration 0:  Log likelihood = -2938.6775  
+Iteration 1:  Log likelihood = -2757.7386  
+Iteration 2:  Log likelihood = -2754.7779  
+Iteration 3:  Log likelihood = -2754.7719  
+Iteration 4:  Log likelihood = -2754.7719  
+Iteration 5:  Log likelihood = -2754.7719  
+
+Ordered logistic regression                             Number of obs =  2,000
+                                                        LR chi2(4)    = 367.81
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -2754.7719                             Pseudo R2     = 0.0626
+
+--------------------------------------------------------------------------------
+         y_ord | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4801578   .0416302    11.53   0.000     .3985641    .5617515
+            x2 |  -.4077766   .0316301   -12.89   0.000    -.4697706   -.3457827
+               |
+            f1 |
+Middle income  |   .3864736   .0939169     4.12   0.000     .2023999    .5705473
+  High income  |   1.074338   .1073834    10.00   0.000     .8638702    1.284805
+---------------+----------------------------------------------------------------
+         /cut1 |  -2.033525   .0889576                     -2.207878   -1.859171
+         /cut2 |  -.3682156   .0680857                      -.501661   -.2347702
+         /cut3 |   1.365419   .0744717                      1.219457    1.511381
+         /cut4 |   3.200048   .1064258                      2.991457    3.408639
+--------------------------------------------------------------------------------
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 8 of 9; LR chi2(4) =  367.8113194692996331; omitted:
+
+. setc nox3 ord brant logit oim none tight
+
+. ebrant
+
+==== nox3: brant, detail
+
+Estimated coefficients from binary logits
+
+----------------------------------------------------------
+    Variable |  y_gt_1     y_gt_2     y_gt_3     y_gt_4   
+-------------+--------------------------------------------
+          x1 |    0.551      0.487      0.411      0.509  
+             |     6.88       9.28       7.82       5.75  
+          x2 |   -0.508     -0.381     -0.388     -0.418  
+             |    -8.48      -9.71      -9.60      -6.19  
+             |
+          f1 |
+Middle in..  |    0.423      0.398      0.361      0.515  
+             |     2.39       3.49       2.96       2.31  
+High income  |    0.831      1.037      1.073      1.163  
+             |     3.76       7.51       8.32       5.33  
+             |
+       _cons |    2.136      0.380     -1.347     -3.306  
+             |    18.30       5.09     -15.30     -18.47  
+----------------------------------------------------------
+                                               Legend: b/t
+
+Brant test of parallel regression assumption
+
+              |       chi2     p>chi2      df
+ -------------+------------------------------
+          All |      11.16      0.515      12
+ -------------+------------------------------
+           x1 |       3.75      0.290       3
+           x2 |       5.26      0.154       3
+         2.f1 |       0.63      0.890       3
+         3.f1 |       1.42      0.701       3
+
+A significant test statistic provides evidence that the parallel
+regression assumption has been violated.
+
+. 
+. * Save, without replace ---------------------------------------------------------------
+. frame F_edge {
+.     label data "Stata `c(stata_version)' brant with an omitted predictor (script 21a)"
+.     note: Written by validation/21a_stata_brant_omitted.do on `c(current_date)'.
+.     count
+  193
+.     save "`target'"
+file validation/reference/stata_ordreg_brant_omitted.dta saved
+. }
+
+. 
+. log close edge
+      name:  edge
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/21a_stata_brant_omitted.log
+  log type:  text
+ closed on:  29 Oct 2026, 17:26:17
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

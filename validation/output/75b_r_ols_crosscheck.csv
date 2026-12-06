@@ -1,0 +1,25 @@
+"case","spec","item","value"
+"classical","main","max rel diff of the fitted values, lm() with the formula against the term design",5.15368385211984e-12
+"classical","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",2.22044604925031e-16
+"classical","main","avg_slopes() against the AME, max rel diff, estimates",1.05150777571273e-12
+"classical","main","avg_slopes() against the AME, max rel diff, SEs",7.26493905362148e-12
+"hc1","main","max rel diff of the fitted values, lm() with the formula against the term design",5.15368385211984e-12
+"hc1","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",3.61932706027801e-14
+"hc1","main","avg_slopes() against the AME, max rel diff, estimates",1.05150777571273e-12
+"hc1","main","avg_slopes() against the AME, max rel diff, SEs",2.3942288210742e-11
+"hc3","main","max rel diff of the fitted values, lm() with the formula against the term design",5.15368385211984e-12
+"hc3","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",4.10782519111308e-14
+"hc3","main","avg_slopes() against the AME, max rel diff, estimates",1.05150777571273e-12
+"hc3","main","avg_slopes() against the AME, max rel diff, SEs",9.07518524851408e-12
+"cluster","main","max rel diff of the fitted values, lm() with the formula against the term design",5.15368385211984e-12
+"cluster","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",6.66133814775094e-15
+"cluster","main","avg_slopes() against the AME, max rel diff, estimates",1.05150777571273e-12
+"cluster","main","avg_slopes() against the AME, max rel diff, SEs",1.35560952706278e-11
+"pw_hc1","main","max rel diff of the fitted values, lm() with the formula against the term design",3.12000942339124e-13
+"pw_hc1","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",1.27675647831893e-14
+"pw_hc1","main","avg_slopes() against the AME, max rel diff, estimates",2.81639906029697e-13
+"pw_hc1","main","avg_slopes() against the AME, max rel diff, SEs",6.25188577770571e-12
+"pw_cluster","main","max rel diff of the fitted values, lm() with the formula against the term design",3.12000942339124e-13
+"pw_cluster","main","SE of the x1:x2 coefficient, sandwich on lm() against the hand variance",5.88418203051333e-15
+"pw_cluster","main","avg_slopes() against the AME, max rel diff, estimates",2.81639906029697e-13
+"pw_cluster","main","avg_slopes() against the AME, max rel diff, SEs",8.21943743790998e-12

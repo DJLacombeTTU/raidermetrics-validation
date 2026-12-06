@@ -1,0 +1,75 @@
+"link","case","item","value"
+"logit","oim","max rel diff of the coefficients, glm at 1e-14 against the polished fit",0
+"logit","oim","rel diff of the deviance, by formula against glm's deviance()",0
+"logit","oim","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"logit","oim","avg_slopes against the AME formula: max rel diff, estimates",8.6215399542544e-10
+"logit","oim","avg_slopes against the AME formula: max rel diff, SEs",2.78858274209143e-09
+"logit","oim","avg_predictions(variables =) against the formula: max rel diff, estimates",1.663565863216e-16
+"logit","oim","avg_predictions(variables =) against the formula: max rel diff, SEs",1.01759951645946e-15
+"logit","robust","max rel diff of SEs, hand variance against sandwich (logit)",1.95989861408948e-10
+"logit","robust","max rel diff of the coefficients, glm at 1e-14 against the polished fit",0
+"logit","robust","rel diff of the deviance, by formula against glm's deviance()",0
+"logit","robust","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"logit","robust","avg_slopes against the AME formula: max rel diff, estimates",8.6215399542544e-10
+"logit","robust","avg_slopes against the AME formula: max rel diff, SEs",2.79669256041045e-09
+"logit","robust","avg_predictions(variables =) against the formula: max rel diff, estimates",1.663565863216e-16
+"logit","robust","avg_predictions(variables =) against the formula: max rel diff, SEs",1.10245375005368e-15
+"logit","cluster","max rel diff of SEs, hand variance against sandwich (logit)",2.06560943920182e-10
+"logit","cluster","max rel diff of the coefficients, glm at 1e-14 against the polished fit",0
+"logit","cluster","rel diff of the deviance, by formula against glm's deviance()",0
+"logit","cluster","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"logit","cluster","avg_slopes against the AME formula: max rel diff, estimates",8.6215399542544e-10
+"logit","cluster","avg_slopes against the AME formula: max rel diff, SEs",3.05099549574125e-09
+"logit","cluster","avg_predictions(variables =) against the formula: max rel diff, estimates",1.663565863216e-16
+"logit","cluster","avg_predictions(variables =) against the formula: max rel diff, SEs",1.021329600719e-15
+"logit","pw_robust","max rel diff of SEs, hand variance against sandwich (logit)",3.2848068331677e-13
+"logit","pw_robust","max rel diff of the coefficients, glm at 1e-14 against the polished fit",0
+"logit","pw_robust","rel diff of the deviance, by formula against glm's deviance()",1.4116996403299e-16
+"logit","pw_robust","rel diff of D0, by formula against glm's null.deviance",0
+"logit","pw_robust","avg_slopes against the AME formula: max rel diff, estimates",1.17134079327868e-09
+"logit","pw_robust","avg_slopes against the AME formula: max rel diff, SEs",3.71908222436856e-09
+"logit","pw_robust","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"logit","pw_robust","avg_predictions(variables =) against the formula: max rel diff, SEs",1.95518753525195e-15
+"logit","pw_cluster","max rel diff of SEs, hand variance against sandwich (logit)",5.74785482107469e-13
+"logit","pw_cluster","max rel diff of the coefficients, glm at 1e-14 against the polished fit",0
+"logit","pw_cluster","rel diff of the deviance, by formula against glm's deviance()",1.4116996403299e-16
+"logit","pw_cluster","rel diff of D0, by formula against glm's null.deviance",0
+"logit","pw_cluster","avg_slopes against the AME formula: max rel diff, estimates",1.17134079327868e-09
+"logit","pw_cluster","avg_slopes against the AME formula: max rel diff, SEs",3.78983104615754e-09
+"logit","pw_cluster","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"logit","pw_cluster","avg_predictions(variables =) against the formula: max rel diff, SEs",2.20641189504991e-15
+"probit","oim","max rel diff of the coefficients, glm at 1e-14 against the polished fit",2.17000311454181e-10
+"probit","oim","rel diff of the deviance, by formula against glm's deviance()",5.30511219619703e-16
+"probit","oim","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"probit","oim","avg_slopes against the AME formula: max rel diff, estimates",9.52468169555348e-10
+"probit","oim","avg_slopes against the AME formula: max rel diff, SEs",2.91254139832896e-09
+"probit","oim","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"probit","oim","avg_predictions(variables =) against the formula: max rel diff, SEs",2.15985668691761e-15
+"probit","robust","max rel diff of the coefficients, glm at 1e-14 against the polished fit",2.17000311454181e-10
+"probit","robust","rel diff of the deviance, by formula against glm's deviance()",5.30511219619703e-16
+"probit","robust","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"probit","robust","avg_slopes against the AME formula: max rel diff, estimates",9.52468169555348e-10
+"probit","robust","avg_slopes against the AME formula: max rel diff, SEs",2.91187671500177e-09
+"probit","robust","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"probit","robust","avg_predictions(variables =) against the formula: max rel diff, SEs",2.28017043007239e-15
+"probit","cluster","max rel diff of the coefficients, glm at 1e-14 against the polished fit",2.17000311454181e-10
+"probit","cluster","rel diff of the deviance, by formula against glm's deviance()",5.30511219619703e-16
+"probit","cluster","rel diff of D0, by formula against glm's null.deviance",1.37841321263419e-16
+"probit","cluster","avg_slopes against the AME formula: max rel diff, estimates",9.52468169555348e-10
+"probit","cluster","avg_slopes against the AME formula: max rel diff, SEs",3.02226364207036e-09
+"probit","cluster","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"probit","cluster","avg_predictions(variables =) against the formula: max rel diff, SEs",2.37243255485176e-15
+"probit","pw_robust","max rel diff of the coefficients, glm at 1e-14 against the polished fit",1.46564303769913e-09
+"probit","pw_robust","rel diff of the deviance, by formula against glm's deviance()",2.82045549945005e-16
+"probit","pw_robust","rel diff of D0, by formula against glm's null.deviance",0
+"probit","pw_robust","avg_slopes against the AME formula: max rel diff, estimates",1.13234488007233e-09
+"probit","pw_robust","avg_slopes against the AME formula: max rel diff, SEs",3.46435457667921e-09
+"probit","pw_robust","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"probit","pw_robust","avg_predictions(variables =) against the formula: max rel diff, SEs",1.83218755601701e-15
+"probit","pw_cluster","max rel diff of the coefficients, glm at 1e-14 against the polished fit",1.46564303769913e-09
+"probit","pw_cluster","rel diff of the deviance, by formula against glm's deviance()",2.82045549945005e-16
+"probit","pw_cluster","rel diff of D0, by formula against glm's null.deviance",0
+"probit","pw_cluster","avg_slopes against the AME formula: max rel diff, estimates",1.13234488007233e-09
+"probit","pw_cluster","avg_slopes against the AME formula: max rel diff, SEs",3.48919955841343e-09
+"probit","pw_cluster","avg_predictions(variables =) against the formula: max rel diff, estimates",0
+"probit","pw_cluster","avg_predictions(variables =) against the formula: max rel diff, SEs",2.03046174327777e-15

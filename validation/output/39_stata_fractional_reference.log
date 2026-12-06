@@ -1,0 +1,828 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  fr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/39_stata_fractional_reference.log
+  log type:  text
+ opened on:   1 Nov 2026, 11:53:14
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run  1 Nov 2026 11:53:14
+
+. display "Tolerances: `TOL'; reference folder `refdir'"
+Tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); reference folder validation/reference
+
+. which fracreg
+C:\Program Files\Stata19\ado\base\f\fracreg.ado
+*! version 1.1.2  02mar2022
+
+. which _fractional_estimates
+C:\Program Files\Stata19\ado\base\_\_fractional_estimates.ado
+*! version 1.2.2  23jul2026
+
+. which glm
+C:\Program Files\Stata19\ado\base\g\glm.ado
+*! version 5.12.10  01may2024
+
+. do validation/38a_stata_fractional_ml.do
+
+. * 38a_stata_fractional_ml.do
+. *
+. * The Stata ml evaluator for the fractional logit and probit (FRACTIONAL_SPEC.md,
+. * Section 0, FD3): the judged Stata reference wherever fracreg fails to reach
+. * the maximum. It defines programs only and writes nothing; scripts 38 and 39
+. * run it with
+. *   do validation/38a_stata_fractional_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * The objective (FRACTIONAL_SPEC.md, Section 1): q_i = y ln G(eta) +
+. * (1 - y) ln(1 - G(eta)), G the logistic or standard normal cdf, each term
+. * on the log scale and dropped when its weight y or 1 - y is 0, so a row at
+. * 0 or 1 whose fitted value rounds to its own boundary contributes 0, not a
+. * missing value:
+. *   logit:  ln G(eta) = -ln(1 + exp(-eta)) for eta >= 0, eta - ln(1 + exp(eta))
+. *           for eta < 0 (ln1p), and ln(1 - G(eta)) = ln G(-eta);
+. *   probit: lnnormal(eta) and lnnormal(-eta).
+. * The score in eta and minus its second derivative (the observed information):
+. *   logit:  y - G, and G (1 - G) = exp(ln G + ln(1 - G));
+. *   probit: y r1 - (1 - y) r0 and y r1 (r1 + eta) + (1 - y) r0 (r0 - eta),
+. *           r1 = exp(lnnormalden(eta) - lnnormal(eta)),
+. *           r0 = exp(lnnormalden(eta) - lnnormal(-eta)), the weight clamped to
+. *           [0, 1], its true range.
+. *
+. * fracml y xvars [pweight] [if] [in], link(logit|probit) [vce(...) tolopts(...)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), starting from the
+. *   intercept-only maximizer G^-1(ybar_w); then, as script 22 does for its
+. *   gologit2 reference, takes up to five plain Newton steps b + g V (g and
+. *   V = (-H)^-1 the analytic gradient and inverse Hessian at b, from an OIM
+. *   evaluation with the weights as iweights) while the standardized
+. *   gradient max_k |g_k| sqrt(V_kk) is at least 1e-10 (scale-free, unlike
+. *   script 22's test on the gradient itself), and evaluates the requested fit
+. *   at the final b with iterate(0). It posts e(cmd) "fracml", e(ll_0) (the
+. *   closed form), e(max_gradient), e(std_gradient), e(polish_steps), and
+. *   e(converged) = 1 only when ml converged and the standardized gradient is
+. *   below 1e-10.
+. 
+. capture program drop fracml_lf2
+
+. program define fracml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 H
+  3.     tempvar xb lG lGc lam h r1 r0
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         if "$FRML_LINK" == "logit" {
+  7.             generate double `lG' = cond(`xb' >= 0, -ln1p(exp(-`xb')), `xb' - ln1p(exp(`xb')))
+  8.             generate double `lGc' = cond(`xb' <= 0, -ln1p(exp(`xb')), -`xb' - ln1p(exp(-`xb')))
+  9.         }
+ 10.         else {
+ 11.             generate double `lG' = lnnormal(`xb')
+ 12.             generate double `lGc' = lnnormal(-`xb')
+ 13.         }
+ 14.         replace `lnfj' = cond($ML_y1 > 0, $ML_y1 * `lG', 0) + cond($ML_y1 < 1, (1 - $ML_y1) * `lGc', 0)
+ 15.         if (`todo' == 0) exit
+ 16.         if "$FRML_LINK" == "logit" {
+ 17.             generate double `lam' = $ML_y1 - exp(`lG')
+ 18.             generate double `h' = exp(`lG' + `lGc')
+ 19.         }
+ 20.         else {
+ 21.             generate double `r1' = exp(lnnormalden(`xb') - `lG')
+ 22.             generate double `r0' = exp(lnnormalden(`xb') - `lGc')
+ 23.             generate double `lam' = cond($ML_y1 > 0, $ML_y1 * `r1', 0) - cond($ML_y1 < 1, (1 - $ML_y1) * `r0', 0)
+ 24.             generate double `h' = cond($ML_y1 > 0, $ML_y1 * `r1' * (`r1' + `xb'), 0) + ///
+>                 cond($ML_y1 < 1, (1 - $ML_y1) * `r0' * (`r0' - `xb'), 0)
+ 25.             replace `h' = min(max(`h', 0), 1)
+ 26.         }
+ 27.         replace `g1' = `lam'
+ 28.         if (`todo' == 1) exit
+ 29.         mlmatsum `lnfj' `H' = -`h', eq(1, 1)
+ 30.     }
+ 31. end
+
+. 
+. capture program drop fracml
+
+. program define fracml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Link(string) [VCE(passthru) TOLopts(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`link'", "logit", "probit")
+  5.     global FRML_LINK `link'
+  6.     marksample touse
+  7.     local wexp ""
+  8.     if "`weight'" != "" local wexp "[`weight'`exp']"
+  9.     * the intercept-only maximizer and its log pseudolikelihood (closed form)
+.     tempvar wv
+ 10.     if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 11.     else quietly generate double `wv' = 1 if `touse'
+ 12.     quietly summarize `wv' if `touse', meanonly
+ 13.     local W = r(sum)
+ 14.     tempvar wy
+ 15.     quietly generate double `wy' = `wv' * `y' if `touse'
+ 16.     quietly summarize `wy' if `touse', meanonly
+ 17.     local ybar = r(sum) / `W'
+ 18.     local ll0 = `W' * (`ybar' * ln(`ybar') + (1 - `ybar') * ln(1 - `ybar'))
+ 19.     local c0 = cond("`link'" == "logit", logit(`ybar'), invnormal(`ybar'))
+ 20.     local mlspec "lf2 fracml_lf2 (`y': `y' = `xs') `wexp' if `touse', `vce'"
+ 21.     ml model `mlspec'
+ 22.     ml init `y':_cons=`c0'
+ 23.     ml maximize, `tolopts'
+ 24.     local conv0 = e(converged)
+ 25.     local ic0 = e(ic)
+ 26.     * Polish (script 22): plain Newton steps from an OIM evaluation (the
+.     * weights as iweights, so its V is the inverse weighted Hessian), while
+.     * the standardized gradient max_k |g_k| sqrt(V_kk) is at least 1e-10. The
+.     * standardized gradient is unchanged when a covariate is rescaled; the
+.     * gradient itself is not (nc2 multiplies x1 by 1e5).
+.     local polish_steps = 0
+ 27.     tempname b1 g1 V1
+ 28.     local hspec "lf2 fracml_lf2 (`y': `y' = `xs') if `touse'"
+ 29.     if "`weight'" != "" local hspec "lf2 fracml_lf2 (`y': `y' = `xs') [iweight`exp'] if `touse'"
+ 30.     forvalues r = 0/5 {
+ 31.         matrix `b1' = e(b)
+ 32.         quietly ml model `hspec'
+ 33.         quietly ml init `b1', copy
+ 34.         quietly ml maximize, iterate(0)
+ 35.         matrix `g1' = e(gradient)
+ 36.         matrix `V1' = e(V)
+ 37.         mata: st_numscalar("FRML_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 38.         mata: st_numscalar("FRML_GMAX", max(abs(st_matrix("`g1'"))))
+ 39.         local sg = scalar(FRML_SG)
+ 40.         local gmax = scalar(FRML_GMAX)
+ 41.         if `sg' < 1e-10 | `r' == 5 {
+ 42.             * the requested fit at b
+.             quietly ml model `mlspec'
+ 43.             quietly ml init `b1', copy
+ 44.             quietly ml maximize, iterate(0)
+ 45.             continue, break
+ 46.         }
+ 47.         matrix `b1' = `b1' + `g1' * `V1'
+ 48.         quietly ml model `mlspec'
+ 49.         quietly ml init `b1', copy
+ 50.         quietly ml maximize, iterate(0)
+ 51.         local polish_steps = `r' + 1
+ 52.     }
+ 53.     ereturn scalar ll_0 = `ll0'
+ 54.     ereturn scalar max_gradient = `gmax'
+ 55.     ereturn scalar std_gradient = `sg'
+ 56.     ereturn scalar converged = (`conv0' == 1 & `sg' < 1e-10)
+ 57.     ereturn scalar ic = `ic0'
+ 58.     ereturn scalar polish_steps = `polish_steps'
+ 59.     ereturn local frml_link "`link'"
+ 60.     ereturn local cmd "fracml"
+ 61. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_ref
+
+. frame create F_ref str8 family str8 link str12 case str40 term str60 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop rpost
+
+. program define rpost
+  1.     args family link case term col quantity value strvalue
+  2.     frame post F_ref ("`family'") ("`link'") ("`case'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * A term's name without its equation
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  4.     return local name "`nm'"
+  5. end
+
+. 
+. * Post the rows of r(table) (the matrix T) and, if V is given, its elements
+. capture program drop post_rt
+
+. program define post_rt
+  1.     args family link case T V
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             rpost `family' `link' `case' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13.     if "`V'" != "" {
+ 14.         forvalues i = 1/`k' {
+ 15.             forvalues j = 1/`k' {
+ 16.                 local ti : word `i' of `names'
+ 17.                 local tj : word `j' of `names'
+ 18.                 canon `ti'
+ 19.                 local ni "`r(name)'"
+ 20.                 canon `tj'
+ 21.                 rpost `family' `link' `case' "`ni'" "`r(name)'" V `V'[`i',`j']
+ 22.             }
+ 23.         }
+ 24.     }
+ 25. end
+
+. 
+. * fracreg's model-based variance as e(V)
+. capture program drop fr_repost_mb
+
+. program define fr_repost_mb, eclass
+  1.     tempname VM
+  2.     matrix `VM' = e(V_modelbased)
+  3.     ereturn repost V = `VM'
+  4.     ereturn local vce "oim"
+  5.     ereturn local vcetype "OIM"
+  6. end
+
+. 
+. * -------------------------------------------------------------------- data
+. use "validation/data/sim_fractional.dta", clear
+
+. summarize stock_share x1 x2 w
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+ stock_share |      2,000     .260068    .2678326          0          1
+          x1 |      2,000    -.050149    1.010591  -3.427874   3.745511
+          x2 |      2,000   -.1718995    1.350851  -4.282034    4.59656
+           w |      2,000    2.318226    1.124332   1.130458    9.59967
+
+. tabulate f1
+
+ Income group |      Freq.     Percent        Cum.
+--------------+-----------------------------------
+   Low income |        825       41.25       41.25
+Middle income |        688       34.40       75.65
+  High income |        487       24.35      100.00
+--------------+-----------------------------------
+        Total |      2,000      100.00
+
+. generate double lsat_i = cond(stock_share > 0, stock_share * ln(stock_share), 0) + ///
+>     cond(stock_share < 1, (1 - stock_share) * ln(1 - stock_share), 0)
+
+. generate byte one = 1
+
+. 
+. foreach link in logit probit {
+  2.     foreach c in oim robust cluster pw_robust pw_cluster {
+  3.         display as text _n "================ `link' `c'"
+  4.         local wexp ""
+  5.         local wvar "one"
+  6.         if substr("`c'", 1, 3) == "pw_" {
+  7.             local wexp "[pweight = w]"
+  8.             local wvar "w"
+  9.         }
+ 10.         local vce = cond(strpos("`c'", "cluster"), "vce(cluster cluster_id)", "vce(robust)")
+ 11.         local mlvce = cond("`c'" == "oim", "vce(oim)", "`vce'")
+ 12.         * glm, for the model-based check and the deviances
+.         quietly glm stock_share x1 x2 i.f1 `wexp', family(binomial) link(`link') `TOL'
+ 13.         tempname BG VG
+ 14.         matrix `BG' = e(b)
+ 15.         matrix `VG' = e(V)
+ 16.         local dev_glm = e(deviance)
+ 17.         quietly glm stock_share `wexp', family(binomial) link(`link') `TOL'
+ 18.         local dev0_glm = e(deviance)
+ 19.         * fracreg
+.         fracreg `link' stock_share x1 x2 i.f1 `wexp', `vce' `TOL'
+ 20.         assert e(converged) == 1
+ 21.         if "`c'" == "oim" {
+ 22.             fr_repost_mb
+ 23.             local d_b = mreldif(e(b), `BG')
+ 24.             local d_V = mreldif(e(V), `VG')
+ 25.             tempname SG SF
+ 26.             mata: st_numscalar("D_SE", max(abs(sqrt(diagonal(st_matrix("e(V)"))) :/ sqrt(diagonal(st_matrix("`VG'"))) :- 1)))
+ 27.             display as result "CHECK oim: e(V_modelbased) against glm's OIM e(V): mreldif " %9.3e `d_V' "; SEs " %9.3e scalar(D_SE) "; b " %9.3e `d_b'
+ 28.             assert `d_V' < 1e-10 & `d_b' < 1e-10 & scalar(D_SE) < 1e-10
+ 29.             rpost fit `link' `c' "" "" mreldif_V_glm `d_V'
+ 30.             rpost fit `link' `c' "" "" maxrel_se_glm scalar(D_SE)
+ 31.             rpost fit `link' `c' "" "" mreldif_b_glm `d_b'
+ 32.         }
+ 33.         tempname B V T
+ 34.         matrix `B' = e(b)
+ 35.         matrix `V' = e(V)
+ 36.         local ll = e(ll)
+ 37.         quietly ereturn display
+ 38.         matrix `T' = r(table)
+ 39.         post_rt coef `link' `c' `T'
+ 40.         local names : colfullnames `V'
+ 41.         forvalues i = 1/`=colsof(`V')' {
+ 42.             forvalues j = 1/`=colsof(`V')' {
+ 43.                 local ti : word `i' of `names'
+ 44.                 local tj : word `j' of `names'
+ 45.                 canon `ti'
+ 46.                 local ni "`r(name)'"
+ 47.                 canon `tj'
+ 48.                 rpost vcov `link' `c' "`ni'" "`r(name)'" V `V'[`i',`j']
+ 49.             }
+ 50.         }
+ 51.         * fit
+.         foreach s in N N_clust ll ll_0 chi2 df_m p converged ic rank {
+ 52.             rpost fit `link' `c' "" "" `s' e(`s')
+ 53.         }
+ 54.         foreach s in vce vcetype chi2type crittype {
+ 55.             rpost fit `link' `c' "" "" `s' . "`e(`s')'"
+ 56.         }
+ 57.         tempvar wy wl
+ 58.         quietly generate double `wy' = `wvar' * stock_share if e(sample)
+ 59.         quietly generate double `wl' = `wvar' * lsat_i if e(sample)
+ 60.         quietly summarize `wvar' if e(sample), meanonly
+ 61.         local W = r(sum)
+ 62.         quietly summarize `wy' if e(sample), meanonly
+ 63.         local yb = r(sum) / `W'
+ 64.         quietly summarize `wl' if e(sample), meanonly
+ 65.         local llsat = r(sum)
+ 66.         local ll0c = `W' * (`yb' * ln(`yb') + (1 - `yb') * ln(1 - `yb'))
+ 67.         local D = 2 * (`llsat' - `ll')
+ 68.         local D0 = 2 * (`llsat' - `ll0c')
+ 69.         rpost fit `link' `c' "" "" ll_0_closed `ll0c'
+ 70.         rpost fit `link' `c' "" "" ll_sat `llsat'
+ 71.         rpost fit `link' `c' "" "" deviance `D'
+ 72.         rpost fit `link' `c' "" "" deviance_0 `D0'
+ 73.         rpost fit `link' `c' "" "" r2_dev `=1 - `D' / `D0''
+ 74.         rpost fit `link' `c' "" "" deviance_glm `dev_glm'
+ 75.         rpost fit `link' `c' "" "" deviance_0_glm `dev0_glm'
+ 76.         rpost fit `link' `c' "" "" sum_w `W'
+ 77.         display as text "  ll " %21.0g `ll' ", ll_0 " %21.0g `ll0c' " (e(ll_0) " %21.0g e(ll_0) "), ll_sat " %21.0g `llsat' ///
+>             "; D " %21.0g `D' " (glm " %21.0g `dev_glm' "), D0 " %21.0g `D0' " (glm " %21.0g `dev0_glm' "); deviance R2 " %12.10f 1 - `D' / `D0'
+ 78.         quietly test x1 x2 2.f1 3.f1
+ 79.         rpost fit `link' `c' "" "" wald_chi2 r(chi2)
+ 80.         rpost fit `link' `c' "" "" wald_df r(df)
+ 81.         rpost fit `link' `c' "" "" wald_p r(p)
+ 82.         display as text "  Wald chi2(" r(df) ") = " %21.0g r(chi2) "; e(chi2) = " %21.0g e(chi2)
+ 83.         * odds ratios
+.         if "`link'" == "logit" {
+ 84.             quietly fracreg, or
+ 85.             matrix `T' = r(table)
+ 86.             post_rt or `link' `c' `T'
+ 87.         }
+ 88.         * margins
+.         quietly margins, dydx(*)
+ 89.         matrix `T' = r(table)
+ 90.         tempname MV
+ 91.         matrix `MV' = r(V)
+ 92.         post_rt ame `link' `c' `T' `MV'
+ 93.         quietly margins, dydx(*) atmeans
+ 94.         matrix `T' = r(table)
+ 95.         matrix `MV' = r(V)
+ 96.         * r(at) first: post_rt calls canon, an r-class program, which clears r()
+.         tempname AT
+ 97.         matrix `AT' = r(at)
+ 98.         post_rt mem `link' `c' `T' `MV'
+ 99.         local atn : colnames `AT'
+100.         forvalues j = 1/`=colsof(`AT')' {
+101.             local a : word `j' of `atn'
+102.             rpost mem `link' `c' "`a'" "" at `AT'[1,`j']
+103.         }
+104.         quietly margins f1
+105.         matrix `T' = r(table)
+106.         matrix `MV' = r(V)
+107.         post_rt pm `link' `c' `T' `MV'
+108.         * the evaluator against fracreg (FD3)
+.         quietly fracml stock_share x1 x2 i.f1 `wexp', link(`link') `mlvce' tolopts(`TOL')
+109.         local m_b = mreldif(e(b), `B')
+110.         local m_V = mreldif(e(V), `V')
+111.         local m_ll = reldif(e(ll), `ll')
+112.         display as result "CHECK fracml against fracreg: b " %9.3e `m_b' ", V " %9.3e `m_V' ", ll " %9.3e `m_ll' ///
+>             "; fracml converged " e(converged) ", polish steps " e(polish_steps) ", max gradient " %9.3e e(max_gradient) ", standardized " %9.3e e(std_gradient)
+113.         assert `m_b' < 1e-10 & `m_V' < 1e-10 & `m_ll' < 1e-10 & e(converged) == 1
+114.         rpost mlcheck `link' `c' "" "" mreldif_b `m_b'
+115.         rpost mlcheck `link' `c' "" "" mreldif_V `m_V'
+116.         rpost mlcheck `link' `c' "" "" reldif_ll `m_ll'
+117.         foreach s in converged polish_steps max_gradient std_gradient ic {
+118.             rpost mlcheck `link' `c' "" "" `s' e(`s')
+119.         }
+120.     }
+121. }
+
+================ logit oim
+
+Iteration 0:  Log pseudolikelihood = -1498.5309  
+Iteration 1:  Log pseudolikelihood = -1059.9328  
+Iteration 2:  Log pseudolikelihood = -1054.9202  
+Iteration 3:  Log pseudolikelihood = -1054.9049  
+Iteration 4:  Log pseudolikelihood = -1054.9049  
+Iteration 5:  Log pseudolikelihood = -1054.9049  
+
+Fractional logistic regression                          Number of obs =  2,000
+                                                        Wald chi2(4)  = 499.14
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1054.9049                       Pseudo R2     = 0.0797
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5133309   .0314135    16.34   0.000     .4517615    .5749003
+            x2 |  -.3540914   .0230822   -15.34   0.000    -.3993317   -.3088511
+               |
+            f1 |
+Middle income  |   .3084114   .0708528     4.35   0.000     .1695425    .4472803
+  High income  |   .6682938   .0734546     9.10   0.000     .5243255    .8122621
+               |
+         _cons |  -1.470311   .0514678   -28.57   0.000    -1.571186   -1.369436
+--------------------------------------------------------------------------------
+CHECK oim: e(V_modelbased) against glm's OIM e(V): mreldif  4.33e-19; SEs  2.22e-16; b  1.70e-16
+  ll -1054.904883663589999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.0637214327425681 (glm  642.0637214327435913), D0  824.7660184884425689 (glm   824.766018488439272); deviance R2 0.2215201560
+  Wald chi2(4) =  158.5703366009045681; e(chi2) =  499.1362206586341017
+CHECK fracml against fracreg: b  1.27e-16, V  3.41e-18, ll  4.31e-16; fracml converged 1, polish steps 0, max gradient  2.97e-14, standardized  1.24e-15
+
+================ logit robust
+
+Iteration 0:  Log pseudolikelihood = -1498.5309  
+Iteration 1:  Log pseudolikelihood = -1059.9328  
+Iteration 2:  Log pseudolikelihood = -1054.9202  
+Iteration 3:  Log pseudolikelihood = -1054.9049  
+Iteration 4:  Log pseudolikelihood = -1054.9049  
+Iteration 5:  Log pseudolikelihood = -1054.9049  
+
+Fractional logistic regression                          Number of obs =  2,000
+                                                        Wald chi2(4)  = 499.14
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1054.9049                       Pseudo R2     = 0.0797
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5133309   .0314135    16.34   0.000     .4517615    .5749003
+            x2 |  -.3540914   .0230822   -15.34   0.000    -.3993317   -.3088511
+               |
+            f1 |
+Middle income  |   .3084114   .0708528     4.35   0.000     .1695425    .4472803
+  High income  |   .6682938   .0734546     9.10   0.000     .5243255    .8122621
+               |
+         _cons |  -1.470311   .0514678   -28.57   0.000    -1.571186   -1.369436
+--------------------------------------------------------------------------------
+  ll -1054.904883663589999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.0637214327425681 (glm  642.0637214327435913), D0  824.7660184884425689 (glm   824.766018488439272); deviance R2 0.2215201560
+  Wald chi2(4) =  499.1362206586341017; e(chi2) =  499.1362206586341017
+CHECK fracml against fracreg: b  1.27e-16, V  3.03e-18, ll  4.31e-16; fracml converged 1, polish steps 0, max gradient  2.97e-14, standardized  1.24e-15
+
+================ logit cluster
+
+Iteration 0:  Log pseudolikelihood = -1498.5309  
+Iteration 1:  Log pseudolikelihood = -1059.9328  
+Iteration 2:  Log pseudolikelihood = -1054.9202  
+Iteration 3:  Log pseudolikelihood = -1054.9049  
+Iteration 4:  Log pseudolikelihood = -1054.9049  
+Iteration 5:  Log pseudolikelihood = -1054.9049  
+
+Fractional logistic regression                          Number of obs =  2,000
+                                                        Wald chi2(4)  = 410.54
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1054.9049                       Pseudo R2     = 0.0797
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5133309   .0305162    16.82   0.000     .4535203    .5731414
+            x2 |  -.3540914     .04186    -8.46   0.000    -.4361354   -.2720473
+               |
+            f1 |
+Middle income  |   .3084114   .0848423     3.64   0.000     .1421235    .4746992
+  High income  |   .6682938   .0905417     7.38   0.000     .4908354    .8457523
+               |
+         _cons |  -1.470311    .096614   -15.22   0.000    -1.659671   -1.280951
+--------------------------------------------------------------------------------
+  ll -1054.904883663589999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.0637214327425681 (glm  642.0637214327435913), D0  824.7660184884425689 (glm   824.766018488439272); deviance R2 0.2215201560
+  Wald chi2(4) =  410.5390996057614075; e(chi2) =  410.5390996057614075
+CHECK fracml against fracreg: b  1.27e-16, V  1.12e-17, ll  4.31e-16; fracml converged 1, polish steps 0, max gradient  2.97e-14, standardized  1.24e-15
+
+================ logit pw_robust
+
+Iteration 0:  Log pseudolikelihood = -3463.9259  
+Iteration 1:  Log pseudolikelihood = -2604.0407  
+Iteration 2:  Log pseudolikelihood = -2596.4885  
+Iteration 3:  Log pseudolikelihood =   -2596.48  
+Iteration 4:  Log pseudolikelihood =   -2596.48  
+Iteration 5:  Log pseudolikelihood =   -2596.48  
+
+Fractional logistic regression                          Number of obs =  2,000
+                                                        Wald chi2(4)  = 330.80
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2596.48                         Pseudo R2     = 0.0813
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4992678   .0373296    13.37   0.000     .4261032    .5724324
+            x2 |  -.3537554   .0274373   -12.89   0.000    -.4075316   -.2999792
+               |
+            f1 |
+Middle income  |   .3079443   .0815817     3.77   0.000     .1480472    .4678415
+  High income  |   .6957372   .0836646     8.32   0.000     .5317576    .8597168
+               |
+         _cons |  -1.461887   .0569115   -25.69   0.000    -1.573432   -1.350343
+--------------------------------------------------------------------------------
+  ll -2596.480024254703949, ll_0 -2826.319368025753192 (e(ll_0) -2826.319368025753192), ll_sat  -1791.16114144299695; D  1610.637765623413998 (glm  1610.637765623414907), D0   2070.31645316551203 (glm  2070.316453165513849); deviance R2 0.2220330553
+  Wald chi2(4) =  330.8041642466701546; e(chi2) =  330.8041642466702115
+CHECK fracml against fracreg: b  2.97e-16, V  3.89e-18, ll  1.75e-16; fracml converged 1, polish steps 0, max gradient  9.94e-14, standardized  3.69e-15
+
+================ logit pw_cluster
+
+Iteration 0:  Log pseudolikelihood = -3463.9259  
+Iteration 1:  Log pseudolikelihood = -2604.0407  
+Iteration 2:  Log pseudolikelihood = -2596.4885  
+Iteration 3:  Log pseudolikelihood =   -2596.48  
+Iteration 4:  Log pseudolikelihood =   -2596.48  
+Iteration 5:  Log pseudolikelihood =   -2596.48  
+
+Fractional logistic regression                          Number of obs =  2,000
+                                                        Wald chi2(4)  = 255.03
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2596.48                         Pseudo R2     = 0.0813
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4992678   .0355431    14.05   0.000     .4296047    .5689309
+            x2 |  -.3537554   .0452616    -7.82   0.000    -.4424665   -.2650443
+               |
+            f1 |
+Middle income  |   .3079443   .0991365     3.11   0.002     .1136405    .5022482
+  High income  |   .6957372   .1013331     6.87   0.000     .4971279    .8943465
+               |
+         _cons |  -1.461887   .0974716   -15.00   0.000    -1.652928   -1.270847
+--------------------------------------------------------------------------------
+  ll -2596.480024254703949, ll_0 -2826.319368025753192 (e(ll_0) -2826.319368025753192), ll_sat  -1791.16114144299695; D  1610.637765623413998 (glm  1610.637765623414907), D0   2070.31645316551203 (glm  2070.316453165513849); deviance R2 0.2220330553
+  Wald chi2(4) =  255.0326720323471648; e(chi2) =  255.0326720323471932
+CHECK fracml against fracreg: b  2.97e-16, V  2.42e-17, ll  1.75e-16; fracml converged 1, polish steps 0, max gradient  9.94e-14, standardized  3.69e-15
+
+================ probit oim
+
+Iteration 0:  Log pseudolikelihood = -1585.9129  
+Iteration 1:  Log pseudolikelihood = -1059.0832  
+Iteration 2:  Log pseudolikelihood = -1055.3215  
+Iteration 3:  Log pseudolikelihood = -1055.3182  
+Iteration 4:  Log pseudolikelihood = -1055.3182  
+Iteration 5:  Log pseudolikelihood = -1055.3182  
+
+Fractional probit regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 516.78
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1055.3182                       Pseudo R2     = 0.0793
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .2995158   .0184131    16.27   0.000     .2634267    .3356049
+            x2 |  -.2067628   .0133918   -15.44   0.000    -.2330102   -.1805155
+               |
+            f1 |
+Middle income  |   .1774268   .0413661     4.29   0.000     .0963507     .258503
+  High income  |    .392298   .0435091     9.02   0.000     .3070216    .4775744
+               |
+         _cons |  -.8771861   .0293199   -29.92   0.000    -.9346521   -.8197202
+--------------------------------------------------------------------------------
+CHECK oim: e(V_modelbased) against glm's OIM e(V): mreldif  1.17e-17; SEs  2.22e-15; b  1.18e-16
+  ll -1055.318169205705999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.8902925169745686 (glm  642.8902925169743412), D0  824.7660184884425689 (glm  824.7660184884381351); deviance R2 0.2205179674
+  Wald chi2(4) =  166.6416860170365908; e(chi2) =  516.7802781737789246
+CHECK fracml against fracreg: b  7.97e-17, V  1.08e-17, ll  2.15e-16; fracml converged 1, polish steps 0, max gradient  6.59e-14, standardized  1.66e-15
+
+================ probit robust
+
+Iteration 0:  Log pseudolikelihood = -1585.9129  
+Iteration 1:  Log pseudolikelihood = -1059.0832  
+Iteration 2:  Log pseudolikelihood = -1055.3215  
+Iteration 3:  Log pseudolikelihood = -1055.3182  
+Iteration 4:  Log pseudolikelihood = -1055.3182  
+Iteration 5:  Log pseudolikelihood = -1055.3182  
+
+Fractional probit regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 516.78
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1055.3182                       Pseudo R2     = 0.0793
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .2995158   .0184131    16.27   0.000     .2634267    .3356049
+            x2 |  -.2067628   .0133918   -15.44   0.000    -.2330102   -.1805155
+               |
+            f1 |
+Middle income  |   .1774268   .0413661     4.29   0.000     .0963507     .258503
+  High income  |    .392298   .0435091     9.02   0.000     .3070216    .4775744
+               |
+         _cons |  -.8771861   .0293199   -29.92   0.000    -.9346521   -.8197202
+--------------------------------------------------------------------------------
+  ll -1055.318169205705999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.8902925169745686 (glm  642.8902925169743412), D0  824.7660184884425689 (glm  824.7660184884381351); deviance R2 0.2205179674
+  Wald chi2(4) =  516.7802781737789246; e(chi2) =  516.7802781737789246
+CHECK fracml against fracreg: b  7.97e-17, V  7.04e-18, ll  2.15e-16; fracml converged 1, polish steps 0, max gradient  6.59e-14, standardized  1.66e-15
+
+================ probit cluster
+
+Iteration 0:  Log pseudolikelihood = -1585.9129  
+Iteration 1:  Log pseudolikelihood = -1059.0832  
+Iteration 2:  Log pseudolikelihood = -1055.3215  
+Iteration 3:  Log pseudolikelihood = -1055.3182  
+Iteration 4:  Log pseudolikelihood = -1055.3182  
+Iteration 5:  Log pseudolikelihood = -1055.3182  
+
+Fractional probit regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 456.32
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1055.3182                       Pseudo R2     = 0.0793
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .2995158   .0174098    17.20   0.000     .2653932    .3336385
+            x2 |  -.2067628   .0243298    -8.50   0.000    -.2544484   -.1590772
+               |
+            f1 |
+Middle income  |   .1774268   .0487433     3.64   0.000     .0818916     .272962
+  High income  |    .392298   .0525892     7.46   0.000      .289225     .495371
+               |
+         _cons |  -.8771861   .0546356   -16.06   0.000    -.9842699   -.7701023
+--------------------------------------------------------------------------------
+  ll -1055.318169205705999, ll_0 -1146.256032191439999 (e(ll_0) -1146.256032191439999), ll_sat -733.8730229472187148; D  642.8902925169745686 (glm  642.8902925169743412), D0  824.7660184884425689 (glm  824.7660184884381351); deviance R2 0.2205179674
+  Wald chi2(4) =    456.32249591245386; e(chi2) =  456.3224959124539168
+CHECK fracml against fracreg: b  7.97e-17, V  1.95e-17, ll  2.15e-16; fracml converged 1, polish steps 0, max gradient  6.59e-14, standardized  1.66e-15
+
+================ probit pw_robust
+
+Iteration 0:  Log pseudolikelihood = -3673.8765  
+Iteration 1:  Log pseudolikelihood = -2603.7007  
+Iteration 2:  Log pseudolikelihood = -2597.3225  
+Iteration 3:  Log pseudolikelihood = -2597.3206  
+Iteration 4:  Log pseudolikelihood = -2597.3206  
+Iteration 5:  Log pseudolikelihood = -2597.3206  
+
+Fractional probit regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 353.29
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2597.3206                       Pseudo R2     = 0.0810
+
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .2953966   .0216295    13.66   0.000     .2530035    .3377897
+            x2 |  -.2092713   .0159357   -13.13   0.000    -.2405046   -.1780379
+               |
+            f1 |
+Middle income  |   .1821133   .0478298     3.81   0.000     .0883685     .275858
+  High income  |   .4132877   .0496118     8.33   0.000     .3160503    .5105252
+               |
+         _cons |  -.8768385   .0324488   -27.02   0.000     -.940437     -.81324
+--------------------------------------------------------------------------------
+  ll -2597.320556075018885, ll_0 -2826.319368025753192 (e(ll_0) -2826.319368025753192), ll_sat  -1791.16114144299695; D  1612.318829264044098 (glm  1612.318829264045007), D0   2070.31645316551203 (glm  2070.316453165513849); deviance R2 0.2212210714
+  Wald chi2(4) =  353.2885680342274668; e(chi2) =  353.2885680342275236
+CHECK fracml against fracreg: b  1.88e-16, V  8.01e-18, ll  0.00e+00; fracml converged 1, polish steps 0, max gradient  1.02e-13, standardized  3.51e-15
+
+================ probit pw_cluster
+
+Iteration 0:  Log pseudolikelihood = -3673.8765  
+Iteration 1:  Log pseudolikelihood = -2603.7007  
+Iteration 2:  Log pseudolikelihood = -2597.3225  
+Iteration 3:  Log pseudolikelihood = -2597.3206  
+Iteration 4:  Log pseudolikelihood = -2597.3206  
+Iteration 5:  Log pseudolikelihood = -2597.3206  
+
+Fractional probit regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 282.48
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2597.3206                       Pseudo R2     = 0.0810
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+   stock_share | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .2953966   .0203299    14.53   0.000     .2555508    .3352425
+            x2 |  -.2092713   .0264303    -7.92   0.000    -.2610738   -.1574688
+               |
+            f1 |
+Middle income  |   .1821133   .0577411     3.15   0.002     .0689428    .2952837
+  High income  |   .4132877   .0597517     6.92   0.000     .2961765     .530399
+               |
+         _cons |  -.8768385   .0554921   -15.80   0.000    -.9856011   -.7680759
+--------------------------------------------------------------------------------
+  ll -2597.320556075018885, ll_0 -2826.319368025753192 (e(ll_0) -2826.319368025753192), ll_sat  -1791.16114144299695; D  1612.318829264044098 (glm  1612.318829264045007), D0   2070.31645316551203 (glm  2070.316453165513849); deviance R2 0.2212210714
+  Wald chi2(4) =  282.4778638003818401; e(chi2) =  282.4778638003817832
+CHECK fracml against fracreg: b  1.88e-16, V  1.82e-17, ll  0.00e+00; fracml converged 1, polish steps 0, max gradient  1.02e-13, standardized  3.51e-15
+
+. 
+. foreach f of local families {
+  2.     frame F_ref {
+  3.         preserve
+  4.         keep if family == "`f'"
+  5.         compress
+  6.         save "`refdir'/stata_fracreg_`f'.dta"
+  7.         display as text "wrote `refdir'/stata_fracreg_`f'.dta: " _N " rows"
+  8.         restore
+  9.     }
+ 10. }
+(2,296 observations deleted)
+  variable family was str8 now str4
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str5
+  variable col was str60 now str1
+  variable quantity was str24 now str6
+  variable strvalue was str244 now str1
+  (130,680 bytes saved)
+file validation/reference/stata_fracreg_coef.dta saved
+wrote validation/reference/stata_fracreg_coef.dta: 360 rows
+(2,296 observations deleted)
+  variable family was str8 now str4
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str5
+  variable col was str60 now str5
+  variable quantity was str24 now str1
+  variable strvalue was str244 now str1
+  (131,040 bytes saved)
+file validation/reference/stata_fracreg_vcov.dta saved
+wrote validation/reference/stata_fracreg_vcov.dta: 360 rows
+(2,400 observations deleted)
+  variable family was str8 now str3
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str1
+  variable col was str60 now str1
+  variable quantity was str24 now str14
+  variable strvalue was str244 now str20
+  (87,296 bytes saved)
+file validation/reference/stata_fracreg_fit.dta saved
+wrote validation/reference/stata_fracreg_fit.dta: 256 rows
+(2,476 observations deleted)
+  variable family was str8 now str2
+  variable link was str8 now str5
+  variable case was str12 now str10
+  variable term was str40 now str5
+  variable col was str60 now str1
+  variable quantity was str24 now str6
+  variable strvalue was str244 now str1
+  (65,880 bytes saved)
+file validation/reference/stata_fracreg_or.dta saved
+wrote validation/reference/stata_fracreg_or.dta: 180 rows
+(2,106 observations deleted)
+  variable family was str8 now str3
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str5
+  variable col was str60 now str5
+  variable quantity was str24 now str6
+  variable strvalue was str244 now str1
+  (198,000 bytes saved)
+file validation/reference/stata_fracreg_ame.dta saved
+wrote validation/reference/stata_fracreg_ame.dta: 550 rows
+(2,056 observations deleted)
+  variable family was str8 now str3
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str5
+  variable col was str60 now str5
+  variable quantity was str24 now str6
+  variable strvalue was str244 now str1
+  (216,000 bytes saved)
+file validation/reference/stata_fracreg_mem.dta saved
+wrote validation/reference/stata_fracreg_mem.dta: 600 rows
+(2,386 observations deleted)
+  variable family was str8 now str2
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str6
+  variable col was str60 now str6
+  variable quantity was str24 now str6
+  variable strvalue was str244 now str1
+  (96,930 bytes saved)
+file validation/reference/stata_fracreg_pm.dta saved
+wrote validation/reference/stata_fracreg_pm.dta: 270 rows
+(2,576 observations deleted)
+  variable family was str8 now str7
+  variable link was str8 now str6
+  variable case was str12 now str10
+  variable term was str40 now str1
+  variable col was str60 now str1
+  variable quantity was str24 now str12
+  variable strvalue was str244 now str1
+  (28,640 bytes saved)
+file validation/reference/stata_fracreg_mlcheck.dta saved
+wrote validation/reference/stata_fracreg_mlcheck.dta: 80 rows
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  1 Nov 2026 11:53:46
+
+. log close fr
+      name:  fr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/39_stata_fractional_reference.log
+  log type:  text
+ closed on:   1 Nov 2026, 11:53:46
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

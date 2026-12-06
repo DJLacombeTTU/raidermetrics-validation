@@ -1,0 +1,2036 @@
+-------------------------------------------------------------------------------
+      name:  bin
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/12_stata_binary_behavior.log
+  log type:  text
+ opened on:  27 Oct 2026, 17:31:34
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_da
+> te) " " c(current_time)
+Stata 19 (SE), run 27 Oct 2026 17:31:34
+
+. 
+. capture frame drop bres
+
+. frame create bres str28 case str16 quantity str32 term double value
+
+. 
+. * Record the current fit: r(table) rows and e() scalars.
+. capture program drop post_fit
+
+. program define post_fit
+  1.     args case
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local terms : colfullnames `T'
+  5.     local rows : rownames `T'
+  6.     local stat : word 3 of `rows'
+  7.     local k = colsof(`T')
+  8.     foreach q in b se pvalue ll ul {
+  9.         local i = rownumb(`T', "`q'")
+ 10.         forvalues j = 1/`k' {
+ 11.             local tj : word `j' of `terms'
+ 12.             frame post bres ("`case'") ("`q'") ("`tj'") (`T'[`i', `j'])
+ 13.         }
+ 14.     }
+ 15.     foreach s in N N_clust ll ll_0 chi2 df_m p r2_p rank ic converged {
+ 16.         frame post bres ("`case'") ("`s'") ("") (e(`s'))
+ 17.     }
+ 18.     display as text "`case': e(vce) = `e(vce)', e(vcetype) = `e(vcetype)',
+>  e(chi2type) = `e(chi2type)', e(wtype) = `e(wtype)'"
+ 19.     display as text "  test statistic row of r(table): `stat'; df row: " e
+> l(`T', rownumb(`T', "df"), 1) "; e(df_r) = " e(df_r)
+ 20.     display as text "  N = " e(N) ", N_clust = " e(N_clust) ", ll = " %21.
+> 0g e(ll) ", ll_0 = " %21.0g e(ll_0)
+ 21.     display as text "  chi2(" e(df_m) ") = " %21.0g e(chi2) ", p = " e(p) 
+> ", r2_p = " %21.0g e(r2_p) ", iterations = " e(ic) ", converged = " e(converg
+> ed)
+ 22. end
+
+. 
+. * Record the current margins results: r(table) rows.
+. capture program drop post_margins
+
+. program define post_margins
+  1.     args case
+  2.     tempname T
+  3.     matrix `T' = r(table)
+  4.     local terms : colfullnames `T'
+  5.     local rows : rownames `T'
+  6.     local stat : word 3 of `rows'
+  7.     local k = colsof(`T')
+  8.     foreach q in b se pvalue ll ul {
+  9.         local i = rownumb(`T', "`q'")
+ 10.         forvalues j = 1/`k' {
+ 11.             local tj : word `j' of `terms'
+ 12.             frame post bres ("`case'") ("`q'") ("`tj'") (`T'[`i', `j'])
+ 13.         }
+ 14.     }
+ 15.     display as text "`case': r(N) = " r(N) ", test statistic row: `stat', 
+> df row: " el(`T', rownumb(`T', "df"), 1)
+ 16. end
+
+. 
+. * Mata checks. All use the rows where touse == 1, with X = (x1, x2, d2, d3, 1
+> )
+. * and the weight w when weighted. For the -i.f1- fits, the base column 1b.f1
+. * (always 0) is dropped from e(b) and e(V).
+. mata:
+------------------------------------------------- mata (type end to exit) -----
+: mata set matastrict off
+
+: 
+: real matrix bin_X() {
+>     real matrix X
+>     X = st_data(., ("x1", "x2", "d2", "d3"), "touse")
+>     return((X, J(rows(X), 1, 1)))
+> }
+
+: 
+: real colvector bin_w(real scalar weighted, real scalar n) {
+>     if (weighted) return(st_data(., "w", "touse"))
+>     return(J(n, 1, 1))
+> }
+
+: 
+: // e(b) and e(V) without the base column of i.f1 (column 3) when present.
+: // b and V are outputs, so they are untyped: the caller passes new variables.
+: void bin_bV(b, V) {
+>     real rowvector bf
+>     real matrix Vf
+>     bf = st_matrix("e(b)")
+>     Vf = st_matrix("e(V)")
+>     if (cols(bf) == 6) {
+>         b = bf[(1, 2, 4, 5, 6)]'
+>         V = Vf[(1, 2, 4, 5, 6), (1, 2, 4, 5, 6)]
+>     }
+>     else {
+>         b = bf'
+>         V = Vf
+>     }
+> }
+
+: 
+: // (b), (c): recompute e(V) from candidate formulas, and the model test
+: void bin_check(string scalar model, string scalar se, real scalar weighted)
+> {
+>     y = st_data(., "ybin", "touse")
+>     X = bin_X()
+>     n = rows(X)
+>     k = cols(X)
+>     w = bin_w(weighted, n)
+>     bin_bV(b, eV)
+>     xb = X * b
+>     if (model == "logit") {
+>         p = invlogit(xb)
+>         g = y - p
+>         Hobs = cross(X, w :* p :* (1 :- p), X)
+>         Hexp = Hobs
+>     }
+>     else {
+>         P = normal(xb)
+>         f = normalden(xb)
+>         g = y :* (f :/ P) - (1 :- y) :* (f :/ (1 :- P))
+>         Hobs = cross(X, w :* g :* (g + xb), X)
+>         Hexp = cross(X, w :* (f :^ 2) :/ (P :* (1 :- P)), X)
+>     }
+>     Vo = invsym(Hobs)
+>     Ve = invsym(Hexp)
+>     sc = X :* (w :* g)
+>     printf("{txt}bin_check(%s, %s, weighted = %g): n = %g, k = %g\n", model, 
+> se, weighted, n, k)
+>     printf("  max |score sum| = %9.3e (first-order condition)\n", max(abs(col
+> sum(sc))))
+>     if (se == "oim") {
+>         printf("  mreldif(inv(observed information), e(V)) = %9.3e\n", mreldi
+> f(Vo, eV))
+>         printf("  mreldif(inv(expected information), e(V)) = %9.3e\n", mreldi
+> f(Ve, eV))
+>         V = eV
+>     }
+>     else if (se == "robust") {
+>         M = cross(sc, sc)
+>         V1 = Vo * M * Vo
+>         printf("  observed-information bread, multiplier 1:       mreldif = %
+> 9.3e\n", mreldif(V1, eV))
+>         printf("  observed-information bread, multiplier n/(n-1): mreldif = %
+> 9.3e\n", mreldif(n / (n - 1) * V1, eV))
+>         printf("  observed-information bread, multiplier n/(n-k): mreldif = %
+> 9.3e\n", mreldif(n / (n - k) * V1, eV))
+>         printf("  expected-information bread, multiplier n/(n-1): mreldif = %
+> 9.3e\n", mreldif(n / (n - 1) * Ve * M * Ve, eV))
+>         V = eV
+>     }
+>     else {
+>         info = panelsetup(st_data(., "cluster_id", "touse"), 1)
+>         G = rows(info)
+>         S = J(G, k, .)
+>         for (j = 1; j <= G; j++) S[j, .] = colsum(panelsubmatrix(sc, j, info)
+> )
+>         M = cross(S, S)
+>         V1 = Vo * M * Vo
+>         printf("  G = %g\n", G)
+>         printf("  multiplier 1:                       mreldif = %9.3e\n", mre
+> ldif(V1, eV))
+>         printf("  multiplier G/(G-1):                 mreldif = %9.3e\n", mre
+> ldif(G / (G - 1) * V1, eV))
+>         printf("  multiplier G/(G-1) (n-1)/(n-k):     mreldif = %9.3e\n", mre
+> ldif(G / (G - 1) * (n - 1) / (n - k) * V1, eV))
+>         printf("  expected bread, multiplier G/(G-1): mreldif = %9.3e\n", mre
+> ldif(G / (G - 1) * Ve * M * Ve, eV))
+>         V = eV
+>     }
+>     s = (1, 2, 3, 4)
+>     wald = b[s]' * invsym(V[s, s]) * b[s]
+>     printf("  Wald chi2(4) from e(V) = %21.0g; e(chi2) = %21.0g (%s)\n", wald
+> , st_numscalar("e(chi2)"), st_global("e(chi2type)"))
+>     printf("  LR = 2 (ll - ll_0) = %21.0g\n", 2 * (st_numscalar("e(ll)") - st
+> _numscalar("e(ll_0)")))
+> }
+note: variable b may be used before set.
+note: variable eV may be used before set.
+
+: 
+: // (e): AMEs and discrete changes, and their delta-method V, against margins
+: void ame_check(string scalar model, real scalar weighted, string scalar mbnam
+> e, string scalar mVname)
+> {
+>     X = bin_X()
+>     n = rows(X)
+>     w = bin_w(weighted, n)
+>     W = sum(w)
+>     bin_bV(b, V)
+>     xb = X * b
+>     if (model == "logit") {
+>         F = invlogit(xb)
+>         f = F :* (1 :- F)
+>         fp = f :* (1 :- 2 :* F)
+>     }
+>     else {
+>         f = normalden(xb)
+>         fp = -xb :* f
+>     }
+>     ame = J(4, 1, .)
+>     Jm = J(4, 5, 0)
+>     for (j = 1; j <= 2; j++) {
+>         ame[j] = sum(w :* f) * b[j] / W
+>         e = J(1, 5, 0)
+>         e[j] = 1
+>         Jm[j, .] = (sum(w :* f) / W) * e + b[j] * colsum(w :* fp :* X) / W
+>     }
+>     X0 = X
+>     X0[., 3] = J(n, 1, 0)
+>     X0[., 4] = J(n, 1, 0)
+>     for (l = 3; l <= 4; l++) {
+>         Xl = X0
+>         Xl[., l] = J(n, 1, 1)
+>         x0 = X0 * b
+>         x1 = Xl * b
+>         if (model == "logit") {
+>             F1 = invlogit(x1); F0 = invlogit(x0)
+>             f1 = F1 :* (1 :- F1); f0 = F0 :* (1 :- F0)
+>         }
+>         else {
+>             F1 = normal(x1); F0 = normal(x0)
+>             f1 = normalden(x1); f0 = normalden(x0)
+>         }
+>         ame[l] = sum(w :* (F1 - F0)) / W
+>         Jm[l, .] = (colsum(w :* f1 :* Xl) - colsum(w :* f0 :* X0)) / W
+>     }
+>     Va = Jm * V * Jm'
+>     keep = (1, 2, 4, 5)
+>     mb = st_matrix(mbname)[keep]'
+>     mV = st_matrix(mVname)[keep, keep]
+>     printf("{txt}ame_check(%s, weighted = %g): mreldif(AME, margins) = %9.3e,
+>  mreldif(J V J', margins V) = %9.3e\n", model, weighted, mreldif(ame, mb), mr
+> eldif(Va, mV))
+> }
+note: variable b may be used before set.
+note: variable V may be used before set.
+
+: 
+: // (g): odds ratios from the coefficient table
+: void or_check(string scalar tc, string scalar to)
+> {
+>     C = st_matrix(tc)
+>     O = st_matrix(to)
+>     j = selectindex(C[2, .] :< .)
+>     printf("{txt}or_check: mreldif(OR, exp(b)) = %9.3e\n", mreldif(O[1, j], e
+> xp(C[1, j])))
+>     printf("  mreldif(SE(OR), exp(b) se(b)) = %9.3e\n", mreldif(O[2, j], exp(
+> C[1, j]) :* C[2, j]))
+>     printf("  mreldif(CI(OR), exp(CI(b))) = %9.3e (lower), %9.3e (upper)\n", 
+> mreldif(O[5, j], exp(C[5, j])), mreldif(O[6, j], exp(C[6, j])))
+>     printf("  mreldif(z) = %9.3e, mreldif(p) = %9.3e\n", mreldif(O[3, j], C[3
+> , j]), mreldif(O[4, j], C[4, j]))
+> }
+
+: end
+-------------------------------------------------------------------------------
+
+. 
+. use "validation/data/sim_ols_pw.dta", clear
+
+. assert _N == 2000
+
+. _pctile y, p(70)
+
+. local cut = r(r1)
+
+. display "70th percentile of y: " %21.0g `cut'
+70th percentile of y:   2.06260259849279004
+
+. generate byte ybin = y > `cut'
+
+. generate byte d2 = f1 == 2
+
+. generate byte d3 = f1 == 3
+
+. summarize ybin
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+        ybin |      2,000          .3    .4583722          0          1
+
+. tabulate f1 ybin, row
+
++----------------+
+| Key            |
+|----------------|
+|   frequency    |
+| row percentage |
++----------------+
+
+              |         ybin
+ Income group |         0          1 |     Total
+--------------+----------------------+----------
+   Low income |       634        191 |       825 
+              |     76.85      23.15 |    100.00 
+--------------+----------------------+----------
+Middle income |       480        208 |       688 
+              |     69.77      30.23 |    100.00 
+--------------+----------------------+----------
+  High income |       286        201 |       487 
+              |     58.73      41.27 |    100.00 
+--------------+----------------------+----------
+        Total |     1,400        600 |     2,000 
+              |     70.00      30.00 |    100.00 
+
+. save "validation/output/12_sim_binary.dta", replace
+file validation/output/12_sim_binary.dta saved
+
+. 
+. * (a)-(c) Inference, multipliers, LR and Wald tests -------------------------
+> --
+. display as text _n "Parts a-c: logit and probit, unweighted, under oim, robus
+> t and cluster"
+
+Parts a-c: logit and probit, unweighted, under oim, robust and cluster
+
+. foreach m in logit probit {
+  2.     foreach v in oim robust cluster {
+  3.         local vce = cond("`v'" == "cluster", "cluster cluster_id", "`v'")
+  4.         `m' ybin x1 x2 i.f1, vce(`vce')
+  5.         post_fit "`m'_`v'"
+  6.         quietly `m' ybin x1 x2 d2 d3, vce(`vce')
+  7.         capture drop touse
+  8.         generate byte touse = e(sample)
+  9.         mata: bin_check("`m'", "`v'", 0)
+ 10.     }
+ 11. }
+
+Iteration 0:  Log likelihood = -1221.7286  
+Iteration 1:  Log likelihood = -1127.1588  
+Iteration 2:  Log likelihood = -1125.1906  
+Iteration 3:  Log likelihood = -1125.1869  
+Iteration 4:  Log likelihood = -1125.1869  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        LR chi2(4)    = 193.08
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1125.1869                             Pseudo R2     = 0.0790
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4483563   .0528967     8.48   0.000     .3446806     .552032
+          x2 |  -.3338504   .0398111    -8.39   0.000    -.4118787   -.2558222
+             |
+          f1 |
+Middle in..  |   .3985029   .1214729     3.28   0.001     .1604204    .6365854
+High income  |   .9494023   .1291079     7.35   0.000     .6963554    1.202449
+             |
+       _cons |  -1.346526   .0878652   -15.32   0.000    -1.518738   -1.174313
+------------------------------------------------------------------------------
+logit_oim: e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -1125.186939740373873, ll_0 = -1221.7286041097870
+> 57
+  chi2(4) =   193.083328738826367, p = 1.153e-40, r2_p =  .0790205484627728438,
+>  iterations = 4, converged = 1
+bin_check(logit, oim, weighted = 0): n = 2000, k = 5
+  max |score sum| =  1.07e-08 (first-order condition)
+  mreldif(inv(observed information), e(V)) =  4.31e-18
+  mreldif(inv(expected information), e(V)) =  4.31e-18
+  Wald chi2(4) from e(V) =  167.9532971045980787; e(chi2) =   193.0833287388263
+> 67 (LR)
+  LR = 2 (ll - ll_0) =   193.083328738826367
+
+Iteration 0:  Log pseudolikelihood = -1221.7286  
+Iteration 1:  Log pseudolikelihood = -1127.1588  
+Iteration 2:  Log pseudolikelihood = -1125.1906  
+Iteration 3:  Log pseudolikelihood = -1125.1869  
+Iteration 4:  Log pseudolikelihood = -1125.1869  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 166.03
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1125.1869                       Pseudo R2     = 0.0790
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4483563   .0562765     7.97   0.000     .3380563    .5586562
+          x2 |  -.3338504   .0398106    -8.39   0.000    -.4118778    -.255823
+             |
+          f1 |
+Middle in..  |   .3985029    .121084     3.29   0.001     .1611826    .6358231
+High income  |   .9494023   .1284619     7.39   0.000     .6976217    1.201183
+             |
+       _cons |  -1.346526   .0869143   -15.49   0.000    -1.516875   -1.176177
+------------------------------------------------------------------------------
+logit_robust: e(vce) = robust, e(vcetype) = Robust, e(chi2type) = Wald, e(wtype
+> ) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -1125.186939740373873, ll_0 = -1221.7286041097870
+> 57
+  chi2(4) =  166.0308646929290433, p = 7.434e-35, r2_p =  .0790205484627728438,
+>  iterations = 4, converged = 1
+bin_check(logit, robust, weighted = 0): n = 2000, k = 5
+  max |score sum| =  1.07e-08 (first-order condition)
+  observed-information bread, multiplier 1:       mreldif =  8.12e-06
+  observed-information bread, multiplier n/(n-1): mreldif =  3.19e-17
+  observed-information bread, multiplier n/(n-k): mreldif =  3.26e-05
+  expected-information bread, multiplier n/(n-1): mreldif =  3.01e-17
+  Wald chi2(4) from e(V) =  166.0308646929290717; e(chi2) =  166.03086469292904
+> 33 (Wald)
+  LR = 2 (ll - ll_0) =   193.083328738826367
+
+Iteration 0:  Log pseudolikelihood = -1221.7286  
+Iteration 1:  Log pseudolikelihood = -1127.1588  
+Iteration 2:  Log pseudolikelihood = -1125.1906  
+Iteration 3:  Log pseudolikelihood = -1125.1869  
+Iteration 4:  Log pseudolikelihood = -1125.1869  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 157.85
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1125.1869                       Pseudo R2     = 0.0790
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4483563   .0624439     7.18   0.000     .3259684    .5707441
+          x2 |  -.3338504   .0620519    -5.38   0.000      -.45547   -.2122309
+             |
+          f1 |
+Middle in..  |   .3985029   .1224487     3.25   0.001     .1585079    .6384978
+High income  |   .9494023   .1311948     7.24   0.000     .6922652    1.206539
+             |
+       _cons |  -1.346526   .1401937    -9.60   0.000      -1.6213   -1.071751
+------------------------------------------------------------------------------
+logit_cluster: e(vce) = cluster, e(vcetype) = Robust, e(chi2type) = Wald, e(wty
+> pe) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, ll = -1125.186939740373873, ll_0 = -1221.728604109787
+> 057
+  chi2(4) =  157.8458179551562353, p = 4.235e-33, r2_p =  .0790205484627728438,
+>  iterations = 4, converged = 1
+bin_check(logit, cluster, weighted = 0): n = 2000, k = 5
+  max |score sum| =  1.07e-08 (first-order condition)
+  G = 40
+  multiplier 1:                       mreldif =  4.82e-04
+  multiplier G/(G-1):                 mreldif =  6.49e-17
+  multiplier G/(G-1) (n-1)/(n-k):     mreldif =  3.86e-05
+  expected bread, multiplier G/(G-1): mreldif =  6.14e-17
+  Wald chi2(4) from e(V) =  157.8458179551560647; e(chi2) =  157.84581795515606
+> 47 (Wald)
+  LR = 2 (ll - ll_0) =   193.083328738826367
+
+Iteration 0:  Log likelihood = -1221.7286  
+Iteration 1:  Log likelihood = -1126.2033  
+Iteration 2:  Log likelihood = -1125.8383  
+Iteration 3:  Log likelihood = -1125.8383  
+
+Probit regression                                       Number of obs =  2,000
+                                                        LR chi2(4)    = 191.78
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1125.8383                             Pseudo R2     = 0.0785
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2612383   .0306072     8.54   0.000     .2012494    .3212273
+          x2 |  -.1981042   .0233379    -8.49   0.000    -.2438457   -.1523628
+             |
+          f1 |
+Middle in..  |   .2406804   .0716225     3.36   0.001     .1003028    .3810579
+High income  |   .5721717   .0771092     7.42   0.000     .4210404    .7233029
+             |
+       _cons |  -.8123941   .0505482   -16.07   0.000    -.9114668   -.7133214
+------------------------------------------------------------------------------
+probit_oim: e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -1125.838260955242276, ll_0 = -1221.7286041097870
+> 57
+  chi2(4) =  191.7806863090895604, p = 2.196e-40, r2_p =  .0784874339783632191,
+>  iterations = 3, converged = 1
+bin_check(probit, oim, weighted = 0): n = 2000, k = 5
+  max |score sum| =  6.48e-07 (first-order condition)
+  mreldif(inv(observed information), e(V)) =  1.73e-18
+  mreldif(inv(expected information), e(V)) =  2.63e-05
+  Wald chi2(4) from e(V) =  177.2273942372351598; e(chi2) =  191.78068630908956
+> 04 (LR)
+  LR = 2 (ll - ll_0) =  191.7806863090895604
+
+Iteration 0:  Log pseudolikelihood = -1221.7286  
+Iteration 1:  Log pseudolikelihood = -1126.2033  
+Iteration 2:  Log pseudolikelihood = -1125.8383  
+Iteration 3:  Log pseudolikelihood = -1125.8383  
+
+Probit regression                                       Number of obs =  2,000
+                                                        Wald chi2(4)  = 171.70
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1125.8383                       Pseudo R2     = 0.0785
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2612383   .0323839     8.07   0.000     .1977671    .3247096
+          x2 |  -.1981042   .0233743    -8.48   0.000     -.243917   -.1522915
+             |
+          f1 |
+Middle in..  |   .2406804   .0715869     3.36   0.001     .1003727     .380988
+High income  |   .5721717   .0769322     7.44   0.000     .4213873    .7229561
+             |
+       _cons |  -.8123941   .0503053   -16.15   0.000    -.9109907   -.7137975
+------------------------------------------------------------------------------
+probit_robust: e(vce) = robust, e(vcetype) = Robust, e(chi2type) = Wald, e(wtyp
+> e) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -1125.838260955242276, ll_0 = -1221.7286041097870
+> 57
+  chi2(4) =  171.6987838657393013, p = 4.517e-36, r2_p =  .0784874339783632191,
+>  iterations = 3, converged = 1
+bin_check(probit, robust, weighted = 0): n = 2000, k = 5
+  max |score sum| =  6.48e-07 (first-order condition)
+  observed-information bread, multiplier 1:       mreldif =  2.94e-06
+  observed-information bread, multiplier n/(n-1): mreldif =  1.73e-17
+  observed-information bread, multiplier n/(n-k): mreldif =  1.18e-05
+  expected-information bread, multiplier n/(n-1): mreldif =  6.12e-05
+  Wald chi2(4) from e(V) =  171.6987838657393581; e(chi2) =  171.69878386573935
+> 81 (Wald)
+  LR = 2 (ll - ll_0) =  191.7806863090895604
+
+Iteration 0:  Log pseudolikelihood = -1221.7286  
+Iteration 1:  Log pseudolikelihood = -1126.2033  
+Iteration 2:  Log pseudolikelihood = -1125.8383  
+Iteration 3:  Log pseudolikelihood = -1125.8383  
+
+Probit regression                                       Number of obs =  2,000
+                                                        Wald chi2(4)  = 165.78
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -1125.8383                       Pseudo R2     = 0.0785
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2612383   .0345449     7.56   0.000     .1935315    .3289451
+          x2 |  -.1981042    .036838    -5.38   0.000    -.2703055    -.125903
+             |
+          f1 |
+Middle in..  |   .2406804   .0747598     3.22   0.001     .0941539    .3872068
+High income  |   .5721717   .0809149     7.07   0.000     .4135813     .730762
+             |
+       _cons |  -.8123941   .0811861   -10.01   0.000    -.9715159   -.6532723
+------------------------------------------------------------------------------
+probit_cluster: e(vce) = cluster, e(vcetype) = Robust, e(chi2type) = Wald, e(wt
+> ype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, ll = -1125.838260955242276, ll_0 = -1221.728604109787
+> 057
+  chi2(4) =  165.7761008229052777, p = 8.431e-35, r2_p =  .0784874339783632191,
+>  iterations = 3, converged = 1
+bin_check(probit, cluster, weighted = 0): n = 2000, k = 5
+  max |score sum| =  6.48e-07 (first-order condition)
+  G = 40
+  multiplier 1:                       mreldif =  1.64e-04
+  multiplier G/(G-1):                 mreldif =  3.51e-17
+  multiplier G/(G-1) (n-1)/(n-k):     mreldif =  1.31e-05
+  expected bread, multiplier G/(G-1): mreldif =  8.93e-05
+  Wald chi2(4) from e(V) =   165.776100822905164; e(chi2) =  165.77610082290510
+> 72 (Wald)
+  LR = 2 (ll - ll_0) =  191.7806863090895604
+
+. 
+. * (d) Probability weights ---------------------------------------------------
+> --
+. display as text _n "Part d: [pweight=w]"
+
+Part d: [pweight=w]
+
+. foreach m in logit probit {
+  2.     display as text _n "-- `m', [pweight=w], vce(oim)"
+  3.     capture noisily `m' ybin x1 x2 i.f1 [pweight=w], vce(oim)
+  4.     display as text "return code: " _rc
+  5.     display as text _n "-- `m', [pweight=w], no vce() option"
+  6.     `m' ybin x1 x2 i.f1 [pweight=w]
+  7.     display as text "e(vce) = `e(vce)', e(vcetype) = `e(vcetype)'"
+  8.     foreach v in robust cluster {
+  9.         local vce = cond("`v'" == "cluster", "cluster cluster_id", "`v'")
+ 10.         `m' ybin x1 x2 i.f1 [pweight=w], vce(`vce')
+ 11.         post_fit "`m'_pw_`v'"
+ 12.         quietly `m' ybin x1 x2 d2 d3 [pweight=w], vce(`vce')
+ 13.         capture drop touse
+ 14.         generate byte touse = e(sample)
+ 15.         mata: bin_check("`m'", "`v'", 1)
+ 16.     }
+ 17. }
+
+-- logit, [pweight=w], vce(oim)
+pweights not allowed with option vce(oim)
+return code: 198
+
+-- logit, [pweight=w], no vce() option
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2702.0046  
+Iteration 2:  Log pseudolikelihood = -2698.1668  
+Iteration 3:  Log pseudolikelihood = -2698.1656  
+Iteration 4:  Log pseudolikelihood = -2698.1656  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 161.26
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2698.1656                       Pseudo R2     = 0.0908
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5314019   .0623379     8.52   0.000     .4092219     .653582
+          x2 |  -.3345668   .0437016    -7.66   0.000    -.4202203   -.2489133
+             |
+          f1 |
+Middle in..  |   .3431378   .1356753     2.53   0.011     .0772192    .6090565
+High income  |   .9234799   .1398986     6.60   0.000     .6492838    1.197676
+             |
+       _cons |  -1.339258   .0927566   -14.44   0.000    -1.521057   -1.157458
+------------------------------------------------------------------------------
+e(vce) = robust, e(vcetype) = Robust
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2702.0046  
+Iteration 2:  Log pseudolikelihood = -2698.1668  
+Iteration 3:  Log pseudolikelihood = -2698.1656  
+Iteration 4:  Log pseudolikelihood = -2698.1656  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 161.26
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2698.1656                       Pseudo R2     = 0.0908
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5314019   .0623379     8.52   0.000     .4092219     .653582
+          x2 |  -.3345668   .0437016    -7.66   0.000    -.4202203   -.2489133
+             |
+          f1 |
+Middle in..  |   .3431378   .1356753     2.53   0.011     .0772192    .6090565
+High income  |   .9234799   .1398986     6.60   0.000     .6492838    1.197676
+             |
+       _cons |  -1.339258   .0927566   -14.44   0.000    -1.521057   -1.157458
+------------------------------------------------------------------------------
+logit_pw_robust: e(vce) = robust, e(vcetype) = Robust, e(chi2type) = Wald, e(wt
+> ype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -2698.165640327662459, ll_0 = -2967.7032790660609
+> 86
+  chi2(4) =  161.2553914640387234, p = 7.865e-34, r2_p =  .0908236482534137135,
+>  iterations = 4, converged = 1
+bin_check(logit, robust, weighted = 1): n = 2000, k = 5
+  max |score sum| =  3.64e-10 (first-order condition)
+  observed-information bread, multiplier 1:       mreldif =  9.60e-06
+  observed-information bread, multiplier n/(n-1): mreldif =  1.74e-16
+  observed-information bread, multiplier n/(n-k): mreldif =  3.85e-05
+  expected-information bread, multiplier n/(n-1): mreldif =  1.77e-16
+  Wald chi2(4) from e(V) =  161.2553914640386665; e(chi2) =  161.25539146403866
+> 65 (Wald)
+  LR = 2 (ll - ll_0) =   539.075277476795236
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2702.0046  
+Iteration 2:  Log pseudolikelihood = -2698.1668  
+Iteration 3:  Log pseudolikelihood = -2698.1656  
+Iteration 4:  Log pseudolikelihood = -2698.1656  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 168.32
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2698.1656                       Pseudo R2     = 0.0908
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5314019   .0759306     7.00   0.000     .3825807    .6802232
+          x2 |  -.3345668   .0595741    -5.62   0.000    -.4513299   -.2178037
+             |
+          f1 |
+Middle in..  |   .3431378   .1329014     2.58   0.010     .0826558    .6036199
+High income  |   .9234799   .1226186     7.53   0.000     .6831519    1.163808
+             |
+       _cons |  -1.339258   .1494226    -8.96   0.000    -1.632121   -1.046395
+------------------------------------------------------------------------------
+logit_pw_cluster: e(vce) = cluster, e(vcetype) = Robust, e(chi2type) = Wald, e(
+> wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, ll = -2698.165640327662459, ll_0 = -2967.703279066060
+> 986
+  chi2(4) =  168.3190186885568664, p = 2.400e-35, r2_p =  .0908236482534137135,
+>  iterations = 4, converged = 1
+bin_check(logit, cluster, weighted = 1): n = 2000, k = 5
+  max |score sum| =  3.64e-10 (first-order condition)
+  G = 40
+  multiplier 1:                       mreldif =  5.46e-04
+  multiplier G/(G-1):                 mreldif =  4.96e-17
+  multiplier G/(G-1) (n-1)/(n-k):     mreldif =  4.38e-05
+  expected bread, multiplier G/(G-1): mreldif =  4.83e-17
+  Wald chi2(4) from e(V) =  168.3190186885565538; e(chi2) =  168.31901868855652
+> 54 (Wald)
+  LR = 2 (ll - ll_0) =   539.075277476795236
+
+-- probit, [pweight=w], vce(oim)
+pweights not allowed with option vce(oim)
+return code: 198
+
+-- probit, [pweight=w], no vce() option
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2699.9094  
+Iteration 2:  Log pseudolikelihood = -2699.3153  
+Iteration 3:  Log pseudolikelihood = -2699.3153  
+
+Probit regression                                       Number of obs =  2,000
+                                                        Wald chi2(4)  = 173.36
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2699.3153                       Pseudo R2     = 0.0904
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .314152   .0358149     8.77   0.000      .243956    .3843479
+          x2 |  -.2008831   .0255574    -7.86   0.000    -.2509747   -.1507915
+             |
+          f1 |
+Middle in..  |   .2110856   .0799204     2.64   0.008     .0544445    .3677267
+High income  |   .5631365   .0836804     6.73   0.000     .3991259    .7271471
+             |
+       _cons |  -.8090798    .053689   -15.07   0.000    -.9143083   -.7038514
+------------------------------------------------------------------------------
+e(vce) = robust, e(vcetype) = Robust
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2699.9094  
+Iteration 2:  Log pseudolikelihood = -2699.3153  
+Iteration 3:  Log pseudolikelihood = -2699.3153  
+
+Probit regression                                       Number of obs =  2,000
+                                                        Wald chi2(4)  = 173.36
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2699.3153                       Pseudo R2     = 0.0904
+
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .314152   .0358149     8.77   0.000      .243956    .3843479
+          x2 |  -.2008831   .0255574    -7.86   0.000    -.2509747   -.1507915
+             |
+          f1 |
+Middle in..  |   .2110856   .0799204     2.64   0.008     .0544445    .3677267
+High income  |   .5631365   .0836804     6.73   0.000     .3991259    .7271471
+             |
+       _cons |  -.8090798    .053689   -15.07   0.000    -.9143083   -.7038514
+------------------------------------------------------------------------------
+probit_pw_robust: e(vce) = robust, e(vcetype) = Robust, e(chi2type) = Wald, e(w
+> type) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll =  -2699.31527582116496, ll_0 = -2967.7032790660609
+> 86
+  chi2(4) =   173.360508776117257, p = 1.987e-36, r2_p =  .0904362660303956734,
+>  iterations = 3, converged = 1
+bin_check(probit, robust, weighted = 1): n = 2000, k = 5
+  max |score sum| =  1.37e-06 (first-order condition)
+  observed-information bread, multiplier 1:       mreldif =  3.48e-06
+  observed-information bread, multiplier n/(n-1): mreldif =  1.72e-17
+  observed-information bread, multiplier n/(n-k): mreldif =  1.39e-05
+  expected-information bread, multiplier n/(n-1): mreldif =  5.39e-05
+  Wald chi2(4) from e(V) =  173.3605087761172001; e(chi2) =  173.36050877611717
+> 17 (Wald)
+  LR = 2 (ll - ll_0) =  536.7760064897902339
+
+Iteration 0:  Log pseudolikelihood = -2967.7033  
+Iteration 1:  Log pseudolikelihood = -2699.9094  
+Iteration 2:  Log pseudolikelihood = -2699.3153  
+Iteration 3:  Log pseudolikelihood = -2699.3153  
+
+Probit regression                                       Number of obs =  2,000
+                                                        Wald chi2(4)  = 183.59
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2699.3153                       Pseudo R2     = 0.0904
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .314152   .0426524     7.37   0.000     .2305548    .3977491
+          x2 |  -.2008831    .035019    -5.74   0.000    -.2695191   -.1322472
+             |
+          f1 |
+Middle in..  |   .2110856   .0798382     2.64   0.008     .0546055    .3675656
+High income  |   .5631365   .0755872     7.45   0.000     .4149884    .7112846
+             |
+       _cons |  -.8090798   .0863166    -9.37   0.000    -.9782572   -.6399024
+------------------------------------------------------------------------------
+probit_pw_cluster: e(vce) = cluster, e(vcetype) = Robust, e(chi2type) = Wald, e
+> (wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, ll =  -2699.31527582116496, ll_0 = -2967.703279066060
+> 986
+  chi2(4) =  183.5945381385819246, p = 1.260e-38, r2_p =  .0904362660303956734,
+>  iterations = 3, converged = 1
+bin_check(probit, cluster, weighted = 1): n = 2000, k = 5
+  max |score sum| =  1.37e-06 (first-order condition)
+  G = 40
+  multiplier 1:                       mreldif =  1.85e-04
+  multiplier G/(G-1):                 mreldif =  1.73e-17
+  multiplier G/(G-1) (n-1)/(n-k):     mreldif =  1.48e-05
+  expected bread, multiplier G/(G-1): mreldif =  1.01e-04
+  Wald chi2(4) from e(V) =  183.5945381385817541; e(chi2) =  183.59453813858178
+> 25 (Wald)
+  LR = 2 (ll - ll_0) =  536.7760064897902339
+
+. 
+. * (e) margins, dydx(*) ------------------------------------------------------
+> ------
+. display as text _n "Part e: margins, dydx(*)"
+
+Part e: margins, dydx(*)
+
+. foreach m in logit probit {
+  2.     foreach spec in oim robust cluster pw_robust pw_cluster {
+  3.         local wt = cond(substr("`spec'", 1, 3) == "pw_", "[pweight=w]", ""
+> )
+  4.         local v = subinstr("`spec'", "pw_", "", .)
+  5.         local vce = cond("`v'" == "cluster", "cluster cluster_id", "`v'")
+  6.         quietly `m' ybin x1 x2 i.f1 `wt', vce(`vce')
+  7.         capture drop touse
+  8.         generate byte touse = e(sample)
+  9.         margins, dydx(*)
+ 10.         post_margins "`m'_`spec'_ame"
+ 11.         matrix mb = r(b)
+ 12.         matrix mV = r(V)
+ 13.         mata: ame_check("`m'", "`wt'" != "", "mb", "mV")
+ 14.     }
+ 15. }
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0851889   .0094375     9.03   0.000     .0666917    .1036862
+          x2 |  -.0634325   .0071179    -8.91   0.000    -.0773834   -.0494816
+             |
+          f1 |
+Middle in..  |   .0720717   .0220104     3.27   0.001     .0289322    .1152113
+High income  |   .1882679   .0256701     7.33   0.000     .1379554    .2385804
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_oim_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(logit, weighted = 0): mreldif(AME, margins) =  2.57e-16, mreldif(J V 
+> J', margins V) =  1.19e-18
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0851889    .009989     8.53   0.000     .0656108    .1047671
+          x2 |  -.0634325   .0071198    -8.91   0.000     -.077387    -.049478
+             |
+          f1 |
+Middle in..  |   .0720717   .0219912     3.28   0.001     .0289698    .1151737
+High income  |   .1882679   .0256694     7.33   0.000     .1379568    .2385789
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_robust_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(logit, weighted = 0): mreldif(AME, margins) =  2.57e-16, mreldif(J V 
+> J', margins V) =  1.19e-18
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0851889   .0103577     8.22   0.000     .0648882    .1054896
+          x2 |  -.0634325    .011927    -5.32   0.000    -.0868089   -.0400561
+             |
+          f1 |
+Middle in..  |   .0720717   .0230556     3.13   0.002     .0268835    .1172599
+High income  |   .1882679   .0278498     6.76   0.000     .1336834    .2428524
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_cluster_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(logit, weighted = 0): mreldif(AME, margins) =  2.57e-16, mreldif(J V 
+> J', margins V) =  1.08e-18
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1056033   .0118176     8.94   0.000     .0824413    .1287653
+          x2 |  -.0664871    .008128    -8.18   0.000    -.0824177   -.0505565
+             |
+          f1 |
+Middle in..  |   .0658644   .0261036     2.52   0.012     .0147023    .1170265
+High income  |    .190625   .0288307     6.61   0.000     .1341179     .247132
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_pw_robust_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(logit, weighted = 1): mreldif(AME, margins) =  1.43e-16, mreldif(J V 
+> J', margins V) =  2.60e-18
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1056033   .0136624     7.73   0.000     .0788255    .1323811
+          x2 |  -.0664871   .0115405    -5.76   0.000     -.089106   -.0438681
+             |
+          f1 |
+Middle in..  |   .0658644   .0258161     2.55   0.011     .0152658     .116463
+High income  |    .190625   .0266249     7.16   0.000     .1384412    .2428088
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_pw_cluster_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(logit, weighted = 1): mreldif(AME, margins) =  1.43e-16, mreldif(J V 
+> J', margins V) =  3.03e-18
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0834162   .0093067     8.96   0.000     .0651754    .1016571
+          x2 |  -.0632568   .0070853    -8.93   0.000    -.0771438   -.0493698
+             |
+          f1 |
+Middle in..  |   .0737968   .0220072     3.35   0.001     .0306635    .1169301
+High income  |   .1895645   .0256956     7.38   0.000     .1392022    .2399269
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_oim_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(probit, weighted = 0): mreldif(AME, margins) =  1.41e-16, mreldif(J V
+>  J', margins V) =  5.42e-19
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0834162   .0097882     8.52   0.000     .0642317    .1026007
+          x2 |  -.0632568   .0070876    -8.92   0.000    -.0771483   -.0493653
+             |
+          f1 |
+Middle in..  |   .0737968   .0220273     3.35   0.001      .030624    .1169696
+High income  |   .1895645   .0256913     7.38   0.000     .1392104    .2399186
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_robust_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(probit, weighted = 0): mreldif(AME, margins) =  1.41e-16, mreldif(J V
+>  J', margins V) =  6.23e-19
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0834162    .010006     8.34   0.000     .0638048    .1030276
+          x2 |  -.0632568   .0119266    -5.30   0.000    -.0866325   -.0398811
+             |
+          f1 |
+Middle in..  |   .0737968   .0236638     3.12   0.002     .0274166     .120177
+High income  |   .1895645   .0283367     6.69   0.000     .1340256    .2451034
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_cluster_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(probit, weighted = 0): mreldif(AME, margins) =  1.41e-16, mreldif(J V
+>  J', margins V) =  9.75e-19
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1039974   .0114439     9.09   0.000     .0815679     .126427
+          x2 |  -.0665007   .0080051    -8.31   0.000    -.0821905    -.050811
+             |
+          f1 |
+Middle in..  |    .067889   .0257551     2.64   0.008     .0174099    .1183681
+High income  |   .1926744   .0286315     6.73   0.000     .1365576    .2487912
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_pw_robust_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(probit, weighted = 1): mreldif(AME, margins) =  2.56e-16, mreldif(J V
+>  J', margins V) =  3.25e-19
+
+Average marginal effects                                 Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1039974   .0131386     7.92   0.000     .0782463    .1297486
+          x2 |  -.0665007   .0114084    -5.83   0.000    -.0888607   -.0441407
+             |
+          f1 |
+Middle in..  |    .067889   .0259311     2.62   0.009     .0170649     .118713
+High income  |   .1926744   .0269589     7.15   0.000      .139836    .2455128
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_pw_cluster_ame: r(N) = 2000, test statistic row: z, df row: .
+ame_check(probit, weighted = 1): mreldif(AME, margins) =  2.56e-16, mreldif(J V
+>  J', margins V) =  3.25e-19
+
+. 
+. * (f) margins, dydx(*) atmeans, and margins f1 ------------------------------
+> --
+. display as text _n "Part f: atmeans and predictive margins"
+
+Part f: atmeans and predictive margins
+
+. foreach m in logit probit {
+  2.     foreach spec in oim pw_cluster {
+  3.         local wt = cond("`spec'" == "pw_cluster", "[pweight=w]", "")
+  4.         local vce = cond("`spec'" == "pw_cluster", "cluster cluster_id", "
+> oim")
+  5.         quietly `m' ybin x1 x2 i.f1 `wt', vce(`vce')
+  6.         margins, dydx(*) atmeans
+  7.         post_margins "`m'_`spec'_mem"
+  8.         margins f1
+  9.         post_margins "`m'_`spec'_pm"
+ 10.     }
+ 11. }
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+At: x1   =  -.050149 (mean)
+    x2   = -.1718995 (mean)
+    1.f1 =     .4125 (mean)
+    2.f1 =      .344 (mean)
+    3.f1 =     .2435 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0904325   .0105177     8.60   0.000     .0698183    .1110468
+          x2 |  -.0673369   .0079079    -8.52   0.000    -.0828361   -.0518378
+             |
+          f1 |
+Middle in..  |   .0741465   .0227015     3.27   0.001     .0296523    .1186406
+High income  |   .1982068   .0273322     7.25   0.000     .1446367    .2517769
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_oim_mem: r(N) = 2000, test statistic row: z, df row: .
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          f1 |
+ Low income  |    .229776   .0141106    16.28   0.000     .2021198    .2574322
+Middle in..  |   .3018477   .0168891    17.87   0.000     .2687457    .3349498
+High income  |   .4180439   .0214451    19.49   0.000     .3760122    .4600756
+------------------------------------------------------------------------------
+logit_oim_pm: r(N) = 2000, test statistic row: z, df row: .
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+At: x1   =  .3467335 (mean)
+    x2   = -.1638669 (mean)
+    1.f1 =  .4121169 (mean)
+    2.f1 =  .3483409 (mean)
+    3.f1 =  .2395422 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1153967   .0158506     7.28   0.000       .08433    .1464634
+          x2 |  -.0726529   .0130965    -5.55   0.000    -.0983217   -.0469842
+             |
+          f1 |
+Middle in..  |   .0695827   .0272333     2.56   0.011     .0162063     .122959
+High income  |   .2062335   .0290933     7.09   0.000     .1492116    .2632554
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+logit_pw_cluster_mem: r(N) = 2000, test statistic row: z, df row: .
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          f1 |
+ Low income  |   .2701863   .0249892    10.81   0.000     .2212083    .3191643
+Middle in..  |   .3360507   .0281571    11.93   0.000     .2808637    .3912376
+High income  |   .4608113    .035057    13.14   0.000     .3921008    .5295217
+------------------------------------------------------------------------------
+logit_pw_cluster_pm: r(N) = 2000, test statistic row: z, df row: .
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+At: x1   =  -.050149 (mean)
+    x2   = -.1718995 (mean)
+    1.f1 =     .4125 (mean)
+    2.f1 =      .344 (mean)
+    3.f1 =     .2435 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .0886264   .0103474     8.57   0.000     .0683459     .108907
+          x2 |  -.0672079   .0078754    -8.53   0.000    -.0826434   -.0517724
+             |
+          f1 |
+Middle in..  |   .0765556   .0228583     3.35   0.001     .0317541     .121357
+High income  |   .1988768     .02711     7.34   0.000     .1457422    .2520114
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_oim_mem: r(N) = 2000, test statistic row: z, df row: .
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: OIM
+
+Expression: Pr(ybin), predict()
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          f1 |
+ Low income  |   .2292289    .014108    16.25   0.000     .2015778    .2568801
+Middle in..  |   .3030257    .016901    17.93   0.000     .2699005     .336151
+High income  |   .4187935    .021493    19.49   0.000     .3766679     .460919
+------------------------------------------------------------------------------
+probit_oim_pm: r(N) = 2000, test statistic row: z, df row: .
+
+Conditional marginal effects                             Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+dy/dx wrt:  x1 x2 2.f1 3.f1
+At: x1   =  .3467335 (mean)
+    x2   = -.1638669 (mean)
+    1.f1 =  .4121169 (mean)
+    2.f1 =  .3483409 (mean)
+    3.f1 =  .2395422 (mean)
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |      dy/dx   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1128077   .0150204     7.51   0.000     .0833683    .1422472
+          x2 |  -.0721344   .0127718    -5.65   0.000    -.0971667   -.0471021
+             |
+          f1 |
+Middle in..  |   .0718303   .0273419     2.63   0.009     .0182411    .1254194
+High income  |   .2062346   .0289385     7.13   0.000     .1495161    .2629531
+------------------------------------------------------------------------------
+Note: dy/dx for factor levels is the discrete change from the base level.
+probit_pw_cluster_mem: r(N) = 2000, test statistic row: z, df row: .
+
+Predictive margins                                       Number of obs = 2,000
+Model VCE: Robust
+
+Expression: Pr(ybin), predict()
+
+------------------------------------------------------------------------------
+             |            Delta-method
+             |     Margin   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          f1 |
+ Low income  |   .2694473   .0251196    10.73   0.000     .2202137    .3186809
+Middle in..  |   .3373363   .0280745    12.02   0.000     .2823114    .3923612
+High income  |   .4621217    .035103    13.16   0.000     .3933212    .5309223
+------------------------------------------------------------------------------
+probit_pw_cluster_pm: r(N) = 2000, test statistic row: z, df row: .
+
+. 
+. * (g) logit, or -------------------------------------------------------------
+> ---
+. display as text _n "Part g: odds ratios"
+
+Part g: odds ratios
+
+. foreach spec in oim pw_cluster {
+  2.     local wt = cond("`spec'" == "pw_cluster", "[pweight=w]", "")
+  3.     local vce = cond("`spec'" == "pw_cluster", "cluster cluster_id", "oim"
+> )
+  4.     quietly logit ybin x1 x2 i.f1 `wt', vce(`vce')
+  5.     matrix Tc = r(table)
+  6.     logit, or
+  7.     matrix To = r(table)
+  8.     post_fit "logit_`spec'_or"
+  9.     mata: or_check("Tc", "To")
+ 10. }
+
+Logistic regression                                     Number of obs =  2,000
+                                                        LR chi2(4)    = 193.08
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1125.1869                             Pseudo R2     = 0.0790
+
+------------------------------------------------------------------------------
+        ybin | Odds ratio   Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   1.565736   .0828224     8.48   0.000     1.411539    1.736779
+          x2 |   .7161609   .0285111    -8.39   0.000     .6624046    .7742796
+             |
+          f1 |
+Middle in..  |   1.489593   .1809452     3.28   0.001     1.174004    1.890016
+High income  |   2.584165   .3336361     7.35   0.000     2.006427    3.328258
+             |
+       _cons |   .2601425   .0228575   -15.32   0.000      .218988    .3090312
+------------------------------------------------------------------------------
+Note: _cons estimates baseline odds.
+logit_oim_or: e(vce) = oim, e(vcetype) = , e(chi2type) = LR, e(wtype) = 
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = ., ll = -1125.186939740373873, ll_0 = -1221.7286041097870
+> 57
+  chi2(4) =   193.083328738826367, p = 1.153e-40, r2_p =  .0790205484627728438,
+>  iterations = 4, converged = 1
+or_check: mreldif(OR, exp(b)) =  0.00e+00
+  mreldif(SE(OR), exp(b) se(b)) =  0.00e+00
+  mreldif(CI(OR), exp(CI(b))) =  0.00e+00 (lower),  0.00e+00 (upper)
+  mreldif(z) =  0.00e+00, mreldif(p) =  0.00e+00
+
+Logistic regression                                     Number of obs =  2,000
+                                                        Wald chi2(4)  = 168.32
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2698.1656                       Pseudo R2     = 0.0908
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+        ybin | Odds ratio   std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   1.701316   .1291819     7.00   0.000     1.466063    1.974318
+          x2 |    .715648   .0426341    -5.62   0.000     .6367807    .8042833
+             |
+          f1 |
+Middle in..  |   1.409363   .1873064     2.58   0.010     1.086168    1.828727
+High income  |   2.518038   .3087583     7.53   0.000     1.980109    3.202104
+             |
+       _cons |   .2620401   .0391547    -8.96   0.000     .1955145    .3512016
+------------------------------------------------------------------------------
+Note: _cons estimates baseline odds.
+logit_pw_cluster_or: e(vce) = cluster, e(vcetype) = Robust, e(chi2type) = Wald,
+>  e(wtype) = pweight
+  test statistic row of r(table): z; df row: .; e(df_r) = .
+  N = 2000, N_clust = 40, ll = -2698.165640327662459, ll_0 = -2967.703279066060
+> 986
+  chi2(4) =  168.3190186885565822, p = 2.400e-35, r2_p =  .0908236482534137135,
+>  iterations = 4, converged = 1
+or_check: mreldif(OR, exp(b)) =  0.00e+00
+  mreldif(SE(OR), exp(b) se(b)) =  0.00e+00
+  mreldif(CI(OR), exp(CI(b))) =  0.00e+00 (lower),  0.00e+00 (upper)
+  mreldif(z) =  0.00e+00, mreldif(p) =  0.00e+00
+
+. 
+. * (h) Perfect prediction and an outcome that does not vary ------------------
+> --
+. display as text _n "Part h: perfect prediction"
+
+Part h: perfect prediction
+
+. preserve
+
+. * A fourth factor level holding only events
+. generate byte f4 = f1
+
+. replace f4 = 4 if ybin == 1 & x1 > 1.5
+(58 real changes made)
+
+. label define f4l 1 "Low income" 2 "Middle income" 3 "High income" 4 "Events o
+> nly"
+
+. label values f4 f4l
+
+. tabulate f4 ybin
+
+              |         ybin
+           f4 |         0          1 |     Total
+--------------+----------------------+----------
+   Low income |       634        170 |       804 
+Middle income |       480        183 |       663 
+  High income |       286        189 |       475 
+  Events only |         0         58 |        58 
+--------------+----------------------+----------
+        Total |     1,400        600 |     2,000 
+
+. foreach m in logit probit {
+  2.     display as text _n "-- `m' with a factor level that predicts success p
+> erfectly"
+  3.     capture noisily `m' ybin x1 x2 i.f4
+  4.     display as text "return code: " _rc ", e(N) = " e(N)
+  5. }
+
+-- logit with a factor level that predicts success perfectly
+
+note: 4.f4 != 0 predicts success perfectly;
+      4.f4 omitted and 58 obs not used.
+
+Iteration 0:  Log likelihood = -1149.8491  
+Iteration 1:  Log likelihood = -1077.6636  
+Iteration 2:  Log likelihood = -1076.2522  
+Iteration 3:  Log likelihood = -1076.2505  
+Iteration 4:  Log likelihood = -1076.2505  
+
+Logistic regression                                     Number of obs =  1,942
+                                                        LR chi2(4)    = 147.20
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1076.2505                             Pseudo R2     = 0.0640
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2683994   .0562626     4.77   0.000     .1581267    .3786721
+          x2 |  -.3460955   .0410033    -8.44   0.000    -.4264604   -.2657305
+             |
+          f4 |
+Middle in..  |   .3931139   .1256534     3.13   0.002     .1468377    .6393901
+High income  |   .9785134    .131414     7.45   0.000     .7209467     1.23608
+Events only  |          0  (empty)
+             |
+       _cons |  -1.436922   .0909244   -15.80   0.000    -1.615131   -1.258714
+------------------------------------------------------------------------------
+return code: 0, e(N) = 1942
+
+-- probit with a factor level that predicts success perfectly
+
+note: 4.f4 != 0 predicts success perfectly;
+      4.f4 omitted and 58 obs not used.
+
+Iteration 0:  Log likelihood = -1149.8491  
+Iteration 1:  Log likelihood = -1076.7607  
+Iteration 2:  Log likelihood =  -1076.347  
+Iteration 3:  Log likelihood =  -1076.347  
+
+Probit regression                                       Number of obs =  1,942
+                                                        LR chi2(4)    = 147.00
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1076.347                              Pseudo R2     = 0.0639
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .1573873   .0329373     4.78   0.000     .0928314    .2219432
+          x2 |  -.2043439    .023912    -8.55   0.000    -.2512106   -.1574773
+             |
+          f4 |
+Middle in..  |    .232832   .0734838     3.17   0.002     .0888065    .3768576
+High income  |   .5867958   .0782727     7.50   0.000     .4333842    .7402074
+Events only  |          0  (empty)
+             |
+       _cons |   -.866435   .0518093   -16.72   0.000    -.9679792   -.7648907
+------------------------------------------------------------------------------
+return code: 0, e(N) = 1942
+
+. * A continuous covariate that separates the outcome completely
+. set seed 20261027
+
+. generate double xsep = ybin + 0.5 * runiform()
+
+. * A continuous covariate that separates it quasi-completely: every event has
+. * xquasi >= 1, every non-event has xquasi <= 1, and both classes have rows at
+. * exactly 1 (those with x1 > 1)
+. generate double xquasi = cond(x1 > 1, 1, cond(ybin == 1, 1 + runiform(), runi
+> form()))
+
+. foreach m in logit probit {
+  2.     display as text _n "-- `m' with complete separation by a continuous co
+> variate"
+  3.     capture noisily `m' ybin x1 xsep
+  4.     display as text "return code: " _rc
+  5.     display as text _n "-- `m' with quasi-complete separation by a continu
+> ous covariate"
+  6.     capture noisily `m' ybin x1 x2 xquasi
+  7.     display as text "return code: " _rc ", e(N) = " e(N)
+  8. }
+
+-- logit with complete separation by a continuous covariate
+
+outcome = xsep > .4992376 predicts data perfectly
+return code: 2000
+
+-- logit with quasi-complete separation by a continuous covariate
+
+note: outcome = xquasi > 1 predicts data perfectly except for
+      xquasi == 1 subsample:
+      xquasi omitted and 1712 obs not used.
+
+Iteration 0:  Log likelihood = -199.56388  
+Iteration 1:  Log likelihood = -191.63709  
+Iteration 2:  Log likelihood = -191.61716  
+Iteration 3:  Log likelihood = -191.61716  
+
+Logistic regression                                     Number of obs =    288
+                                                        LR chi2(2)    =  15.89
+                                                        Prob > chi2   = 0.0004
+Log likelihood = -191.61716                             Pseudo R2     = 0.0398
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .5157668   .2702841     1.91   0.056    -.0139803    1.045514
+          x2 |  -.3097209   .0891059    -3.48   0.001    -.4843652   -.1350766
+      xquasi |          0  (omitted)
+       _cons |  -.8560758   .4276454    -2.00   0.045    -1.694245   -.0179063
+------------------------------------------------------------------------------
+return code: 0, e(N) = 288
+
+-- probit with complete separation by a continuous covariate
+
+outcome = xsep > .4992376 predicts data perfectly
+return code: 2000
+
+-- probit with quasi-complete separation by a continuous covariate
+
+note: outcome = xquasi > 1 predicts data perfectly except for
+      xquasi == 1 subsample:
+      xquasi omitted and 1712 obs not used.
+
+Iteration 0:  Log likelihood = -199.56388  
+Iteration 1:  Log likelihood = -191.62447  
+Iteration 2:  Log likelihood = -191.60993  
+Iteration 3:  Log likelihood = -191.60993  
+
+Probit regression                                       Number of obs =    288
+                                                        LR chi2(2)    =  15.91
+                                                        Prob > chi2   = 0.0004
+Log likelihood = -191.60993                             Pseudo R2     = 0.0399
+
+------------------------------------------------------------------------------
+        ybin | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .3215295   .1666307     1.93   0.054    -.0050608    .6481198
+          x2 |   -.192058   .0543157    -3.54   0.000    -.2985148   -.0856012
+      xquasi |          0  (omitted)
+       _cons |  -.5325525    .263615    -2.02   0.043    -1.049228   -.0158766
+------------------------------------------------------------------------------
+return code: 0, e(N) = 288
+
+. * An outcome that does not vary
+. generate byte yconst = 1
+
+. foreach m in logit probit {
+  2.     display as text _n "-- `m' with an outcome that does not vary"
+  3.     capture noisily `m' yconst x1 x2
+  4.     display as text "return code: " _rc
+  5. }
+
+-- logit with an outcome that does not vary
+
+outcome does not vary; remember:
+                                  0 = negative outcome,
+        all other nonmissing values = positive outcome
+return code: 2000
+
+-- probit with an outcome that does not vary
+
+outcome does not vary; remember:
+                                  0 = negative outcome,
+        all other nonmissing values = positive outcome
+return code: 2000
+
+. restore
+
+. 
+. * (i) The outcome coding rule -----------------------------------------------
+> ----
+. display as text _n "Part i: outcomes coded 0/1/2 and 1/2"
+
+Part i: outcomes coded 0/1/2 and 1/2
+
+. preserve
+
+. generate byte y012 = ybin + (ybin == 1 & x1 > 1)
+
+. generate byte y12 = ybin + 1
+
+. tabulate y012
+
+       y012 |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |      1,400       70.00       70.00
+          1 |        459       22.95       92.95
+          2 |        141        7.05      100.00
+------------+-----------------------------------
+      Total |      2,000      100.00
+
+. foreach m in logit probit {
+  2.     quietly `m' ybin x1 x2 i.f1
+  3.     matrix b01 = e(b)
+  4.     display as text _n "-- `m' with y012"
+  5.     capture noisily `m' y012 x1 x2 i.f1
+  6.     display as text "return code: " _rc
+  7.     if _rc == 0 {
+  8.         matrix b012 = e(b)
+  9.         display as text "mreldif(b with y012, b with ybin) = " %9.3e mreld
+> if(b012, b01)
+ 10.     }
+ 11.     display as text _n "-- `m' with y12"
+ 12.     capture noisily `m' y12 x1 x2 i.f1
+ 13.     display as text "return code: " _rc
+ 14. }
+
+-- logit with y012
+
+Iteration 0:  Log likelihood = -1221.7286  
+Iteration 1:  Log likelihood = -1127.1588  
+Iteration 2:  Log likelihood = -1125.1906  
+Iteration 3:  Log likelihood = -1125.1869  
+Iteration 4:  Log likelihood = -1125.1869  
+
+Logistic regression                                     Number of obs =  2,000
+                                                        LR chi2(4)    = 193.08
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1125.1869                             Pseudo R2     = 0.0790
+
+------------------------------------------------------------------------------
+        y012 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .4483563   .0528967     8.48   0.000     .3446806     .552032
+          x2 |  -.3338504   .0398111    -8.39   0.000    -.4118787   -.2558222
+             |
+          f1 |
+Middle in..  |   .3985029   .1214729     3.28   0.001     .1604204    .6365854
+High income  |   .9494023   .1291079     7.35   0.000     .6963554    1.202449
+             |
+       _cons |  -1.346526   .0878652   -15.32   0.000    -1.518738   -1.174313
+------------------------------------------------------------------------------
+return code: 0
+mreldif(b with y012, b with ybin) =  0.00e+00
+
+-- logit with y12
+
+outcome does not vary; remember:
+                                  0 = negative outcome,
+        all other nonmissing values = positive outcome
+return code: 2000
+
+-- probit with y012
+
+Iteration 0:  Log likelihood = -1221.7286  
+Iteration 1:  Log likelihood = -1126.2033  
+Iteration 2:  Log likelihood = -1125.8383  
+Iteration 3:  Log likelihood = -1125.8383  
+
+Probit regression                                       Number of obs =  2,000
+                                                        LR chi2(4)    = 191.78
+                                                        Prob > chi2   = 0.0000
+Log likelihood = -1125.8383                             Pseudo R2     = 0.0785
+
+------------------------------------------------------------------------------
+        y012 | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |   .2612383   .0306072     8.54   0.000     .2012494    .3212273
+          x2 |  -.1981042   .0233379    -8.49   0.000    -.2438457   -.1523628
+             |
+          f1 |
+Middle in..  |   .2406804   .0716225     3.36   0.001     .1003028    .3810579
+High income  |   .5721717   .0771092     7.42   0.000     .4210404    .7233029
+             |
+       _cons |  -.8123941   .0505482   -16.07   0.000    -.9114668   -.7133214
+------------------------------------------------------------------------------
+return code: 0
+mreldif(b with y012, b with ybin) =  0.00e+00
+
+-- probit with y12
+
+outcome does not vary; remember:
+                                  0 = negative outcome,
+        all other nonmissing values = positive outcome
+return code: 2000
+
+. restore
+
+. 
+. * (j) Convergence -----------------------------------------------------------
+> ------
+. display as text _n "Part j: convergence"
+
+Part j: convergence
+
+. display as text "c(maxiter) = " c(maxiter)
+c(maxiter) = 300
+
+. foreach m in logit probit {
+  2.     quietly `m' ybin x1 x2 i.f1
+  3.     matrix bdef = e(b)
+  4.     matrix Vdef = e(V)
+  5.     local lldef = e(ll)
+  6.     display as text "`m' default: e(ic) = " e(ic) ", e(converged) = " e(co
+> nverged) ", e(technique) = `e(technique)'"
+  7.     capture quietly `m' ybin x1 x2 i.f1, tolerance(1e-14) ltolerance(1e-14
+> ) nrtolerance(1e-14)
+  8.     local rc = _rc
+  9.     display as text "`m' tight tolerances: return code " `rc'
+ 10.     if `rc' == 0 {
+ 11.         matrix btight = e(b)
+ 12.         matrix Vtight = e(V)
+ 13.         display as text "`m' tight: e(ic) = " e(ic) ", e(converged) = " e(
+> converged)
+ 14.         display as text "  default against tight: mreldif(b) = " %9.3e mre
+> ldif(bdef, btight) ", mreldif(V) = " %9.3e mreldif(Vdef, Vtight) ", reldif(ll
+> ) = " %9.3e reldif(`lldef', e(ll))
+ 15.     }
+ 16. }
+logit default: e(ic) = 4, e(converged) = 1, e(technique) = nr
+logit tight tolerances: return code 0
+logit tight: e(ic) = 5, e(converged) = 1
+  default against tight: mreldif(b) =  2.77e-11, mreldif(V) =  3.72e-13, reldif
+> (ll) =  2.02e-16
+probit default: e(ic) = 3, e(converged) = 1, e(technique) = nr
+probit tight tolerances: return code 0
+probit tight: e(ic) = 4, e(converged) = 1
+  default against tight: mreldif(b) =  3.97e-10, mreldif(V) =  1.56e-12, reldif
+> (ll) =  2.02e-16
+
+. 
+. * (k) estat classification, lroc, estat ic ----------------------------------
+> ---
+. display as text _n "Part k: classification, ROC and information criteria"
+
+Part k: classification, ROC and information criteria
+
+. foreach m in logit probit {
+  2.     foreach spec in oim cluster pw_robust {
+  3.         local wt = cond("`spec'" == "pw_robust", "[pweight=w]", "")
+  4.         local v = subinstr("`spec'", "pw_", "", .)
+  5.         local vce = cond("`v'" == "cluster", "cluster cluster_id", "`v'")
+  6.         display as text _n "-- `m', `spec'"
+  7.         quietly `m' ybin x1 x2 i.f1 `wt', vce(`vce')
+  8.         local ll = e(ll)
+  9.         local N = e(N)
+ 10.         local k = e(rank)
+ 11.         capture noisily estat classification
+ 12.         display as text "estat classification return code: " _rc
+ 13.         if _rc == 0 {
+ 14.             display as text "  r(P_corr) = " %21.0g r(P_corr) ", r(P_p1) =
+>  " %21.0g r(P_p1) ", r(P_n0) = " %21.0g r(P_n0)
+ 15.         }
+ 16.         capture noisily lroc, nograph
+ 17.         display as text "lroc return code: " _rc
+ 18.         if _rc == 0 {
+ 19.             display as text "  r(area) = " %21.0g r(area) ", r(N) = " r(N)
+ 20.         }
+ 21.         capture noisily estat ic
+ 22.         display as text "estat ic return code: " _rc
+ 23.         if _rc == 0 {
+ 24.             matrix S = r(S)
+ 25.             display as text "  AIC = " %21.0g S[1, 5] " (-2 ll + 2 k = " %
+> 21.0g -2 * `ll' + 2 * `k' ")"
+ 26.             display as text "  BIC = " %21.0g S[1, 6] " (-2 ll + k ln N = 
+> " %21.0g -2 * `ll' + `k' * ln(`N') ")"
+ 27.         }
+ 28.     }
+ 29. }
+
+-- logit, oim
+
+Logistic model for ybin
+
+              -------- True --------
+Classified |         D            ~D  |      Total
+-----------+--------------------------+-----------
+     +     |       123            79  |        202
+     -     |       477          1321  |       1798
+-----------+--------------------------+-----------
+   Total   |       600          1400  |       2000
+
+Classified + if predicted Pr(D) >= .5
+True D defined as ybin != 0
+--------------------------------------------------
+Sensitivity                     Pr( +| D)   20.50%
+Specificity                     Pr( -|~D)   94.36%
+Positive predictive value       Pr( D| +)   60.89%
+Negative predictive value       Pr(~D| -)   73.47%
+--------------------------------------------------
+False + rate for true ~D        Pr( +|~D)    5.64%
+False - rate for true D         Pr( -| D)   79.50%
+False + rate for classified +   Pr(~D| +)   39.11%
+False - rate for classified -   Pr( D| -)   26.53%
+--------------------------------------------------
+Correctly classified                        72.20%
+--------------------------------------------------
+estat classification return code: 0
+  r(P_corr) =  72.20000000000000284, r(P_p1) =                  20.5, r(P_n0) =
+>    94.3571428571428612
+
+Logistic model for ybin
+
+Number of observations =     2000
+Area under ROC curve   =   0.6876
+lroc return code: 0
+  r(area) =  .6875750006274801152, r(N) = 2000
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -1221.729  -1125.187       5   2260.374   2288.378
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =  2260.373879480747746 (-2 ll + 2 k =  2260.373879480748201)
+  BIC =  2288.378391778458081 (-2 ll + k ln N =  2288.378391778458536)
+
+-- logit, cluster
+
+Logistic model for ybin
+
+              -------- True --------
+Classified |         D            ~D  |      Total
+-----------+--------------------------+-----------
+     +     |       123            79  |        202
+     -     |       477          1321  |       1798
+-----------+--------------------------+-----------
+   Total   |       600          1400  |       2000
+
+Classified + if predicted Pr(D) >= .5
+True D defined as ybin != 0
+--------------------------------------------------
+Sensitivity                     Pr( +| D)   20.50%
+Specificity                     Pr( -|~D)   94.36%
+Positive predictive value       Pr( D| +)   60.89%
+Negative predictive value       Pr(~D| -)   73.47%
+--------------------------------------------------
+False + rate for true ~D        Pr( +|~D)    5.64%
+False - rate for true D         Pr( -| D)   79.50%
+False + rate for classified +   Pr(~D| +)   39.11%
+False - rate for classified -   Pr( D| -)   26.53%
+--------------------------------------------------
+Correctly classified                        72.20%
+--------------------------------------------------
+estat classification return code: 0
+  r(P_corr) =  72.20000000000000284, r(P_p1) =                  20.5, r(P_n0) =
+>    94.3571428571428612
+
+Logistic model for ybin
+
+Number of observations =     2000
+Area under ROC curve   =   0.6876
+lroc return code: 0
+  r(area) =  .6875750006274801152, r(N) = 2000
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -1221.729  -1125.187       5   2260.374   2288.378
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =  2260.373879480747746 (-2 ll + 2 k =  2260.373879480748201)
+  BIC =  2288.378391778458081 (-2 ll + k ln N =  2288.378391778458536)
+
+-- logit, pw_robust
+pweights not allowed
+estat classification return code: 101
+pweights not allowed
+lroc return code: 101
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -2967.703  -2698.166       5   5406.331   5434.336
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =  5406.331280655324917 (-2 ll + 2 k =  5406.331280655324008)
+  BIC =  5434.335792953035707 (-2 ll + k ln N =  5434.335792953034797)
+
+-- probit, oim
+
+Probit model for ybin
+
+              -------- True --------
+Classified |         D            ~D  |      Total
+-----------+--------------------------+-----------
+     +     |       121            76  |        197
+     -     |       479          1324  |       1803
+-----------+--------------------------+-----------
+   Total   |       600          1400  |       2000
+
+Classified + if predicted Pr(D) >= .5
+True D defined as ybin != 0
+--------------------------------------------------
+Sensitivity                     Pr( +| D)   20.17%
+Specificity                     Pr( -|~D)   94.57%
+Positive predictive value       Pr( D| +)   61.42%
+Negative predictive value       Pr(~D| -)   73.43%
+--------------------------------------------------
+False + rate for true ~D        Pr( +|~D)    5.43%
+False - rate for true D         Pr( -| D)   79.83%
+False + rate for classified +   Pr(~D| +)   38.58%
+False - rate for classified -   Pr( D| -)   26.57%
+--------------------------------------------------
+Correctly classified                        72.25%
+--------------------------------------------------
+estat classification return code: 0
+  r(P_corr) =                 72.25, r(P_p1) =   20.1666666666666643, r(P_n0) =
+>    94.5714285714285694
+
+Probit model for ybin
+
+Number of observations =     2000
+Area under ROC curve   =   0.6875
+lroc return code: 0
+  r(area) =  .6874809530950981573, r(N) = 2000
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -1221.729  -1125.838       5   2261.677   2289.681
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =  2261.676521910484553 (-2 ll + 2 k =  2261.676521910484098)
+  BIC =  2289.681034208194887 (-2 ll + k ln N =  2289.681034208194433)
+
+-- probit, cluster
+
+Probit model for ybin
+
+              -------- True --------
+Classified |         D            ~D  |      Total
+-----------+--------------------------+-----------
+     +     |       121            76  |        197
+     -     |       479          1324  |       1803
+-----------+--------------------------+-----------
+   Total   |       600          1400  |       2000
+
+Classified + if predicted Pr(D) >= .5
+True D defined as ybin != 0
+--------------------------------------------------
+Sensitivity                     Pr( +| D)   20.17%
+Specificity                     Pr( -|~D)   94.57%
+Positive predictive value       Pr( D| +)   61.42%
+Negative predictive value       Pr(~D| -)   73.43%
+--------------------------------------------------
+False + rate for true ~D        Pr( +|~D)    5.43%
+False - rate for true D         Pr( -| D)   79.83%
+False + rate for classified +   Pr(~D| +)   38.58%
+False - rate for classified -   Pr( D| -)   26.57%
+--------------------------------------------------
+Correctly classified                        72.25%
+--------------------------------------------------
+estat classification return code: 0
+  r(P_corr) =                 72.25, r(P_p1) =   20.1666666666666643, r(P_n0) =
+>    94.5714285714285694
+
+Probit model for ybin
+
+Number of observations =     2000
+Area under ROC curve   =   0.6875
+lroc return code: 0
+  r(area) =  .6874809530950981573, r(N) = 2000
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -1221.729  -1125.838       5   2261.677   2289.681
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =  2261.676521910484553 (-2 ll + 2 k =  2261.676521910484098)
+  BIC =  2289.681034208194887 (-2 ll + k ln N =  2289.681034208194433)
+
+-- probit, pw_robust
+pweights not allowed
+estat classification return code: 101
+pweights not allowed
+lroc return code: 101
+
+Akaike's information criterion and Bayesian information criterion
+
+-----------------------------------------------------------------------------
+       Model |          N   ll(null)  ll(model)      df        AIC        BIC
+-------------+---------------------------------------------------------------
+           . |      2,000  -2967.703  -2699.315       5   5408.631   5436.635
+-----------------------------------------------------------------------------
+Note: BIC uses N = number of observations. See [R] IC note.
+estat ic return code: 0
+  AIC =   5408.63055164232992 (-2 ll + 2 k =   5408.63055164232992)
+  BIC =  5436.635063940040709 (-2 ll + k ln N =  5436.635063940040709)
+
+. 
+. * Hand checks of the classification table and AUC, unweighted logit
+. quietly logit ybin x1 x2 i.f1
+
+. predict double phat, pr
+
+. generate byte yhat = phat >= 0.5
+
+. tabulate yhat ybin
+
+           |         ybin
+      yhat |         0          1 |     Total
+-----------+----------------------+----------
+         0 |     1,321        477 |     1,798 
+         1 |        79        123 |       202 
+-----------+----------------------+----------
+     Total |     1,400        600 |     2,000 
+
+. quietly estat classification
+
+. display as text "estat classification: correctly classified " %9.4f r(P_corr)
+>  "%, sensitivity " %9.4f r(P_p1) "%, specificity " %9.4f r(P_n0) "%"
+estat classification: correctly classified   72.2000%, sensitivity   20.5000%, 
+> specificity   94.3571%
+
+. quietly count if yhat == ybin
+
+. display as text "by hand (phat >= 0.5): correctly classified " %9.4f 100 * r(
+> N) / _N "%"
+by hand (phat >= 0.5): correctly classified   72.2000%
+
+. quietly lroc, nograph
+
+. display as text "lroc area = " %21.0g r(area)
+lroc area =  .6875750006274801152
+
+. quietly roctab ybin phat
+
+. display as text "roctab area = " %21.0g r(area)
+roctab area =  .6875750006274801152
+
+. 
+. frame bres: save "validation/output/12_stata_binary_results.dta", replace
+file validation/output/12_stata_binary_results.dta saved
+
+. 
+. display "12_stata_binary_behavior.do finished"
+12_stata_binary_behavior.do finished
+
+. log close bin
+      name:  bin
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/12_stata_binary_behavior.log
+  log type:  text
+ closed on:  27 Oct 2026, 17:31:46
+-------------------------------------------------------------------------------

@@ -1,0 +1,17 @@
+"se_type","slope","replications","package_coverage","reference_coverage","indicators_identical"
+"classical","x1",500,0.822,0.822,TRUE
+"classical","x2",500,0.63,0.63,TRUE
+"classical","Middle income",500,0.948,0.948,TRUE
+"classical","High income",500,0.956,0.956,TRUE
+"hc1","x1",500,0.958,0.958,TRUE
+"hc1","x2",500,0.628,0.628,TRUE
+"hc1","Middle income",500,0.952,0.952,TRUE
+"hc1","High income",500,0.954,0.954,TRUE
+"hc3","x1",500,0.958,0.958,TRUE
+"hc3","x2",500,0.63,0.63,TRUE
+"hc3","Middle income",500,0.952,0.952,TRUE
+"hc3","High income",500,0.954,0.954,TRUE
+"cluster","x1",500,0.938,0.938,TRUE
+"cluster","x2",500,0.918,0.918,TRUE
+"cluster","Middle income",500,0.95,0.95,TRUE
+"cluster","High income",500,0.936,0.936,TRUE

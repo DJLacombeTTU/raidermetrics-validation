@@ -1,0 +1,255 @@
+-------------------------------------------------------------------------------
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/01_stata_reference.log
+  log type:  text
+ opened on:  27 Oct 2026, 11:10:41
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_da
+> te) " " c(current_time)
+Stata 19 (SE), run 27 Oct 2026 11:10:41
+
+. 
+. use "validation/data/sim_ols.dta", clear
+
+. describe
+
+Contains data from validation/data/sim_ols.dta
+ Observations:         2,000                  
+    Variables:             5                  27 Oct 2026 11:05
+-------------------------------------------------------------------------------
+Variable      Storage   Display    Value
+    name         type    format    label      Variable label
+-------------------------------------------------------------------------------
+y               double  %10.0g                
+x1              double  %10.0g                
+x2              double  %10.0g                
+f1              long    %12.0g     f1         Income group
+cluster_id      long    %12.0g                
+-------------------------------------------------------------------------------
+Sorted by: 
+
+. label list
+f1:
+           1 Low income
+           2 Middle income
+           3 High income
+
+. assert _N == 2000
+
+. assert inlist(f1, 1, 2, 3)
+
+. summarize y x1 x2 cluster_id
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+           y |      2,000    1.288502    1.679641  -7.204898   9.963404
+          x1 |      2,000    -.050149    1.010591  -3.427874   3.745511
+          x2 |      2,000   -.1718995    1.350851  -4.282034    4.59656
+  cluster_id |      2,000      21.225    12.08492          1         40
+
+. tabulate f1
+
+ Income group |      Freq.     Percent        Cum.
+--------------+-----------------------------------
+   Low income |        825       41.25       41.25
+Middle income |        688       34.40       75.65
+  High income |        487       24.35      100.00
+--------------+-----------------------------------
+        Total |      2,000      100.00
+
+. 
+. * Save b, V, r(table) and the requested e() scalars to one reference file.
+. * Call it immediately after -regress-, while r(table) is still current.
+. capture program drop save_ref
+
+. program define save_ref
+  1.     args file
+  2.     tempname B V T
+  3.     matrix `T' = r(table)
+  4.     matrix `B' = e(b)
+  5.     matrix `V' = e(V)
+  6. 
+.     local terms : colfullnames `B'
+  7.     local tabrows : rownames `T'
+  8.     local k = colsof(`B')
+  9.     local nt = rowsof(`T')
+ 10. 
+.     capture frame drop refout
+ 11.     frame create refout str32 quantity str32 row str32 col double value
+ 12. 
+.     forvalues j = 1/`k' {
+ 13.         local cj : word `j' of `terms'
+ 14.         frame post refout ("b") ("`cj'") ("") (`B'[1, `j'])
+ 15.         forvalues i = 1/`k' {
+ 16.             local ri : word `i' of `terms'
+ 17.             frame post refout ("V") ("`ri'") ("`cj'") (`V'[`i', `j'])
+ 18.         }
+ 19.         forvalues i = 1/`nt' {
+ 20.             local ti : word `i' of `tabrows'
+ 21.             frame post refout ("table") ("`ti'") ("`cj'") (`T'[`i', `j'])
+ 22.         }
+ 23.     }
+ 24. 
+.     foreach s in N r2 r2_a rmse F df_m df_r {
+ 25.         frame post refout ("`s'") ("") ("") (e(`s'))
+ 26.     }
+ 27.     if "`e(clustvar)'" != "" {
+ 28.         frame post refout ("N_clust") ("") ("") (e(N_clust))
+ 29.     }
+ 30. 
+.     frame refout: save "`file'"
+ 31.     frame drop refout
+ 32.     display as text "saved `file'"
+ 33. end
+
+. 
+. * Classical
+. regress y x1 x2 i.f1
+
+      Source |       SS           df       MS      Number of obs   =     2,000
+-------------+----------------------------------   F(4, 1995)      =     94.29
+       Model |  896.627521         4   224.15688   Prob > F        =    0.0000
+    Residual |  4742.94121     1,995  2.37741414   R-squared       =    0.1590
+-------------+----------------------------------   Adj R-squared   =    0.1573
+       Total |  5639.56873     1,999  2.82119496   Root MSE        =    1.5419
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .498809   .0341396    14.61   0.000     .4318559     .565762
+          x2 |  -.2549743   .0255395    -9.98   0.000    -.3050613   -.2048873
+             |
+          f1 |
+Middle in..  |   .3657029   .0796277     4.59   0.000     .2095407    .5218651
+High income  |   .7641252   .0881401     8.67   0.000      .591269    .9369814
+             |
+       _cons |   .9578205   .0539525    17.75   0.000     .8520114     1.06363
+------------------------------------------------------------------------------
+
+. save_ref "validation/reference/stata_ols_classical.dta"
+file validation/reference/stata_ols_classical.dta saved
+saved validation/reference/stata_ols_classical.dta
+
+. 
+. * Robust (HC1)
+. regress y x1 x2 i.f1, vce(robust)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      73.42
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1590
+                                                Root MSE          =     1.5419
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .498809   .0480996    10.37   0.000     .4044783    .5931396
+          x2 |  -.2549743   .0246306   -10.35   0.000    -.3032788   -.2066699
+             |
+          f1 |
+Middle in..  |   .3657029   .0778213     4.70   0.000     .2130834    .5183225
+High income  |   .7641252   .0911601     8.38   0.000     .5853462    .9429041
+             |
+       _cons |   .9578205   .0527475    18.16   0.000     .8543746    1.061266
+------------------------------------------------------------------------------
+
+. save_ref "validation/reference/stata_ols_hc1.dta"
+file validation/reference/stata_ols_hc1.dta saved
+saved validation/reference/stata_ols_hc1.dta
+
+. 
+. * Robust (HC3)
+. regress y x1 x2 i.f1, vce(hc3)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 1995)        =      73.10
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1590
+                                                Root MSE          =     1.5419
+
+------------------------------------------------------------------------------
+             |             Robust HC3
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .498809   .0482233    10.34   0.000     .4042356    .5933824
+          x2 |  -.2549743   .0246948   -10.33   0.000    -.3034047   -.2065439
+             |
+          f1 |
+Middle in..  |   .3657029   .0779432     4.69   0.000     .2128442    .5185616
+High income  |   .7641252   .0913396     8.37   0.000     .5849942    .9432562
+             |
+       _cons |   .9578205   .0528181    18.13   0.000      .854236    1.061405
+------------------------------------------------------------------------------
+
+. save_ref "validation/reference/stata_ols_hc3.dta"
+file validation/reference/stata_ols_hc3.dta saved
+saved validation/reference/stata_ols_hc3.dta
+
+. 
+. * Clustered (CR1)
+. regress y x1 x2 i.f1, vce(cluster cluster_id)
+
+Linear regression                               Number of obs     =      2,000
+                                                F(4, 39)          =      38.20
+                                                Prob > F          =     0.0000
+                                                R-squared         =     0.1590
+                                                Root MSE          =     1.5419
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+          x1 |    .498809   .0542977     9.19   0.000     .3889816    .6086363
+          x2 |  -.2549743   .0473901    -5.38   0.000    -.3508297   -.1591189
+             |
+          f1 |
+Middle in..  |   .3657029   .0786678     4.65   0.000     .2065823    .5248236
+High income  |   .7641252   .1054867     7.24   0.000     .5507582    .9774922
+             |
+       _cons |   .9578205   .1056276     9.07   0.000     .7441685    1.171472
+------------------------------------------------------------------------------
+
+. save_ref "validation/reference/stata_ols_cluster.dta"
+file validation/reference/stata_ols_cluster.dta saved
+saved validation/reference/stata_ols_cluster.dta
+
+. 
+. * Intercept only, classical: settles how Stata reports the F test
+. regress y
+
+      Source |       SS           df       MS      Number of obs   =     2,000
+-------------+----------------------------------   F(0, 1999)      =      0.00
+       Model |           0         0           .   Prob > F        =         .
+    Residual |  5639.56873     1,999  2.82119496   R-squared       =    0.0000
+-------------+----------------------------------   Adj R-squared   =    0.0000
+       Total |  5639.56873     1,999  2.82119496   Root MSE        =    1.6796
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |   1.288502   .0375579    34.31   0.000     1.214845    1.362159
+------------------------------------------------------------------------------
+
+. display "intercept-only e(F) = " e(F) ", e(df_m) = " e(df_m) ", e(df_r) = " e
+> (df_r)
+intercept-only e(F) = 0, e(df_m) = 0, e(df_r) = 1999
+
+. save_ref "validation/reference/stata_ols_interceptonly.dta"
+file validation/reference/stata_ols_interceptonly.dta saved
+saved validation/reference/stata_ols_interceptonly.dta
+
+. 
+. display "01_stata_reference.do finished"
+01_stata_reference.do finished
+
+. log close ref
+      name:  ref
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/outp
+> ut/01_stata_reference.log
+  log type:  text
+ closed on:  27 Oct 2026, 11:10:43
+-------------------------------------------------------------------------------

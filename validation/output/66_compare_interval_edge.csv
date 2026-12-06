@@ -1,0 +1,500 @@
+"part","data","case","family","quantity","term","stata","r","rel","pass"
+"edge (judged)","edge","ed_missing","limml","b","_cons",3.07295385225842,3.07295385225842,1.4451541780352e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","_cons",0.967114730738501,0.967114730738501,0,TRUE
+"edge (judged)","edge","ed_missing","limml","z","_cons",3.17744498619297,3.17744498619297,1.39762989376614e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","_cons",0.00148578875148008,0.00148578875148008,1.60537275375926e-15,TRUE
+"edge (judged)","edge","ed_missing","limml","b","x1",1.30396361734828,1.30396361734828,3.40568712149466e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","x1",0.613097979095597,0.613097979095596,3.62168221876343e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","z","x1",2.12684377017814,2.12684377017814,0,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","x1",0.0334330661625105,0.0334330661625105,0,TRUE
+"edge (judged)","edge","ed_missing","limml","b","x2",-1.57812707654734,-1.57812707654734,1.40701346694352e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","x2",0.567306258261542,0.567306258261542,3.91401648917935e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","z","x2",-2.78179035320951,-2.78179035320951,1.59641509051065e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","x2",0.00540599491966769,0.00540599491966768,1.12311096405767e-15,TRUE
+"edge (judged)","edge","ed_missing","limml","b","2.f1",3.14698682221763,3.14698682221763,1.41115687779436e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","2.f1",1.40833218179443,1.40833218179443,1.57664937147223e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","z","2.f1",2.23454868311528,2.23454868311528,0,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","2.f1",0.0254469930553024,0.0254469930553024,0,TRUE
+"edge (judged)","edge","ed_missing","limml","b","3.f1",1.97313755325357,1.97313755325357,1.12533768646233e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","3.f1",1.58529834541045,1.58529834541045,1.40064868904876e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","z","3.f1",1.2446474564021,1.2446474564021,0,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","3.f1",0.213261368005347,0.213261368005347,0,TRUE
+"edge (judged)","edge","ed_missing","limml","b","lnsigma",1.95927179795398,1.95927179795398,1.13330169482819e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","se","lnsigma",0.0682151924422494,0.0682151924422494,0,TRUE
+"edge (judged)","edge","ed_missing","limml","z","lnsigma",28.7219272981262,28.7219272981262,1.23693429132532e-16,TRUE
+"edge (judged)","edge","ed_missing","limml","pvalue","lnsigma",2.03132284218743e-181,2.03132284218764e-181,NA,TRUE
+"edge (judged)","edge","ed_missing","limml","ll","",-227.069947628118,-227.069947628118,0,TRUE
+"edge (judged)","edge","ed_missing","limml","N","",195,195,NA,TRUE
+"edge (judged)","edge","ed_missing","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","b","_cons",3.07295385225842,3.07295385225842,0,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","se","_cons",0.967114730738501,0.967114730738501,1.14797447431845e-16,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","b","x1",1.30396361734828,1.30396361734828,3.40568712149466e-16,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","se","x1",0.613097979095596,0.613097979095596,0,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","b","x2",-1.57812707654734,-1.57812707654734,1.40701346694352e-16,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","se","x2",0.567306258261542,0.567306258261542,3.91401648917935e-16,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","b","2.f1",3.14698682221763,3.14698682221763,0,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","se","2.f1",1.40833218179443,1.40833218179443,0,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","b","3.f1",1.97313755325357,1.97313755325357,6.75202611877397e-16,TRUE
+"edge (intreg, reported)","edge","ed_missing","intreg","se","3.f1",1.58529834541045,1.58529834541045,1.40064868904876e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","b","_cons",3.01417577401506,3.01417577401507,1.47333547591522e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","se","_cons",0.679920967248728,0.679920967248728,1.63287069836606e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","z","_cons",4.43312667090088,4.43312667090089,1.20210201823937e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","_cons",9.28762615683915e-06,9.28762615683892e-06,2.49888425339753e-14,TRUE
+"edge (judged)","edge","ed_exact","limml","b","x1",0.605955637611128,0.605955637611129,1.83218532135787e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","se","x1",0.445680699721341,0.445680699721341,0,TRUE
+"edge (judged)","edge","ed_exact","limml","z","x1",1.35961830519023,1.35961830519024,1.79645319929228e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","x1",0.173950742409789,0.173950742409789,4.30811924824421e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","b","x2",-1.53894825498272,-1.53894825498272,0,TRUE
+"edge (judged)","edge","ed_exact","limml","se","x2",0.410895090155998,0.410895090155998,1.35098112781496e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","z","x2",-3.74535566827643,-3.74535566827643,1.18570637659741e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","x2",0.000180138387736502,0.000180138387736503,1.95608337837026e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","b","2.f1",2.26204327017256,2.26204327017255,1.57057724122558e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","se","2.f1",1.01266743833573,1.01266743833573,2.19267053051445e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","z","2.f1",2.23374741256628,2.23374741256628,1.78928148552784e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","2.f1",0.0254996974402744,0.0254996974402747,1.00683184593033e-14,TRUE
+"edge (judged)","edge","ed_exact","limml","b","3.f1",2.06416329652709,2.06416329652709,4.30284959137906e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","se","3.f1",1.13149609040269,1.13149609040269,0,TRUE
+"edge (judged)","edge","ed_exact","limml","z","3.f1",1.8242778866275,1.8242778866275,4.86865749023621e-16,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","3.f1",0.0681100717850075,0.0681100717850076,1.42628706898654e-15,TRUE
+"edge (judged)","edge","ed_exact","limml","b","lnsigma",1.82608168775358,1.82608168775358,0,TRUE
+"edge (judged)","edge","ed_exact","limml","se","lnsigma",0.05,0.05,0,TRUE
+"edge (judged)","edge","ed_exact","limml","z","lnsigma",36.5216337550716,36.5216337550716,0,TRUE
+"edge (judged)","edge","ed_exact","limml","pvalue","lnsigma",5.03058671451263e-292,5.03058671451263e-292,NA,TRUE
+"edge (judged)","edge","ed_exact","limml","ll","",-649.00404419165,-649.00404419165,0,TRUE
+"edge (judged)","edge","ed_exact","limml","N","",200,200,NA,TRUE
+"edge (judged)","edge","ed_exact","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","b","_cons",3.01417577401506,3.01417577401507,1.47333547591522e-15,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","se","_cons",0.679920967248728,0.679920967248728,4.89861209509817e-16,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","b","x1",0.605955637611128,0.605955637611129,2.01540385349365e-15,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","se","x1",0.445680699721341,0.445680699721341,4.98214540283802e-16,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","b","x2",-1.53894825498272,-1.53894825498272,0,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","se","x2",0.410895090155998,0.410895090155998,6.75490563907478e-16,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","b","2.f1",2.26204327017256,2.26204327017255,1.37425508607238e-15,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","se","2.f1",1.01266743833573,1.01266743833573,2.19267053051445e-16,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","b","3.f1",2.06416329652709,2.06416329652709,2.15142479568953e-16,TRUE
+"edge (intreg, reported)","edge","ed_exact","intreg","se","3.f1",1.13149609040269,1.13149609040269,3.92479667951849e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","b","_cons",3.75259082219032,3.75259082219032,1.18342028452453e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","se","_cons",0.756855025791857,0.756855025791858,1.46688994165506e-15,TRUE
+"edge (judged)","edge","ed_collin","limml","z","_cons",4.95813688792538,4.95813688792537,1.25394862595299e-15,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","_cons",7.11724105399527e-07,7.11724105399549e-07,NA,TRUE
+"edge (judged)","edge","ed_collin","limml","b","x1",1.113592230506,1.113592230506,0,TRUE
+"edge (judged)","edge","ed_collin","limml","se","x1",0.462500192513861,0.462500192513861,0,TRUE
+"edge (judged)","edge","ed_collin","limml","z","x1",2.40776598265444,2.40776598265444,0,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","x1",0.0160504656841004,0.0160504656841004,0,TRUE
+"edge (judged)","edge","ed_collin","limml","b","x2",-1.59287866573974,-1.59287866573974,0,TRUE
+"edge (judged)","edge","ed_collin","limml","se","x2",0.447487832438817,0.447487832438817,0,TRUE
+"edge (judged)","edge","ed_collin","limml","z","x2",-3.55960218417229,-3.55960218417229,0,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","x2",0.0003714169958854,0.0003714169958854,0,TRUE
+"edge (judged)","edge","ed_collin","limml","b","2.f1",3.29208825106738,3.29208825106738,1.34895900711677e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","se","2.f1",1.08737206350093,1.08737206350093,6.12608910174126e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","z","2.f1",3.02756375813822,3.02756375813822,7.3341016957336e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","2.f1",0.00246533700714391,0.00246533700714393,7.38827853756916e-15,TRUE
+"edge (judged)","edge","ed_collin","limml","b","3.f1",2.62170085416143,2.62170085416143,0,TRUE
+"edge (judged)","edge","ed_collin","limml","se","3.f1",1.21300036221867,1.21300036221867,3.66108060378309e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","z","3.f1",2.16133559050728,2.16133559050728,2.05469808483481e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","3.f1",0.0306694255739311,0.0306694255739311,1.01811566350704e-15,TRUE
+"edge (judged)","edge","ed_collin","limml","b","lnsigma",1.90377316739244,1.90377316739244,0,TRUE
+"edge (judged)","edge","ed_collin","limml","se","lnsigma",0.0560999347198609,0.0560999347198609,2.47376184609023e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","z","lnsigma",33.9353900659434,33.9353900659434,2.09381042734258e-16,TRUE
+"edge (judged)","edge","ed_collin","limml","pvalue","lnsigma",2.00366443469877e-252,2.00366443469926e-252,NA,TRUE
+"edge (judged)","edge","ed_collin","limml","ll","",-349.799678027001,-349.799678027001,0,TRUE
+"edge (judged)","edge","ed_collin","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ed_collin","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","b","_cons",3.75259082219032,3.75259082219032,1.18342028452453e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","se","_cons",0.756855025791857,0.756855025791858,1.32020094748955e-15,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","b","x1",1.113592230506,1.113592230506,1.99394894147328e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","se","x1",0.462500192513861,0.462500192513861,3.60072182432189e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","b","x2",-1.59287866573974,-1.59287866573974,1.39398316834078e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","se","x2",0.447487832438817,0.447487832438817,3.72151914804394e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","b","2.f1",3.29208825106738,3.29208825106738,1.34895900711677e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","se","2.f1",1.08737206350093,1.08737206350093,8.16811880232169e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","b","3.f1",2.62170085416143,2.62170085416143,1.69389733823048e-16,TRUE
+"edge (intreg, reported)","edge","ed_collin","intreg","se","3.f1",1.21300036221867,1.21300036221867,5.49162090567463e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","_cons",4.26303746024981,4.2630374602498,2.08344033563355e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","_cons",0.797027568154677,0.797027568154677,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","_cons",5.3486700216905,5.3486700216905,1.66055938410537e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","_cons",8.86029164825684e-08,8.86029164825688e-08,NA,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","x1",1.23795458765321,1.23795458765321,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","x1",0.481801800145706,0.481801800145706,2.30431481220993e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","x1",2.56942706996701,2.56942706996701,1.72835888218366e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","x1",0.0101866831051999,0.0101866831051999,1.19205282096575e-15,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","x2",-1.65574504989009,-1.65574504989009,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","x2",0.466356330051558,0.466356330051558,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","x2",-3.55038613865719,-3.55038613865719,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","x2",0.000384666490523627,0.000384666490523627,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","2.f1",3.36443275847867,3.36443275847867,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","2.f1",1.1579131941816,1.1579131941816,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","2.f1",2.90560015671694,2.90560015671694,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","2.f1",0.00366549517473536,0.00366549517473536,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","3.f1",2.00377412834404,2.00377412834404,4.43252763441023e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","3.f1",1.27127812719926,1.27127812719926,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","3.f1",1.57618862896551,1.57618862896551,5.63497542983199e-16,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","3.f1",0.11498233830235,0.11498233830235,2.4138990409679e-15,TRUE
+"edge (judged)","edge","ed_xmiss","limml","b","lnsigma",1.91606342828906,1.91606342828906,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","se","lnsigma",0.0581956622040844,0.0581956622040844,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","z","lnsigma",32.924505980698,32.924505980698,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","pvalue","lnsigma",9.80385944014737e-238,9.80385944014737e-238,NA,TRUE
+"edge (judged)","edge","ed_xmiss","limml","ll","",-316.07421822656,-316.07421822656,0,TRUE
+"edge (judged)","edge","ed_xmiss","limml","N","",275,275,NA,TRUE
+"edge (judged)","edge","ed_xmiss","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","b","_cons",4.26303746024981,4.2630374602498,2.08344033563355e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","se","_cons",0.797027568154677,0.797027568154677,1.392954358148e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","b","x1",1.23795458765321,1.23795458765321,0,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","se","x1",0.481801800145706,0.481801800145706,4.60862962441985e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","b","x2",-1.65574504989009,-1.65574504989009,1.34105552627061e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","se","x2",0.466356330051558,0.466356330051558,5.95158118955101e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","b","2.f1",3.36443275847867,3.36443275847867,0,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","se","2.f1",1.1579131941816,1.1579131941816,1.91762738382103e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","b","3.f1",2.00377412834404,2.00377412834404,2.21626381720512e-16,TRUE
+"edge (intreg, reported)","edge","ed_xmiss","intreg","se","3.f1",1.27127812719926,1.27127812719926,0,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","_cons",4.05414730727672,4.05414730727672,2.19078970837085e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","_cons",0.75889588101934,0.758895881019342,1.90182865411536e-15,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","_cons",5.34216538615447,5.34216538615446,2.16135567162087e-15,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","_cons",9.18428009865302e-08,9.1842800986536e-08,NA,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","x1",1.2485697477502,1.2485697477502,3.55678335671891e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","x1",0.452782003276071,0.452782003276071,6.13000857251514e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","x1",2.75755162245024,2.75755162245024,3.22089498694835e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","x1",0.00582360172416499,0.00582360172416501,2.68090299152966e-15,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","x2",-1.80348653771088,-1.80348653771088,1.23119635374084e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","x2",0.438741966797107,0.438741966797107,2.53046917925353e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","x2",-4.11058588918822,-4.11058588918822,2.16071003901472e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","x2",3.94656443199676e-05,3.94656443199677e-05,3.77740693926365e-15,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","2.f1",2.48449018357467,2.48449018357467,1.78744602327674e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","2.f1",1.12762232839209,1.12762232839209,5.90741951451912e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","2.f1",2.20329991790546,2.20329991790546,4.03112809328501e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","2.f1",0.0275736167664953,0.0275736167664954,2.51649755005613e-15,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","3.f1",1.9832227962121,1.98322279621211,2.23923005876223e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","3.f1",1.28297017125722,1.28297017125722,1.7307074622588e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","3.f1",1.54580585008356,1.54580585008356,1.43643268598724e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","3.f1",0.12215146377264,0.12215146377264,3.40833929759004e-16,TRUE
+"edge (judged)","edge","ed_wmiss","limml","b","lnsigma",1.87914944164588,1.87914944164588,0,TRUE
+"edge (judged)","edge","ed_wmiss","limml","se","lnsigma",0.0551118669774106,0.0551118669774106,0,TRUE
+"edge (judged)","edge","ed_wmiss","limml","z","lnsigma",34.097002056129,34.097002056129,0,TRUE
+"edge (judged)","edge","ed_wmiss","limml","pvalue","lnsigma",8.17078505036534e-255,8.17078505036534e-255,NA,TRUE
+"edge (judged)","edge","ed_wmiss","limml","ll","",-769.021662631784,-769.021662631784,0,TRUE
+"edge (judged)","edge","ed_wmiss","limml","N","",295,295,NA,TRUE
+"edge (judged)","edge","ed_wmiss","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","b","_cons",4.05414730727672,4.05414730727672,2.19078970837085e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","se","_cons",0.758895881019341,0.758895881019342,1.17035609484022e-15,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","b","x1",1.2485697477502,1.2485697477502,5.33517503507836e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","se","x1",0.452782003276071,0.452782003276071,2.45200342900605e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","b","x2",-1.80348653771088,-1.80348653771088,1.23119635374084e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","se","x2",0.438741966797107,0.438741966797107,1.39175804858944e-15,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","b","2.f1",2.48449018357466,2.48449018357467,5.36233806983021e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","se","2.f1",1.12762232839209,1.12762232839209,3.93827967634608e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","b","3.f1",1.9832227962121,1.98322279621211,1.11961502938112e-16,TRUE
+"edge (intreg, reported)","edge","ed_wmiss","intreg","se","3.f1",1.28297017125722,1.28297017125722,1.7307074622588e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","_cons",4.05414730727672,4.05414730727672,2.19078970837085e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","_cons",0.75889588101934,0.758895881019342,1.90182865411536e-15,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","_cons",5.34216538615447,5.34216538615446,2.16135567162087e-15,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","_cons",9.18428009865302e-08,9.1842800986536e-08,NA,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","x1",1.2485697477502,1.2485697477502,3.55678335671891e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","x1",0.452782003276071,0.452782003276071,6.13000857251514e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","x1",2.75755162245024,2.75755162245024,3.22089498694835e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","x1",0.00582360172416499,0.00582360172416501,2.68090299152966e-15,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","x2",-1.80348653771088,-1.80348653771088,1.23119635374084e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","x2",0.438741966797107,0.438741966797107,2.53046917925353e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","x2",-4.11058588918822,-4.11058588918822,2.16071003901472e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","x2",3.94656443199676e-05,3.94656443199677e-05,3.77740693926365e-15,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","2.f1",2.48449018357467,2.48449018357467,1.78744602327674e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","2.f1",1.12762232839209,1.12762232839209,5.90741951451912e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","2.f1",2.20329991790546,2.20329991790546,4.03112809328501e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","2.f1",0.0275736167664953,0.0275736167664954,2.51649755005613e-15,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","3.f1",1.9832227962121,1.98322279621211,2.23923005876223e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","3.f1",1.28297017125722,1.28297017125722,1.7307074622588e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","3.f1",1.54580585008356,1.54580585008356,1.43643268598724e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","3.f1",0.12215146377264,0.12215146377264,3.40833929759004e-16,TRUE
+"edge (judged)","edge","ed_wzero","limml","b","lnsigma",1.87914944164588,1.87914944164588,0,TRUE
+"edge (judged)","edge","ed_wzero","limml","se","lnsigma",0.0551118669774106,0.0551118669774106,0,TRUE
+"edge (judged)","edge","ed_wzero","limml","z","lnsigma",34.097002056129,34.097002056129,0,TRUE
+"edge (judged)","edge","ed_wzero","limml","pvalue","lnsigma",8.17078505036534e-255,8.17078505036534e-255,NA,TRUE
+"edge (judged)","edge","ed_wzero","limml","ll","",-769.021662631784,-769.021662631784,0,TRUE
+"edge (judged)","edge","ed_wzero","limml","N","",295,295,NA,TRUE
+"edge (judged)","edge","ed_wzero","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","b","_cons",4.05414730727672,4.05414730727672,2.19078970837085e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","se","_cons",0.758895881019341,0.758895881019342,1.17035609484022e-15,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","b","x1",1.2485697477502,1.2485697477502,5.33517503507836e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","se","x1",0.452782003276071,0.452782003276071,2.45200342900605e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","b","x2",-1.80348653771088,-1.80348653771088,1.23119635374084e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","se","x2",0.438741966797107,0.438741966797107,1.39175804858944e-15,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","b","2.f1",2.48449018357466,2.48449018357467,5.36233806983021e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","se","2.f1",1.12762232839209,1.12762232839209,3.93827967634608e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","b","3.f1",1.9832227962121,1.98322279621211,1.11961502938112e-16,TRUE
+"edge (intreg, reported)","edge","ed_wzero","intreg","se","3.f1",1.28297017125722,1.28297017125722,1.7307074622588e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","_cons",3.9411011081406,3.9411011081406,1.12681506427929e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","_cons",0.745826042955386,0.745826042955383,4.16802885647747e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","_cons",5.28420956249224,5.28420956249226,4.0339584985629e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","_cons",1.26248666752648e-07,1.26248666752633e-07,NA,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","x1",1.27639102063432,1.27639102063432,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","x1",0.450443913081798,0.450443913081798,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","x1",2.83362919015077,2.83362919015077,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","x1",0.00460227010262015,0.00460227010262015,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","x2",-1.73554272558465,-1.73554272558465,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","x2",0.433643096641326,0.433643096641326,6.40055747009528e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","x2",-4.00223764433669,-4.00223764433669,6.6576138047944e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","x2",6.27462276697612e-05,6.27462276697605e-05,1.10154651622604e-14,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","2.f1",2.50253841684778,2.50253841684778,3.54911003052206e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","2.f1",1.11233072689951,1.11233072689951,1.79658926612195e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","2.f1",2.24981505619584,2.24981505619584,2.17128127705332e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","2.f1",0.0244606878569349,0.0244606878569346,1.26235525562431e-14,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","3.f1",1.88621469137532,1.88621469137532,3.53159063928926e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","3.f1",1.26722549877352,1.26722549877352,1.2265474739733e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","3.f1",1.48846017792483,1.48846017792483,8.95064341867447e-16,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","3.f1",0.136629576570148,0.136629576570148,2.03144709311009e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","b","lnsigma",1.87599956960405,1.87599956960405,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","se","lnsigma",0.0539144190671782,0.0539144190671783,1.28702006327125e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","z","lnsigma",34.795878395101,34.795878395101,1.22521879348815e-15,TRUE
+"edge (judged)","edge","ed_wneg","limml","pvalue","lnsigma",2.80767986344173e-265,2.8076798634459e-265,NA,TRUE
+"edge (judged)","edge","ed_wneg","limml","ll","",-798.081871132087,-798.081871132087,0,TRUE
+"edge (judged)","edge","ed_wneg","limml","N","",299,299,NA,TRUE
+"edge (judged)","edge","ed_wneg","limml","omitted","",NA,NA,NA,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","_cons",2.89444850178925,2.89444850178925,0,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","_cons",0.78233236840188,0.782332368401879,1.13529550300273e-15,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","_cons",3.69976830653437,3.69976830653438,1.08028464420098e-15,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","_cons",0.000215796388974242,0.000215796388974238,1.5574990622787e-14,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","x1",1.27848544571663,1.27848544571663,0,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","x1",0.716456757672711,0.716456757672711,3.0992045583645e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","x1",1.78445584053052,1.78445584053052,2.48865340213762e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","x1",0.0743496243022047,0.0743496243022047,7.46623157174606e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","x2",-1.48035632671618,-1.48035632671618,1.49994025707031e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","x2",0.658384270468838,0.658384270468838,8.43142124153849e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","x2",-2.24846855114264,-2.24846855114265,9.87537071898074e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","x2",0.0245463282619117,0.0245463282619115,5.65371230260478e-15,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","2.f1",3.12917050949234,3.12917050949234,1.41919147103974e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","2.f1",0.952278116884789,0.95227811688479,2.33172012448854e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","2.f1",3.28598384653516,3.28598384653516,4.05439494462205e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","2.f1",0.00101626837769247,0.00101626837769247,4.48075451759955e-15,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","3.f1",2.06921756207379,2.06921756207379,2.14616973096339e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","3.f1",2.93734336265157,2.93734336265156,9.07124203789059e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","3.f1",0.704452052961859,0.70445205296186,6.30403741436901e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","3.f1",0.481151299395207,0.481151299395207,6.92229051041122e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","b","lnsigma",1.93864600200038,1.93864600200038,0,TRUE
+"edge (judged)","edge","ed_fewcl","limml","se","lnsigma",0.0677082403612467,0.0677082403612467,6.14893596426596e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","z","lnsigma",28.6323494992196,28.6323494992196,6.20402052387865e-16,TRUE
+"edge (judged)","edge","ed_fewcl","limml","pvalue","lnsigma",2.6592740936388e-180,2.65927409364015e-180,NA,TRUE
+"edge (judged)","edge","ed_fewcl","limml","ll","",-248.076688879726,-248.076688879726,0,TRUE
+"edge (judged)","edge","ed_fewcl","limml","N","",209,209,NA,TRUE
+"edge (judged)","edge","ed_fewcl","limml","N_clust","",3,3,NA,TRUE
+"edge (judged)","edge","ed_fewcl","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","b","_cons",2.89444850178925,2.89444850178925,1.53427918850704e-16,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","se","_cons",2.63827637212646,0.782332368401879,2.37232163551642,FALSE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","b","x1",1.27848544571663,1.27848544571663,0,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","se","x1",NA,0.716456757672711,NA,FALSE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","b","x2",-1.48035632671618,-1.48035632671618,1.49994025707031e-16,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","se","x2",NA,0.658384270468838,NA,FALSE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","b","2.f1",3.12917050949234,3.12917050949234,1.41919147103974e-16,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","se","2.f1",NA,0.95227811688479,NA,FALSE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","b","3.f1",2.06921756207379,2.06921756207379,2.14616973096339e-16,TRUE
+"edge (intreg, reported)","edge","ed_fewcl","intreg","se","3.f1",NA,2.93734336265156,NA,FALSE
+"edge (judged)","edge","ed_nopred","limml","b","_cons",5.41390900691941,5.41390900691941,6.56219687892768e-16,TRUE
+"edge (judged)","edge","ed_nopred","limml","se","_cons",0.499091422621775,0.499091422621775,0,TRUE
+"edge (judged)","edge","ed_nopred","limml","z","_cons",10.8475296539452,10.8475296539452,6.55027235165638e-16,TRUE
+"edge (judged)","edge","ed_nopred","limml","pvalue","_cons",2.0488813926834e-27,2.04888139268324e-27,NA,TRUE
+"edge (judged)","edge","ed_nopred","limml","b","lnsigma",1.97402865689174,1.97402865689174,1.12482969358032e-16,TRUE
+"edge (judged)","edge","ed_nopred","limml","se","lnsigma",0.05566295818333,0.05566295818333,2.49318186829147e-16,TRUE
+"edge (judged)","edge","ed_nopred","limml","z","lnsigma",35.4639552283609,35.4639552283609,2.00356314230814e-16,TRUE
+"edge (judged)","edge","ed_nopred","limml","pvalue","lnsigma",1.76780494571645e-275,1.76780494571601e-275,NA,TRUE
+"edge (judged)","edge","ed_nopred","limml","ll","",-363.963511975706,-363.963511975706,0,TRUE
+"edge (judged)","edge","ed_nopred","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ed_nopred","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ed_nopred","intreg","b","_cons",5.41390900691941,5.41390900691941,6.56219687892768e-16,TRUE
+"edge (intreg, reported)","edge","ed_nopred","intreg","se","_cons",0.499091422621775,0.499091422621775,4.44897657744967e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","b","_cons",4.6366962477041,4.6366962477041,1.91554152407528e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","se","_cons",0.581154601756163,0.581154601756163,1.91037465980692e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","z","_cons",7.97842129046676,7.97842129046676,0,TRUE
+"edge (judged)","edge","ex_cs","limml","pvalue","_cons",1.48216755325121e-15,1.48216755325121e-15,NA,TRUE
+"edge (judged)","edge","ex_cs","limml","b","x1",1.02402108461784,1.02402108461784,0,TRUE
+"edge (judged)","edge","ex_cs","limml","se","x1",0.594003699094084,0.594003699094084,1.86905069163435e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","z","x1",1.72393048423701,1.72393048423701,2.57602736253377e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","pvalue","x1",0.0847203933315063,0.0847203933315062,9.82841598965065e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","b","x2",-1.78593945135171,-1.7859394513517,3.72987905200775e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","se","x2",0.554953427838585,0.554953427838585,0,TRUE
+"edge (judged)","edge","ex_cs","limml","z","x2",-3.21817897099496,-3.21817897099496,2.75987888711338e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","pvalue","x2",0.00129007294074872,0.00129007294074872,3.02550940932266e-15,TRUE
+"edge (judged)","edge","ex_cs","limml","b","lnsigma",1.89863452184522,1.89863452184522,0,TRUE
+"edge (judged)","edge","ex_cs","limml","se","lnsigma",0.109937918078009,0.109937918078009,5.04931803346219e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","z","lnsigma",17.2700607309846,17.2700607309846,6.17145544675444e-16,TRUE
+"edge (judged)","edge","ex_cs","limml","pvalue","lnsigma",7.90591692787328e-67,7.90591692787474e-67,NA,TRUE
+"edge (judged)","edge","ex_cs","limml","ll","",-137.404108103643,-137.404108103643,0,TRUE
+"edge (judged)","edge","ex_cs","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ex_cs","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","b","_cons",4.6366962477041,4.6366962477041,0,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","se","_cons",0.581154601756164,0.581154601756163,2.10141212578761e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","b","x1",1.02402108461784,1.02402108461784,3.03570357646549e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","se","x1",0.594003699094085,0.594003699094084,2.80357603745152e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","b","x2",-1.78593945135171,-1.7859394513517,7.4597581040155e-16,TRUE
+"edge (intreg, reported)","edge","ex_cs","intreg","se","x2",0.554953427838586,0.554953427838585,2.20062669374643e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","b","_cons",5.0695684292178,5.0695684292178,3.50396067081854e-16,TRUE
+"edge (judged)","edge","ex_cs2","limml","se","_cons",0.609611833495256,0.609611833495253,3.46027362148347e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","z","_cons",8.31605974600435,8.31605974600438,3.84490060025931e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","pvalue","_cons",9.09359923876938e-17,9.09359923876692e-17,NA,TRUE
+"edge (judged)","edge","ex_cs2","limml","b","x1",0.977927274064071,0.977927274064064,6.69816255156343e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","se","x1",0.600144700141525,0.600144700141523,4.06983624715734e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","z","x1",1.62948581206075,1.62948581206075,2.58906672420804e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","pvalue","x1",0.103210215976161,0.103210215976162,8.73998953472093e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","b","x2",-1.84898872020851,-1.8489887202085,8.76655221439073e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","se","x2",0.625898079320654,0.625898079320651,4.78928161872859e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","z","x2",-2.95413707326822,-2.9541370732682,3.90852528834343e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","pvalue","x2",0.00313544705110899,0.00313544705110911,3.73451800396421e-14,TRUE
+"edge (judged)","edge","ex_cs2","limml","b","lnsigma",2.0382687563947,2.03826875639469,1.74300551271981e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","se","lnsigma",0.122637886010544,0.122637886010544,5.54487381268498e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","z","lnsigma",16.6202209015528,16.6202209015529,3.63389469353958e-15,TRUE
+"edge (judged)","edge","ex_cs2","limml","pvalue","lnsigma",4.97489850102582e-62,4.97489850102081e-62,NA,TRUE
+"edge (judged)","edge","ex_cs2","limml","ll","",-166.645983495193,-166.645983495193,0,TRUE
+"edge (judged)","edge","ex_cs2","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ex_cs2","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","b","_cons",5.0695684292178,5.0695684292178,3.50396067081854e-16,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","se","_cons",0.609611833495255,0.609611833495253,3.09603429290626e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","b","x1",0.977927274064071,0.977927274064064,7.49285980344384e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","se","x1",0.600144700141525,0.600144700141523,3.32986602040146e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","b","x2",-1.84898872020851,-1.8489887202085,8.88664197075224e-15,TRUE
+"edge (intreg, reported)","edge","ex_cs2","intreg","se","x2",0.625898079320654,0.625898079320651,5.14404322011589e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","b","_cons",3.75259082219032,3.75259082219032,0,TRUE
+"edge (judged)","edge","ex_lev","limml","se","_cons",0.756855025791857,0.756855025791858,1.46688994165506e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","z","_cons",4.95813688792538,4.95813688792537,1.43308414394628e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","_cons",7.11724105399523e-07,7.11724105399549e-07,NA,TRUE
+"edge (judged)","edge","ex_lev","limml","b","x1",1.113592230506,1.113592230506,1.99394894147328e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","se","x1",0.462500192513861,0.462500192513861,0,TRUE
+"edge (judged)","edge","ex_lev","limml","z","x1",2.40776598265443,2.40776598265444,1.8444035385884e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","x1",0.0160504656841004,0.0160504656841004,1.08079323685619e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","b","x2",-1.59287866573974,-1.59287866573974,1.39398316834078e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","se","x2",0.447487832438817,0.447487832438817,0,TRUE
+"edge (judged)","edge","ex_lev","limml","z","x2",-3.55960218417229,-3.55960218417229,1.24758101291402e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","x2",0.000371416995885399,0.0003714169958854,1.89741293457939e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","b","2.f1",3.29208825106738,3.29208825106738,0,TRUE
+"edge (judged)","edge","ex_lev","limml","se","2.f1",1.08737206350093,1.08737206350093,6.12608910174126e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","z","2.f1",3.02756375813822,3.02756375813822,5.86728135658688e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","2.f1",0.00246533700714391,0.00246533700714393,5.98098738755599e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","b","3.f1",2.62170085416143,2.62170085416143,0,TRUE
+"edge (judged)","edge","ex_lev","limml","se","3.f1",1.21300036221867,1.21300036221867,3.66108060378309e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","z","3.f1",2.16133559050728,2.16133559050728,2.05469808483481e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","3.f1",0.0306694255739311,0.0306694255739311,1.01811566350704e-15,TRUE
+"edge (judged)","edge","ex_lev","limml","b","lnsigma",1.90377316739244,1.90377316739244,0,TRUE
+"edge (judged)","edge","ex_lev","limml","se","lnsigma",0.0560999347198609,0.0560999347198609,2.47376184609023e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","z","lnsigma",33.9353900659434,33.9353900659434,2.09381042734258e-16,TRUE
+"edge (judged)","edge","ex_lev","limml","pvalue","lnsigma",2.00366443469877e-252,2.00366443469926e-252,NA,TRUE
+"edge (judged)","edge","ex_lev","limml","ll","",-349.799678027001,-349.799678027001,0,TRUE
+"edge (judged)","edge","ex_lev","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ex_lev","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","b","_cons",3.75259082219032,3.75259082219032,0,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","se","_cons",0.756855025791857,0.756855025791858,1.32020094748955e-15,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","b","x1",1.113592230506,1.113592230506,1.99394894147328e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","se","x1",0.462500192513861,0.462500192513861,2.40048121621459e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","b","x2",-1.59287866573974,-1.59287866573974,0,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","se","x2",0.447487832438817,0.447487832438817,6.20253191340656e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","b","2.f1",3.29208825106738,3.29208825106738,0,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","se","2.f1",1.08737206350093,1.08737206350093,6.12608910174126e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","b","3.f1",2.62170085416143,2.62170085416143,0,TRUE
+"edge (intreg, reported)","edge","ex_lev","intreg","se","3.f1",1.21300036221867,1.21300036221867,3.66108060378309e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","_cons",3.75259082219032,3.75259082219032,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","_cons",0.756855025791857,0.756855025791858,1.46688994165506e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","_cons",4.95813688792538,4.95813688792537,1.43308414394628e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","_cons",7.11724105399523e-07,7.11724105399549e-07,NA,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","x1",1.113592230506,1.113592230506,1.99394894147328e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","x1",0.462500192513861,0.462500192513861,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","x1",2.40776598265443,2.40776598265444,1.8444035385884e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","x1",0.0160504656841004,0.0160504656841004,1.08079323685619e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","x2",-1.59287866573974,-1.59287866573974,1.39398316834078e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","x2",0.447487832438817,0.447487832438817,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","x2",-3.55960218417229,-3.55960218417229,1.24758101291402e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","x2",0.000371416995885399,0.0003714169958854,1.89741293457939e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","2.f1",3.29208825106738,3.29208825106738,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","2.f1",1.08737206350093,1.08737206350093,6.12608910174126e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","2.f1",3.02756375813822,3.02756375813822,5.86728135658688e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","2.f1",0.00246533700714391,0.00246533700714393,5.98098738755599e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","3.f1",2.62170085416143,2.62170085416143,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","3.f1",1.21300036221867,1.21300036221867,3.66108060378309e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","3.f1",2.16133559050728,2.16133559050728,2.05469808483481e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","3.f1",0.0306694255739311,0.0306694255739311,1.01811566350704e-15,TRUE
+"edge (judged)","edge","ex_lev_up","limml","b","lnsigma",1.90377316739244,1.90377316739244,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","se","lnsigma",0.0560999347198609,0.0560999347198609,2.47376184609023e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","z","lnsigma",33.9353900659434,33.9353900659434,2.09381042734258e-16,TRUE
+"edge (judged)","edge","ex_lev_up","limml","pvalue","lnsigma",2.00366443469877e-252,2.00366443469926e-252,NA,TRUE
+"edge (judged)","edge","ex_lev_up","limml","ll","",-349.799678027001,-349.799678027001,0,TRUE
+"edge (judged)","edge","ex_lev_up","limml","N","",300,300,NA,TRUE
+"edge (judged)","edge","ex_lev_up","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","b","_cons",3.75259082219032,3.75259082219032,1.18342028452453e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","se","_cons",0.756855025791858,0.756855025791858,5.86755976662023e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","b","x1",1.113592230506,1.113592230506,1.99394894147328e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","se","x1",0.462500192513861,0.462500192513861,3.60072182432189e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","b","x2",-1.59287866573974,-1.59287866573974,1.39398316834078e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","se","x2",0.447487832438817,0.447487832438817,6.20253191340656e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","b","2.f1",3.29208825106738,3.29208825106738,4.0468770213503e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","se","2.f1",1.08737206350093,1.08737206350093,4.08405940116084e-16,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","b","3.f1",2.62170085416143,2.62170085416143,0,TRUE
+"edge (intreg, reported)","edge","ex_lev_up","intreg","se","3.f1",1.21300036221867,1.21300036221867,0,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","b","_cons",5.1320356271236,5.1320356271236,0,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","se","_cons",0.104962033424453,0.104962033424453,1.32217215644961e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","z","_cons",48.8942092648902,48.8942092648902,1.45322472015173e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","pvalue","_cons",0,0,NA,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","b","x1",1.91913334929411,1.91913334929411,1.15700456670561e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","se","x1",0.134165490258666,0.134165490258666,0,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","z","x1",14.3042249209844,14.3042249209844,1.24184067938859e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","pvalue","x1",2.05919202368046e-46,2.05919202368041e-46,NA,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","b","x2",0.149326022762794,0.149326022762794,1.8587232889554e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","se","x2",0.108465826040438,0.108465826040438,0,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","z","x2",1.37671032632087,1.37671032632087,1.61286365533718e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","pvalue","x2",0.168601824842944,0.168601824842944,1.6462203562437e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","b","lnsigma",-0.50756766275264,-0.50756766275264,2.18733994715935e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","se","lnsigma",0.122926055077858,0.122926055077858,0,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","z","lnsigma",-4.12904865800145,-4.12904865800145,2.15104856654807e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","pvalue","lnsigma",3.64267315800567e-05,3.64267315800568e-05,3.72048947797684e-15,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","ll","",-31.2469668433858,-31.2469668433858,1.13697873352226e-16,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","N","",100,100,NA,TRUE
+"edge (judged)","edge","ex_pf_neg","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","b","_cons",5.13203562712505,5.1320356271236,2.82789061346291e-13,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","se","_cons",0.104962033438032,0.104962033424453,1.29371372295418e-10,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","b","x1",1.91913334931124,1.91913334929411,8.92675303396045e-12,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","se","x1",0.134165490275347,0.134165490258666,1.24328553583133e-10,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","b","x2",0.149326022758023,0.149326022762794,3.19507098478277e-11,TRUE
+"edge (intreg, reported)","edge","ex_pf_neg","intreg","se","x2",0.108465826052825,0.108465826040438,1.1419951205034e-10,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","b","_cons",4.56344581040802,4.56344581040806,9.14755810854541e-15,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","se","_cons",1.34493103953551,1.34493103953547,3.2359088522738e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","z","_cons",3.39307048187695,3.39307048187709,4.16202284882084e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","pvalue","_cons",0.00069113852613735,0.000691138526136993,5.15794823804358e-13,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","b","x1",3.10996660243589,3.10996660243561,9.09607281483167e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","se","x1",1.48016782891979,1.4801678289197,5.58048833505573e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","z","x1",2.10109052613684,2.10109052613677,3.50859746013208e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","pvalue","x1",0.0356330203842711,0.0356330203842776,1.81490343751354e-13,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","b","x2",0.265873997851702,0.265873997851673,1.06690381565623e-13,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","se","x2",1.18015681898121,1.18015681898117,3.1608929446859e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","z","x2",0.225287007265037,0.22528700726502,7.5152585721984e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","pvalue","x2",0.821756006590514,0.821756006590527,1.60773439890688e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","b","lnsigma",3.02944882215038,3.02944882215035,1.07011255915667e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","se","lnsigma",0.175200979776433,0.175200979776424,5.02195677294856e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","z","lnsigma",17.2912778570996,17.2912778571002,3.94488499905517e-14,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","pvalue","lnsigma",5.47255505545422e-67,5.47255505538946e-67,NA,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","ll","",-256.774873879919,-256.774873879919,0,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","N","",400,400,NA,TRUE
+"edge (judged)","edge","ex_wflip_unw","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","b","_cons",4.56344581040802,4.56344581040806,9.14755810854541e-15,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","se","_cons",1.34493103953551,1.34493103953547,3.18637963514716e-14,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","b","x1",3.10996660243589,3.10996660243561,9.08179326567181e-14,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","se","x1",1.48016782891979,1.4801678289197,5.59548964778437e-14,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","b","x2",0.265873997851706,0.265873997851673,1.20679140009648e-13,TRUE
+"edge (intreg, reported)","edge","ex_wflip_unw","intreg","se","x2",1.18015681898121,1.18015681898117,3.19852262259882e-14,TRUE
+"edge (reported)","edge","ex_near","limml","b","_cons",2.42963086154478,2.42963086126149,1.16597891700629e-10,TRUE
+"edge (reported)","edge","ex_near","limml","se","_cons",1869.62728098545,1869.62726531084,8.38381671294322e-09,TRUE
+"edge (reported)","edge","ex_near","limml","z","_cons",0.00129952685556886,0.00129952686631233,8.26721880866786e-09,TRUE
+"edge (reported)","edge","ex_near","limml","pvalue","_cons",0.998963127877433,0.998963127868861,8.58092929958085e-12,TRUE
+"edge (reported)","edge","ex_near","limml","b","x1",72.2040045686389,72.2040045543313,1.98156032284274e-10,TRUE
+"edge (reported)","edge","ex_near","limml","se","x1",94424.0909384706,94424.0901468188,8.38400203879736e-09,TRUE
+"edge (reported)","edge","ex_near","limml","z","x1",0.000764677783508545,0.000764677789768079,8.18584590935975e-09,TRUE
+"edge (reported)","edge","ex_near","limml","pvalue","x1",0.99938987546201,0.999389875457015,4.99749839500305e-12,TRUE
+"edge (reported)","edge","ex_near","limml","b","x2",-40.8080492321082,-40.8080492240218,1.98156179607197e-10,TRUE
+"edge (reported)","edge","ex_near","limml","se","x2",53366.3692546868,53366.3688072631,8.38400186765216e-09,TRUE
+"edge (reported)","edge","ex_near","limml","z","x2",-0.000764677264015376,-0.000764677270274906,8.18584551552294e-09,TRUE
+"edge (reported)","edge","ex_near","limml","pvalue","x2",0.999389875876505,0.999389875871511,4.99749839293034e-12,TRUE
+"edge (reported)","edge","ex_near","limml","b","lnsigma",2.28238042552932,2.28238042533116,8.68201462117057e-11,TRUE
+"edge (reported)","edge","ex_near","limml","se","lnsigma",1307.74277738517,1307.7427666802,8.18583454569606e-09,TRUE
+"edge (reported)","edge","ex_near","limml","z","lnsigma",0.0017452823789193,0.00174528239305437,8.09901428447002e-09,TRUE
+"edge (reported)","edge","ex_near","limml","pvalue","lnsigma",0.998607466842564,0.998607466831286,1.1293927764672e-11,TRUE
+"edge (reported)","edge","ex_near","limml","ll","",-2.76130400374613,-2.76130400374613,1.60825902996406e-16,TRUE
+"edge (reported)","edge","ex_near","limml","N","",15,15,NA,TRUE
+"edge (reported)","edge","ex_near","limml","omitted","",NA,NA,NA,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","b","_cons",2.42963086113966,2.42963086126149,5.01441926269489e-11,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","se","_cons",1869.62727014183,1869.62726531084,2.58393461733399e-09,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","b","x1",72.2040045481788,72.2040045543313,8.52090305450486e-11,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","se","x1",94424.0903908119,94424.0901468188,2.58401337895815e-09,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","b","x2",-40.8080492205446,-40.8080492240218,8.52089593552969e-11,TRUE
+"edge (intreg, reported)","edge","ex_near","intreg","se","x2",53366.3689451625,53366.3688072631,2.58401382477568e-09,TRUE

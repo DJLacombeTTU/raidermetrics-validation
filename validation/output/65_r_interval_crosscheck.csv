@@ -1,0 +1,25 @@
+"data","case","item","value"
+"band","oim","survreg: max rel diff of b",1.90656424513084e-15
+"band","oim","survreg: rel diff of log(scale)",0
+"band","oim","survreg: max rel diff of SEs (model-based)",6.20624655949776e-16
+"band","robust","survreg: max rel diff of b",1.90656424513084e-15
+"band","robust","survreg: rel diff of log(scale)",0
+"band","robust","survreg: max rel diff of SEs (robust x n/(n - 1); wrong for interval rows)",0.0575908016416985
+"band","pw_robust","survreg: max rel diff of b",2.52831901353235e-15
+"band","pw_robust","survreg: rel diff of log(scale)",0
+"band","pw_robust","survreg: max rel diff of SEs (robust x n/(n - 1); wrong for interval rows)",0.0350341191238652
+"mix","oim","survreg: max rel diff of b",3.70719331098675e-16
+"mix","oim","survreg: rel diff of log(scale)",0
+"mix","oim","survreg: max rel diff of SEs (model-based)",1.02845300627611e-15
+"mix","robust","survreg: max rel diff of b",3.70719331098675e-16
+"mix","robust","survreg: rel diff of log(scale)",0
+"mix","robust","survreg: max rel diff of SEs (robust x n/(n - 1); wrong for interval rows)",0.000615284887810586
+"mix","pw_robust","survreg: max rel diff of b",4.17573444599665e-15
+"mix","pw_robust","survreg: rel diff of log(scale)",1.15380720079695e-16
+"mix","pw_robust","survreg: max rel diff of SEs (robust x n/(n - 1); wrong for interval rows)",0.000733040504872076
+"cs","oim","survreg: max rel diff of b",7.77926005614777e-16
+"cs","oim","survreg: rel diff of log(scale)",1.16092067015098e-16
+"cs","oim","survreg: max rel diff of SEs (model-based)",7.58290661649406e-16
+"cs","robust","survreg: max rel diff of b",7.77926005614777e-16
+"cs","robust","survreg: rel diff of log(scale)",1.16092067015098e-16
+"cs","robust","survreg: max rel diff of SEs (robust x n/(n - 1); wrong for interval rows)",3.2932930647941e-15

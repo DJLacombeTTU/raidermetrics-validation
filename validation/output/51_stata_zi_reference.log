@@ -1,0 +1,3268 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  zr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/51_stata_zi_reference.log
+  log type:  text
+ opened on:   6 Nov 2026, 10:05:04
+
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time)
+Stata 19 (SE), run  6 Nov 2026 10:05:04
+
+. display "Tolerances: `TOL'; reference folder `refdir'"
+Tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); reference folder validation/reference
+
+. which zip
+C:\Program Files\Stata19\ado\base\z\zip.ado
+*! version 1.8.4  03feb2021
+
+. which zinb
+C:\Program Files\Stata19\ado\base\z\zinb.ado
+*! version 1.10.6  18may2021
+
+. do validation/50a_stata_zi_ml.do
+
+. * 50a_stata_zi_ml.do
+. *
+. * The Stata ml evaluator for the zero-inflated Poisson (ZIP) and NB2 (ZINB)
+. * models with a logit or probit inflation equation (COUNT_SPEC.md, Section 9,
+. * Z1, "The validation pipeline", the evaluator ziml): it polishes every Stata
+. * reference of script 51, and is the judged Stata reference of script 50
+. * wherever zip or zinb fails to reach the maximum. It defines programs only
+. * and writes nothing; scripts 50 and 51 run it with
+. *   do validation/50a_stata_zi_ml.do
+. * It also runs validation/45a_stata_count_ml.do, whose cntml polishes the fits
+. * without inflation. Validation-only; nothing here ships.
+. *
+. * The model, per row: eta = xb + offset (equation 1, the outcome's), zeta =
+. * zg (equation 2, inflate), a = ln alpha (equation 3, /lnalpha, ZINB);
+. * mu = exp(eta), pi = F(zeta), F invlogit() or normal(); p0 = exp(-mu) (ZIP)
+. * or (1 + alpha mu)^(-m), m = 1/alpha (ZINB). With lF = ln F, l1F = ln(1 - F),
+. * lf = ln f (f = F'), r = f'/f (logit 1 - 2F, probit -zeta):
+. *   y = 0:  ln L, L = F + (1 - F) p0, as a log-sum-exp; with
+. *           A = f/L, B = (1 - F) p0 / L and lp = ln p0's derivatives
+. *           lp_e, lp_ee, lp_a, lp_aa, lp_ea:
+. *           d/deta = B lp_e;  d/dzeta = A (1 - p0);  d/da = B lp_a;
+. *           d2/deta2 = B (lp_ee + lp_e^2) - (d/deta)^2, and the same pattern
+. *           in a and in (eta, a); d2/dzeta2 = A r (1 - p0) - (d/dzeta)^2;
+. *           d2/deta dzeta = -A p0 lp_e - (d/deta)(d/dzeta);
+. *           d2/dzeta da = -A p0 lp_a - (d/da)(d/dzeta);
+. *           ZIP: lp = -mu, lp_e = lp_ee = -mu. ZINB: lp = -m ln1p(alpha mu),
+. *           lp_e = -mu/(1 + alpha mu), lp_ee = -mu/(1 + alpha mu)^2,
+. *           lp_a = m {ln1p(alpha mu) - alpha mu/(1 + alpha mu)},
+. *           lp_ea = alpha mu^2/(1 + alpha mu)^2, lp_aa = -lp_a + lp_ea;
+. *   y > 0:  ln(1 - F) + the count model's ln P(y), whose derivatives are
+. *           cntml's (45a; NB2's dpsi and dtri by cntml's switch between the
+. *           stable sums and digamma/trigamma); in zeta, ln(1 - F) has the
+. *           derivatives -F and -F(1 - F) (logit) or -h and -h(h - zeta),
+. *           h = f/(1 - F) (probit); no cross terms with zeta.
+. *
+. * ziml y [xvars] [pweight] [if] [in], model(zip|zinb) link(logit|probit)
+. *      inflate(varlist | _cons) [exposure(varname) offset(varname) vce(...)
+. *      tolopts(...) from(matrix)]
+. *   fits by ml model lf2 from the matrix in from() (copied by position: the
+. *   command's e(b), whose order is ziml's), otherwise from 0 with the count
+. *   constant at the intercept-only Poisson maximizer and ln alpha 0; then up
+. *   to five plain Newton steps b + g V from an OIM evaluation (weights as
+. *   iweights) while the standardized gradient max_k |g_k| sqrt(V_kk) is at
+. *   least 1e-10, and evaluates the requested vce at the final b with
+. *   iterate(0), as cntml does. It posts e(cmd) "ziml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(zi_model), e(zi_link), e(ml_rc),
+. *   e(ml_converged), and e(converged) = 1 only when the standardized gradient
+. *   is below 1e-10.
+. 
+. do validation/45a_stata_count_ml.do
+
+. * 45a_stata_count_ml.do
+. *
+. * The Stata ml evaluator for Poisson and NB2 regression (COUNT_SPEC.md,
+. * Section 4, "The evaluator cntml"): it polishes every Stata reference of
+. * script 46, and is the judged Stata reference of script 45 wherever poisson
+. * or nbreg fails to reach the maximum (FD3's approach for fractional
+. * regression). It defines programs only and writes nothing; scripts 45 and 46
+. * run it with
+. *   do validation/45a_stata_count_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * Two evaluators: cntml_lf2p (Poisson, one equation) and cntml_lf2 (NB2).
+. * The log likelihoods, scores and observed information (COUNT_SPEC.md,
+. * Section 1), per row, eta = xb + offset, mu = exp(eta):
+. *   Poisson  y eta - mu - lngamma(y + 1); score y - mu; information mu.
+. *   NB2      a = ln alpha (equation 2, a constant), m = 1/alpha:
+. *            L1 + y ln mu - lngamma(y + 1) - (m + y) ln1p(alpha mu), where
+. *            L1 = lngamma(y + m) - lngamma(m) + y ln alpha = sum_{j<y}
+. *            ln1p(j alpha) (the stable form), used when alpha < 1e-4, the
+. *            largest y is between 1 and 1e5 and every y is a whole number;
+. *            otherwise the large-count form C - lngamma(m)
+. *            - y ln1p(1/(alpha mu)) - m ln1p(alpha mu), with C =
+. *            lngamma(y + m) - lngamma(y + 1), by Stirling's series without
+. *            cancelling terms for y >= 1e5 (validation/count_r_lib.R);
+. *            dpsi = psi(y + m) - psi(m) and dtri = psi'(y + m) - psi'(m) by
+. *            the same switch, as sum_{j<y} 1/(m + j) and -sum_{j<y} 1/(m + j)^2;
+. *            score in eta: (y - mu)/(1 + alpha mu);
+. *            score in a:   {ln1p(alpha mu) - dpsi}/alpha + (y - mu)/(1 + alpha mu);
+. *            d2/deta2:     -mu (1 + alpha y)/(1 + alpha mu)^2;
+. *            d2/deta da:   -(y - mu) alpha mu/(1 + alpha mu)^2;
+. *            d2/da2:       mu/(1 + alpha mu) + m^2 dtri - L/alpha
+. *                          - (y - mu) alpha mu/(1 + alpha mu)^2,
+. *                          L = ln1p(alpha mu) - dpsi.
+. *
+. * cntml y [xvars] [pweight] [if] [in], model(poisson|nb2)
+. *       [exposure(varname) offset(varname) vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() when given (e.g. the command's e(b)), otherwise from the
+. *   intercept-only Poisson maximizer ln(sum w y / sum w e) and ln alpha = 0;
+. *   then, as script 22 does for its gologit2 reference and script 38a for
+. *   fracml, takes up to five plain Newton steps b + g V (g and V = (-H)^-1
+. *   the analytic gradient and inverse Hessian at b, from an OIM evaluation
+. *   with the weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and evaluates the requested
+. *   fit at the final b with iterate(0). Equations: the outcome's (named after
+. *   it) and, for NB2, lnalpha. It posts e(cmd) "cntml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(cnt_model), e(cnt_stable) (1 if the
+. *   last evaluation used the stable sums), e(ml_rc) and e(ml_converged) (ml's
+. *   own return code and flag; r(430) is accepted, since ml started at the
+. *   maximum cannot meet its 1e-14 tests), and e(converged) = 1 only when the
+. *   standardized gradient is below 1e-10.
+. 
+. * Poisson: one equation, so ml passes todo b lnfj g1 H
+. capture program drop cntml_lf2p
+
+. program define cntml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         replace `lnfj' = $ML_y1 * `xb' - `mu' - lngamma($ML_y1 + 1)
+  8.         if (`todo' == 0) exit
+  9.         replace `g1' = $ML_y1 - `mu'
+ 10.         if (`todo' == 1) exit
+ 11.         mlmatsum `lnfj' `H' = -`mu', eq(1, 1)
+ 12.     }
+ 13. end
+
+. 
+. * NB2: two equations (the outcome's and lnalpha), so todo b lnfj g1 g2 H
+. capture program drop cntml_lf2
+
+. program define cntml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         tempname la
+  8.         mleval `la' = `b', eq(2) scalar
+  9.         local al = exp(scalar(`la'))
+ 10.         local m = 1 / `al'
+ 11.         tempvar L1 dpsi dtri L h11 h12 h22
+ 12.         summarize $ML_y1 if $ML_samp, meanonly
+ 13.         local ymax = r(max)
+ 14.         count if $ML_samp & $ML_y1 != floor($ML_y1)
+ 15.         if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 & r(N) == 0 {
+ 16.             global CNT_STABLE 1
+ 17.             generate double `L1' = 0
+ 18.             generate double `dpsi' = 0
+ 19.             generate double `dtri' = 0
+ 20.             forvalues j = 0/`=`ymax' - 1' {
+ 21.                 replace `L1' = `L1' + ln1p(`j' * `al') if $ML_y1 > `j'
+ 22.                 replace `dpsi' = `dpsi' + 1 / (`m' + `j') if $ML_y1 > `j'
+ 23.                 replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if $ML_y1 > `j'
+ 24.             }
+ 25.         }
+ 26.         else {
+ 27.             global CNT_STABLE 0
+ 28.             generate double `dpsi' = digamma($ML_y1 + `m') - digamma(`m')
+ 29.             generate double `dtri' = trigamma($ML_y1 + `m') - trigamma(`m')
+ 30.         }
+ 31.         if $CNT_STABLE {
+ 32.             replace `lnfj' = `L1' + $ML_y1 * `xb' - lngamma($ML_y1 + 1) - (`m' + $ML_y1) * ln1p(`al' * `mu')
+ 33.         }
+ 34.         else {
+ 35.             * the large-count form: ln G(y + m) - ln G(y + 1) by Stirling's
+.             * series for y >= 1e5 (a = y + m, b = y + 1), and
+.             * y ln alpha + y eta - y ln(1 + alpha mu) = -y ln1p(1/(alpha mu))
+.             tempvar C
+ 36.             generate double `C' = cond($ML_y1 >= 1e5, ///
+>                 (`m' - 1) * ln($ML_y1 + 1) + ($ML_y1 + `m' - 0.5) * ln1p((`m' - 1) / ($ML_y1 + 1)) - (`m' - 1) ///
+>                 + 1 / (12 * ($ML_y1 + `m')) - 1 / (12 * ($ML_y1 + 1)) - 1 / (360 * ($ML_y1 + `m')^3) + 1 / (360 * ($ML_y1 + 1)^3), ///
+>                 lngamma($ML_y1 + `m') - lngamma($ML_y1 + 1))
+ 37.             replace `lnfj' = `C' - lngamma(`m') - cond($ML_y1 > 0, $ML_y1 * ln1p(1 / (`al' * `mu')), 0) - `m' * ln1p(`al' * `mu')
+ 38.         }
+ 39.         if (`todo' == 0) exit
+ 40.         generate double `L' = ln1p(`al' * `mu') - `dpsi'
+ 41.         replace `g1' = ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 42.         replace `g2' = `L' / `al' + ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 43.         if (`todo' == 1) exit
+ 44.         generate double `h11' = -`mu' * (1 + `al' * $ML_y1) / (1 + `al' * `mu')^2
+ 45.         generate double `h12' = -($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 46.         generate double `h22' = `mu' / (1 + `al' * `mu') + `m'^2 * `dtri' - `L' / `al' - ($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 47.         tempname d11 d12 d22
+ 48.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 49.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 50.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 51.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 52.     }
+ 53. end
+
+. 
+. capture program drop cntml
+
+. program define cntml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "poisson", "nb2")
+  5.     assert "`exposure'" == "" | "`offset'" == ""
+  6.     global CNT_MODEL `model'
+  7.     global CNT_STABLE 0
+  8.     marksample touse
+  9.     if "`exposure'" != "" markout `touse' `exposure'
+ 10.     if "`offset'" != "" markout `touse' `offset'
+ 11.     local wexp ""
+ 12.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 13.     local eqopt ""
+ 14.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 15.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 16.     local eq1 "(`y': `y' = `xs'`eqopt')"
+ 17.     local eqs "`eq1'"
+ 18.     if "`model'" == "nb2" local eqs "`eq1' /lnalpha"
+ 19.     local ev = cond("`model'" == "poisson", "cntml_lf2p", "cntml_lf2")
+ 20.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 21.     ml model `mlspec'
+ 22.     if "`from'" != "" {
+ 23.         ml init `from', copy
+ 24.     }
+ 25.     else {
+ 26.         tempvar wv e wy
+ 27.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 28.         else quietly generate double `wv' = 1 if `touse'
+ 29.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 30.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 31.         else quietly generate double `e' = 1 if `touse'
+ 32.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 33.         quietly replace `e' = `wv' * `e' if `touse'
+ 34.         quietly summarize `wy' if `touse', meanonly
+ 35.         local sy = r(sum)
+ 36.         quietly summarize `e' if `touse', meanonly
+ 37.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 38.     }
+ 39.     * ml can stop with r(430) when it starts at the maximum (the command's
+.     * e(b)) and its 1e-14 tests cannot be met; the polish below is the
+.     * criterion, so r(430) is accepted and recorded (e(ml_rc))
+.     capture noisily ml maximize, `tolopts'
+ 40.     local mlrc = _rc
+ 41.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 42.     local conv0 = e(converged)
+ 43.     local ic0 = e(ic)
+ 44.     * Polish (script 22, script 38a): plain Newton steps from an OIM evaluation
+.     local polish_steps = 0
+ 45.     tempname b1 g1 V1
+ 46.     local hw ""
+ 47.     if "`weight'" != "" local hw "[iweight`exp']"
+ 48.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 49.     forvalues r = 0/5 {
+ 50.         matrix `b1' = e(b)
+ 51.         quietly ml model `hspec'
+ 52.         quietly ml init `b1', copy
+ 53.         quietly ml maximize, iterate(0)
+ 54.         matrix `g1' = e(gradient)
+ 55.         matrix `V1' = e(V)
+ 56.         mata: st_numscalar("CNT_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 57.         mata: st_numscalar("CNT_GMAX", max(abs(st_matrix("`g1'"))))
+ 58.         local sg = scalar(CNT_SG)
+ 59.         local gmax = scalar(CNT_GMAX)
+ 60.         if `sg' < 1e-10 | `r' == 5 {
+ 61.             quietly ml model `mlspec'
+ 62.             quietly ml init `b1', copy
+ 63.             quietly ml maximize, iterate(0)
+ 64.             continue, break
+ 65.         }
+ 66.         matrix `b1' = `b1' + `g1' * `V1'
+ 67.         quietly ml model `mlspec'
+ 68.         quietly ml init `b1', copy
+ 69.         quietly ml maximize, iterate(0)
+ 70.         local polish_steps = `r' + 1
+ 71.     }
+ 72.     ereturn scalar max_gradient = `gmax'
+ 73.     ereturn scalar std_gradient = `sg'
+ 74.     ereturn scalar converged = (`sg' < 1e-10)
+ 75.     ereturn scalar ml_rc = `mlrc'
+ 76.     ereturn scalar ml_converged = `conv0'
+ 77.     ereturn scalar ic = `ic0'
+ 78.     ereturn scalar polish_steps = `polish_steps'
+ 79.     ereturn scalar cnt_stable = $CNT_STABLE
+ 80.     ereturn local cnt_model "`model'"
+ 81.     ereturn local cmd "cntml"
+ 82. end
+
+. 
+end of do-file
+
+. 
+. * The per-row derivatives in (eta, zeta, a) into the variables named
+. capture program drop ziml_rows
+
+. program define ziml_rows
+  1.     args y xb zb la todo lnfj de dz da dee dzz daa dez dea dza
+  2.     tempvar mu lF l1F lf r p0 lp lpe lpee lpa lpaa lpea lc ce cee ca caa cea mx logL A B q1 d1 d2 h
+  3.     quietly {
+  4.         generate double `mu' = exp(`xb')
+  5.         if "$ZI_LINK" == "logit" {
+  6.             generate double `lF' = cond(`zb' > 0, -ln1p(exp(-`zb')), `zb' - ln1p(exp(`zb')))
+  7.             generate double `l1F' = cond(`zb' > 0, -`zb' - ln1p(exp(-`zb')), -ln1p(exp(`zb')))
+  8.             generate double `lf' = `lF' + `l1F'
+  9.             generate double `r' = 1 - 2 * exp(`lF')
+ 10.             generate double `d1' = -exp(`lF')
+ 11.             generate double `d2' = -exp(`lf')
+ 12.         }
+ 13.         else {
+ 14.             generate double `lF' = lnnormal(`zb')
+ 15.             generate double `l1F' = lnnormal(-`zb')
+ 16.             generate double `lf' = lnnormalden(`zb')
+ 17.             generate double `r' = -`zb'
+ 18.             generate double `h' = exp(`lf' - `l1F')
+ 19.             generate double `d1' = -`h'
+ 20.             generate double `d2' = -`h' * (`h' - `zb')
+ 21.         }
+ 22.         if "$ZI_MODEL" == "zip" {
+ 23.             generate double `lp' = -`mu'
+ 24.             generate double `lpe' = -`mu'
+ 25.             generate double `lpee' = -`mu'
+ 26.             generate double `lpa' = 0
+ 27.             generate double `lpaa' = 0
+ 28.             generate double `lpea' = 0
+ 29.             generate double `lc' = `y' * `xb' - `mu' - lngamma(`y' + 1)
+ 30.             generate double `ce' = `y' - `mu'
+ 31.             generate double `cee' = -`mu'
+ 32.             generate double `ca' = 0
+ 33.             generate double `caa' = 0
+ 34.             generate double `cea' = 0
+ 35.         }
+ 36.         else {
+ 37.             local al = exp(`la')
+ 38.             local m = 1 / `al'
+ 39.             tempvar q dpsi dtri L1 Lr
+ 40.             generate double `q' = `al' * `mu'
+ 41.             generate double `lp' = -`m' * ln1p(`q')
+ 42.             generate double `lpe' = -`mu' / (1 + `q')
+ 43.             generate double `lpee' = -`mu' / (1 + `q')^2
+ 44.             generate double `lpa' = `m' * (ln1p(`q') - `q' / (1 + `q'))
+ 45.             generate double `lpea' = `al' * `mu'^2 / (1 + `q')^2
+ 46.             generate double `lpaa' = -`lpa' + `lpea'
+ 47.             * the count part of the positive rows, as cntml (45a)
+.             summarize `y' if $ML_samp, meanonly
+ 48.             local ymax = r(max)
+ 49.             if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 {
+ 50.                 generate double `L1' = 0
+ 51.                 generate double `dpsi' = 0
+ 52.                 generate double `dtri' = 0
+ 53.                 forvalues j = 0/`=`ymax' - 1' {
+ 54.                     replace `L1' = `L1' + ln1p(`j' * `al') if `y' > `j'
+ 55.                     replace `dpsi' = `dpsi' + 1 / (`m' + `j') if `y' > `j'
+ 56.                     replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if `y' > `j'
+ 57.                 }
+ 58.                 generate double `lc' = `L1' + `y' * `xb' - lngamma(`y' + 1) - (`m' + `y') * ln1p(`q')
+ 59.             }
+ 60.             else {
+ 61.                 generate double `dpsi' = digamma(`y' + `m') - digamma(`m')
+ 62.                 generate double `dtri' = trigamma(`y' + `m') - trigamma(`m')
+ 63.                 generate double `lc' = lngamma(`y' + `m') - lngamma(`y' + 1) - lngamma(`m') ///
+>                     - cond(`y' > 0, `y' * ln1p(1 / `q'), 0) - `m' * ln1p(`q')
+ 64.             }
+ 65.             generate double `Lr' = ln1p(`q') - `dpsi'
+ 66.             generate double `ce' = (`y' - `mu') / (1 + `q')
+ 67.             generate double `ca' = `Lr' / `al' + `ce'
+ 68.             generate double `cee' = -`mu' * (1 + `al' * `y') / (1 + `q')^2
+ 69.             generate double `cea' = -(`y' - `mu') * `q' / (1 + `q')^2
+ 70.             generate double `caa' = `mu' / (1 + `q') + `m'^2 * `dtri' - `Lr' / `al' - (`y' - `mu') * `q' / (1 + `q')^2
+ 71.         }
+ 72.         * the zeros
+.         generate double `mx' = max(`lF', `l1F' + `lp')
+ 73.         generate double `logL' = `mx' + ln(exp(`lF' - `mx') + exp(`l1F' + `lp' - `mx'))
+ 74.         replace `lnfj' = cond(`y' == 0, `logL', `l1F' + `lc')
+ 75.         if (`todo' == 0) exit
+ 76.         generate double `A' = exp(`lf' - `logL')
+ 77.         generate double `B' = exp(`l1F' + `lp' - `logL')
+ 78.         generate double `p0' = exp(`lp')
+ 79.         generate double `q1' = -expm1(`lp')
+ 80.         replace `de' = cond(`y' == 0, `B' * `lpe', `ce')
+ 81.         replace `dz' = cond(`y' == 0, `A' * `q1', `d1')
+ 82.         replace `da' = cond(`y' == 0, `B' * `lpa', `ca')
+ 83.         replace `dee' = cond(`y' == 0, `B' * (`lpee' + `lpe'^2) - (`B' * `lpe')^2, `cee')
+ 84.         replace `daa' = cond(`y' == 0, `B' * (`lpaa' + `lpa'^2) - (`B' * `lpa')^2, `caa')
+ 85.         replace `dea' = cond(`y' == 0, `B' * (`lpea' + `lpe' * `lpa') - `B' * `lpe' * `B' * `lpa', `cea')
+ 86.         replace `dzz' = cond(`y' == 0, `A' * `r' * `q1' - (`A' * `q1')^2, `d2')
+ 87.         replace `dez' = cond(`y' == 0, -`A' * `p0' * `lpe' - `B' * `lpe' * `A' * `q1', 0)
+ 88.         replace `dza' = cond(`y' == 0, -`A' * `p0' * `lpa' - `B' * `lpa' * `A' * `q1', 0)
+ 89.     }
+ 90. end
+
+. 
+. * ZIP: two equations, so ml passes todo b lnfj g1 g2 H
+. capture program drop ziml_lf2p
+
+. program define ziml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb zb de dz da dee dzz daa dez dea dza
+  4.     mleval `xb' = `b', eq(1)
+  5.     mleval `zb' = `b', eq(2)
+  6.     quietly foreach v in de dz da dee dzz daa dez dea dza {
+  7.         generate double ``v'' = .
+  8.     }
+  9.     ziml_rows $ML_y1 `xb' `zb' 0 `todo' `lnfj' `de' `dz' `da' `dee' `dzz' `daa' `dez' `dea' `dza'
+ 10.     if (`todo' == 0) exit
+ 11.     quietly {
+ 12.         replace `g1' = `de'
+ 13.         replace `g2' = `dz'
+ 14.     }
+ 15.     if (`todo' == 1) exit
+ 16.     tempname h11 h12 h22
+ 17.     mlmatsum `lnfj' `h11' = `dee', eq(1, 1)
+ 18.     mlmatsum `lnfj' `h12' = `dez', eq(1, 2)
+ 19.     mlmatsum `lnfj' `h22' = `dzz', eq(2, 2)
+ 20.     matrix `H' = (`h11', `h12' \ `h12'', `h22')
+ 21. end
+
+. 
+. * ZINB: three equations, so todo b lnfj g1 g2 g3 H
+. capture program drop ziml_lf2
+
+. program define ziml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 g3 H
+  3.     tempvar xb zb de dz da dee dzz daa dez dea dza
+  4.     tempname la
+  5.     mleval `xb' = `b', eq(1)
+  6.     mleval `zb' = `b', eq(2)
+  7.     mleval `la' = `b', eq(3) scalar
+  8.     quietly foreach v in de dz da dee dzz daa dez dea dza {
+  9.         generate double ``v'' = .
+ 10.     }
+ 11.     ziml_rows $ML_y1 `xb' `zb' `=scalar(`la')' `todo' `lnfj' `de' `dz' `da' `dee' `dzz' `daa' `dez' `dea' `dza'
+ 12.     if (`todo' == 0) exit
+ 13.     quietly {
+ 14.         replace `g1' = `de'
+ 15.         replace `g2' = `dz'
+ 16.         replace `g3' = `da'
+ 17.     }
+ 18.     if (`todo' == 1) exit
+ 19.     tempname h11 h12 h13 h22 h23 h33
+ 20.     mlmatsum `lnfj' `h11' = `dee', eq(1, 1)
+ 21.     mlmatsum `lnfj' `h12' = `dez', eq(1, 2)
+ 22.     mlmatsum `lnfj' `h13' = `dea', eq(1, 3)
+ 23.     mlmatsum `lnfj' `h22' = `dzz', eq(2, 2)
+ 24.     mlmatsum `lnfj' `h23' = `dza', eq(2, 3)
+ 25.     mlmatsum `lnfj' `h33' = `daa', eq(3, 3)
+ 26.     matrix `H' = (`h11', `h12', `h13' \ `h12'', `h22', `h23' \ `h13'', `h23'', `h33')
+ 27. end
+
+. 
+. capture program drop ziml
+
+. program define ziml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) Link(string) INFlate(string) ///
+>         [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "zip", "zinb")
+  5.     assert inlist("`link'", "logit", "probit")
+  6.     assert "`exposure'" == "" | "`offset'" == ""
+  7.     global ZI_MODEL `model'
+  8.     global ZI_LINK `link'
+  9.     marksample touse
+ 10.     if "`exposure'" != "" markout `touse' `exposure'
+ 11.     if "`offset'" != "" markout `touse' `offset'
+ 12.     local zvars = cond(strtrim("`inflate'") == "_cons", "", "`inflate'")
+ 13.     if "`zvars'" != "" markout `touse' `zvars'
+ 14.     local wexp ""
+ 15.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 16.     local eqopt ""
+ 17.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 18.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 19.     local eqs "(`y': `y' = `xs'`eqopt') (inflate: `zvars')"
+ 20.     if "`model'" == "zinb" local eqs "`eqs' /lnalpha"
+ 21.     local ev = cond("`model'" == "zip", "ziml_lf2p", "ziml_lf2")
+ 22.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 23.     ml model `mlspec'
+ 24.     if "`from'" != "" {
+ 25.         ml init `from', copy
+ 26.     }
+ 27.     else {
+ 28.         tempvar wv e wy
+ 29.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 30.         else quietly generate double `wv' = 1 if `touse'
+ 31.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 32.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 33.         else quietly generate double `e' = 1 if `touse'
+ 34.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 35.         quietly replace `e' = `wv' * `e' if `touse'
+ 36.         quietly summarize `wy' if `touse', meanonly
+ 37.         local sy = r(sum)
+ 38.         quietly summarize `e' if `touse', meanonly
+ 39.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 40.     }
+ 41.     capture noisily ml maximize, `tolopts'
+ 42.     local mlrc = _rc
+ 43.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 44.     local conv0 = e(converged)
+ 45.     local ic0 = e(ic)
+ 46.     local polish_steps = 0
+ 47.     tempname b1 g1 V1
+ 48.     local hw ""
+ 49.     if "`weight'" != "" local hw "[iweight`exp']"
+ 50.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 51.     forvalues r = 0/5 {
+ 52.         matrix `b1' = e(b)
+ 53.         quietly ml model `hspec'
+ 54.         quietly ml init `b1', copy
+ 55.         quietly ml maximize, iterate(0)
+ 56.         matrix `g1' = e(gradient)
+ 57.         matrix `V1' = e(V)
+ 58.         mata: st_numscalar("ZI_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 59.         mata: st_numscalar("ZI_GMAX", max(abs(st_matrix("`g1'"))))
+ 60.         local sg = scalar(ZI_SG)
+ 61.         local gmax = scalar(ZI_GMAX)
+ 62.         if `sg' < 1e-10 | `r' == 5 {
+ 63.             quietly ml model `mlspec'
+ 64.             quietly ml init `b1', copy
+ 65.             quietly ml maximize, iterate(0)
+ 66.             continue, break
+ 67.         }
+ 68.         matrix `b1' = `b1' + `g1' * `V1'
+ 69.         quietly ml model `mlspec'
+ 70.         quietly ml init `b1', copy
+ 71.         quietly ml maximize, iterate(0)
+ 72.         local polish_steps = `r' + 1
+ 73.     }
+ 74.     ereturn scalar max_gradient = `gmax'
+ 75.     ereturn scalar std_gradient = `sg'
+ 76.     ereturn scalar converged = (`sg' < 1e-10)
+ 77.     ereturn scalar ml_rc = `mlrc'
+ 78.     ereturn scalar ml_converged = `conv0'
+ 79.     ereturn scalar ic = `ic0'
+ 80.     ereturn scalar polish_steps = `polish_steps'
+ 81.     ereturn local zi_model "`model'"
+ 82.     ereturn local zi_link "`link'"
+ 83.     ereturn local cmd "ziml"
+ 84. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_ref
+
+. frame create F_ref str8 family str8 model str12 case str40 term str60 col str24 quantity double value str244 strvalue
+
+. 
+. capture program drop rpost
+
+. program define rpost
+  1.     args family model case term col quantity value strvalue
+  2.     frame post F_ref ("`family'") ("`model'") ("`case'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * A term's name: lnalpha as "lnalpha"; the inflation equation's as
+. * inflate:<term>; the count equation's without its equation
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "lnalpha") local nm "lnalpha"
+  4.     else if ustrregexm("`nm'", "^inflate:(.*)$") local nm = "inflate:" + ustrregexs(1)
+  5.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  6.     return local name "`nm'"
+  7. end
+
+. 
+. capture program drop post_rt
+
+. program define post_rt
+  1.     args family model case T V
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             rpost `family' `model' `case' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13.     if "`V'" != "" {
+ 14.         local names : colfullnames `V'
+ 15.         local k = colsof(`V')
+ 16.         forvalues i = 1/`k' {
+ 17.             forvalues j = 1/`k' {
+ 18.                 local ti : word `i' of `names'
+ 19.                 local tj : word `j' of `names'
+ 20.                 canon `ti'
+ 21.                 local ni "`r(name)'"
+ 22.                 canon `tj'
+ 23.                 rpost `family' `model' `case' "`ni'" "`r(name)'" V `V'[`i',`j']
+ 24.             }
+ 25.         }
+ 26.     }
+ 27. end
+
+. 
+. capture program drop zi_repost
+
+. program define zi_repost, eclass
+  1.     args bp Vp llp
+  2.     tempname b V
+  3.     matrix `b' = `bp'
+  4.     matrix `V' = `Vp'
+  5.     local cn : colfullnames e(b)
+  6.     local ncn : word count `cn'
+  7.     assert colsof(`b') == `ncn'
+  8.     matrix colnames `b' = `cn'
+  9.     matrix colnames `V' = `cn'
+ 10.     matrix rownames `V' = `cn'
+ 11.     ereturn repost b = `b' V = `V'
+ 12.     ereturn scalar ll = `llp'
+ 13. end
+
+. 
+. * Fit with the command and polish with the evaluator. Arguments: the command
+. * (zip, zinb, poisson or nbreg), the case (for the mlcheck rows; "" for
+. * none), the command's options, the evaluator's options, then the varlist
+. * with weights. Leaves the polished command's e() in place; returns r(ll),
+. * r(sg).
+. capture program drop polish
+
+. program define polish, rclass
+  1.     gettoken cmd 0 : 0
+  2.     gettoken case 0 : 0
+  3.     gettoken copts 0 : 0
+  4.     gettoken mopts 0 : 0
+  5.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+  6.     capture noisily `cmd' `0', `copts' `TOL' nolog
+  7.     local crc = _rc
+  8.     assert inlist(`crc', 0, 430)
+  9.     confirm matrix e(b)
+ 10.     local cconv = e(converged)
+ 11.     local ll0s = e(ll_0)
+ 12.     tempname BC VC BP VP
+ 13.     matrix `BC' = e(b)
+ 14.     matrix `VC' = e(V)
+ 15.     local llc = e(ll)
+ 16.     estimates store CMD_FIT
+ 17.     local ev = cond(inlist("`cmd'", "zip", "zinb"), "ziml", "cntml")
+ 18.     quietly `ev' `0', `mopts' tolopts(`TOL') from(`BC')
+ 19.     matrix `BP' = e(b)
+ 20.     matrix `VP' = e(V)
+ 21.     local llp = e(ll)
+ 22.     local conv = e(converged)
+ 23.     local sg = e(std_gradient)
+ 24.     local d_b = mreldif(`BP', `BC')
+ 25.     local d_V = mreldif(`VP', `VC')
+ 26.     local d_ll = reldif(`llp', `llc')
+ 27.     display as result "  polish (`cmd' `case'): `ev' converged " `conv' ", polish steps " e(polish_steps) ", standardized gradient " %9.3e `sg' ///
+>         "; against `cmd': b " %9.3e `d_b' ", V " %9.3e `d_V' ", ll " %9.3e `d_ll'
+ 28.     assert `conv' == 1 & `d_ll' < 1e-10 & `d_b' < 1e-6
+ 29.     if "`case'" != "" {
+ 30.         local mdl = cond("`cmd'" == "zip", "zip", "zinb")
+ 31.         rpost mlcheck `mdl' `case' "" "" command_rc `crc'
+ 32.         rpost mlcheck `mdl' `case' "" "" command_converged `cconv'
+ 33.         rpost mlcheck `mdl' `case' "" "" mreldif_b `d_b'
+ 34.         rpost mlcheck `mdl' `case' "" "" mreldif_V `d_V'
+ 35.         rpost mlcheck `mdl' `case' "" "" reldif_ll `d_ll'
+ 36.         foreach s in converged polish_steps max_gradient std_gradient ic ml_rc ml_converged {
+ 37.             rpost mlcheck `mdl' `case' "" "" `s' e(`s')
+ 38.         }
+ 39.     }
+ 40.     estimates restore CMD_FIT
+ 41.     zi_repost `BP' `VP' `llp'
+ 42.     return scalar ll = `llp'
+ 43.     return scalar sg = `sg'
+ 44.     return scalar ll0s = `ll0s'
+ 45. end
+
+. 
+. * -------------------------------------------------------------------- data
+. use "validation/data/sim_count.dta", clear
+
+. rename late_payments_zi y
+
+. generate double lnmonths = ln(months_observed)
+
+. summarize y months_observed x1 x2 w
+
+    Variable |        Obs        Mean    Std. dev.       Min        Max
+-------------+---------------------------------------------------------
+           y |      2,000       1.588    3.461827          0         37
+months_obs~d |      2,000      21.204    9.041474          6         36
+          x1 |      2,000    -.050149    1.010591  -3.427874   3.745511
+          x2 |      2,000   -.1718995    1.350851  -4.282034    4.59656
+           w |      2,000    2.318226    1.124332   1.130458    9.59967
+
+. tabulate f1
+
+ Income group |      Freq.     Percent        Cum.
+--------------+-----------------------------------
+   Low income |        825       41.25       41.25
+Middle income |        688       34.40       75.65
+  High income |        487       24.35      100.00
+--------------+-----------------------------------
+        Total |      2,000      100.00
+
+. 
+. foreach model in zip zinb {
+  2.     local cmdp = cond("`model'" == "zip", "poisson", "nbreg")
+  3.     local cmdm = cond("`model'" == "zip", "poisson", "nb2")
+  4.     foreach c in oim robust cluster pw_robust pw_cluster prb_oim prb_robust icons_oim offset_oim same_oim infonly_oim {
+  5.         display as text _n "================ `model' `c'"
+  6.         local wexp ""
+  7.         local wvar ""
+  8.         if substr("`c'", 1, 3) == "pw_" {
+  9.             local wexp "[pweight = w]"
+ 10.             local wvar "w"
+ 11.         }
+ 12.         local vce "vce(oim)"
+ 13.         if inlist("`c'", "robust", "pw_robust", "prb_robust") local vce "vce(robust)"
+ 14.         if inlist("`c'", "cluster", "pw_cluster") local vce "vce(cluster cluster_id)"
+ 15.         local eopt "exposure(months_observed)"
+ 16.         if "`c'" == "offset_oim" local eopt "offset(lnmonths)"
+ 17.         local link = cond(substr("`c'", 1, 4) == "prb_", "probit", "logit")
+ 18.         local lopt = cond("`link'" == "probit", "probit", "")
+ 19.         local xv "x1 x2 i.f1"
+ 20.         local zv "x2 i.f1"
+ 21.         if "`c'" == "icons_oim" local zv "_cons"
+ 22.         if "`c'" == "same_oim" local zv "x1 x2 i.f1"
+ 23.         if "`c'" == "infonly_oim" local xv "x1 i.f1"
+ 24.         local slopes "x1 x2 2.f1 3.f1"
+ 25.         if "`c'" == "infonly_oim" local slopes "x1 2.f1 3.f1"
+ 26.         local nsl : word count `slopes'
+ 27.         * the fit without inflation on the same rows, polished
+.         polish `cmdp' "" "`eopt' `vce'" "model(`cmdm') `eopt' `vce'" y `xv' `wexp'
+ 28.         local llpl = r(ll)
+ 29.         tempname AT
+ 30.         if "`wexp'" == "" {
+ 31.             quietly estat ic
+ 32.             matrix `AT' = r(S)
+ 33.             local aicpl = `AT'[1,5]
+ 34.             local bicpl = `AT'[1,6]
+ 35.         }
+ 36.         quietly margins, predict(pr(0))
+ 37.         tempname T
+ 38.         matrix `T' = r(table)
+ 39.         local zpl = `T'[1,1]
+ 40.         * ll_0: the count constant only and the same inflation equation
+.         local ll0 = .
+ 41.         local ll0src = .
+ 42.         capture noisily polish `model' "" "inflate(`zv') `lopt' `eopt' `vce'" "model(`model') link(`link') inflate(`zv') `eopt' `vce'" y `wexp'
+ 43.         if _rc == 0 {
+ 44.             local ll0 = r(ll)
+ 45.             local ll0src = 1
+ 46.         }
+ 47.         else display as text "  ll_0 fit with inflation failed (rc " _rc "); the fit without inflation is used"
+ 48.         polish `cmdp' "" "`eopt' `vce'" "model(`cmdm') `eopt' `vce'" y `wexp'
+ 49.         if missing(`ll0') | r(ll) > `ll0' {
+ 50.             local ll0 = r(ll)
+ 51.             local ll0src = 2
+ 52.         }
+ 53.         * the model, polished; its e() holds the polished estimates
+.         polish `model' `c' "inflate(`zv') `lopt' `eopt' `vce'" "model(`model') link(`link') inflate(`zv') `eopt' `vce'" y `xv' `wexp'
+ 54.         local ll = r(ll)
+ 55.         local ll0s = r(ll0s)
+ 56.         tempname B V MV
+ 57.         matrix `B' = e(b)
+ 58.         matrix `V' = e(V)
+ 59.         quietly ereturn display
+ 60.         matrix `T' = r(table)
+ 61.         post_rt coef `model' `c' `T'
+ 62.         post_rt vcov `model' `c' `T' `V'
+ 63.         if "`c'" == "oim" {
+ 64.             matrix B_OIM_`model' = e(b)
+ 65.             matrix V_OIM_`model' = e(V)
+ 66.         }
+ 67.         if "`c'" == "offset_oim" {
+ 68.             local d1 = mreldif(e(b), B_OIM_`model')
+ 69.             local d2 = mreldif(e(V), V_OIM_`model')
+ 70.             display as result "CHECK offset(ln months) against exposure(months): b " %9.3e `d1' ", V " %9.3e `d2'
+ 71.             assert `d1' < 1e-10 & `d2' < 1e-10
+ 72.             rpost fit `model' `c' "" "" mreldif_b_exposure `d1'
+ 73.             rpost fit `model' `c' "" "" mreldif_V_exposure `d2'
+ 74.         }
+ 75.         rpost fit `model' `c' "" "" N e(N)
+ 76.         rpost fit `model' `c' "" "" N_clust e(N_clust)
+ 77.         rpost fit `model' `c' "" "" ll `ll'
+ 78.         rpost fit `model' `c' "" "" ll_0 `ll0'
+ 79.         rpost fit `model' `c' "" "" ll_0_source `ll0src'
+ 80.         rpost fit `model' `c' "" "" ll_0_stata `ll0s'
+ 81.         rpost fit `model' `c' "" "" r2_mcfadden `=1 - `ll' / `ll0''
+ 82.         foreach s in vce vcetype crittype {
+ 83.             rpost fit `model' `c' "" "" `s' . "`e(`s')'"
+ 84.         }
+ 85.         tempvar wv
+ 86.         if "`wvar'" != "" quietly generate double `wv' = w if e(sample)
+ 87.         else quietly generate double `wv' = 1 if e(sample)
+ 88.         quietly summarize `wv' if e(sample), meanonly
+ 89.         local W = r(sum)
+ 90.         rpost fit `model' `c' "" "" sum_w `W'
+ 91.         if "`vce'" == "vce(oim)" {
+ 92.             local lr = 2 * (`ll' - `ll0')
+ 93.             rpost fit `model' `c' "" "" test_chi2 `lr'
+ 94.             rpost fit `model' `c' "" "" test_df `nsl'
+ 95.             local tp = chi2tail(`nsl', `lr')
+ 96.             rpost fit `model' `c' "" "" test_p `tp'
+ 97.             rpost fit `model' `c' "" "" test_type . "LR"
+ 98.         }
+ 99.         else {
+100.             local tl ""
+101.             foreach s of local slopes {
+102.                 local tl "`tl' [y]`s'"
+103.             }
+104.             quietly test `tl'
+105.             rpost fit `model' `c' "" "" test_chi2 r(chi2)
+106.             rpost fit `model' `c' "" "" test_df r(df)
+107.             rpost fit `model' `c' "" "" test_p r(p)
+108.             rpost fit `model' `c' "" "" test_type . "Wald"
+109.         }
+110.         if "`wexp'" == "" {
+111.             quietly estat ic
+112.             matrix `AT' = r(S)
+113.             rpost fit `model' `c' "" "" aic `AT'[1,5]
+114.             rpost fit `model' `c' "" "" bic `AT'[1,6]
+115.             rpost fit `model' `c' "" "" ic_df `AT'[1,4]
+116.             rpost fit `model' `c' "" "" aic_plain `aicpl'
+117.             rpost fit `model' `c' "" "" bic_plain `bicpl'
+118.         }
+119.         rpost fit `model' `c' "" "" ll_plain `llpl'
+120.         local lrz = 2 * (`ll' - `llpl')
+121.         rpost fit `model' `c' "" "" lr_zi `lrz'
+122.         if "`c'" == "icons_oim" rpost fit `model' `c' "" "" lr_zi_p `=0.5 * chi2tail(1, max(`lrz', 0))'
+123.         if "`model'" == "zip" & "`vce'" == "vce(oim)" & "`wexp'" == "" local LLZIP_`c' = `ll'
+124.         if "`model'" == "zinb" {
+125.             quietly _diparm lnalpha, exp label("alpha")
+126.             foreach s in est se lb ub {
+127.                 rpost fit `model' `c' "" "" alpha_`s' r(`s')
+128.             }
+129.             if "`vce'" == "vce(oim)" & "`wexp'" == "" {
+130.                 local lra = 2 * (`ll' - `LLZIP_`c'')
+131.                 rpost fit `model' `c' "" "" lr_zinb_zip `lra'
+132.                 rpost fit `model' `c' "" "" lr_zinb_zip_p `=0.5 * chi2tail(1, max(`lra', 0))'
+133.             }
+134.         }
+135.         display as text "  ll " %21.0g `ll' ", ll_0 " %21.0g `ll0' " (source `ll0src'; Stata's e(ll_0) " %21.0g `ll0s' "), ll without inflation " %21.0g `llpl'
+136.         * IRRs: the count equation's rows of the irr table
+.         quietly `model', irr
+137.         matrix `T' = r(table)
+138.         post_rt irr `model' `c' `T'
+139.         * margins
+.         quietly margins, dydx(*)
+140.         matrix `T' = r(table)
+141.         matrix `MV' = r(V)
+142.         post_rt ame `model' `c' `T' `MV'
+143.         quietly margins, dydx(*) atmeans
+144.         matrix `T' = r(table)
+145.         matrix `MV' = r(V)
+146.         matrix `AT' = r(at)
+147.         post_rt mem `model' `c' `T' `MV'
+148.         local atn : colnames `AT'
+149.         forvalues j = 1/`=colsof(`AT')' {
+150.             local a : word `j' of `atn'
+151.             rpost mem `model' `c' "`a'" "" at `AT'[1,`j']
+152.         }
+153.         quietly margins f1
+154.         matrix `T' = r(table)
+155.         matrix `MV' = r(V)
+156.         post_rt pm `model' `c' `T' `MV'
+157.         quietly margins, predict(pr)
+158.         matrix `T' = r(table)
+159.         rpost pibar `model' `c' "" "" b `T'[1,1]
+160.         rpost pibar `model' `c' "" "" se `T'[2,1]
+161.         * zeros: observed share, and the average predicted Pr(y = 0)
+.         tempvar wk
+162.         quietly generate double `wk' = `wv' * (y == 0) if e(sample)
+163.         quietly summarize `wk' if e(sample), meanonly
+164.         rpost fit `model' `c' "" "" zeros_obs `=r(sum) / `W''
+165.         rpost fit `model' `c' "" "" zeros_plain `zpl'
+166.         * the frequency table
+.         quietly summarize y if e(sample), meanonly
+167.         local ymax = r(max)
+168.         local K = 1
+169.         while 1 {
+170.             quietly replace `wk' = `wv' * (y >= `K') if e(sample)
+171.             quietly summarize `wk' if e(sample), meanonly
+172.             if r(sum) / `W' <= 0.05 continue, break
+173.             local ++K
+174.         }
+175.         local K = max(1, min(`K', `ymax', 20))
+176.         rpost prk `model' `c' "" "" K `K'
+177.         forvalues k = 0/`K' {
+178.             if `k' < `K' quietly replace `wk' = `wv' * (y == `k') if e(sample)
+179.             else quietly replace `wk' = `wv' * (y >= `k') if e(sample)
+180.             quietly summarize `wk' if e(sample), meanonly
+181.             local lab = cond(`k' < `K', "`k'", "`k'+")
+182.             rpost prk `model' `c' "`lab'" "" observed `=r(sum) / `W''
+183.             if `k' < `K' quietly margins, predict(pr(`k'))
+184.             else quietly margins, predict(pr(`k', .))
+185.             matrix `T' = r(table)
+186.             rpost prk `model' `c' "`lab'" "" b `T'[1,1]
+187.             rpost prk `model' `c' "`lab'" "" se `T'[2,1]
+188.             if `k' == 0 rpost fit `model' `c' "" "" zeros_zi `T'[1,1]
+189.         }
+190.     }
+191. }
+
+================ zip oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2544.72
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -3729.0687                            Pseudo R2     =  0.2544
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0181666    28.06   0.000      .474141    .5453529
+            x2 |  -.5254624   .0136913   -38.38   0.000    -.5522968   -.4986281
+               |
+            f1 |
+Middle income  |   .3058075   .0448108     6.82   0.000       .21798     .393635
+  High income  |   .7345089   .0438242    16.76   0.000     .6486151    .8204026
+               |
+         _cons |  -3.361595   .0368953   -91.11   0.000    -3.433909   -3.289282
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  8.66e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3860.149                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919038   .0189447  -101.30   0.000    -1.956169   -1.881907
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5331491   .0434009    12.28   0.000     .4480849    .6182132
+               |
+            f1 |
+Middle income  |  -.2550262   .1205874    -2.11   0.034    -.4913732   -.0186792
+  High income  |  -.7641262   .1357884    -5.63   0.000    -1.030267   -.4979858
+               |
+         _cons |   .3973768   .0818843     4.85   0.000     .2368865    .5578671
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.10e-14; against zip: b  1.77e-16, V  3.41e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                       Number of obs =   2,000
+Inflation model: logit                                 Nonzero obs   =     888
+                                                       Zero obs      =   1,112
+                                                       LR chi2(4)    = 1291.33
+Log likelihood = -3214.482                             Prob > chi2   =  0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836542   .0197347    24.51   0.000     .4449749    .5223335
+            x2 |  -.4275289   .0157326   -27.17   0.000    -.4583643   -.3966935
+               |
+            f1 |
+Middle income  |   .2336023   .0497018     4.70   0.000     .1361885    .3310161
+  High income  |   .6116677   .0480174    12.74   0.000     .5175554    .7057801
+               |
+         _cons |  -2.780615   .0446513   -62.27   0.000     -2.86813   -2.693101
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3004174   .0503148     5.97   0.000     .2018022    .3990325
+               |
+            f1 |
+Middle income  |  -.1460308   .1484422    -0.98   0.325    -.4369722    .1449106
+  High income  |  -.4556411    .157363    -2.90   0.004     -.764067   -.1472152
+               |
+         _cons |  -.1685223   .1080584    -1.56   0.119    -.3803129    .0432682
+--------------------------------------------------------------------------------
+  polish (zip oim): ziml converged 1, polish steps 0, standardized gradient  7.31e-15; against zip: b  2.76e-16, V  2.17e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3214.482177632312869, ll_0 -3860.149127735840921 (source 1; Stata's e(ll_0) -3860.149127735840921), ll without inflation  -3729.06867550897914
+
+================ zip robust
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 458.18
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -3729.0687                       Pseudo R2     = 0.2544
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0434502    11.73   0.000     .4245861    .5949078
+            x2 |  -.5254624   .0317856   -16.53   0.000    -.5877611   -.4631637
+               |
+            f1 |
+Middle income  |   .3058075    .099168     3.08   0.002     .1114418    .5001732
+  High income  |   .7345089   .0946574     7.76   0.000     .5489837     .920034
+               |
+         _cons |  -3.361595   .0684077   -49.14   0.000    -3.495672   -3.227519
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  1.21e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3860.149                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919038   .0471122   -40.73   0.000    -2.011376     -1.8267
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5331491   .0428263    12.45   0.000      .449211    .6170871
+               |
+            f1 |
+Middle income  |  -.2550262   .1196618    -2.13   0.033    -.4895589   -.0204934
+  High income  |  -.7641262   .1365558    -5.60   0.000    -1.031771   -.4964816
+               |
+         _cons |   .3973768   .0844859     4.70   0.000     .2317874    .5629662
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.10e-14; against zip: b  1.77e-16, V  1.02e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+                                                        Prob > chi2   =      .
+Log pseudolikelihood = -5001.4262                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0477713   -54.25   0.000    -2.685345   -2.498084
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  4.33e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 324.02
+Log pseudolikelihood = -3214.482                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836542   .0394573    12.26   0.000     .4063193    .5609891
+            x2 |  -.4275289   .0339049   -12.61   0.000    -.4939814   -.3610764
+               |
+            f1 |
+Middle income  |   .2336023   .1008634     2.32   0.021     .0359136     .431291
+  High income  |   .6116677   .0896786     6.82   0.000     .4359009    .7874346
+               |
+         _cons |  -2.780615   .0770713   -36.08   0.000    -2.931672   -2.629558
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3004174   .0541253     5.55   0.000     .1943336    .4065011
+               |
+            f1 |
+Middle income  |  -.1460308    .163621    -0.89   0.372    -.4667221    .1746605
+  High income  |  -.4556411   .1678221    -2.72   0.007    -.7845663   -.1267159
+               |
+         _cons |  -.1685223   .1215981    -1.39   0.166    -.4068502    .0698056
+--------------------------------------------------------------------------------
+  polish (zip robust): ziml converged 1, polish steps 0, standardized gradient  7.31e-15; against zip: b  2.76e-16, V  1.73e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3214.482177632312869, ll_0 -3860.149127735840921 (source 1; Stata's e(ll_0) -3860.149127735840921), ll without inflation  -3729.06867550897914
+
+================ zip cluster
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 508.90
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -3729.0687                       Pseudo R2     = 0.2544
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0392589    12.98   0.000     .4328009     .586693
+            x2 |  -.5254624    .033232   -15.81   0.000    -.5905959    -.460329
+               |
+            f1 |
+Middle income  |   .3058075   .0927292     3.30   0.001     .1240617    .4875533
+  High income  |   .7345089   .0930613     7.89   0.000     .5521121    .9169056
+               |
+         _cons |  -3.361595   .0559334   -60.10   0.000    -3.471223   -3.251968
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  4.19e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3860.149                         Prob > chi2   =     .
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919038   .1164307   -16.48   0.000    -2.147238   -1.690838
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5331491   .0425443    12.53   0.000     .4497638    .6165343
+               |
+            f1 |
+Middle income  |  -.2550262   .1296669    -1.97   0.049    -.5091686   -.0008838
+  High income  |  -.7641262   .1157945    -6.60   0.000    -.9910791   -.5371732
+               |
+         _cons |   .3973768   .0834475     4.76   0.000     .2338226     .560931
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.10e-14; against zip: b  1.77e-16, V  1.03e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+                                                        Prob > chi2   =      .
+Log pseudolikelihood = -5001.4262                       Pseudo R2     = 0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .1330335   -19.48   0.000    -2.852455   -2.330974
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  3.75e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 363.43
+Log pseudolikelihood = -3214.482                        Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836542   .0392079    12.34   0.000     .4068082    .5605002
+            x2 |  -.4275289   .0406159   -10.53   0.000    -.5071346   -.3479232
+               |
+            f1 |
+Middle income  |   .2336023   .1128409     2.07   0.038     .0124382    .4547664
+  High income  |   .6116677   .0950478     6.44   0.000     .4253775     .797958
+               |
+         _cons |  -2.780615   .0694628   -40.03   0.000     -2.91676   -2.644471
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3004174    .048668     6.17   0.000     .2050298    .3958049
+               |
+            f1 |
+Middle income  |  -.1460308   .2046242    -0.71   0.475    -.5470869    .2550253
+  High income  |  -.4556411   .1593187    -2.86   0.004    -.7679001   -.1433821
+               |
+         _cons |  -.1685223   .1290087    -1.31   0.191    -.4213747      .08433
+--------------------------------------------------------------------------------
+  polish (zip cluster): ziml converged 1, polish steps 0, standardized gradient  7.31e-15; against zip: b  2.76e-16, V  6.14e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3214.482177632312869, ll_0 -3860.149127735840921 (source 1; Stata's e(ll_0) -3860.149127735840921), ll without inflation  -3729.06867550897914
+
+================ zip pw_robust
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 307.90
+Log pseudolikelihood = -9852.3                          Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5127868    .065584     7.82   0.000     .3842445    .6413291
+            x2 |  -.5235284   .0354457   -14.77   0.000    -.5930007   -.4540561
+               |
+            f1 |
+Middle income  |   .2560755   .1350954     1.90   0.058    -.0087066    .5208576
+  High income  |   .6695314   .1245334     5.38   0.000     .4254504    .9136123
+               |
+         _cons |  -3.321848   .0817719   -40.62   0.000    -3.482118   -3.161578
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.03e-14; against poisson: b  1.77e-16, V  1.37e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -10153.24                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.782105   .0582002   -30.62   0.000    -1.896176   -1.668035
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4829849   .0464992    10.39   0.000     .3918481    .5741217
+               |
+            f1 |
+Middle income  |  -.3041586   .1316309    -2.31   0.021    -.5621504   -.0461669
+  High income  |  -.7778486    .149382    -5.21   0.000    -1.070632   -.4850653
+               |
+         _cons |   .2970869   .0893973     3.32   0.001     .1218715    .4723024
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  9.09e-15; against zip: b  1.28e-16, V  6.82e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                       Number of obs = 2,000
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -13241.327                        Prob > chi2   =     .
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.401791   .0600232   -40.01   0.000    -2.519434   -2.284147
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  8.54e-15; against poisson: b  0.00e+00, V  0.00e+00, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 237.03
+Log pseudolikelihood = -8289.932                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4949746   .0576939     8.58   0.000     .3818966    .6080526
+            x2 |   -.451173   .0376536   -11.98   0.000    -.5249726   -.3773734
+               |
+            f1 |
+Middle income  |   .1695113    .130721     1.30   0.195    -.0866971    .4257197
+  High income  |   .5561999   .1096927     5.07   0.000     .3412062    .7711936
+               |
+         _cons |   -2.78092   .0872336   -31.88   0.000    -2.951895   -2.609945
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2424682   .0627901     3.86   0.000      .119402    .3655344
+               |
+            f1 |
+Middle income  |  -.2479332   .1879466    -1.32   0.187    -.6163017    .1204353
+  High income  |  -.5054169   .1883608    -2.68   0.007    -.8745972   -.1362366
+               |
+         _cons |  -.2092608   .1343443    -1.56   0.119    -.4725709    .0540493
+--------------------------------------------------------------------------------
+  polish (zip pw_robust): ziml converged 1, polish steps 0, standardized gradient  2.02e-14; against zip: b  1.47e-13, V  4.66e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -8289.931884034847826, ll_0 -10153.24396628175055 (source 1; Stata's e(ll_0) -10153.24396628175055), ll without inflation -9852.300009284348562
+
+================ zip pw_cluster
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 415.66
+Log pseudolikelihood = -9852.3                          Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5127868   .0614411     8.35   0.000     .3923645    .6332091
+            x2 |  -.5235284   .0313374   -16.71   0.000    -.5849485   -.4621083
+               |
+            f1 |
+Middle income  |   .2560755   .1628196     1.57   0.116    -.0630451    .5751961
+  High income  |   .6695314   .1452778     4.61   0.000     .3847921    .9542706
+               |
+         _cons |  -3.321848   .0670158   -49.57   0.000    -3.453196   -3.190499
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.03e-14; against poisson: b  1.77e-16, V  2.70e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -10153.24                         Prob > chi2   =     .
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.782105   .1196265   -14.90   0.000    -2.016569   -1.547642
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4829849    .039552    12.21   0.000     .4054643    .5605054
+               |
+            f1 |
+Middle income  |  -.3041586   .1445221    -2.10   0.035    -.5874167   -.0209006
+  High income  |  -.7778486   .1414411    -5.50   0.000    -1.055068   -.5006291
+               |
+         _cons |   .2970869   .0889295     3.34   0.001     .1227884    .4713855
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  9.09e-15; against zip: b  1.28e-16, V  1.70e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                       Number of obs = 2,000
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -13241.327                        Prob > chi2   =     .
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.401791   .1348113   -17.82   0.000    -2.666016   -2.137565
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  8.54e-15; against poisson: b  0.00e+00, V  1.70e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 277.36
+Log pseudolikelihood = -8289.932                        Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4949746   .0587866     8.42   0.000      .379755    .6101942
+            x2 |   -.451173   .0398051   -11.33   0.000    -.5291895   -.3731565
+               |
+            f1 |
+Middle income  |   .1695113   .1633167     1.04   0.299    -.1505835    .4896062
+  High income  |   .5561999    .126496     4.40   0.000     .3082723    .8041275
+               |
+         _cons |   -2.78092   .0796955   -34.89   0.000     -2.93712    -2.62472
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2424682   .0519081     4.67   0.000     .1407301    .3442063
+               |
+            f1 |
+Middle income  |  -.2479332    .230751    -1.07   0.283    -.7001967    .2043304
+  High income  |  -.5054169   .1776189    -2.85   0.004    -.8535435   -.1572902
+               |
+         _cons |  -.2092608   .1401584    -1.49   0.135    -.4839663    .0654447
+--------------------------------------------------------------------------------
+  polish (zip pw_cluster): ziml converged 1, polish steps 0, standardized gradient  2.02e-14; against zip: b  1.47e-13, V  7.22e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -8289.931884034847826, ll_0 -10153.24396628175055 (source 1; Stata's e(ll_0) -10153.24396628175055), ll without inflation -9852.300009284348562
+
+================ zip prb_oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2544.72
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -3729.0687                            Pseudo R2     =  0.2544
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0181666    28.06   0.000      .474141    .5453529
+            x2 |  -.5254624   .0136913   -38.38   0.000    -.5522968   -.4986281
+               |
+            f1 |
+Middle income  |   .3058075   .0448108     6.82   0.000       .21798     .393635
+  High income  |   .7345089   .0438242    16.76   0.000     .6486151    .8204026
+               |
+         _cons |  -3.361595   .0368953   -91.11   0.000    -3.433909   -3.289282
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  8.66e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: probit                                  Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3859.937                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919005   .0189445  -101.30   0.000    -1.956136   -1.881875
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3267631   .0256002    12.76   0.000     .2765877    .3769384
+               |
+            f1 |
+Middle income  |  -.1578702   .0739312    -2.14   0.033    -.3027727   -.0129677
+  High income  |  -.4721631   .0825315    -5.72   0.000     -.633922   -.3104043
+               |
+         _cons |    .245421   .0499894     4.91   0.000     .1474436    .3433983
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.61e-15; against zip: b  7.54e-17, V  1.73e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                       Number of obs =   2,000
+Inflation model: probit                                Nonzero obs   =     888
+                                                       Zero obs      =   1,112
+                                                       LR chi2(4)    = 1290.94
+Log likelihood = -3214.468                             Prob > chi2   =  0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836101   .0197343    24.51   0.000     .4449316    .5222887
+            x2 |  -.4275641   .0157322   -27.18   0.000    -.4583988   -.3967295
+               |
+            f1 |
+Middle income  |   .2335374   .0496923     4.70   0.000     .1361423    .3309324
+  High income  |   .6117645   .0480069    12.74   0.000     .5176727    .7058562
+               |
+         _cons |   -2.78061   .0446603   -62.26   0.000    -2.868142   -2.693077
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .1850724    .030657     6.04   0.000     .1249858     .245159
+               |
+            f1 |
+Middle income  |  -.0909428   .0917182    -0.99   0.321    -.2707073    .0888217
+  High income  |  -.2795484   .0961251    -2.91   0.004    -.4679501   -.0911468
+               |
+         _cons |  -.1050149   .0671854    -1.56   0.118    -.2366958     .026666
+--------------------------------------------------------------------------------
+  polish (zip prb_oim): ziml converged 1, polish steps 0, standardized gradient  3.30e-14; against zip: b  1.17e-16, V  3.03e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3214.468202911139997, ll_0 -3859.937051809254172 (source 1; Stata's e(ll_0) -3859.937051809254172), ll without inflation  -3729.06867550897914
+
+================ zip prb_robust
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(4)  = 458.18
+                                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -3729.0687                       Pseudo R2     = 0.2544
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0434502    11.73   0.000     .4245861    .5949078
+            x2 |  -.5254624   .0317856   -16.53   0.000    -.5877611   -.4631637
+               |
+            f1 |
+Middle income  |   .3058075    .099168     3.08   0.002     .1114418    .5001732
+  High income  |   .7345089   .0946574     7.76   0.000     .5489837     .920034
+               |
+         _cons |  -3.361595   .0684077   -49.14   0.000    -3.495672   -3.227519
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  1.21e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: probit                                  Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3859.937                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919005   .0471033   -40.74   0.000    -2.011326   -1.826684
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3267631   .0252829    12.92   0.000     .2772095    .3763166
+               |
+            f1 |
+Middle income  |  -.1578702   .0733916    -2.15   0.031     -.301715   -.0140254
+  High income  |  -.4721631   .0829422    -5.69   0.000    -.6347269   -.3095994
+               |
+         _cons |    .245421   .0515546     4.76   0.000     .1443758    .3464661
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.61e-15; against zip: b  7.54e-17, V  3.45e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+                                                        Prob > chi2   =      .
+Log pseudolikelihood = -5001.4262                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0477713   -54.25   0.000    -2.685345   -2.498084
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  4.33e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: probit                                 Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 323.82
+Log pseudolikelihood = -3214.468                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836101   .0394555    12.26   0.000     .4062788    .5609414
+            x2 |  -.4275641   .0339084   -12.61   0.000    -.4940235   -.3611048
+               |
+            f1 |
+Middle income  |   .2335374   .1008303     2.32   0.021     .0359135    .4311612
+  High income  |   .6117645   .0896426     6.82   0.000     .4360682    .7874607
+               |
+         _cons |   -2.78061   .0771092   -36.06   0.000    -2.931741   -2.629478
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .1850724   .0330745     5.60   0.000     .1202475    .2498973
+               |
+            f1 |
+Middle income  |  -.0909428   .1011252    -0.90   0.368    -.2891445    .1072589
+  High income  |  -.2795484   .1024805    -2.73   0.006    -.4804065   -.0786904
+               |
+         _cons |  -.1050149   .0757662    -1.39   0.166    -.2535139    .0434841
+--------------------------------------------------------------------------------
+  polish (zip prb_robust): ziml converged 1, polish steps 0, standardized gradient  3.30e-14; against zip: b  1.17e-16, V  7.10e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3214.468202911139997, ll_0 -3859.937051809254172 (source 1; Stata's e(ll_0) -3859.937051809254172), ll without inflation  -3729.06867550897914
+
+================ zip icons_oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2544.72
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -3729.0687                            Pseudo R2     =  0.2544
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0181666    28.06   0.000      .474141    .5453529
+            x2 |  -.5254624   .0136913   -38.38   0.000    -.5522968   -.4986281
+               |
+            f1 |
+Middle income  |   .3058075   .0448108     6.82   0.000       .21798     .393635
+  High income  |   .7345089   .0438242    16.76   0.000     .6486151    .8204026
+               |
+         _cons |  -3.361595   .0368953   -91.11   0.000    -3.433909   -3.289282
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  8.66e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3964.767                               Prob > chi2   =     .
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+y            |
+       _cons |  -1.919737    .018975  -101.17   0.000    -1.956928   -1.882547
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+inflate      |
+       _cons |   .0232786   .0494806     0.47   0.638    -.0737016    .1202588
+------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  6.34e-14; against zip: b  2.83e-15, V  3.25e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                       Number of obs =   2,000
+Inflation model: logit                                 Nonzero obs   =     888
+                                                       Zero obs      =   1,112
+                                                       LR chi2(4)    = 1460.86
+Log likelihood = -3234.34                              Prob > chi2   =  0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4928016   .0196753    25.05   0.000     .4542388    .5313644
+            x2 |  -.4587243   .0150437   -30.49   0.000    -.4882094   -.4292393
+               |
+            f1 |
+Middle income  |   .2581092   .0479624     5.38   0.000     .1641046    .3521138
+  High income  |   .6548654   .0467494    14.01   0.000     .5632383    .7464925
+               |
+         _cons |   -2.86411   .0432683   -66.19   0.000    -2.948914   -2.779306
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+         _cons |  -.5612865   .0695723    -8.07   0.000    -.6976457   -.4249274
+--------------------------------------------------------------------------------
+  polish (zip icons_oim): ziml converged 1, polish steps 0, standardized gradient  3.43e-13; against zip: b  1.67e-14, V  9.50e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3234.339799011736886, ll_0 -3964.767495127914117 (source 1; Stata's e(ll_0) -3964.767495127914117), ll without inflation  -3729.06867550897914
+
+================ zip offset_oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2544.72
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -3729.0687                            Pseudo R2     =  0.2544
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0181666    28.06   0.000      .474141    .5453529
+            x2 |  -.5254624   .0136913   -38.38   0.000    -.5522968   -.4986281
+               |
+            f1 |
+Middle income  |   .3058075   .0448108     6.82   0.000       .21798     .393635
+  High income  |   .7345089   .0438242    16.76   0.000     .6486151    .8204026
+               |
+         _cons |  -3.361595   .0368953   -91.11   0.000    -3.433909   -3.289282
+      lnmonths |          1  (offset)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  8.66e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3860.149                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919038   .0189447  -101.30   0.000    -1.956169   -1.881907
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5331491   .0434009    12.28   0.000     .4480849    .6182132
+               |
+            f1 |
+Middle income  |  -.2550262   .1205874    -2.11   0.034    -.4913732   -.0186792
+  High income  |  -.7641262   .1357884    -5.63   0.000    -1.030267   -.4979858
+               |
+         _cons |   .3973768   .0818843     4.85   0.000     .2368865    .5578671
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.74e-14; against zip: b  2.65e-16, V  3.45e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+    lnmonths |          1  (offset)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                       Number of obs =   2,000
+Inflation model: logit                                 Nonzero obs   =     888
+                                                       Zero obs      =   1,112
+                                                       LR chi2(4)    = 1291.33
+Log likelihood = -3214.482                             Prob > chi2   =  0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4836542   .0197347    24.51   0.000     .4449749    .5223335
+            x2 |  -.4275289   .0157326   -27.17   0.000    -.4583643   -.3966935
+               |
+            f1 |
+Middle income  |   .2336023   .0497018     4.70   0.000     .1361885    .3310161
+  High income  |   .6116677   .0480174    12.74   0.000     .5175554    .7057801
+               |
+         _cons |  -2.780615   .0446513   -62.27   0.000     -2.86813   -2.693101
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .3004174   .0503148     5.97   0.000     .2018022    .3990325
+               |
+            f1 |
+Middle income  |  -.1460308   .1484422    -0.98   0.325    -.4369722    .1449106
+  High income  |  -.4556411    .157363    -2.90   0.004     -.764067   -.1472152
+               |
+         _cons |  -.1685223   .1080584    -1.56   0.119    -.3803129    .0432682
+--------------------------------------------------------------------------------
+  polish (zip offset_oim): ziml converged 1, polish steps 0, standardized gradient  2.26e-15; against zip: b  4.05e-16, V  3.43e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+CHECK offset(ln months) against exposure(months): b  1.94e-16, V  1.03e-17
+  ll -3214.482177632312869, ll_0 -3860.149127735840921 (source 1; Stata's e(ll_0) -3860.149127735840921), ll without inflation  -3729.06867550897914
+
+================ zip same_oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(4)    = 2544.72
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -3729.0687                            Pseudo R2     =  0.2544
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |    .509747   .0181666    28.06   0.000      .474141    .5453529
+            x2 |  -.5254624   .0136913   -38.38   0.000    -.5522968   -.4986281
+               |
+            f1 |
+Middle income  |   .3058075   .0448108     6.82   0.000       .21798     .393635
+  High income  |   .7345089   .0438242    16.76   0.000     .6486151    .8204026
+               |
+         _cons |  -3.361595   .0368953   -91.11   0.000    -3.433909   -3.289282
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.07e-14; against poisson: b  7.28e-17, V  8.66e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    = -0.00
+Log likelihood = -3824.994                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.920104   .0189616  -101.26   0.000    -1.957268    -1.88294
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x1 |  -.4555654   .0565749    -8.05   0.000    -.5664502   -.3446806
+            x2 |   .5676358   .0453059    12.53   0.000     .4788379    .6564338
+               |
+            f1 |
+Middle income  |  -.2484233   .1238998    -2.01   0.045    -.4912625   -.0055842
+  High income  |  -.8118516   .1394204    -5.82   0.000    -1.085111   -.5385926
+               |
+         _cons |   .3887651   .0837647     4.64   0.000     .2245894    .5529408
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  7.18e-15; against zip: b  7.60e-17, V  1.72e-18, ll  2.38e-16
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                       Number of obs =   2,000
+Inflation model: logit                                 Nonzero obs   =     888
+                                                       Zero obs      =   1,112
+                                                       LR chi2(4)    = 1224.94
+Log likelihood = -3212.523                             Prob > chi2   =  0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4715187    .020622    22.86   0.000     .4311004     .511937
+            x2 |  -.4237932   .0158181   -26.79   0.000    -.4547961   -.3927904
+               |
+            f1 |
+Middle income  |   .2339762   .0496241     4.71   0.000     .1367147    .3312378
+  High income  |    .607835   .0479808    12.67   0.000     .5137945    .7018756
+               |
+         _cons |  -2.764333   .0451285   -61.25   0.000    -2.852783   -2.675883
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x1 |  -.1314856    .065549    -2.01   0.045    -.2599593   -.0030119
+            x2 |    .314792   .0501692     6.27   0.000     .2164622    .4131218
+               |
+            f1 |
+Middle income  |  -.1368288   .1461913    -0.94   0.349    -.4233585     .149701
+  High income  |  -.4687873   .1552876    -3.02   0.003    -.7731453   -.1644293
+               |
+         _cons |  -.1244608   .1078513    -1.15   0.248    -.3358455    .0869238
+--------------------------------------------------------------------------------
+  polish (zip same_oim): ziml converged 1, polish steps 0, standardized gradient  5.17e-15; against zip: b  2.10e-16, V  2.03e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3212.523402460083162, ll_0 -3824.993647246200908 (source 1; Stata's e(ll_0) -3824.993647246199998), ll without inflation  -3729.06867550897914
+
+================ zip infonly_oim
+
+Poisson regression                                     Number of obs =   2,000
+                                                       LR chi2(3)    = 1034.26
+                                                       Prob > chi2   =  0.0000
+Log likelihood = -4484.2987                            Pseudo R2     =  0.1034
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4851584    .017757    27.32   0.000     .4503554    .5199614
+               |
+            f1 |
+Middle income  |    .296649   .0447568     6.63   0.000     .2089272    .3843707
+  High income  |   .7256577   .0438116    16.56   0.000     .6397885    .8115269
+               |
+         _cons |  -3.012062   .0334159   -90.14   0.000    -3.077556   -2.946568
+ln(months_o~d) |          1  (exposure)
+--------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  1.49e-14; against poisson: b  1.71e-16, V  4.33e-19, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                         Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3860.149                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -1.919038   .0189447  -101.30   0.000    -1.956169   -1.881907
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5331491   .0434009    12.28   0.000     .4480849    .6182132
+               |
+            f1 |
+Middle income  |  -.2550262   .1205874    -2.11   0.034    -.4913732   -.0186792
+  High income  |  -.7641262   .1357884    -5.63   0.000    -1.030267   -.4979858
+               |
+         _cons |   .3973768   .0818843     4.85   0.000     .2368865    .5578671
+--------------------------------------------------------------------------------
+  polish (zip ): ziml converged 1, polish steps 0, standardized gradient  1.10e-14; against zip: b  1.77e-16, V  3.41e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Poisson regression                                      Number of obs =  2,000
+                                                        LR chi2(0)    =   0.00
+                                                        Prob > chi2   =      .
+Log likelihood = -5001.4262                             Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.591714   .0177443  -146.06   0.000    -2.626493   -2.556936
+ln(months~d) |          1  (exposure)
+------------------------------------------------------------------------------
+  polish (poisson ): cntml converged 1, polish steps 0, standardized gradient  2.09e-14; against poisson: b  1.24e-16, V  5.42e-20, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated Poisson regression                        Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(3)    = 531.96
+Log likelihood = -3594.167                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4001962   .0192978    20.74   0.000     .3623732    .4380191
+               |
+            f1 |
+Middle income  |   .1824043    .049169     3.71   0.000     .0860349    .2787737
+  High income  |   .5010117   .0474984    10.55   0.000     .4079166    .5941069
+               |
+         _cons |   -2.29675   .0376942   -60.93   0.000     -2.37063   -2.222871
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5623666   .0464642    12.10   0.000     .4712984    .6534348
+               |
+            f1 |
+Middle income  |  -.1746051   .1332156    -1.31   0.190    -.4357029    .0864928
+  High income  |  -.5629281   .1435356    -3.92   0.000    -.8442527   -.2816035
+               |
+         _cons |   .1718979    .092022     1.87   0.062    -.0084619    .3522578
+--------------------------------------------------------------------------------
+  polish (zip infonly_oim): ziml converged 1, polish steps 0, standardized gradient  7.28e-15; against zip: b  2.84e-16, V  1.02e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -3594.167096154045794, ll_0 -3860.149127735840921 (source 1; Stata's e(ll_0) -3860.149127735840921), ll without inflation -4484.298699128570661
+
+================ zinb oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 517.66
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -2887.7967                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924    .036981    13.57   0.000      .429511    .5744738
+            x2 |  -.5084279   .0277585   -18.32   0.000    -.5628335   -.4540223
+               |
+            f1 |
+Middle income  |   .3412504   .0849425     4.02   0.000     .1747661    .5077346
+  High income  |   .8168879   .0904618     9.03   0.000     .6395862    .9941897
+               |
+         _cons |  -3.375119   .0616361   -54.76   0.000    -3.495923   -3.254314
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457    .064205                      .2536175    .5052965
+---------------+----------------------------------------------------------------
+         alpha |   1.461491    .093835                      1.288679    1.657477
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1682.54              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  6.91e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3066.479                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.304797   .0499345   -46.16   0.000    -2.402666   -2.206927
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9958647   .1157916     8.60   0.000     .7689173    1.222812
+               |
+            f1 |
+Middle income  |  -.4333133   .2349313    -1.84   0.065    -.8937702    .0271436
+  High income  |  -1.860988   .4736597    -3.93   0.000    -2.789344   -.9326319
+               |
+         _cons |  -.7491262   .2023989    -3.70   0.000    -1.145821   -.3524317
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4850241   .0837422     5.79   0.000     .3208925    .6491558
+---------------+----------------------------------------------------------------
+         alpha |   1.624214   .1360152                      1.378357    1.913924
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  1.92e-15; against zinb: b  8.25e-16, V  7.71e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(4)    = 372.25
+Log likelihood = -2880.354                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5020995   .0356703    14.08   0.000     .4321869    .5720121
+            x2 |  -.4420797   .0325203   -13.59   0.000    -.5058182   -.3783411
+               |
+            f1 |
+Middle income  |   .3325969   .0987314     3.37   0.001      .139087    .5261068
+  High income  |   .7388302   .1023543     7.22   0.000     .5382194     .939441
+               |
+         _cons |  -3.114735   .0893792   -34.85   0.000    -3.289915   -2.939555
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4001049   .1276376     3.13   0.002     .1499399      .65027
+               |
+            f1 |
+Middle income  |  -.0041692   .3489829    -0.01   0.990     -.688163    .6798247
+  High income  |  -.4226055   .4078005    -1.04   0.300     -1.22188    .3766687
+               |
+         _cons |  -1.278015   .3371507    -3.79   0.000    -1.938818    -.617212
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0534344   .1469053    -0.36   0.716    -.3413634    .2344947
+---------------+----------------------------------------------------------------
+         alpha |   .9479682   .1392615                      .7108005     1.26427
+--------------------------------------------------------------------------------
+  polish (zinb oim): ziml converged 1, polish steps 0, standardized gradient  2.42e-13; against zinb: b  8.89e-15, V  5.83e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2880.354272567717999, ll_0 -3066.478602586389115 (source 1; Stata's e(ll_0) -3066.478602586389115), ll without inflation -2887.796657327090088
+
+================ zinb robust
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 537.83
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2887.7967                       Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924   .0363006    13.83   0.000     .4308445    .5731403
+            x2 |  -.5084279   .0324289   -15.68   0.000    -.5719873   -.4448684
+               |
+            f1 |
+Middle income  |   .3412504   .0860055     3.97   0.000     .1726826    .5098181
+  High income  |   .8168879   .0877913     9.30   0.000     .6448201    .9889558
+               |
+         _cons |  -3.375119   .0610121   -55.32   0.000      -3.4947   -3.255537
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457   .0685048                        .24519     .513724
+---------------+----------------------------------------------------------------
+         alpha |   1.461491   .1001192                      1.277864    1.671504
+--------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  1.81e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3066.479                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.304797   .0535196   -43.06   0.000    -2.409693     -2.1999
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9958647   .0941345    10.58   0.000     .8113645    1.180365
+               |
+            f1 |
+Middle income  |  -.4333133   .2305486    -1.88   0.060    -.8851803    .0185536
+  High income  |  -1.860988   .5250539    -3.54   0.000    -2.890075   -.8319012
+               |
+         _cons |  -.7491262   .1913552    -3.91   0.000    -1.124175   -.3740769
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4850241   .0787775     6.16   0.000     .3306231    .6394252
+---------------+----------------------------------------------------------------
+         alpha |   1.624214   .1279515                      1.391835    1.895391
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  1.92e-15; against zinb: b  8.25e-16, V  8.27e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       Wald chi2(0)  =       .
+Dispersion: mean                                       Prob > chi2   =       .
+Log pseudolikelihood = -3146.6249                      Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0449588   -57.72   0.000    -2.683118   -2.506882
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0555012                       .889976    1.107537
+-------------+----------------------------------------------------------------
+       alpha |   2.714903   .1506804                      2.435071    3.026893
+------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  5.64e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 351.52
+Log pseudolikelihood = -2880.354                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5020995   .0360898    13.91   0.000     .4313649    .5728341
+            x2 |  -.4420797   .0398601   -11.09   0.000     -.520204   -.3639553
+               |
+            f1 |
+Middle income  |   .3325969    .105025     3.17   0.002     .1267518    .5384421
+  High income  |   .7388302   .0998004     7.40   0.000     .5432251    .9344353
+               |
+         _cons |  -3.114735   .0910091   -34.22   0.000     -3.29311   -2.936361
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4001049   .1376439     2.91   0.004     .1303279     .669882
+               |
+            f1 |
+Middle income  |  -.0041692   .3514214    -0.01   0.991    -.6929425    .6846042
+  High income  |  -.4226055   .4401511    -0.96   0.337    -1.285286    .4400747
+               |
+         _cons |  -1.278015   .3386773    -3.77   0.000    -1.941811   -.6142199
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0534344   .1691556    -0.32   0.752    -.3849732    .2781045
+---------------+----------------------------------------------------------------
+         alpha |   .9479682   .1603541                      .6804689    1.320624
+--------------------------------------------------------------------------------
+  polish (zinb robust): ziml converged 1, polish steps 0, standardized gradient  2.42e-13; against zinb: b  8.89e-15, V  1.40e-13, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2880.354272567717999, ll_0 -3066.478602586389115 (source 1; Stata's e(ll_0) -3066.478602586389115), ll without inflation -2887.796657327090088
+
+================ zinb cluster
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 632.54
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2887.7967                       Pseudo R2     = 0.0823
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924   .0275504    18.22   0.000     .4479947    .5559901
+            x2 |  -.5084279   .0411437   -12.36   0.000     -.589068   -.4277877
+               |
+            f1 |
+Middle income  |   .3412504   .0857301     3.98   0.000     .1732224    .5092783
+  High income  |   .8168879   .0946119     8.63   0.000      .631452    1.002324
+               |
+         _cons |  -3.375119    .072745   -46.40   0.000    -3.517696   -3.232541
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457   .0713413                      .2396306    .5192834
+---------------+----------------------------------------------------------------
+         alpha |   1.461491   .1042647                       1.27078    1.680823
+--------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  2.16e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3066.479                         Prob > chi2   =     .
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.304797   .1204761   -19.13   0.000    -2.540925   -2.068668
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9958647   .1016685     9.80   0.000     .7965981    1.195131
+               |
+            f1 |
+Middle income  |  -.4333133   .2415661    -1.79   0.073    -.9067741    .0401475
+  High income  |  -1.860988   .4857653    -3.83   0.000     -2.81307   -.9089054
+               |
+         _cons |  -.7491262   .1685136    -4.45   0.000    -1.079407   -.4188455
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4850241    .081767     5.93   0.000     .3247638    .6452844
+---------------+----------------------------------------------------------------
+         alpha |   1.624214   .1328071                      1.383704    1.906529
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  1.92e-15; against zinb: b  8.25e-16, V  1.10e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       Wald chi2(0)  =       .
+Dispersion: mean                                       Prob > chi2   =       .
+Log pseudolikelihood = -3146.6249                      Pseudo R2     = -0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .1238674   -20.95   0.000    -2.837776   -2.352224
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0725207                      .8566184    1.140894
+-------------+----------------------------------------------------------------
+       alpha |   2.714903   .1968867                      2.355183    3.129566
+------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.85e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 432.46
+Log pseudolikelihood = -2880.354                        Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5020995   .0279759    17.95   0.000     .4472678    .5569312
+            x2 |  -.4420797   .0513398    -8.61   0.000    -.5427039   -.3414554
+               |
+            f1 |
+Middle income  |   .3325969   .1052575     3.16   0.002     .1262961    .5388978
+  High income  |   .7388302   .1028402     7.18   0.000     .5372671    .9403933
+               |
+         _cons |  -3.114735   .1210196   -25.74   0.000     -3.35193   -2.877541
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4001049   .1435015     2.79   0.005     .1188473    .6813626
+               |
+            f1 |
+Middle income  |  -.0041692   .3789698    -0.01   0.991    -.7469363     .738598
+  High income  |  -.4226055    .458212    -0.92   0.356    -1.320685    .4754736
+               |
+         _cons |  -1.278015    .358987    -3.56   0.000    -1.981617   -.5744136
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0534344   .2045655    -0.26   0.794    -.4543753    .3475066
+---------------+----------------------------------------------------------------
+         alpha |   .9479682   .1939216                      .6348444    1.415534
+--------------------------------------------------------------------------------
+  polish (zinb cluster): ziml converged 1, polish steps 0, standardized gradient  2.42e-13; against zinb: b  8.89e-15, V  1.82e-13, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2880.354272567717999, ll_0 -3066.478602586389115 (source 1; Stata's e(ll_0) -3066.478602586389115), ll without inflation -2887.796657327090088
+
+================ zinb pw_robust
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 433.33
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -7281.9733                       Pseudo R2     = 0.0767
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4948087   .0427751    11.57   0.000      .410971    .5786463
+            x2 |  -.5053452   .0367477   -13.75   0.000    -.5773694   -.4333211
+               |
+            f1 |
+Middle income  |   .3349739   .0951846     3.52   0.000     .1484155    .5215322
+  High income  |   .8071003   .0958554     8.42   0.000     .6192272    .9949735
+               |
+         _cons |  -3.366298   .0635202   -53.00   0.000    -3.490796   -3.241801
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4102935   .0755039                      .2623087    .5582784
+---------------+----------------------------------------------------------------
+         alpha |    1.50726    .113804                      1.299928    1.747661
+--------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  1.01e-14; against nbreg: b  2.91e-16, V  1.03e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -7710.398                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.183159   .0651274   -33.52   0.000    -2.310807   -2.055512
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   1.075115   .1420067     7.57   0.000     .7967868    1.353443
+               |
+            f1 |
+Middle income  |  -.6309844   .2951013    -2.14   0.033    -1.209372   -.0525965
+  High income  |  -2.704553   1.322424    -2.05   0.041    -5.296456   -.1126495
+               |
+         _cons |  -.9759712   .2448234    -3.99   0.000    -1.455816   -.4961261
+---------------+----------------------------------------------------------------
+      /lnalpha |   .5628189   .0914297     6.16   0.000       .38362    .7420178
+---------------+----------------------------------------------------------------
+         alpha |   1.755614   .1605153                      1.467588    2.100169
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  2.21e-14; against zinb: b  5.62e-17, V  7.27e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -7886.7333                       Pseudo R2     = 0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.415092   .0552927   -43.68   0.000    -2.523463    -2.30672
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9770531   .0601186                      .8592228    1.094883
+-------------+----------------------------------------------------------------
+       alpha |   2.656616   .1597121                      2.361325    2.988834
+------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  3.70e-14; against nbreg: b  3.37e-16, V  9.94e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 229.90
+Log pseudolikelihood = -7265.945                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4967743   .0427265    11.63   0.000      .413032    .5805167
+            x2 |  -.4646708   .0494214    -9.40   0.000     -.561535   -.3678066
+               |
+            f1 |
+Middle income  |   .2891901   .1158716     2.50   0.013      .062086    .5162942
+  High income  |   .7227034   .1113636     6.49   0.000     .5044347    .9409721
+               |
+         _cons |  -3.115216   .0966068   -32.25   0.000    -3.304562   -2.925871
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2582387   .1807243     1.43   0.153    -.0959744    .6124517
+               |
+            f1 |
+Middle income  |   -.199745   .4268509    -0.47   0.640    -1.036357    .6368674
+  High income  |  -.4324385   .5074924    -0.85   0.394    -1.427105    .5622283
+               |
+         _cons |  -1.270393   .3684114    -3.45   0.001    -1.992466   -.5483195
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0464577   .1776911    -0.26   0.794     -.394726    .3018106
+---------------+----------------------------------------------------------------
+         alpha |   .9546049   .1696248                      .6738647    1.352305
+--------------------------------------------------------------------------------
+  polish (zinb pw_robust): ziml converged 1, polish steps 0, standardized gradient  2.22e-13; against zinb: b  8.01e-14, V  9.52e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -7265.944941113577443, ll_0 -7710.398199591651064 (source 1; Stata's e(ll_0) -7710.398199591651064), ll without inflation -7281.973263292407864
+
+================ zinb pw_cluster
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 515.79
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -7281.9733                       Pseudo R2     = 0.0767
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4948087   .0342466    14.45   0.000     .4276866    .5619307
+            x2 |  -.5053452   .0389302   -12.98   0.000     -.581647   -.4290435
+               |
+            f1 |
+Middle income  |   .3349739   .0938035     3.57   0.000     .1511223    .5188254
+  High income  |   .8071003   .1189606     6.78   0.000     .5739418    1.040259
+               |
+         _cons |  -3.366298    .068412   -49.21   0.000    -3.500383   -3.232213
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4102935   .0810191                       .251499     .569088
+---------------+----------------------------------------------------------------
+         alpha |    1.50726   .1221168                      1.285952    1.766655
+--------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  1.01e-14; against nbreg: b  2.91e-16, V  1.12e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -7710.398                         Prob > chi2   =     .
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.183159   .1219524   -17.90   0.000    -2.422181   -1.944137
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   1.075115   .1423753     7.55   0.000     .7960642    1.354165
+               |
+            f1 |
+Middle income  |  -.6309844   .3141797    -2.01   0.045    -1.246765   -.0152034
+  High income  |  -2.704553   1.357996    -1.99   0.046    -5.366177   -.0429287
+               |
+         _cons |  -.9759712   .1983656    -4.92   0.000    -1.364761   -.5871817
+---------------+----------------------------------------------------------------
+      /lnalpha |   .5628189   .0946811     5.94   0.000     .3772474    .7483904
+---------------+----------------------------------------------------------------
+         alpha |   1.755614   .1662235                      1.458265    2.113595
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  2.21e-14; against zinb: b  5.62e-17, V  4.68e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(0)  =      .
+Dispersion: mean                                        Prob > chi2   =      .
+Log pseudolikelihood = -7886.7333                       Pseudo R2     = 0.0000
+
+                            (Std. err. adjusted for 40 clusters in cluster_id)
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |  -2.415092   .1228508   -19.66   0.000    -2.655875   -2.174308
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9770531   .0719189                      .8360947    1.118012
+-------------+----------------------------------------------------------------
+       alpha |   2.656616   .1910608                      2.307339    3.058766
+------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  3.70e-14; against nbreg: b  3.37e-16, V  1.71e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 294.25
+Log pseudolikelihood = -7265.945                        Prob > chi2   = 0.0000
+
+                              (Std. err. adjusted for 40 clusters in cluster_id)
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4967743   .0355019    13.99   0.000     .4271919    .5663567
+            x2 |  -.4646708   .0556852    -8.34   0.000    -.5738118   -.3555299
+               |
+            f1 |
+Middle income  |   .2891901   .1168146     2.48   0.013     .0602376    .5181426
+  High income  |   .7227034   .1259171     5.74   0.000     .4759105    .9694963
+               |
+         _cons |  -3.115216   .1168069   -26.67   0.000    -3.344154   -2.886279
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2582387   .1639851     1.57   0.115    -.0631663    .5796436
+               |
+            f1 |
+Middle income  |   -.199745   .4606856    -0.43   0.665    -1.102672    .7031821
+  High income  |  -.4324385   .5056924    -0.86   0.392    -1.423577    .5587003
+               |
+         _cons |  -1.270393   .3878075    -3.28   0.001    -2.030481   -.5103039
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0464577    .198465    -0.23   0.815    -.4354419    .3425265
+---------------+----------------------------------------------------------------
+         alpha |   .9546049   .1894557                      .6469787    1.408502
+--------------------------------------------------------------------------------
+  polish (zinb pw_cluster): ziml converged 1, polish steps 0, standardized gradient  2.22e-13; against zinb: b  8.01e-14, V  1.07e-13, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -7265.944941113577443, ll_0 -7710.398199591651064 (source 1; Stata's e(ll_0) -7710.398199591651064), ll without inflation -7281.973263292407864
+
+================ zinb prb_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 517.66
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -2887.7967                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924    .036981    13.57   0.000      .429511    .5744738
+            x2 |  -.5084279   .0277585   -18.32   0.000    -.5628335   -.4540223
+               |
+            f1 |
+Middle income  |   .3412504   .0849425     4.02   0.000     .1747661    .5077346
+  High income  |   .8168879   .0904618     9.03   0.000     .6395862    .9941897
+               |
+         _cons |  -3.375119   .0616361   -54.76   0.000    -3.495923   -3.254314
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457    .064205                      .2536175    .5052965
+---------------+----------------------------------------------------------------
+         alpha |   1.461491    .093835                      1.288679    1.657477
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1682.54              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  6.91e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: probit                                  Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3065.424                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.305311   .0495579   -46.52   0.000    -2.402442   -2.208179
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5892946   .0637683     9.24   0.000      .464311    .7142782
+               |
+            f1 |
+Middle income  |  -.2615924   .1391642    -1.88   0.060    -.5343492    .0111644
+  High income  |  -1.054401    .252737    -4.17   0.000    -1.549757   -.5590461
+               |
+         _cons |  -.4468519   .1178254    -3.79   0.000    -.6777854   -.2159183
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4861772   .0828055     5.87   0.000     .3238813    .6484731
+---------------+----------------------------------------------------------------
+         alpha |   1.626088   .1346491                      1.382483    1.912618
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  4.43e-14; against zinb: b  2.61e-16, V  3.91e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: probit                                 Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(4)    = 369.87
+Log likelihood = -2880.487                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5021588   .0356551    14.08   0.000     .4322762    .5720415
+            x2 |  -.4430456   .0327291   -13.54   0.000    -.5071934   -.3788977
+               |
+            f1 |
+Middle income  |    .334947   .0989623     3.38   0.001     .1409845    .5289094
+  High income  |   .7461268   .1024218     7.28   0.000     .5453837    .9468699
+               |
+         _cons |  -3.117798   .0901431   -34.59   0.000    -3.294475   -2.941121
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2224652   .0711013     3.13   0.002     .0831092    .3618211
+               |
+            f1 |
+Middle income  |   .0055537   .2016972     0.03   0.978    -.3897655    .4008728
+  High income  |  -.2063545   .2210831    -0.93   0.351    -.6396695    .2269605
+               |
+         _cons |  -.7811178   .1978772    -3.95   0.000     -1.16895   -.3932857
+---------------+----------------------------------------------------------------
+      /lnalpha |   -.056473   .1459809    -0.39   0.699    -.3425903    .2296443
+---------------+----------------------------------------------------------------
+         alpha |    .945092   .1379654                       .709929    1.258152
+--------------------------------------------------------------------------------
+  polish (zinb prb_oim): ziml converged 1, polish steps 0, standardized gradient  2.14e-13; against zinb: b  9.26e-16, V  2.47e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2880.487189089290951, ll_0 -3065.424149325173858 (source 1; Stata's e(ll_0) -3065.424149325173858), ll without inflation -2887.796657327090088
+
+================ zinb prb_robust
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        Wald chi2(4)  = 537.83
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log pseudolikelihood = -2887.7967                       Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924   .0363006    13.83   0.000     .4308445    .5731403
+            x2 |  -.5084279   .0324289   -15.68   0.000    -.5719873   -.4448684
+               |
+            f1 |
+Middle income  |   .3412504   .0860055     3.97   0.000     .1726826    .5098181
+  High income  |   .8168879   .0877913     9.30   0.000     .6448201    .9889558
+               |
+         _cons |  -3.375119   .0610121   -55.32   0.000      -3.4947   -3.255537
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457   .0685048                        .24519     .513724
+---------------+----------------------------------------------------------------
+         alpha |   1.461491   .1001192                      1.277864    1.671504
+--------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  1.81e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: probit                                  Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         Wald chi2(0)  =     .
+Log pseudolikelihood = -3065.424                         Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.305311   .0528277   -43.64   0.000    -2.408851    -2.20177
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .5892946   .0513052    11.49   0.000     .4887383    .6898509
+               |
+            f1 |
+Middle income  |  -.2615924   .1358398    -1.93   0.054    -.5278335    .0046488
+  High income  |  -1.054401   .2677429    -3.94   0.000    -1.579168    -.529635
+               |
+         _cons |  -.4468519    .110429    -4.05   0.000    -.6632887    -.230415
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4861772   .0765047     6.35   0.000     .3362307    .6361237
+---------------+----------------------------------------------------------------
+         alpha |   1.626088   .1244034                      1.399662    1.889144
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  4.43e-14; against zinb: b  2.61e-16, V  2.59e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       Wald chi2(0)  =       .
+Dispersion: mean                                       Prob > chi2   =       .
+Log pseudolikelihood = -3146.6249                      Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+             |               Robust
+           y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0449588   -57.72   0.000    -2.683118   -2.506882
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0555012                       .889976    1.107537
+-------------+----------------------------------------------------------------
+       alpha |   2.714903   .1506804                      2.435071    3.026893
+------------------------------------------------------------------------------
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  5.64e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: probit                                 Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        Wald chi2(4)  = 350.59
+Log pseudolikelihood = -2880.487                        Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+               |               Robust
+             y | Coefficient  std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5021588   .0360861    13.92   0.000     .4314314    .5728863
+            x2 |  -.4430456   .0404395   -10.96   0.000    -.5223056   -.3637856
+               |
+            f1 |
+Middle income  |    .334947    .105558     3.17   0.002     .1280572    .5418368
+  High income  |   .7461268   .0995636     7.49   0.000     .5509858    .9412678
+               |
+         _cons |  -3.117798   .0922702   -33.79   0.000    -3.298645   -2.936952
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .2224652   .0770768     2.89   0.004     .0713975    .3735328
+               |
+            f1 |
+Middle income  |   .0055537   .2037708     0.03   0.978    -.3938298    .4049371
+  High income  |  -.2063545   .2301908    -0.90   0.370    -.6575201    .2448111
+               |
+         _cons |  -.7811178   .2009975    -3.89   0.000    -1.175066     -.38717
+---------------+----------------------------------------------------------------
+      /lnalpha |   -.056473   .1661577    -0.34   0.734     -.382136    .2691901
+---------------+----------------------------------------------------------------
+         alpha |    .945092   .1570343                      .6824022    1.308904
+--------------------------------------------------------------------------------
+  polish (zinb prb_robust): ziml converged 1, polish steps 0, standardized gradient  2.14e-13; against zinb: b  9.26e-16, V  6.37e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2880.487189089290951, ll_0 -3065.424149325173858 (source 1; Stata's e(ll_0) -3065.424149325173858), ll without inflation -2887.796657327090088
+
+================ zinb icons_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 517.66
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -2887.7967                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924    .036981    13.57   0.000      .429511    .5744738
+            x2 |  -.5084279   .0277585   -18.32   0.000    -.5628335   -.4540223
+               |
+            f1 |
+Middle income  |   .3412504   .0849425     4.02   0.000     .1747661    .5077346
+  High income  |   .8168879   .0904618     9.03   0.000     .6395862    .9941897
+               |
+         _cons |  -3.375119   .0616361   -54.76   0.000    -3.495923   -3.254314
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457    .064205                      .2536175    .5052965
+---------------+----------------------------------------------------------------
+         alpha |   1.461491    .093835                      1.288679    1.657477
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1682.54              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  6.91e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    = -0.00
+Log likelihood = -3146.625                               Prob > chi2   =     .
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+y            |
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+inflate      |
+       _cons |  -36.30368   1.65e+07    -0.00   1.000    -3.24e+07    3.24e+07
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311    19.16   0.000     .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 0, polish steps 5, standardized gradient  3.01e-09; against zinb: b  1.61e-01, V  4.02e+02, ll  0.00e+00
+assertion is false
+  ll_0 fit with inflation failed (rc 9); the fit without inflation is used
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(4)    = 522.91
+Log likelihood = -2885.168                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5072043   .0358059    14.17   0.000      .437026    .5773827
+            x2 |  -.5045699   .0270322   -18.67   0.000     -.557552   -.4515877
+               |
+            f1 |
+Middle income  |   .3394875   .0822473     4.13   0.000     .1782858    .5006891
+  High income  |   .8118645   .0874468     9.28   0.000      .640472     .983257
+               |
+         _cons |  -3.247416   .0777137   -41.79   0.000    -3.399732     -3.0951
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+         _cons |   -1.99963   .4095452    -4.88   0.000    -2.802323   -1.196936
+---------------+----------------------------------------------------------------
+      /lnalpha |   .0594468   .1437095     0.41   0.679    -.2222187    .3411123
+---------------+----------------------------------------------------------------
+         alpha |   1.061249   .1525116                      .8007402    1.406511
+--------------------------------------------------------------------------------
+  polish (zinb icons_oim): ziml converged 1, polish steps 0, standardized gradient  2.66e-13; against zinb: b  1.15e-11, V  1.86e-11, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2885.168225964916019, ll_0 -3146.624865943309942 (source 2; Stata's e(ll_0) -3146.624865943309942), ll without inflation -2887.796657327090088
+
+================ zinb offset_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 517.66
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -2887.7967                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924    .036981    13.57   0.000      .429511    .5744738
+            x2 |  -.5084279   .0277585   -18.32   0.000    -.5628335   -.4540223
+               |
+            f1 |
+Middle income  |   .3412504   .0849425     4.02   0.000     .1747661    .5077346
+  High income  |   .8168879   .0904618     9.03   0.000     .6395862    .9941897
+               |
+         _cons |  -3.375119   .0616361   -54.76   0.000    -3.495923   -3.254314
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457    .064205                      .2536175    .5052965
+---------------+----------------------------------------------------------------
+         alpha |   1.461491    .093835                      1.288679    1.657477
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1682.54              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  6.91e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3066.479                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.304797   .0499345   -46.16   0.000    -2.402666   -2.206927
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9958647   .1157916     8.60   0.000     .7689173    1.222812
+               |
+            f1 |
+Middle income  |  -.4333133   .2349313    -1.84   0.065    -.8937702    .0271436
+  High income  |  -1.860988   .4736597    -3.93   0.000    -2.789344   -.9326319
+               |
+         _cons |  -.7491262   .2023989    -3.70   0.000    -1.145821   -.3524317
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4850241   .0837422     5.79   0.000     .3208925    .6491558
+---------------+----------------------------------------------------------------
+         alpha |   1.624214   .1360152                      1.378357    1.913924
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  1.92e-15; against zinb: b  8.25e-16, V  7.71e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+    lnmonths |          1  (offset)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(4)    = 372.25
+Log likelihood = -2880.354                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .5020995   .0356703    14.08   0.000     .4321869    .5720121
+            x2 |  -.4420797   .0325203   -13.59   0.000    -.5058182   -.3783411
+               |
+            f1 |
+Middle income  |   .3325969   .0987314     3.37   0.001      .139087    .5261068
+  High income  |   .7388302   .1023543     7.22   0.000     .5382194     .939441
+               |
+         _cons |  -3.114735   .0893792   -34.85   0.000    -3.289915   -2.939555
+      lnmonths |          1  (offset)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .4001049   .1276376     3.13   0.002     .1499399      .65027
+               |
+            f1 |
+Middle income  |  -.0041692   .3489829    -0.01   0.990     -.688163    .6798247
+  High income  |  -.4226055   .4078005    -1.04   0.300     -1.22188    .3766687
+               |
+         _cons |  -1.278015   .3371507    -3.79   0.000    -1.938818    -.617212
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0534344   .1469053    -0.36   0.716    -.3413634    .2344947
+---------------+----------------------------------------------------------------
+         alpha |   .9479682   .1392615                      .7108005     1.26427
+--------------------------------------------------------------------------------
+  polish (zinb offset_oim): ziml converged 1, polish steps 0, standardized gradient  2.42e-13; against zinb: b  8.89e-15, V  5.83e-14, ll  0.00e+00
+(results CMD_FIT are active now)
+CHECK offset(ln months) against exposure(months): b  0.00e+00, V  0.00e+00
+  ll -2880.354272567717999, ll_0 -3066.478602586389115 (source 1; Stata's e(ll_0) -3066.478602586389115), ll without inflation -2887.796657327090088
+
+================ zinb same_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(4)    = 517.66
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -2887.7967                             Pseudo R2     = 0.0823
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .5019924    .036981    13.57   0.000      .429511    .5744738
+            x2 |  -.5084279   .0277585   -18.32   0.000    -.5628335   -.4540223
+               |
+            f1 |
+Middle income  |   .3412504   .0849425     4.02   0.000     .1747661    .5077346
+  High income  |   .8168879   .0904618     9.03   0.000     .6395862    .9941897
+               |
+         _cons |  -3.375119   .0616361   -54.76   0.000    -3.495923   -3.254314
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .379457    .064205                      .2536175    .5052965
+---------------+----------------------------------------------------------------
+         alpha |   1.461491    .093835                      1.288679    1.657477
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 1682.54              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  7.20e-15; against nbreg: b  2.82e-16, V  6.91e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3034.661                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.253525   .0464194   -48.55   0.000    -2.344506   -2.162545
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x1 |  -.8313742   .1172743    -7.09   0.000    -1.061228   -.6015207
+            x2 |   .9719495   .0990164     9.82   0.000     .7778808    1.166018
+               |
+            f1 |
+Middle income  |  -.4057535   .2227664    -1.82   0.069    -.8423676    .0308607
+  High income  |  -1.651694   .3405738    -4.85   0.000    -2.319207    -.984182
+               |
+         _cons |  -.6431545   .1794536    -3.58   0.000    -.9948771   -.2914319
+---------------+----------------------------------------------------------------
+      /lnalpha |   .3845825   .0789446     4.87   0.000     .2298539    .5393111
+---------------+----------------------------------------------------------------
+         alpha |   1.469001   .1159697                      1.258416    1.714825
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  5.27e-15; against zinb: b  8.02e-17, V  1.32e-17, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(4)    = 308.69
+Log likelihood = -2880.314                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4945493   .0446074    11.09   0.000     .4071204    .5819782
+            x2 |  -.4392058   .0339192   -12.95   0.000    -.5056862   -.3727254
+               |
+            f1 |
+Middle income  |   .3343503   .0992694     3.37   0.001     .1397858    .5289148
+  High income  |   .7352181   .1034424     7.11   0.000     .5324748    .9379614
+               |
+         _cons |  -3.109015   .0919317   -33.82   0.000    -3.289198   -2.928832
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x1 |   -.048745    .170645    -0.29   0.775    -.3832031     .285713
+            x2 |    .412389   .1370401     3.01   0.003     .1437953    .6809827
+               |
+            f1 |
+Middle income  |   .0059975   .3484662     0.02   0.986    -.6769836    .6889786
+  High income  |  -.4380542   .4154057    -1.05   0.292    -1.252235     .376126
+               |
+         _cons |  -1.256692   .3442978    -3.65   0.000    -1.931503   -.5818806
+---------------+----------------------------------------------------------------
+      /lnalpha |  -.0514917   .1510874    -0.34   0.733    -.3476176    .2446342
+---------------+----------------------------------------------------------------
+         alpha |   .9498115   .1435046                      .7063689    1.277154
+--------------------------------------------------------------------------------
+  polish (zinb same_oim): ziml converged 1, polish steps 1, standardized gradient  2.25e-13; against zinb: b  5.43e-11, V  4.54e-11, ll  3.16e-16
+(results CMD_FIT are active now)
+  ll  -2880.31351998284299, ll_0 -3034.660945075318068 (source 1; Stata's e(ll_0) -3034.660945075318068), ll without inflation -2887.796657327090088
+
+================ zinb infonly_oim
+
+Negative binomial regression                            Number of obs =  2,000
+                                                        LR chi2(3)    = 190.18
+Dispersion: mean                                        Prob > chi2   = 0.0000
+Log likelihood = -3051.537                              Pseudo R2     = 0.0302
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+            x1 |   .4873742   .0407319    11.97   0.000     .4075412    .5672071
+               |
+            f1 |
+Middle income  |   .2962662   .0925869     3.20   0.001     .1147993    .4777331
+  High income  |   .7342454   .0992092     7.40   0.000     .5397989    .9286918
+               |
+         _cons |  -3.010373   .0638399   -47.16   0.000    -3.135497    -2.88525
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+      /lnalpha |    .783707   .0558731                      .6741979    .8932162
+---------------+----------------------------------------------------------------
+         alpha |   2.189574   .1223382                      1.962458    2.442974
+--------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 2865.52              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.26e-15; against nbreg: b  7.53e-14, V  1.89e-15, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression               Number of obs = 2,000
+Inflation model: logit                                   Nonzero obs   =   888
+                                                         Zero obs      = 1,112
+                                                         LR chi2(0)    =  0.00
+Log likelihood = -3066.479                               Prob > chi2   =     .
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+         _cons |  -2.304797   .0499345   -46.16   0.000    -2.402666   -2.206927
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9958647   .1157916     8.60   0.000     .7689173    1.222812
+               |
+            f1 |
+Middle income  |  -.4333133   .2349313    -1.84   0.065    -.8937702    .0271436
+  High income  |  -1.860988   .4736597    -3.93   0.000    -2.789344   -.9326319
+               |
+         _cons |  -.7491262   .2023989    -3.70   0.000    -1.145821   -.3524317
+---------------+----------------------------------------------------------------
+      /lnalpha |   .4850241   .0837422     5.79   0.000     .3208925    .6491558
+---------------+----------------------------------------------------------------
+         alpha |   1.624214   .1360152                      1.378357    1.913924
+--------------------------------------------------------------------------------
+  polish (zinb ): ziml converged 1, polish steps 0, standardized gradient  1.92e-15; against zinb: b  8.25e-16, V  7.71e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Negative binomial regression                           Number of obs =   2,000
+                                                       LR chi2(0)    =   -0.00
+Dispersion: mean                                       Prob > chi2   =       .
+Log likelihood = -3146.6249                            Pseudo R2     = -0.0000
+
+------------------------------------------------------------------------------
+           y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+       _cons |     -2.595   .0416409   -62.32   0.000    -2.676615   -2.513385
+ln(months~d) |          1  (exposure)
+-------------+----------------------------------------------------------------
+    /lnalpha |   .9987564   .0521311                      .8965813    1.100932
+-------------+----------------------------------------------------------------
+       alpha |   2.714903    .141531                      2.451209    3.006966
+------------------------------------------------------------------------------
+LR test of alpha=0: chibar2(01) = 3709.60              Prob >= chibar2 = 0.000
+  polish (nbreg ): cntml converged 1, polish steps 0, standardized gradient  9.98e-15; against nbreg: b  3.33e-16, V  2.89e-18, ll  0.00e+00
+(results CMD_FIT are active now)
+
+Zero-inflated negative binomial regression              Number of obs =  2,000
+Inflation model: logit                                  Nonzero obs   =    888
+                                                        Zero obs      =  1,112
+                                                        LR chi2(3)    = 173.15
+Log likelihood = -2979.905                              Prob > chi2   = 0.0000
+
+--------------------------------------------------------------------------------
+             y | Coefficient  Std. err.      z    P>|z|     [95% conf. interval]
+---------------+----------------------------------------------------------------
+y              |
+            x1 |   .4699935   .0384818    12.21   0.000     .3945705    .5454166
+               |
+            f1 |
+Middle income  |   .2584427   .0978519     2.64   0.008     .0666565    .4502288
+  High income  |   .5611036   .1002319     5.60   0.000     .3646527    .7575546
+               |
+         _cons |  -2.661368   .0722158   -36.85   0.000    -2.802909   -2.519828
+ln(months_o~d) |          1  (exposure)
+---------------+----------------------------------------------------------------
+inflate        |
+            x2 |   .9744901   .1111142     8.77   0.000     .7567103     1.19227
+               |
+            f1 |
+Middle income  |  -.1822513   .2609033    -0.70   0.485    -.6936123    .3291098
+  High income  |  -.9872649   .3599798    -2.74   0.006    -1.692812   -.2817175
+               |
+         _cons |  -.9618315   .2170788    -4.43   0.000    -1.387298    -.536365
+---------------+----------------------------------------------------------------
+      /lnalpha |   .2386938   .0910373     2.62   0.009     .0602639    .4171236
+---------------+----------------------------------------------------------------
+         alpha |    1.26959     .11558                      1.062117     1.51759
+--------------------------------------------------------------------------------
+  polish (zinb infonly_oim): ziml converged 1, polish steps 0, standardized gradient  1.09e-14; against zinb: b  1.17e-15, V  8.35e-16, ll  0.00e+00
+(results CMD_FIT are active now)
+  ll -2979.905247927415076, ll_0 -3066.478602586389115 (source 1; Stata's e(ll_0) -3066.478602586389115), ll without inflation -3051.537001878869887
+
+. 
+. foreach m in zip zinb {
+  2.     frame F_ref {
+  3.         preserve
+  4.         keep if model == "`m'"
+  5.         compress
+  6.         save "`refdir'/stata_zi_`m'.dta"
+  7.         display as text "wrote `refdir'/stata_zi_`m'.dta: " _N " rows"
+  8.         restore
+  9.     }
+ 10. }
+(6,236 observations deleted)
+  variable family was str8 now str7
+  variable model was str8 now str3
+  variable case was str12 now str11
+  variable term was str40 now str13
+  variable col was str60 now str13
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str20
+  (1,763,681 bytes saved)
+file validation/reference/stata_zi_zip.dta saved
+wrote validation/reference/stata_zi_zip.dta: 5671 rows
+(5,671 observations deleted)
+  variable family was str8 now str7
+  variable model was str8 now str4
+  variable case was str12 now str11
+  variable term was str40 now str13
+  variable col was str60 now str13
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str20
+  (1,933,160 bytes saved)
+file validation/reference/stata_zi_zinb.dta saved
+wrote validation/reference/stata_zi_zinb.dta: 6236 rows
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  6 Nov 2026 10:06:14
+
+. log close zr
+      name:  zr
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/51_stata_zi_reference.log
+  log type:  text
+ closed on:   6 Nov 2026, 10:06:14
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

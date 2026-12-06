@@ -1,0 +1,879 @@
+# clickthrough_tobitreg.yaml
+#
+# The click-through of TOBIT_SPEC.md, Section 7, for Tobit Regression, as data
+# for uitest/run.mjs. Numeric checks name a source on limreg_fit() (or
+# ols_fit() for item 8), never a number, and a text that holds counts or
+# values from the data names an R source (text_source), the message of the
+# same model run headless with raidermetrics::tobitreg(). Items 11 and 12 are
+# truncated regression's (clickthrough_truncatedreg.yaml).
+
+analysis: Tobit Regression
+menu: Econometrics
+spec: TOBIT_SPEC.md, Section 7
+
+# R objects for the sources (read only)
+data:
+  tob: read_omv("data/sim_tobit.omv")
+  msg: 'function(expr) tryCatch({ expr; "no error" }, error = conditionMessage)'
+  notices: 'function(res) unname(vapply(Filter(function(i) inherits(i, "Notice"), res$items), function(n) n$content, ""))'
+  run: 'function(data, ...) raidermetrics::tobitreg(data, dep = "contrib_pct", covs = c("x1", "x2"), factors = "f1", ...)'
+  # every statistic's AMEs or MEMs as tables, for numbers checks (from: the statistic)
+  me: 'function(fit, type) lapply(fit$margins, function(m) m[[type]])'
+  # The computed variables, as jamovi computes them: fz has a level (3) whose
+  # rows are all at 0; xc is positive only on the rows at 0; c10 has 10
+  # clusters
+  tobc: 'local({
+    d <- read_omv("data/sim_tobit.omv");
+    row <- seq_len(nrow(d));
+    transform(d, fzn = factor(ifelse(contrib_pct == 0 & row %% 2 == 0, 3, ifelse(x1 > 0, 2, 1)), levels = 1:3),
+      xc = ifelse(contrib_pct == 0, exp(x2), 0), c10 = cluster_id %% 10 + 1)
+  })'
+  r3d: 'append_rows(tob, contrib_pct = c(0, 15, 7.5), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+
+# The 1.0.0 file saved at X8 from the release build, outside the repository
+legacy:
+  legacy_1_0_0_tobitreg: ../legacy_1_0_0_tobitreg.omv
+  legacy_1_1_0_tobitreg: ../legacy_1_1_0_tobitreg.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_f: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", model = "tobit", lower = 0, upper = 15)
+  u_pc: 'raidermetrics:::limreg_plot_context(u_f, tob, "contrib_pct", c("x1", "x2"), "f1", model = "tobit", lower = 0, upper = 15, stats = "ystar")'
+  u_mp: 'raidermetrics:::plot_margins_data(u_pc, "x1")$rows'
+  lower: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0)
+  two: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15)
+  robust: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "robust")
+  cluster: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "cluster", cluster = "cluster_id")
+  pw_robust: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "robust", weights = "w")
+  pw_cluster: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "cluster", cluster = "cluster_id", weights = "w")
+  upper: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", upper = 15)
+  nocens: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = -10, upper = 100)
+  ols: ols_fit(tob, "contrib_pct", c("x1", "x2"), "f1", seType = "classical")
+  ci90: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, ciWidth = 90)
+  fzn: limreg_fit(tobc, "contrib_pct", c("x1", "x2"), "fzn", "tobit", lower = 0, upper = 15)
+  c10: limreg_fit(tobc, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "cluster", cluster = "c10")
+  ame: me(two, "ame")
+  mem: me(two, "mem")
+  ame_r: me(robust, "ame")
+  r3_add: limreg_fit(r3d, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15)
+  r3_filt: limreg_fit(r3f, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15)
+  r3_nox2: limreg_fit(r3d, "contrib_pct", "x1", "f1", "tobit", lower = 0, upper = 15)
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_fint: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")), marginStats = "xb")'
+  x8_sq: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE, marginStats = "xb")'
+  x8_tr: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, transforms = list(x1 = "ihs"), marginStats = "xb")'
+  x8_hier: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "f1", c("x1", "x2")), marginStats = "xb")'
+  x8_cme: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE, marginStats = "xb")'
+  x8_cmeu: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE, marginStats = "xb")'
+  x8_tests: 'limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE, marginStats = "xb")'
+  x8_legacy: 'limreg_fit(read_omv(legacy("legacy_1_0_0_tobitreg")), "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "robust")'
+  v_legacy: 'limreg_fit(read_omv(legacy("legacy_1_1_0_tobitreg")), "contrib_pct", c("x1", "x2"), "f1", "tobit", lower = 0, upper = 15, seType = "robust", marginStats = "xb", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): pipelines 88, 91, 92
+  # and 93's Stata references for the bundled model censored at 0 and 15; the
+  # CM test's bootstrap p-value from the module's own function (Stata's
+  # bootstrap draws differ: Section 11.3)
+  v_fit: limreg_fit(tob, "contrib_pct", c("x1", "x2"), "f1", model = "tobit", lower = 0, upper = 15)
+  v_dd: raidermetrics:::limreg_diag_design(v_fit, tob, "contrib_pct", c("x1", "x2"), "f1", model = "tobit", lower = 0, upper = 15)
+  v_cm: raidermetrics:::limreg_diag_cm(v_dd, 499L, 12345L)
+  v_cm2: raidermetrics:::limreg_diag_cm(v_dd, 199L, 7L)
+  sth: 'function(quantity, case = "oim", block = "het") st("stata_diag_limreg", family = "limreg", model = "tobit", case = case, spec = "tobit", block = block, quantity = quantity)'
+  stl: 'function(term, quantity) st("stata_diag_linktest", family = "linktest", model = "tobit", case = "oim", spec = "bundled", block = "link", term = term, quantity = quantity)'
+  stg: 'function(block, g, eq, quantity = "b") st("stata_diag_grids", family = "limreg", model = "tobit", case = "oim", spec = "bundled", block = block, eq = eq, term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(term, col, eq, quantity = "b") st("stata_diag_elas", family = "limreg", model = "tobit", case = "oim", spec = "bundled", block = "el_avg", eq = eq, term = term, col = col, quantity = quantity)'
+setups:
+  # The model with both limits: contrib_pct on x1, x2 and f1, censored at 0
+  # (the default) and 15
+  model: &model
+    - open_library: Simulated 401(k) contributions
+    - analysis: Tobit Regression
+    - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+    - checkbox: {Upper limit: true}
+    - text: {Upper value: 15}
+
+items:
+  - id: "1"
+    title: Defaults on Simulated 401(k) contributions, then the upper limit at 15
+    steps:
+      - name: defaults
+        do:
+          - open_library: Simulated 401(k) contributions
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {radio_checked: {seType: oim}}
+          - {number: {table: modelFit, col: N}, source: lower$fit$n}
+          - {number: {table: modelFit, col: Log likelihood}, source: lower$fit$ll}
+          - {number: {table: modelFit, col: AIC}, source: lower$fit$aic}
+          - {number: {table: modelFit, col: BIC}, source: lower$fit$bic}
+          - {number: {table: modelFit, col: "LR χ²"}, source: lower$fit$chi2}
+          - {number: {table: modelFit, col: df}, source: lower$fit$chi2_df}
+          - {number: {table: modelFit, col: p}, source: lower$fit$chi2_p}
+          - {column_hidden: {table: modelFit, col: Clusters}}
+          - {note: modelFit, equals: "Likelihood-ratio test of the slopes against the model with the intercept only, σ estimated again."}
+          - {note: modelFit, equals: "AIC = -2ll + 2p and BIC = -2ll + p ln(N), where p counts the coefficients and σ."}
+          - {visible: censSummary}
+          - {text: {table: censSummary, row: 1, col: Observations}, equals: "At or below 0 (left-censored)"}
+          - {text: {table: censSummary, row: 2, col: Observations}, equals: "Between the limits (uncensored)"}
+          - {number: {table: censSummary, row: 1, col: N}, source: 'lower$summary$n[1]'}
+          - {number: {table: censSummary, row: 1, col: "%"}, source: 'lower$summary$percent[1]'}
+          - {column_hidden: {table: censSummary, col: Weighted %}}
+          - {note: censSummary, equals: "A value at a limit is treated as censored there: the latent value could be anywhere at or beyond the limit."}
+          - numbers: {table: coefs, fit: lower, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate, SE: se, z: z}}
+          - {note: coefs, equals: "contrib_pct* = xb + e, with e normal, mean 0 and standard deviation σ. contrib_pct = 0 when contrib_pct* ≤ 0, and contrib_pct* otherwise. The coefficients are effects on the latent contrib_pct*; Marginal Effects gives the effects on contrib_pct itself."}
+          - {note: coefs, equals: "Model-based standard errors, from the observed information of the coefficients and ln σ together. They assume that the model holds: e normal with a constant variance. z tests and normal-based confidence intervals."}
+          - {note: coefs, equals: "Reference level of f1: Low income."}
+          - {visible: scale}
+          - {number: {table: scale, row: ln σ, col: Estimate}, source: 'lower$scale$estimate[1]'}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'lower$scale$estimate[2]'}
+          - {number: {table: scale, row: "σ", col: SE}, source: 'lower$scale$se[2]'}
+          - {number: {table: scale, row: "σ", col: Upper}, source: 'lower$scale$upper[2]'}
+          - {note: scale, equals: "σ is the standard deviation of e in the latent model. Its standard error is by the delta method, and its interval is exp() of ln σ's."}
+          - {hidden: meXb}
+          - {hidden: meYstar}
+          - {hidden: meE}
+          - {hidden: mePr}
+          - {hidden: meCompare}
+          - {collapsed: Marginal Effects}
+          - {disabled: Upper value}
+          - {notice_count: 0}
+      - name: the upper limit on at 15
+        do: [{checkbox: {Upper limit: true}}, {text: {Upper value: 15}}]
+        check:
+          - {enabled: Upper value}
+          - {text: {table: censSummary, row: 3, col: Observations}, equals: "At or above 15 (right-censored)"}
+          - {number: {table: censSummary, row: 1, col: N}, source: 'two$summary$n[1]'}
+          - {number: {table: censSummary, row: 2, col: N}, source: 'two$summary$n[2]'}
+          - {number: {table: censSummary, row: 3, col: N}, source: 'two$summary$n[3]'}
+          - {number: {table: censSummary, row: 3, col: "%"}, source: 'two$summary$percent[3]'}
+          - numbers: {table: coefs, fit: two, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log likelihood}, source: two$fit$ll}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'two$scale$estimate[2]'}
+          - {note: coefs, equals: "contrib_pct* = xb + e, with e normal, mean 0 and standard deviation σ. contrib_pct = 0 when contrib_pct* ≤ 0, 15 when contrib_pct* ≥ 15, and contrib_pct* otherwise. The coefficients are effects on the latent contrib_pct*; Marginal Effects gives the effects on contrib_pct itself."}
+
+  - id: "2"
+    title: Each standard-error type
+    steps:
+      - name: robust
+        do: [*model, {radio: {seType: robust}}]
+        check:
+          - {radio_checked: {seType: robust}}
+          - numbers: {table: coefs, fit: robust, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'robust$scale$se[1]'}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: "LR χ²"}}
+          - {note: modelFit, equals: "Wald test of the slopes using the selected standard errors, χ² on the number of slopes."}
+          - {note: coefs, equals: "Robust standard errors, with the small-sample adjustment n/(n - 1). They do not need the variance to be right, but the estimates themselves need the normal model with a constant variance: if it fails, the coefficients are biased whichever standard errors are chosen. They assume independent observations; for grouped observations choose Clustered. z tests and normal-based confidence intervals."}
+      - name: clustered on cluster_id
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - {radio_checked: {seType: cluster}}
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: "σ", col: SE}, source: 'cluster$scale$se[2]'}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: cluster$fit$chi2}
+          - {note: coefs, equals: "Cluster-robust standard errors by cluster_id, with the adjustment G/(G - 1). They allow correlation within clusters but assume independent clusters, and, like robust standard errors, they do not correct the estimates if the normal model fails. z tests and normal-based confidence intervals."}
+          - {note: modelFit, equals: "With few clusters, or clusters of very different sizes, the clustered test can reject too often even when the hypothesis is true. Treat a p-value close to the cutoff with caution."}
+          - {notice_count: 0}
+
+  - id: "3"
+    title: Probability weights
+    steps:
+      - name: weights with model-based, the default
+        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - {error: "Probability weights require Robust or Clustered standard errors."}
+      - name: weighted robust
+        do: [{radio: {seType: robust}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
+          - {number: {table: modelFit, col: "Wald χ²"}, source: pw_robust$fit$chi2}
+          - {column_hidden: {table: modelFit, col: AIC}}
+          - {column_hidden: {table: modelFit, col: BIC}}
+          - {note: modelFit, equals: "AIC and BIC are not shown with probability weights: they need a true likelihood."}
+          - {note: modelFit, equals: "With probability weights the log likelihood is a log pseudolikelihood: it is not a true likelihood."}
+          - {column_visible: {table: censSummary, col: Weighted %}}
+          - {number: {table: censSummary, row: 1, col: Weighted %}, source: 'pw_robust$summary$w_percent[1]'}
+          - {note: censSummary, equals: "Weighted % weights each row by w (probability weights)."}
+          - {note: coefs, contains: "Estimates are weighted by w (probability weights)."}
+      - name: weighted clustered
+        do: [{assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, "f1: Middle income"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'pw_cluster$scale$se[1]'}
+
+  - id: "4"
+    title: The marginal effects, one table per statistic, and the comparison
+    steps:
+      - name: the observed mean alone
+        do: [*model, {expand: Marginal Effects}, {checkbox: {"Observed mean, E(y)": true}}]
+        check:
+          - {visible: meYstar}
+          - {hidden: meXb}
+          - {hidden: meCompare}
+          - {table_title: meYstar, equals: "Marginal Effects on the Observed Mean, E(contrib_pct)"}
+          - numbers: {table: meYstar, fit: ame, from: ystar, rows: [x1, x2, "f1: Middle income", "f1: High income"], cols: {Effect: estimate, SE: se, z: z}}
+          - {note: meYstar, equals: "The average over the rows of each covariate's derivative and each factor level's change from the reference level, with delta-method standard errors and z tests."}
+          - {note: meYstar, equals: "E(contrib_pct), with censored values counted at their limits."}
+          - {note: meYstar, equals: "Model-based standard errors, from the observed information of the coefficients and ln σ together. They assume that the model holds: e normal with a constant variance. z tests and normal-based confidence intervals."}
+      - name: all four statistics
+        do: [{checkbox: {"Latent mean, E(y*)": true, "Mean between the limits, E(y | a < y < b)": true, "Probability between the limits, Pr(a < y < b)": true}}]
+        check:
+          - {visible: meXb}
+          - {visible: meE}
+          - {visible: mePr}
+          - {visible: meCompare}
+          - {table_title: meXb, equals: "Marginal Effects on the Latent Mean, E(contrib_pct*)"}
+          - {table_title: meE, equals: "Marginal Effects on the Mean Between the Limits, E(contrib_pct | 0 < contrib_pct < 15)"}
+          - {table_title: mePr, equals: "Marginal Effects on the Probability Between the Limits, Pr(0 < contrib_pct < 15)"}
+          - numbers: {table: meXb, fit: ame, from: xb, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meE, fit: ame, from: e, rows: [x1, x2, "f1: High income"], cols: {Effect: estimate, SE: se, Lower: lower}}
+          - numbers: {table: mePr, fit: ame, from: pr, rows: [x1, x2, "f1: Middle income"], cols: {Effect: estimate, SE: se, p: p}}
+          - numbers: {table: meCompare, fit: ame, from: xb, rows: [x1, x2], cols: {Latent mean: estimate}}
+          - numbers: {table: meCompare, fit: ame, from: ystar, rows: [x1, "f1: High income"], cols: {"E(y)": estimate}}
+          - numbers: {table: meCompare, fit: ame, from: e, rows: [x2], cols: {"E(y | a < y < b)": estimate}}
+          - numbers: {table: meCompare, fit: ame, from: pr, rows: [x1, "f1: Middle income"], cols: {"Pr(a < y < b)": estimate}}
+          - {note: meCompare, equals: "One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies between the limits, and each is in its own units. The standard errors and tests are in each statistic's table."}
+          - {note: meCompare, equals: "Average marginal effects."}
+          - {note: mePr, equals: "Pr(0 < contrib_pct < 15), the chance of being uncensored."}
+      - name: at the means
+        do: [{select: {Evaluated: At the means (MEM)}}]
+        watch: [coefs, modelFit]
+        check:
+          - numbers: {table: meYstar, fit: mem, from: ystar, rows: [x1, "f1: High income"], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meE, fit: mem, from: e, rows: [x2], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: meCompare, fit: mem, from: pr, rows: [x1], cols: {"Pr(a < y < b)": estimate}}
+          - {note: meE, equals: "The value at the means of the covariates and the proportions of each factor level of each covariate's derivative and each factor level's change from the reference level, with delta-method standard errors and z tests."}
+          - {note: meCompare, equals: "Marginal effects at the means."}
+          - {no_blank: [coefs, modelFit]}
+      - name: robust, the effects follow
+        do: [{select: {Evaluated: Averaged over the rows (AME)}}, {radio: {seType: robust}}]
+        check:
+          - numbers: {table: meYstar, fit: ame_r, from: ystar, rows: [x1], cols: {Effect: estimate, SE: se}}
+          - numbers: {table: mePr, fit: ame_r, from: pr, rows: [x2], cols: {SE: se}}
+      - name: one statistic left, then none
+        do: [{checkbox: {"Latent mean, E(y*)": false, "Observed mean, E(y)": false, "Mean between the limits, E(y | a < y < b)": false}}]
+        check:
+          - {visible: mePr}
+          - {hidden: meCompare}
+          - {hidden: meXb}
+      - name: all off
+        do: [{checkbox: {"Probability between the limits, Pr(a < y < b)": false}}]
+        check:
+          - {hidden: mePr}
+          - {hidden: meYstar}
+          - {hidden: meCompare}
+          - {no_error: true}
+
+  - id: "5"
+    title: The scale and the summary off and on
+    steps:
+      - name: model
+        do: [*model]
+        check:
+          - {visible: scale}
+      - name: off
+        do: [{checkbox: {"Scale (σ)": false, Censoring summary: false}}]
+        watch: [coefs, modelFit]
+        check:
+          - {hidden: scale}
+          - {hidden: censSummary}
+          - {no_blank: [coefs, modelFit]}
+          - numbers: {table: coefs, fit: two, from: coefs, rows: [x1], cols: {Estimate: estimate}}
+      - name: on again
+        do: [{checkbox: {"Scale (σ)": true, Censoring summary: true}}]
+        check:
+          - {visible: scale}
+          - {visible: censSummary}
+          - {number: {table: scale, row: "σ", col: Estimate}, source: 'two$scale$estimate[2]'}
+          - {number: {table: censSummary, row: 3, col: N}, source: 'two$summary$n[3]'}
+
+  - id: "6"
+    title: The limits
+    steps:
+      - name: both off
+        do: [*model, {checkbox: {Lower limit: false, Upper limit: false}}]
+        check:
+          - {error: "Set a lower limit, an upper limit or both. Without a limit nothing is censored, and the model is linear regression."}
+          - {disabled: Lower value}
+      - name: the wrong order
+        do: [{checkbox: {Lower limit: true, Upper limit: true}}, {text: {Lower value: 15, Upper value: 0}}]
+        check:
+          - {error: "The lower limit (15) must be below the upper limit (0)."}
+      - name: the upper limit only
+        do: [{checkbox: {Lower limit: false}}, {text: {Upper value: 15}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: upper, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {text: {table: censSummary, row: 1, col: Observations}, equals: "Between the limits (uncensored)"}
+          - {text: {table: censSummary, row: 2, col: Observations}, equals: "At or above 15 (right-censored)"}
+          - {number: {table: censSummary, row: 2, col: N}, source: 'upper$summary$n[2]'}
+          - {note: coefs, equals: "contrib_pct* = xb + e, with e normal, mean 0 and standard deviation σ. contrib_pct = 15 when contrib_pct* ≥ 15, and contrib_pct* otherwise. The coefficients are effects on the latent contrib_pct*; Marginal Effects gives the effects on contrib_pct itself."}
+
+  - id: "7"
+    title: Values beyond a limit
+    steps:
+      - name: the lower limit at 1
+        do:
+          - open_library: Simulated 401(k) contributions
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+          - text: {Lower value: 1}
+        check:
+          - {error: from_source, text_source: 'msg(run(tob, lower = 1))'}
+
+  - id: "8"
+    title: No row at a limit, and the coefficients of Linear Regression
+    steps:
+      - name: limits -10 and 100
+        do: [*model, {text: {Lower value: -10, Upper value: 100}}]
+        check:
+          - {no_error: true}
+          - {notice: "No observation of 'contrib_pct' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of σ, so they are smaller than OLS's by the factor √((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression.", type: info}
+          - numbers: {table: coefs, fit: nocens, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+          - numbers: {table: coefs, fit: ols, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate}}
+          - {number: {table: censSummary, row: 2, col: N}, source: 'nocens$summary$n[2]'}
+
+  - id: "9"
+    title: A factor level all at 0
+    steps:
+      - name: fzn's level 3
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: fz, formula: "IF(contrib_pct == 0, IF(ROW() % 2 == 0, 3, IF(x1 > 0, 2, 1)), IF(x1 > 0, 2, 1))"}
+          - copy_to_data: {from: fz, name: fzn, measure: nominal}
+          - reorder_levels: {column: fzn, order: ["1", "2", "3"]}
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [fzn]}
+          - checkbox: {Upper limit: true}
+          - text: {Upper value: 15}
+        check:
+          - {no_error: true}
+          - {notice: from_source, text_source: 'notices(raidermetrics::tobitreg(tobc, dep = "contrib_pct", covs = c("x1", "x2"), factors = "fzn", upperOn = TRUE, upper = 15))', type: warning}
+          - {notice_count: 1}
+          - {text: {table: coefs, row: "fzn: 3", col: Estimate}, equals: omitted}
+          - numbers: {table: coefs, fit: fzn, from: coefs, rows: [x1, "fzn: 2", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "10"
+    title: A covariate that splits the censored rows off
+    steps:
+      - name: xc
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: xc, formula: "IF(contrib_pct == 0, EXP(x2), 0)"}
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2, xc], Factors: [f1]}
+        check:
+          - {error: from_source, text_source: 'msg(raidermetrics::tobitreg(tobc, dep = "contrib_pct", covs = c("x1", "x2", "xc"), factors = "f1"))'}
+
+  - id: "13"
+    title: Confidence level 90%, and the interval off
+    steps:
+      - name: 90%
+        do: [*model, {expand: Marginal Effects}, {checkbox: {"Observed mean, E(y)": true}}, {text: {Confidence level: 90}}]
+        check:
+          - numbers: {table: coefs, fit: ci90, from: coefs, rows: [x1, "f1: High income"], cols: {Lower: lower, Upper: upper}}
+          - {number: {table: scale, row: "σ", col: Lower}, source: 'ci90$scale$lower[2]'}
+          - {number: {table: scale, row: ln σ, col: Upper}, source: 'ci90$scale$upper[1]'}
+          - {number: {table: meYstar, row: x2, col: Lower}, source: 'ci90$margins$ystar$ame$lower[2]'}
+      - name: interval off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs, scale, modelFit]
+        check:
+          - {disabled: Confidence level}
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {column_hidden: {table: scale, col: Upper}}
+          - {column_hidden: {table: meYstar, col: Lower}}
+          - {no_blank: [coefs, scale, modelFit]}
+
+  - id: "14"
+    title: Few clusters
+    steps:
+      - name: ten clusters
+        do:
+          - open_library: Simulated 401(k) contributions
+          - compute: {name: c10, formula: "cluster_id % 10 + 1"}
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [c10]}
+          - checkbox: {Upper limit: true}
+          - text: {Upper value: 15}
+          - radio: {seType: cluster}
+        check:
+          - {notice: "There are only 10 clusters. With fewer than 30 clusters, clustered standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution.", type: warning}
+          - {number: {table: modelFit, col: Clusters}, source: c10$fit$n_clusters}
+          - numbers: {table: coefs, fit: c10, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "15"
+    title: Data-level weights
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated 401(k) contributions
+          - data_weights: w
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+          - checkbox: {Upper limit: true}
+          - text: {Upper value: 15}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: two$fit$n}
+          - numbers: {table: coefs, fit: two, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "16"
+    title: Syntax mode, run in R
+    steps:
+      - name: syntax run
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {"Observed mean, E(y)": true}
+          - syntax_mode: true
+        check:
+          - {syntax: "raidermetrics::tobitreg(", contains: "lowerOn = TRUE"}
+          - {syntax: "raidermetrics::tobitreg(", contains: "upper = 15"}
+          - {syntax: "raidermetrics::tobitreg(", contains: "meYstar = TRUE"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: coefs, row: '"cov:x1"', col: est, source: 'cf(two, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: '"cov:x1"', col: se, source: 'cf(two, "coefs", "x1", "se")'}
+                - {table: coefs, row: '"fac:2:f1:High income"', col: est, source: 'cf(two, "coefs", "f1: High income", "estimate")'}
+                - {table: scale, row: 2, col: est, source: 'two$scale$estimate[2]'}
+                - {table: modelFit, row: 1, col: ll, source: two$fit$ll}
+                - {table: modelFit, row: 1, col: chi2, source: two$fit$chi2}
+                - {table: meYstar, row: '"cov:x2"', col: est, source: 'cf(ame, "ystar", "x2", "estimate")'}
+                - {table: meYstar, row: '"cov:x2"', col: se, source: 'cf(ame, "ystar", "x2", "se")'}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::tobitreg(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {Heteroskedasticity test: true}}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true, "Semi-elasticity (dy/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::tobitreg(", contains: "hetTest = TRUE"}
+          - syntax_run:
+              data: data/sim_tobit.omv
+              numbers:
+                - {table: hetTest, row: 1, col: chi2, source: 'sth("lr")'}
+                - {table: elXb, row: 1, col: est, source: 'ste("x1", "dyex", "xb")'}
+
+  - id: "17"
+    title: Save and reopen
+    steps:
+      - name: saved
+        do: [*model, {radio: {seType: robust}}, {expand: Marginal Effects}, {checkbox: {"Observed mean, E(y)": true, "Probability between the limits, Pr(a < y < b)": true}}]
+        check:
+          - {no_error: true}
+          - {visible: meCompare}
+      # The save in a step of its own, after the analysis has settled: the
+      # file holds the results jamovi shows when it is saved
+      - name: save
+        do: [{save_as: tobitreg_saved.omv}]
+        check:
+          - {title_contains: tobitreg_saved}
+      - name: reopened
+        do: [{reopen: tobitreg_saved.omv}]
+        check:
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'cf(robust, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'cf(robust, "coefs", "x1", "se")'}
+          - {number: {table: scale, row: ln σ, col: SE}, source: 'robust$scale$se[1]'}
+          - {number: {table: meYstar, row: x2, col: SE}, source: 'cf(ame_r, "ystar", "x2", "se")'}
+          - {number: {table: meCompare, row: x1, col: "Pr(a < y < b)"}, source: 'cf(ame_r, "pr", "x1", "estimate")'}
+      - name: the options restored
+        do: [{edit_analysis: Tobit Regression}]
+        check:
+          - {radio_checked: {seType: robust}}
+
+  - id: "18"
+    title: The Data Library
+    steps:
+      - name: library entries
+        do: [{show_library: true}]
+        check:
+          - {library: [Simulated OLS data, Simulated binary data, Simulated ordinal data, Simulated multinomial data, Simulated stock shares, Simulated late payments, Simulated 401(k) contributions, Simulated advisory clients]}
+      - name: Simulated 401(k) contributions
+        do: [{open_library: Simulated 401(k) contributions}]
+        check:
+          - {columns: [contrib_pct, contrib_lo, contrib_hi, x1, x2, f1, cluster_id, w]}
+          - {measure: contrib_pct, equals: continuous}
+          - {measure: contrib_lo, equals: continuous}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+      - name: Simulated advisory clients
+        do: [{open_library: Simulated advisory clients}]
+        check:
+          - {columns: [assets_k, x1, x2, f1, cluster_id, w]}
+          - {measure: assets_k, equals: continuous}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+
+  - id: "19"
+    title: Everything on (timed)
+    steps:
+      - name: every table on, model-based
+        do:
+          - *model
+          - expand: Marginal Effects
+          - checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true, "Mean between the limits, E(y | a < y < b)": true, "Probability between the limits, Pr(a < y < b)": true}
+        check:
+          - {visible: meCompare}
+          - numbers: {table: mePr, fit: ame, from: pr, rows: [x2], cols: {Effect: estimate, SE: se}}
+      - name: robust, timed from the click
+        do: [{radio: {seType: robust}}]
+        timed: true
+        check:
+          - {timing: true}
+          - numbers: {table: meYstar, fit: ame_r, from: ystar, rows: [x1], cols: {Effect: estimate, SE: se}}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated 401(k) contributions
+          - rename: {x1: "x one"}
+          - analysis: Tobit Regression
+          - assign: {Dependent Variable: [contrib_pct], Covariates: ["x one", x2], Factors: [f1]}
+          - checkbox: {Upper limit: true}
+          - text: {Upper value: 15}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: two$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(two, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(two, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {contrib_pct: 0, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {contrib_pct: 15, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {contrib_pct: 7.5, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: contrib_pct}]
+        check:
+          - {error: "Argument 'dep' contains 'contrib_pct' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [contrib_pct]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(tob$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true}}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "\u03C7\u00B2"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_tobitreg reopened
+        do: [{open_legacy: legacy_1_0_0_tobitreg}, {edit_analysis: Tobit Regression}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b), the model censored at
+  # 0 and 15. The 1.1.0 file (V9) is V7's
+  - id: "V1"
+    title: 1.2.0, the heteroskedasticity test, LR then Wald (robust)
+    steps:
+      - name: model-based, the LR form
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: Diagnostics}, {checkbox: {Heteroskedasticity test: true}}]
+        check:
+          - {text: {table: hetTest, row: 1, col: Test}, equals: Likelihood ratio}
+          - {number: {table: hetTest, row: 1, col: "χ²"}, source: 'sth("lr")'}
+          - {number: {table: hetTest, row: 1, col: df}, source: 'sth("df")'}
+          - {number: {table: hetTest, row: 1, col: p}, source: 'sth("p")'}
+          - {note: hetTest, equals: "Against σ varying with the predictors, σᵢ = σ exp(zᵢ′γ). Unlike linear regression, Tobit estimates are inconsistent when σ is not constant."}
+      - name: robust, the Wald form
+        do: [{radio: {seType: robust}}]
+        check:
+          - {text: {table: hetTest, row: 1, col: Test}, equals: Wald}
+          - {number: {table: hetTest, row: 1, col: "χ²"}, source: 'sth("chi2", case = "robust")'}
+          - {number: {table: hetTest, row: 1, col: p}, source: 'sth("p", case = "robust")'}
+  - id: "V2"
+    title: 1.2.0, the normality test, the bootstrap at the default replicates and seed
+    steps:
+      - name: the CM test ticked
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: Diagnostics}, {checkbox: {"Normality test (conditional moment)": true}}]
+        check:
+          - {number: {table: cmTest, row: 1, col: CM}, source: 'sth("cm", block = "cm")'}
+          - {number: {table: cmTest, row: 1, col: B}, source: 'v_cm$B'}
+          - {number: {table: cmTest, row: 1, col: p (bootstrap)}, source: 'v_cm$p'}
+          - {note: cmTest, equals: "Third and fourth moments of the errors against the normal model. The p-value is from a parametric bootstrap with 499 replicates (seed 12345); the asymptotic χ² p-value rejects too often in samples of ordinary size."}
+          - {note: cmTest, equals: "Unlike linear regression, Tobit estimates are inconsistent when the errors are not normal."}
+  - id: "V3"
+    title: 1.2.0, a changed seed and B, the CM table clears, the other tables do not
+    steps:
+      - name: the CM test and the heteroskedasticity test
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: Diagnostics}, {checkbox: {Heteroskedasticity test: true, "Normality test (conditional moment)": true}}]
+        check:
+          - {number: {table: cmTest, row: 1, col: p (bootstrap)}, source: 'v_cm$p'}
+      - name: 199 replicates, seed 7
+        do: [{text: {Bootstrap replicates: 199, Seed: 7}}]
+        watch: [cmTest, hetTest, coefs]
+        check:
+          - {number: {table: cmTest, row: 1, col: B}, source: 'v_cm2$B'}
+          - {number: {table: cmTest, row: 1, col: p (bootstrap)}, source: 'v_cm2$p'}
+          - {number: {table: hetTest, row: 1, col: "χ²"}, source: 'sth("lr")', kept: true}
+          - {no_blank: [hetTest, coefs]}
+  - id: "V4"
+    title: 1.2.0, clustered SEs, the CM row blank
+    steps:
+      - name: clustered by cluster_id
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {radio: {seType: cluster}}, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {expand: Diagnostics}, {checkbox: {"Normality test (conditional moment)": true}}]
+        check:
+          - {text: {table: cmTest, row: 1, col: CM}, equals: ""}
+          - {visible: cmTest}
+  - id: "V5"
+    title: 1.2.0, the link test
+    steps:
+      - name: the link test ticked
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: Diagnostics}, {checkbox: {Link test: true}}]
+        check:
+          - {number: {table: linkTest, row: Linear predictor, col: Estimate}, source: 'stl("_hat", "b")'}
+          - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stl("_hatsq", "stat")'}
+  - id: "V6"
+    title: 1.2.0, the margins plot, each statistic
+    steps:
+      - name: the latent mean
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, "xb")'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "xb", "se")'}
+      - name: the observed mean
+        do: [{select: {Statistic: Observed mean}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1, "ystar")'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "ystar", "se")'}
+      - name: the mean between the limits
+        do: [{select: {Statistic: Mean between the limits}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 25, col: Estimate}, source: 'stg("mp", 25, "e")'}
+      - name: the probability between the limits
+        do: [{select: {Statistic: Probability between the limits}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 25, col: Estimate}, source: 'stg("mp", 25, "pr")'}
+          - {number: {table: mpTable, row: 25, col: SE}, source: 'stg("mp", 25, "pr", "se")'}
+  - id: "V7"
+    title: 1.2.0, the effect plot, the latent mean then the observed mean
+    steps:
+      - name: x1 across x2, the latent mean
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "xb")'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "xb", "se")'}
+      - name: the observed mean
+        do: [{select: {"Statistic#2": Observed mean}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1, "ystar")'}
+          - {number: {table: epTable, row: 50, col: Effect}, source: 'stg("ep", 50, "ystar")'}
+  - id: "V8"
+    title: 1.2.0, the elasticities of each statistic ticked
+    steps:
+      - name: the latent and observed means, the three kinds
+        do: [*model, {checkbox: {Upper limit: true}}, {text: {Upper value: 15}}, {expand: "Marginal Effects"}, {checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true, Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {table_title: elXb, equals: "Average Elasticities of the Latent Mean, E(contrib_pct*)"}
+          - {table_title: elYstar, equals: "Average Elasticities of the Observed Mean, E(contrib_pct)"}
+          - {number: {table: elXb, row: [x1, dy/ex], col: Estimate}, source: 'ste("x1", "dyex", "xb")'}
+          - {number: {table: elXb, row: [x2, dy/ex], col: SE}, source: 'ste("x2", "dyex", "xb", "se")'}
+          - {text: {table: elXb, row: [x1, ey/ex], col: Estimate}, equals: ""}
+          - {number: {table: elYstar, row: [x1, ey/ex], col: Estimate}, source: 'ste("x1", "eyex", "ystar")'}
+          - {number: {table: elYstar, row: [x2, ey/dx], col: SE}, source: 'ste("x2", "eydx", "ystar", "se")'}
+          - {hidden: elE}
+  - id: "V9"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_tobitreg reopened
+        do: [{open_legacy: legacy_1_1_0_tobitreg}, {edit_analysis: Tobit Regression}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: "\u03C7\u00B2"}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: hetTest}
+          - {hidden: cmTest}
+          - {hidden: linkTest}
+          - {hidden: elXb}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, the linear prediction saved
+    steps:
+      - name: Linear prediction ticked
+        do: [*model, {expand: Save}, {checkbox: {Linear prediction: true}}]
+        check:
+          - column:
+              name: Linear prediction (contrib_pct)
+              rows: {1: 'at_row(u_f, 1)', 2000: 'at_row(u_f, 2000)'}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data (the observed mean)
+    steps:
+      - name: the margins plot of E(y) on x1, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {select: {Statistic: Observed mean}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Tobit Regression"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Tobit Regression"
+          - columns: [x1, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 50: 'u_mp$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_mp$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated 401(k) contributions

@@ -1,0 +1,1058 @@
+# clickthrough_ols.yaml
+#
+# The click-through of PILOT_SPEC.md, Section 6 (items 1 to 22), as data for
+# uitest/run.mjs. The format is that of clickthrough_binreg.yaml: steps of
+# actions (do) and checks (check); numeric checks name a source (ols_fit(),
+# or st() on a Stata reference file), which uitest/expected.R evaluates.
+# Items 1 to 14 predate the bundled data and ran on the simulated data; here
+# they use "Simulated OLS data" from the Data Library, whose y, x1, x2, f1 and
+# cluster_id are those data (PILOT_SPEC.md, Section 5, Phase 7 item 4).
+
+analysis: Linear Regression (Robust SE)
+menu: Econometrics
+spec: PILOT_SPEC.md, Section 6
+
+data:
+  ols: read_omv("data/sim_ols.omv")
+  r3d: 'append_rows(ols, y = c(1.5, 2.5, -1), x1 = c(0.25, -0.75, 1.5), x2 = c(-0.5, 1.25, 0), f1 = c("Low income", "High income", "Middle income"))'
+  r3f: keep_rows(r3d, x1 > 0)
+
+legacy:
+  legacy_1_0_0_ols: ../legacy_1_0_0_ols.omv
+  legacy_1_1_0_ols: ../legacy_1_1_0_ols.omv
+  ols_0.1.0: ../clickthrough_test.omv
+
+fits:
+  # 1.4.0's items U1 and U2 (IMPROVEMENTS_SPEC.md, Section 11.4; U4's targeted items for the
+  # new controls): the Output columns placed by the fit's positions (per_row(), at_row()),
+  # and the plot's data set from the plot context the analysis builds
+  u_d: 'local({ d <- ols; d$x1[4] <- NA; d$w[3] <- 0; d })'
+  u_kr: kept_rows(u_d, x2 <= 2)
+  u_f: ols_fit(keep_rows(u_d, x2 <= 2), "y", c("x1", "x2"), "f1", weights = "w")
+  u_f1: ols_fit(keep_rows(u_d, x2 <= 2), "y", "x1", "f1", weights = "w")
+  u_mp: 'raidermetrics:::plot_margins_data(v_pc, "x1")$rows'
+  # 1.4.0's item U4 (D-6, IMPROVEMENTS_SPEC.md, Section 9.3; written in U5): cluster_id missing
+  # at rows 1 to 50, which only Clustered drops; the normality tests on each sample
+  u_dd: 'local({ d <- ols; d$cluster_id[1:50] <- NA; d })'
+  u_dr: ols_fit(u_dd, "y", c("x1", "x2"), "f1", cluster = "cluster_id")
+  u_dc: ols_fit(u_dd, "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  u_nr: 'raidermetrics:::ols_diag_normality(raidermetrics:::ols_diag_design(u_dr, u_dd, "y", c("x1", "x2"), "f1", cluster = "cluster_id"))'
+  u_nc: 'raidermetrics:::ols_diag_normality(raidermetrics:::ols_diag_design(u_dc, u_dd, "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id"))'
+  hc1: ols_fit(ols, "y", c("x1", "x2"), "f1")
+  classical: ols_fit(ols, "y", c("x1", "x2"), "f1", seType = "classical")
+  hc3: ols_fit(ols, "y", c("x1", "x2"), "f1", seType = "hc3")
+  cluster: ols_fit(ols, "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")
+  intercept_only: ols_fit(ols, "y")
+  missing_x1: ols_fit(edit(ols, "x1", 1:3, NA), "y", c("x1", "x2"), "f1")
+  coded_dep: ols_fit(ols, "cluster_id", c("x1", "x2"), "f1")
+  few_clusters: ols_fit(ols, "y", c("x1", "x2"), seType = "cluster", cluster = "f1")
+  pw_hc1: ols_fit(ols, "y", c("x1", "x2"), "f1", weights = "w")
+  pw_cluster: ols_fit(ols, "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  pw_edges: ols_fit(edit(edit(edit(ols, "w", 1:3, NA), "w", 4:6, 0), "w", 7:9, -1), "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", weights = "w")
+  # The 0.1.0 file is the Phase 5 file, saved with renamed variables
+  legacy_010: ols_fit(read_omv(legacy("ols_0.1.0")), "log salário", c("Ålder ü", "x2"), seType = "cluster", cluster = "Région")
+  r3_add: ols_fit(r3d, "y", c("x1", "x2"), "f1")
+  r3_filt: ols_fit(r3f, "y", c("x1", "x2"), "f1")
+  r3_nox2: ols_fit(r3d, "y", "x1", "f1")
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8): terms, transformations, conditional effects, turning points, tests
+  x8_int: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  x8_fint: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"), c("x1", "f1")))'
+  x8_sq: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x1")), turningPoints = TRUE)'
+  x8_tr: 'ols_fit(ols, "y", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"))'
+  x8_hier: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "f1", c("x1", "x2")))'
+  x8_cme: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), cmeDiff = TRUE)'
+  x8_cmeu: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2", values = c(-1, 0, 1)), cmeDiff = TRUE)'
+  x8_tests: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), termTests = TRUE, varTests = TRUE)'
+  x8_legacy: 'ols_fit(read_omv(legacy("legacy_1_0_0_ols")), "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id")'
+  v_legacy: 'ols_fit(read_omv(legacy("legacy_1_1_0_ols")), "y", c("x1", "x2"), "f1", seType = "cluster", cluster = "cluster_id", modelTerms = list("x1", "x2", "f1", c("x1", "x2")), cme = list(focal = "x1", moderator = "x2"), termTests = TRUE, varTests = TRUE)'
+  x8_try: 'ols_fit(ols, "y", c("x1", "x2"), "f1", transforms = list(x1 = "ihs"), depTransform = "ihs")'
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b). The bundled model's
+  # diagnostics, grids and elasticities from pipelines 87, 92 and 93's Stata
+  # references (st()); the settings those do not cover from the module's own
+  # functions on the same fit (raidermetrics:::, as the headless tests do)
+  v_fit: ols_fit(ols, "y", c("x1", "x2"), "f1")
+  v_pc: raidermetrics:::ols_plot_context(v_fit, ols, "y", c("x1", "x2"), "f1")
+  v_int: 'ols_fit(ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2")))'
+  v_vifint: 'raidermetrics:::ols_diag_vif(raidermetrics:::ols_diag_design(v_int, ols, "y", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1", c("x1", "x2"))))'
+  v_mpf: 'raidermetrics:::plot_margins_data(v_pc, "x1", lines = "f1")$rows'
+  v_mpz: 'raidermetrics:::plot_margins_data(v_pc, "x1", lines = "x2", lineValues = c(-1, 1))$rows'
+  v_mpc: 'raidermetrics:::plot_margins_data(v_pc, "x1", range = "custom", min = -10, max = 10)$rows'
+  v_epc: 'raidermetrics:::plot_effect_data(v_pc, "x1", "x2", range = "custom", min = -1, max = 1)$rows'
+  v_epf: 'raidermetrics:::plot_effect_data(v_pc, "f1", "x2")$rows'
+  v_epm: 'raidermetrics:::plot_effect_data(v_pc, "x2", "f1")$rows'
+  v_elm: 'raidermetrics:::el_compute(v_pc, at = "means", df = v_pc$df)$table'
+  sto: 'function(block, quantity, term = "", case = "classical") st("stata_diag_ols", family = "linear", model = "ols", case = case, spec = "bundled", block = block, term = term, quantity = quantity)'
+  stg: 'function(block, g, quantity = "b", case = "hc1") st("stata_diag_grids", family = "linear", model = "ols", case = case, spec = "bundled", block = block, eq = "", term = sprintf("g%02d", g), col = "", quantity = quantity)'
+  ste: 'function(block, term, col, quantity = "b") st("stata_diag_elas", family = "linear", model = "ols", case = "hc1", spec = "bundled", block = block, eq = "", term = term, col = col, quantity = quantity)'
+setups:
+  model: &model
+    - open_library: Simulated OLS data
+    - analysis: Linear Regression (Robust SE)
+    - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1]}
+  weighted: &weighted
+    - open_library: Simulated OLS data
+    - analysis: Linear Regression (Robust SE)
+    - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (Robust and Clustered SEs only): [w]}
+
+items:
+  - id: "1"
+    title: The simulated data match the Stata output (Robust (HC1), the default)
+    steps:
+      - name: defaults
+        do: *model
+        check:
+          - {number: {table: modelFit, col: N}, source: 'st("stata_ols_hc1", quantity = "N")'}
+          - {number: {table: modelFit, col: "R²"}, source: 'st("stata_ols_hc1", quantity = "r2")'}
+          - {number: {table: modelFit, col: "Adjusted R²"}, source: 'st("stata_ols_hc1", quantity = "r2_a")'}
+          - {number: {table: modelFit, col: Root MSE}, source: 'st("stata_ols_hc1", quantity = "rmse")'}
+          - {number: {table: modelFit, col: F}, source: 'st("stata_ols_hc1", quantity = "F")'}
+          - {number: {table: modelFit, col: df1}, source: 'st("stata_ols_hc1", quantity = "df_m")'}
+          - {number: {table: modelFit, col: df2}, source: 'st("stata_ols_hc1", quantity = "df_r")'}
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "x1")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "x1")'}
+          - {number: {table: coefs, row: x1, col: t}, source: 'st("stata_ols_hc1", quantity = "table", row = "t", col = "x1")'}
+          - {number: {table: coefs, row: x1, col: Lower}, source: 'st("stata_ols_hc1", quantity = "table", row = "ll", col = "x1")'}
+          - {number: {table: coefs, row: x1, col: Upper}, source: 'st("stata_ols_hc1", quantity = "table", row = "ul", col = "x1")'}
+          - {number: {table: coefs, row: x2, col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "x2")'}
+          - {number: {table: coefs, row: x2, col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "x2")'}
+          - {number: {table: coefs, row: "f1: Middle income", col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "2.f1")'}
+          - {number: {table: coefs, row: "f1: Middle income", col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "2.f1")'}
+          - {number: {table: coefs, row: "f1: High income", col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "3.f1")'}
+          - {number: {table: coefs, row: "f1: High income", col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "3.f1")'}
+          - {number: {table: coefs, row: Intercept, col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "_cons")'}
+          - {number: {table: coefs, row: Intercept, col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "_cons")'}
+
+  - id: "2"
+    title: The CI checkbox updates in place
+    steps:
+      - name: model
+        do: *model
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+      - name: CI off
+        do: [{checkbox: {Confidence interval: false}}]
+        watch: [coefs]
+        check:
+          - {column_hidden: {table: coefs, col: Lower}}
+          - {no_blank: [coefs]}
+      - name: CI on
+        do: [{checkbox: {Confidence interval: true}}]
+        watch: [coefs]
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {no_blank: [coefs]}
+
+  - id: "3"
+    title: All four SE types, with cluster_id in the Cluster Variable box
+    steps:
+      - name: Classical
+        do: [*model, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: classical}}]
+        check:
+          - numbers: {table: coefs, fit: classical, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {notice: "cluster_id is in the Cluster Variable box but is not used, because the standard errors are not clustered. Choose Clustered (CR1) to use it.", type: info}
+      - name: Robust (HC1)
+        do: [{radio: {seType: hc1}}]
+        check:
+          - numbers: {table: coefs, fit: hc1, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {notice: "cluster_id is in the Cluster Variable box but is not used, because the standard errors are not clustered. Choose Clustered (CR1) to use it.", type: info}
+      - name: Robust (HC3)
+        do: [{radio: {seType: hc3}}]
+        check:
+          - numbers: {table: coefs, fit: hc3, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {notice: "cluster_id is in the Cluster Variable box but is not used, because the standard errors are not clustered. Choose Clustered (CR1) to use it.", type: info}
+      - name: Clustered (CR1)
+        do: [{radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: cluster, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: cluster$fit$n_clusters}
+          - {no_notice: "cluster_id is in the Cluster Variable box but is not used, because the standard errors are not clustered. Choose Clustered (CR1) to use it."}
+
+  - id: "4"
+    title: Clustered without a cluster variable
+    steps:
+      - name: no cluster variable
+        do: [*model, {radio: {seType: cluster}}]
+        check:
+          - {error: "Clustered standard errors need a cluster variable. Choose one, or choose another type of standard errors."}
+
+  - id: "5"
+    title: Remove all predictors
+    steps:
+      - name: intercept only
+        do: [*model, {unassign: {Covariates: [x1, x2], Factors: [f1]}}]
+        check:
+          - {number: {table: modelFit, col: F}, source: intercept_only$fit$F}
+          - {number: {table: modelFit, col: df1}, source: intercept_only$fit$F_df1}
+          - {number: {table: modelFit, col: df2}, source: intercept_only$fit$F_df2}
+          - {text: {table: modelFit, col: p}, equals: ""}
+          - {note: modelFit, contains: "With no predictors there is no slope coefficient to test."}
+          - {number: {table: coefs, row: Intercept, col: Estimate}, source: 'cf(intercept_only, "coefs", "Intercept", "estimate")'}
+
+  - id: "6"
+    title: Missing values
+    steps:
+      - name: missing x1 in rows 1 to 3
+        do:
+          - open_library: Simulated OLS data
+          - clear_cells: {column: x1, rows: [1, 3]}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: missing_x1$fit$n}
+          - {notice: "3 rows were excluded because they have missing values.", type: info}
+          - numbers: {table: coefs, fit: missing_x1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "7"
+    title: Names with spaces and accents, levels with special characters
+    steps:
+      - name: renamed and relabelled
+        do:
+          - open_library: Simulated OLS data
+          - relabel: {column: f1, levels: {Middle income: "Middle d'été"}}
+          - rename: {x1: "région (x1)", f1: "group's"}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: ["région (x1)", x2], Factors: ["group's"]}
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "région (x1)", col: Estimate}, source: 'cf(hc1, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "group's: Middle d'été", col: Estimate}, source: 'cf(hc1, "coefs", "f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "group's: Middle d'été", col: SE}, source: 'cf(hc1, "coefs", "f1: Middle income", "se")'}
+
+  - id: "8"
+    title: A collinear predictor
+    steps:
+      - name: x3 = x1 + x2
+        do:
+          - open_library: Simulated OLS data
+          - compute: {name: x3, formula: x1 + x2}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2, x3], Factors: [f1]}
+        check:
+          - {text: {table: coefs, row: x3, col: Estimate}, equals: omitted}
+          - {notice: "Omitted because of perfect collinearity with earlier terms: x3.", type: warning}
+          - numbers: {table: coefs, fit: hc1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "9"
+    title: An integer dependent variable set to Nominal, then Ordinal
+    steps:
+      - name: Continuous
+        do:
+          - open_library: Simulated OLS data
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [cluster_id], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - numbers: {table: coefs, fit: coded_dep, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: Nominal
+        do: [{measure: {cluster_id: nominal}}]
+        check:
+          - numbers: {table: coefs, fit: coded_dep, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {notice: "cluster_id is set to Nominal or Ordinal in jamovi, so its numeric codes were used as the dependent variable.", type: info}
+      - name: Ordinal
+        do: [{measure: {cluster_id: ordinal}}]
+        check:
+          - numbers: {table: coefs, fit: coded_dep, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {notice: "cluster_id is set to Nominal or Ordinal in jamovi, so its numeric codes were used as the dependent variable.", type: info}
+      - name: a text variable cannot be the dependent variable
+        # f1 is in Factors, so it is first taken out; the box may refuse it
+        do: [{datatype: {f1: text}}, {edit_analysis: Linear Regression (Robust SE)}, {unassign: {Factors: [f1]}}, {try_assign: {Dependent Variable: [f1]}}]
+        check:
+          - {box: Dependent Variable, equals: [cluster_id]}
+
+  - id: "10"
+    title: An empty dataset
+    steps:
+      - name: File > New
+        do: [{new_file: true}, {analysis: Linear Regression (Robust SE)}]
+        check:
+          - {no_error: true}
+          - {box: Dependent Variable, equals: []}
+
+  - id: "11"
+    title: Syntax mode, run in R
+    steps:
+      - name: item 1 in syntax mode
+        do: [*model, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ols(", contains: "factors = f1"}
+          - syntax_run:
+              data: data/sim_ols.omv
+              numbers:
+                - {table: coefs, row: x1, col: est, source: 'cf(hc1, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: x1, col: se, source: 'cf(hc1, "coefs", "x1", "se")'}
+                - {table: modelFit, row: 1, col: f, source: hc1$fit$F}
+                - {table: modelFit, row: 1, col: r2, source: hc1$fit$r2}
+      - name: an interaction in syntax mode (1.1.0, X8)
+        do: [*model, {interaction: [x1, x2]}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ols(", contains: "x1:x2"}
+          - syntax_run:
+              data: data/sim_ols.omv
+              numbers:
+                - {table: coefs, row: "x1 \u00D7 x2", col: est, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+      - name: 1.2.0 options in syntax mode (V7)
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Breusch\u2013Pagan test": true}}, {expand: "Marginal Effects"}, {checkbox: {"Semi-elasticity (dy/ex)": true}}, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ols(", contains: "bpTest = TRUE"}
+          - syntax_run:
+              data: data/sim_ols.omv
+              numbers:
+                - {table: hetTests, row: 1, col: chi2, source: 'sto("bp_fit", "chi2")'}
+                - {table: genElas, row: 1, col: est, source: 'ste("el_avg", "x1", "dyex")'}
+
+  - id: "12"
+    title: Save, close and reopen
+    steps:
+      - name: save
+        do: [*model, {save_as: ols_item12.omv}]
+        check:
+          - {title_contains: ols_item12}
+      - name: reopened
+        do: [{reopen: ols_item12.omv}]
+        check:
+          - numbers: {table: coefs, fit: hc1, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: N}, source: hc1$fit$n}
+
+  - id: "13"
+    title: A data-level weight leaves the results unchanged
+    steps:
+      - name: Data > Weights = w
+        do:
+          - open_library: Simulated OLS data
+          - data_weights: w
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - {number: {table: modelFit, col: N}, source: hc1$fit$n}
+          - numbers: {table: coefs, fit: hc1, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "14"
+    title: Few clusters (Clustered on f1, f1 not a predictor)
+    steps:
+      - name: three clusters
+        do:
+          - open_library: Simulated OLS data
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Cluster Variable (Clustered SEs only): [f1]}
+          - radio: {seType: cluster}
+        check:
+          - {text: {table: modelFit, col: F}, equals: ""}
+          - {number: {table: modelFit, col: df1}, source: few_clusters$fit$F_df1}
+          - {number: {table: modelFit, col: df2}, source: few_clusters$fit$F_df2}
+          - {number: {table: modelFit, col: Clusters}, source: few_clusters$fit$n_clusters}
+          - {note: modelFit, contains: "The F test is not available: with 3 clusters the clustered variance matrix has rank 2, less than the 3 coefficients, so the slopes cannot be tested jointly."}
+          - {notice: "There are only 3 clusters. With fewer than 30 clusters, CR1 standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution.", type: warning}
+
+  - id: "15"
+    title: Simulated OLS data from the Data Library
+    steps:
+      - name: open
+        do: [{open_library: Simulated OLS data}]
+        check:
+          - {columns: [y, x1, x2, f1, cluster_id, w]}
+          - {levels: f1, equals: [Low income, Middle income, High income]}
+
+  - id: "16"
+    title: Robust (HC1), with w in Probability Weights
+    steps:
+      - name: weighted HC1
+        do: *weighted
+        check:
+          - {number: {table: modelFit, col: N}, source: 'st("stata_ols_pw_hc1", quantity = "N")'}
+          - {number: {table: modelFit, col: "R²"}, source: 'st("stata_ols_pw_hc1", quantity = "r2")'}
+          - {number: {table: modelFit, col: "Adjusted R²"}, source: pw_hc1$fit$r2_adj}
+          - {number: {table: modelFit, col: Root MSE}, source: 'st("stata_ols_pw_hc1", quantity = "rmse")'}
+          - {number: {table: modelFit, col: F}, source: 'st("stata_ols_pw_hc1", quantity = "F")'}
+          - {number: {table: modelFit, col: df1}, source: pw_hc1$fit$F_df1}
+          - {number: {table: modelFit, col: df2}, source: pw_hc1$fit$F_df2}
+          - {text: {table: modelFit, col: p}, equals: "< .001"}
+          - {note: modelFit, contains: "Sum of weights: 4,636.452."}
+          - numbers: {table: coefs, fit: pw_hc1, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: coefs, row: x1, col: Lower}, source: 'cf(pw_hc1, "coefs", "x1", "lower")'}
+          - {number: {table: coefs, row: x1, col: Upper}, source: 'cf(pw_hc1, "coefs", "x1", "upper")'}
+          - {note: coefs, contains: "Estimates are weighted by w (probability weights)."}
+          - {notice_count: 0}
+      - name: CI toggled
+        do: [{checkbox: {Confidence interval: false}}, {checkbox: {Confidence interval: true}}]
+        watch: [coefs]
+        check:
+          - {column_visible: {table: coefs, col: Lower}}
+          - {no_blank: [coefs]}
+
+  - id: "17"
+    title: Clustered (CR1), with cluster_id and w
+    steps:
+      - name: weighted CR1
+        do: [*weighted, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}]
+        check:
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: F}, source: 'st("stata_ols_pw_cluster", quantity = "F")'}
+          - {number: {table: modelFit, col: df1}, source: pw_cluster$fit$F_df1}
+          - {number: {table: modelFit, col: df2}, source: pw_cluster$fit$F_df2}
+          - {number: {table: modelFit, col: Clusters}, source: pw_cluster$fit$n_clusters}
+          - {number: {table: coefs, row: x1, col: Lower}, source: 'cf(pw_cluster, "coefs", "x1", "lower")'}
+          - {number: {table: coefs, row: x1, col: Upper}, source: 'cf(pw_cluster, "coefs", "x1", "upper")'}
+          - {note: modelFit, contains: "Sum of weights: 4,636.452."}
+
+  - id: "18"
+    title: Weights with Classical or HC3 are rejected
+    steps:
+      - name: Classical
+        do: [*weighted, {radio: {seType: classical}}]
+        check:
+          - {error: "Probability weights require Robust (HC1) or Clustered (CR1) standard errors."}
+      - name: HC3
+        do: [{radio: {seType: hc3}}]
+        check:
+          - {error: "Probability weights require Robust (HC1) or Clustered (CR1) standard errors."}
+      - name: back to HC1
+        do: [{radio: {seType: hc1}}]
+        check:
+          - {no_error: true}
+          - numbers: {table: coefs, fit: pw_hc1, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+
+  - id: "19"
+    title: Negative, zero and missing weights
+    steps:
+      - name: edited weights, CR1
+        do:
+          - open_library: Simulated OLS data
+          - clear_cells: {column: w, rows: [1, 3]}
+          - set_cells: {column: w, rows: [4, 6], value: "0"}
+          - set_cells: {column: w, rows: [7, 9], value: "-1"}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - radio: {seType: cluster}
+        check:
+          - notices:
+              - {type: info, text: "3 rows were excluded because they have missing values."}
+              - {type: warning, text: "3 rows were excluded because their probability weights are negative."}
+              - {type: info, text: "3 rows were excluded because their probability weights are zero."}
+          - {number: {table: modelFit, col: N}, source: pw_edges$fit$n}
+          - {number: {table: modelFit, col: Clusters}, source: pw_edges$fit$n_clusters}
+          - {number: {table: modelFit, col: "R²"}, source: pw_edges$fit$r2}
+          - {number: {table: modelFit, col: Root MSE}, source: pw_edges$fit$rmse}
+          - {number: {table: modelFit, col: F}, source: pw_edges$fit$F}
+          - {note: modelFit, contains: "Sum of weights: 4,616.79."}
+          - numbers: {table: coefs, fit: pw_edges, from: coefs, rows: [x1, x2, "f1: Middle income", "f1: High income", Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: every weight 0
+        do: [{fill_column: {column: w, value: "0"}}]
+        check:
+          - {error: "No row has a usable probability weight: in every row with complete data, 'w' is zero, negative or missing. Probability weights must be positive and non-missing."}
+
+  - id: "20"
+    title: Data-level weights, with and without Probability Weights
+    steps:
+      - name: Data > Weights = w, no probability weights
+        do:
+          - open_library: Simulated OLS data
+          - data_weights: w
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1]}
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - {number: {table: modelFit, col: N}, source: 'st("stata_ols_hc1", quantity = "N")'}
+          - {number: {table: coefs, row: x1, col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "x1")'}
+          - {number: {table: coefs, row: x1, col: SE}, source: 'st("stata_ols_hc1", quantity = "table", row = "se", col = "x1")'}
+          - {number: {table: coefs, row: x2, col: Estimate}, source: 'st("stata_ols_hc1", quantity = "table", row = "b", col = "x2")'}
+          - {number: {table: modelFit, col: F}, source: 'st("stata_ols_hc1", quantity = "F")'}
+          - {number: {table: modelFit, col: "R²"}, source: 'st("stata_ols_hc1", quantity = "r2")'}
+      - name: also w in Probability Weights
+        do: [{edit_analysis: Linear Regression (Robust SE)}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        check:
+          - notices:
+              - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
+              - {type: info, text: "To use probability weights, put the weight variable in the Probability Weights box."}
+          - numbers: {table: coefs, fit: pw_hc1, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+      - name: Data > Weights cleared
+        do: [{data_weights: none}]
+        check:
+          - numbers: {table: coefs, fit: pw_hc1, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+
+  - id: "21"
+    title: Syntax mode with weights, and a weight name with a space
+    steps:
+      - name: weights = w
+        do: [*weighted, {syntax_mode: true}]
+        check:
+          - {syntax: "raidermetrics::ols(", contains: "weights = w"}
+      - name: renamed to sample weight, run in R
+        do: [{rename: {w: sample weight}}]
+        check:
+          - {syntax: "raidermetrics::ols(", contains: "weights = `sample weight`"}
+          - syntax_run:
+              data: data/sim_ols.omv
+              rename: {w: sample weight}
+              numbers:
+                - {table: coefs, row: x1, col: est, source: 'cf(pw_hc1, "coefs", "x1", "estimate")'}
+                - {table: coefs, row: x1, col: se, source: 'cf(pw_hc1, "coefs", "x1", "se")'}
+                - {table: modelFit, row: 1, col: f, source: pw_hc1$fit$F}
+                - {table: modelFit, row: 1, col: r2, source: pw_hc1$fit$r2}
+
+  - id: "22"
+    title: Save and reopen with weights; a file saved under 0.1.0
+    steps:
+      - name: save item 17
+        do: [*weighted, {assign: {Cluster Variable (Clustered SEs only): [cluster_id]}}, {radio: {seType: cluster}}, {save_as: ols_item22.omv}]
+        check:
+          - {title_contains: ols_item22}
+      - name: reopened
+        do: [{reopen: ols_item22.omv}, {edit_analysis: Linear Regression (Robust SE)}]
+        check:
+          - {box: Probability Weights (Robust and Clustered SEs only), equals: [w]}
+          - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: pw_cluster$fit$n_clusters}
+      - name: file saved under 0.1.0
+        do: [{open_legacy: ols_0.1.0}, {edit_analysis: Linear Regression (Robust SE)}]
+        check:
+          - {box: Probability Weights (Robust and Clustered SEs only), equals: []}
+          - numbers: {table: coefs, fit: legacy_010, from: coefs, rows: ["Ålder ü", x2, Intercept], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: modelFit, col: Clusters}, source: legacy_010$fit$n_clusters}
+
+  # R3 part 2 (RELEASE_1_0_PLAN.md): a renamed covariate, three rows typed
+  # below the last one, a row filter switched on and off, and the deletion
+  # of a covariate and of the outcome. jamovi keeps a deleted variable in its
+  # box, and jmvcore's own check then rejects the analysis before it runs;
+  # removing the variable from the box recovers the results, and, for the
+  # outcome, the instruction state
+  - id: "R3"
+    title: x1 renamed, rows added, a row filter, x2 and the outcome deleted
+    steps:
+      - name: x1 renamed "x one"
+        do:
+          - open_library: Simulated OLS data
+          - rename: {x1: "x one"}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: ["x one", x2], Factors: [f1]}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: hc1$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(hc1, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(hc1, "coefs", "x1", "se")'}
+      - name: three rows added
+        do:
+          - add_rows:
+              - {"y": 1.5, "x one": 0.25, x2: -0.5, f1: "Low income"}
+              - {"y": 2.5, "x one": -0.75, x2: 1.25, f1: "High income"}
+              - {"y": -1, "x one": 1.5, x2: 0, f1: "Middle income"}
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter `x one` > 0
+        do: [{filter: "`x one` > 0"}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_filt$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_filt, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_filt, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_filt, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: filter switched off
+        do: [{filter_active: false}]
+        check:
+          - {number: {table: modelFit, col: N}, source: r3_add$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_add, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_add, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_add, from: coefs, rows: [Intercept, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: x2 deleted
+        do: [{delete_column: x2}]
+        check:
+          - {error: "Argument 'covs' contains 'x2' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: x2 removed from Covariates
+        do: [{unassign: {Covariates: [x2]}}]
+        check:
+          - {no_error: true}
+          - {number: {table: modelFit, col: N}, source: r3_nox2$fit$n}
+          - {number: {table: coefs, row: "x one", col: Estimate}, source: 'cf(r3_nox2, "coefs", "x1", "estimate")'}
+          - {number: {table: coefs, row: "x one", col: SE}, source: 'cf(r3_nox2, "coefs", "x1", "se")'}
+          - numbers: {table: coefs, fit: r3_nox2, from: coefs, rows: [Intercept, "f1: High income"], cols: {Estimate: estimate, SE: se}}
+      - name: the outcome deleted
+        do: [{delete_column: y}]
+        check:
+          - {error: "Argument 'dep' contains 'y' which is not present in the dataset"}
+          - {empty: [modelFit, coefs]}
+      - name: the outcome removed from its box
+        do: [{unassign: {Dependent Variable: [y]}}]
+        check:
+          - {no_error: true}
+          - {empty: [modelFit, coefs]}
+
+  # 1.1.0's items (INTERACTIONS_SPEC.md, Section 14.4; X8). Every number
+  # from the fits x8_*; the 1.0.0 file saved at X8 from the release build
+  - id: "X1"
+    title: 1.1.0, an interaction from the Model Builder
+    steps:
+      - name: x1 x x2 by Interaction
+        do: [*model, {interaction: [x1, x2]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2"]}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: SE}, source: 'cf(x8_int, "coefs", "x1 \u00D7 x2", "se")'}
+      - name: x1 x f1 by Interaction (a factor, Section 14.4 item 1)
+        do: [{interaction: [x1, f1]}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1, "x1 \u273B x2", "x1 \u273B f1"]}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: Estimate}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "estimate")'}
+          - {number: {table: coefs, row: "x1 \u00D7 f1: Middle income", col: SE}, source: 'cf(x8_fint, "coefs", "x1 \u00D7 f1: Middle income", "se")'}
+  - id: "X2"
+    title: 1.1.0, a square through the power box
+    steps:
+      - name: x1 at power 2
+        do: [*model, {square: x1}]
+        check:
+          - {number: {table: coefs, row: "x1\u00B2", col: Estimate}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "estimate")'}
+          - {number: {table: coefs, row: "x1\u00B2", col: SE}, source: 'cf(x8_sq, "coefs", "x1\u00B2", "se")'}
+  - id: "X3"
+    title: 1.1.0, a log then an IHS covariate, and the outcome transformation
+    steps:
+      - name: x1 to Log, with values at or below 0
+        do: [*model, {transform: {x1: Log}}]
+        check:
+          - {error: from_source, text_source: 'sprintf("ln(x1) needs values above 0, but %d rows used have x1 at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with x1 above 0.", sum(ols$x1 <= 0))'}
+      - name: x1 to IHS
+        do: [{transform: {x1: IHS}}]
+        check:
+          - {no_error: true}
+          - {number: {table: coefs, row: "asinh(x1)", col: Estimate}, source: 'cf(x8_tr, "coefs", "asinh(x1)", "estimate")'}
+      - name: the outcome to IHS
+        do: [{select: {Outcome transformation: IHS}}]
+        check:
+          - {number: {table: elasticities, row: x2, col: Effect}, source: 'cf(x8_try, "elasticities", "x2", "estimate")'}
+          - {notice: "The inverse hyperbolic sine's results depend on the units of y. For an outcome with zeros, Poisson Regression with robust standard errors gives effects that do not."}
+  - id: "X4"
+    title: 1.1.0, removing a main effect a term uses (hierarchy)
+    steps:
+      - name: x2 removed, x1 x x2 kept
+        do: [*model, {interaction: [x1, x2]}, {unassign: {Model Terms: [x2]}}]
+        check:
+          - {notice: "x1 \u00D7 x2 is in the model without the main effect of x2. This is usually a mistake: the term's coefficient then also carries x2's own effect. Add x2 unless you mean to leave it out."}
+          - {number: {table: coefs, row: "x1 \u00D7 x2", col: Estimate}, source: 'cf(x8_hier, "coefs", "x1 \u00D7 x2", "estimate")'}
+  - id: "X5"
+    title: 1.1.0, conditional effects at the defaults and at user values, with the differences
+    steps:
+      - name: the box ticked before either variable is chosen
+        do: [*model, {interaction: [x1, x2]}, {expand: "Marginal Effects"}, {checkbox: {Conditional marginal effects: true}}]
+        check:
+          - {no_error: true}
+          - {notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {hidden: cme}
+      - name: x1 at the default values of x2
+        do: [{assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {checkbox: {Differences between them: true}}]
+        check:
+          - {box: Focal variable, equals: [x1]}
+          - {box: Moderator, equals: [x2]}
+          - {no_notice: "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cme$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cme$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cme$cme$estimate[3]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'x8_cme$cme$se[2]'}
+          - {number: {table: cmeDiff, row: 1, col: Effect}, source: 'x8_cme$cme_diff$estimate[1]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cme$cme_diff$estimate[2]'}
+      - name: at the values -1 0 1
+        do: [{text: {Moderator values: "-1 0 1"}}]
+        check:
+          - {number: {table: cme, row: 1, col: Effect}, source: 'x8_cmeu$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: Effect}, source: 'x8_cmeu$cme$estimate[2]'}
+          - {number: {table: cme, row: 3, col: Effect}, source: 'x8_cmeu$cme$estimate[3]'}
+          - {number: {table: cmeDiff, row: 2, col: Effect}, source: 'x8_cmeu$cme_diff$estimate[2]'}
+  - id: "X6"
+    title: 1.1.0, turning points
+    steps:
+      - name: the turning point of x1
+        do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
+        check:
+          - {number: {table: turningPoints, row: 1, col: Turning point}, source: 'x8_sq$turning_points$estimate[1]'}
+          - {number: {table: turningPoints, row: 1, col: SE}, source: 'x8_sq$turning_points$se[1]'}
+  - id: "X7"
+    title: 1.1.0, the tests of each term and of each variable
+    steps:
+      - name: both test tables
+        do: [*model, {interaction: [x1, x2]}, {expand: Tests}, {checkbox: {Tests of each term: true, Tests of each variable with all its terms: true}}]
+        check:
+          - {number: {table: termTests, row: "x1 \u00D7 x2", col: "F"}, source: 'x8_tests$term_tests$stat[x8_tests$term_tests$label == "x1 \u00D7 x2"]'}
+          - {number: {table: varTests, row: x1, col: "F"}, source: 'x8_tests$var_tests$stat[x8_tests$var_tests$label == "x1"]'}
+  - id: "X8"
+    title: 1.1.0, a file saved under 1.0.0 reopened
+    steps:
+      - name: legacy_1_0_0_ols reopened
+        do: [{open_legacy: legacy_1_0_0_ols}, {edit_analysis: Linear Regression (Robust SE)}]
+        check:
+          - {box: Model Terms, equals: [x1, x2, f1]}
+          - numbers: {table: coefs, fit: x8_legacy, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
+          - {hidden: cme}
+          - {hidden: turningPoints}
+          - {hidden: termTests}
+          - {hidden: varTests}
+          - {selected: Outcome transformation, equals: None}
+
+  # 1.2.0's items (DIAGNOSTICS_SPEC.md, Section 14; V5b): the diagnostics,
+  # the plots and the elasticities. The 1.1.0 file (V15) is V7's
+  - id: "V1"
+    title: 1.2.0, Breusch-Pagan on the fitted values, then on the predictors
+    steps:
+      - name: Breusch-Pagan ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Breusch–Pagan test": true}}]
+        check:
+          - {visible: hetTests}
+          - {number: {table: hetTests, row: "Breusch–Pagan", col: "χ²"}, source: 'sto("bp_fit", "chi2")'}
+          - {number: {table: hetTests, row: "Breusch–Pagan", col: df}, source: 'sto("bp_fit", "df")'}
+          - {number: {table: hetTests, row: "Breusch–Pagan", col: p}, source: 'sto("bp_fit", "p")'}
+          - {note: hetTests, equals: "Breusch–Pagan on the fitted values."}
+          - {note: hetTests, equals: "LM form, n R² of the squared residuals: it does not assume normal errors."}
+          - {note: hetTests, equals: "Robust and clustered standard errors are valid whether or not this test rejects."}
+      - name: on the predictors
+        do: [{select: {"Breusch–Pagan variables": Predictors}}]
+        check:
+          - {number: {table: hetTests, row: "Breusch–Pagan", col: "χ²"}, source: 'sto("bp_rhs", "chi2")'}
+          - {number: {table: hetTests, row: "Breusch–Pagan", col: df}, source: 'sto("bp_rhs", "df")'}
+          - {note: hetTests, equals: "Breusch–Pagan on the predictors."}
+  - id: "V2"
+    title: 1.2.0, White's test
+    steps:
+      - name: White ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {"White's test": true}}]
+        check:
+          - {number: {table: hetTests, row: White, col: "χ²"}, source: 'sto("white", "chi2")'}
+          - {number: {table: hetTests, row: White, col: df}, source: 'sto("white", "df")'}
+          - {number: {table: hetTests, row: White, col: p}, source: 'sto("white", "p")'}
+  - id: "V3"
+    title: 1.2.0, the VIF, then with a product (the terms footnote)
+    steps:
+      - name: VIF ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Variance inflation factors: true}}]
+        check:
+          - {number: {table: vifTable, row: x1, col: VIF}, source: 'sto("vif", "vif", "x1")'}
+          - {number: {table: vifTable, row: "f1: High income", col: VIF}, source: 'sto("vif", "vif", "f1_3")'}
+          - {number: {table: vifTable, row: Mean VIF, col: VIF}, source: 'sto("vif", "vif", "mean")'}
+          - {note: vifTable, equals: "Each VIF is how much collinearity inflates that coefficient's variance. No cutoff is a test."}
+      - name: x1 x x2 added
+        do: [{expand: Model}, {interaction: [x1, x2]}]
+        check:
+          - {number: {table: vifTable, row: "x1 × x2", col: VIF}, source: 'v_vifint$rows$vif[v_vifint$rows$label == "x1 × x2"]'}
+          - {number: {table: vifTable, row: Mean VIF, col: VIF}, source: 'v_vifint$mean'}
+          - {note: vifTable, equals: "Products, squares and factor-by-covariate terms are correlated with their own main effects, so their VIFs are large by construction. This reflects the terms, not a data problem; centering a covariate lowers them without changing the fit."}
+  - id: "V4"
+    title: 1.2.0, Ramsey's RESET
+    steps:
+      - name: RESET ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {"Ramsey RESET (functional form)": true}}]
+        check:
+          - {table_title: resetTable, equals: RESET}
+          - {number: {table: resetTable, row: 1, col: F}, source: 'sto("reset", "F")'}
+          - {number: {table: resetTable, row: 1, col: df1}, source: 'sto("reset", "df")'}
+          - {number: {table: resetTable, row: 1, col: df2}, source: 'sto("reset", "df_r")'}
+          - {number: {table: resetTable, row: 1, col: p}, source: 'sto("reset", "p")'}
+          - {note: resetTable, equals: "Powers 2 to 4 of the fitted values added to the model."}
+          - {note: resetTable, equals: "A general check of functional form, not a test of any one alternative."}
+  - id: "V5"
+    title: 1.2.0, the normality tests and the normal Q-Q plot (point 3, one table)
+    steps:
+      - name: normality and the Q-Q plot ticked
+        do: [*model, {expand: Diagnostics}, {checkbox: {Normality of the residuals: true}}, {expand: Plots}, {checkbox: {Normal Q-Q plot: true}}]
+        check:
+          - {image_drawn: qqPlot}
+          - {number: {table: normTable, row: Skewness and kurtosis, col: "χ²"}, source: 'sto("sk", "chi2")'}
+          - {number: {table: normTable, row: Skewness and kurtosis, col: p skewness}, source: 'sto("sk", "p_skew")'}
+          - {number: {table: normTable, row: Skewness and kurtosis, col: p kurtosis}, source: 'sto("sk", "p_kurt")'}
+          - {number: {table: normTable, row: "Shapiro–Wilk", col: W}, source: 'sto("sw", "W")'}
+          - {number: {table: normTable, row: "Shapiro–Wilk", col: z}, source: 'sto("sw", "z")'}
+          - {note: normTable, equals: "In large samples, inference on the coefficients does not rely on normal errors."}
+          - {no_notice: "The normal Q-Q plot is not drawn with probability weights: it is defined for unweighted data."}
+          - {no_error: true}
+  - id: "V6"
+    title: 1.2.0, probability weights, each test's availability (Q-L1)
+    steps:
+      - name: weighted, every test and the Q-Q plot ticked
+        do: [*weighted, {expand: Diagnostics}, {checkbox: {"Breusch–Pagan test": true, "White's test": true, Variance inflation factors: true, "Ramsey RESET (functional form)": true, Normality of the residuals: true}}, {expand: Plots}, {checkbox: {Normal Q-Q plot: true}}]
+        check:
+          - {image_absent: qqPlot}
+          - {text: {table: hetTests, row: "Breusch–Pagan", col: "χ²"}, equals: ""}
+          - {text: {table: hetTests, row: White, col: "χ²"}, equals: ""}
+          - {text: {table: normTable, row: "Shapiro–Wilk", col: W}, equals: ""}
+          - {number: {table: vifTable, row: x1, col: VIF}, source: 'sto("vif", "vif", "x1", case = "pw")'}
+          - {number: {table: resetTable, row: 1, col: F}, source: 'sto("reset", "F", case = "pw")'}
+          - {notice: "The normal Q-Q plot is not drawn with probability weights: it is defined for unweighted data."}
+  - id: "V7"
+    title: 1.2.0, an exact fit, the blanks (D03)
+    steps:
+      - name: yx = 1 + 2 x1 on x1
+        do:
+          - open_library: Simulated OLS data
+          - compute: {name: yx, formula: "1 + 2 * x1"}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [yx], Covariates: [x1]}
+          - expand: Diagnostics
+          - checkbox: {"Breusch–Pagan test": true, Variance inflation factors: true, Normality of the residuals: true}
+          - expand: Plots
+          - checkbox: {Normal Q-Q plot: true}
+        check:
+          - {image_absent: qqPlot}
+          - {text: {table: hetTests, row: "Breusch–Pagan", col: "χ²"}, equals: ""}
+          - {text: {table: normTable, row: Skewness and kurtosis, col: "χ²"}, equals: ""}
+          - {number: {table: vifTable, row: Mean VIF, col: VIF}, source: 'raidermetrics:::ols_diag_vif(raidermetrics:::ols_diag_design(ols_fit(transform(ols, yx = 1 + 2 * x1), "yx", "x1"), transform(ols, yx = 1 + 2 * x1), "yx", "x1"))$mean'}
+          - {notice: "The normal Q-Q plot is not drawn: the model fits the data exactly, so the residuals are all zero."}
+  - id: "V8"
+    title: 1.2.0, the margins plot, one curve with its band and rug, and its table
+    steps:
+      - name: the margins plot on x1, rug and table
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}, {checkbox: {Rug of observed values: true, Table of plotted values: true}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {box: Horizontal axis, equals: [x1]}
+          - {visible: mpTable}
+          - {number: {table: mpTable, row: 1, col: x1}, source: 'st("stata_diag_grids", family = "linear", model = "ols", case = "hc1", spec = "bundled", block = "grid", eq = "", term = "g01", col = "x1", quantity = "x")'}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mp", 1)'}
+          - {number: {table: mpTable, row: 1, col: SE}, source: 'stg("mp", 1, "se")'}
+          - {number: {table: mpTable, row: 25, col: Estimate}, source: 'stg("mp", 25)'}
+          - {number: {table: mpTable, row: 50, col: Estimate}, source: 'stg("mp", 50)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mp", 50, "se")'}
+      - name: at the means
+        do: [{select: {"Other variables#2": At the means}}]
+        check:
+          # image_drawn, not image_changed (V7b, the owner, 2026-11-24): for a
+          # linear main-effects model the margins at the means equal the
+          # averaged margins, so the redraw is pixel-identical to step 1's
+          # picture. The two table checks below prove the recomputation.
+          # (V7's image_changed passed only because of V7-F1: step 1's rug
+          # tick had not redrawn, so the picture here was the first with it.)
+          - {image_drawn: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'stg("mpm", 1)'}
+          - {number: {table: mpTable, row: 50, col: SE}, source: 'stg("mpm", 50, "se")'}
+  - id: "V9"
+    title: 1.2.0, the margins plot by f1, then by x2 at user values
+    steps:
+      - name: Lines by f1
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}, {assign_from: {supplier: 4, box: Lines by, vars: [f1]}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {box: Lines by, equals: [f1]}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpf$estimate[1]'}
+          - {number: {table: mpTable, row: 51, col: Estimate}, source: 'v_mpf$estimate[51]'}
+          - {number: {table: mpTable, row: 150, col: SE}, source: 'v_mpf$se[150]'}
+          - {text: {table: mpTable, row: 51, col: f1}, equals: Middle income}
+      - name: Lines by x2 at -1 and 1
+        do: [{unassign: {Lines by: [f1]}}, {assign_from: {supplier: 4, box: Lines by, vars: [x2]}}, {text: {Line values: "-1 1"}}]
+        check:
+          - {image_changed: marginsPlot}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpz$estimate[1]'}
+          - {number: {table: mpTable, row: 100, col: Estimate}, source: 'v_mpz$estimate[100]'}
+  - id: "V10"
+    title: 1.2.0, a custom range beyond the data (grid_extrapolates)
+    steps:
+      - name: x1 from -10 to 10
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true, Table of plotted values: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}}, {select: {Range: Custom}}, {text: {From: -10, To: 10}}]
+        check:
+          - {image_drawn: marginsPlot}
+          - {notice: from_source, text_source: 'sprintf("The range -10 to 10 extends beyond the observed values of x1 (%s to %s). The curve there extrapolates beyond the data.", raidermetrics:::tl_num(min(ols$x1)), raidermetrics:::tl_num(max(ols$x1)))'}
+          - {number: {table: mpTable, row: 1, col: x1}, source: 'v_mpc$x[1]'}
+          - {number: {table: mpTable, row: 1, col: Estimate}, source: 'v_mpc$estimate[1]'}
+          - {number: {table: mpTable, row: 50, col: Estimate}, source: 'v_mpc$estimate[50]'}
+  - id: "V11"
+    title: 1.2.0, the effect plot across a covariate, and its table
+    steps:
+      - name: x1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {visible: epTable}
+          - {number: {table: epTable, row: 1, col: x2}, source: 'st("stata_diag_grids", family = "linear", model = "ols", case = "hc1", spec = "bundled", block = "grid", eq = "", term = "g01", col = "x2", quantity = "x")'}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1)'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "se")'}
+          - {notice: "The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for the curve as a whole."}
+          - {note: epTable, equals: "The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for the curve as a whole."}
+      - name: the moderator's custom range -1 to 1, no band
+        do: [{select: {"Range#2": Custom}}, {text: {"From#2": -1, "To#2": 1}}, {checkbox: {"Confidence band#2": false}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: x2}, source: 'v_epc$x[1]'}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'v_epc$estimate[1]'}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'v_epc$se[50]'}
+      - name: the band ticked again, alone (its redraw, V7b, V7-F1)
+        do: [{checkbox: {"Confidence band#2": true}}]
+        check:
+          - {image_changed: effectPlot}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'v_epc$estimate[1]', kept: true}
+          - {number: {table: epTable, row: 50, col: SE}, source: 'v_epc$se[50]', kept: true}
+  - id: "V12"
+    title: 1.2.0, the effect plot of a focal factor, then across a factor moderator
+    steps:
+      - name: f1 across x2
+        do: [*model, {expand: "Marginal Effects"}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [f1]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}}, {expand: Plots}, {checkbox: {Effect plot: true, "Table of plotted values#2": true}}]
+        check:
+          - {image_drawn: effectPlot}
+          - {text: {table: epTable, row: 1, col: f1}, equals: Middle income}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'v_epf$estimate[1]'}
+          - {number: {table: epTable, row: 51, col: Effect}, source: 'v_epf$estimate[51]'}
+          - {number: {table: epTable, row: 100, col: SE}, source: 'v_epf$se[100]'}
+      - name: x2 across f1
+        do: [{unassign: {Focal variable: [f1], Moderator: [x2]}}, {assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x2]}}, {assign_from: {supplier: Variables in the model, box: Moderator, vars: [f1]}}]
+        check:
+          - {image_changed: effectPlot}
+          - {text: {table: epTable, row: 3, col: f1}, equals: High income}
+          - {number: {table: epTable, row: 1, col: Effect}, source: 'v_epm$estimate[1]'}
+          - {number: {table: epTable, row: 3, col: SE}, source: 'v_epm$se[3]'}
+  - id: "V13"
+    title: 1.2.0, the three elasticities, then at the means
+    steps:
+      - name: ey/ex, dy/ex and ey/dx
+        do: [*model, {expand: "Marginal Effects"}, {checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}}]
+        check:
+          - {table_title: genElas, equals: Average Elasticities}
+          - {number: {table: genElas, row: [x1, dy/ex], col: Estimate}, source: 'ste("el_avg", "x1", "dyex")'}
+          - {number: {table: genElas, row: [x1, dy/ex], col: SE}, source: 'ste("el_avg", "x1", "dyex", "se")'}
+          - {number: {table: genElas, row: [x2, dy/ex], col: Estimate}, source: 'ste("el_avg", "x2", "dyex")'}
+          - {text: {table: genElas, row: [x1, ey/ex], col: Estimate}, equals: ""}
+          - {note: genElas, equals: "Factors have no elasticity and are not listed."}
+          - {note: genElas, text_source: 'sprintf("Elasticities that divide by the prediction (ey/ex, ey/dx) are not shown: %s predictions are at or below 0. dy/ex is shown.", format(sum(v_fit$fitted <= 0), big.mark = ","))', equals: from_source}
+          - {note: genElas, equals: "ey/ex: the percentage change in the prediction for a 1% change in x. dy/ex: divided by 100, the change in the prediction for a 1% change in x. ey/dx: times 100, the percentage change in the prediction for a one-unit change in x. Delta-method standard errors."}
+      - name: at the means
+        do: [{select: {Other variables: At the means}}]
+        check:
+          - {table_title: genElas, equals: Elasticities at the Means}
+          - {number: {table: genElas, row: [x1, ey/ex], col: Estimate}, source: 'ste("el_means", "x1", "eyex")'}
+          - {number: {table: genElas, row: [x2, ey/dx], col: Estimate}, source: 'ste("el_means", "x2", "eydx")'}
+          - {number: {table: genElas, row: [x2, ey/dx], col: SE}, source: 'ste("el_means", "x2", "eydx", "se")'}
+          - {note: genElas, equals: "At the means of the covariates and the proportions of each factor level, with x at its mean."}
+  - id: "V14"
+    title: 1.2.0, a log and an IHS outcome, the elasticities' Notice (decision 10)
+    steps:
+      - name: ln(ypos), ypos = exp(y)
+        do:
+          - open_library: Simulated OLS data
+          - compute: {name: ypos, formula: "EXP(y)"}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [ypos], Covariates: [x1, x2]}
+          - select: {Outcome transformation: Log}
+          - expand: "Marginal Effects"
+          - checkbox: {Elasticity (ey/ex): true}
+        check:
+          - {hidden: genElas}
+          - {notice: "With ln(ypos) as the outcome, elasticities are in the Percentage Effects table; general elasticities of the transformed outcome are not shown."}
+      - name: IHS
+        do: [{select: {Outcome transformation: IHS}}]
+        check:
+          - {hidden: genElas}
+          - {notice: "With asinh(ypos) as the outcome, elasticities are in the Elasticities table; general elasticities of the transformed outcome are not shown."}
+  - id: "V15"
+    title: 1.2.0, a file saved under 1.1.0 reopened (its terms, conditional effects and tests), the new options at their defaults
+    steps:
+      - name: legacy_1_1_0_ols reopened
+        do: [{open_legacy: legacy_1_1_0_ols}, {edit_analysis: Linear Regression (Robust SE)}, {expand: "Marginal Effects"}]
+        check:
+          - numbers: {table: coefs, fit: v_legacy, from: coefs, rows: [x1, "x1 \u00D7 x2"], cols: {Estimate: estimate, SE: se}}
+          - {number: {table: cme, row: 1, col: Effect}, source: 'v_legacy$cme$estimate[1]'}
+          - {number: {table: cme, row: 2, col: SE}, source: 'v_legacy$cme$se[2]'}
+          - {number: {table: varTests, row: x1, col: F}, source: 'v_legacy$var_tests$stat[v_legacy$var_tests$label == "x1"]'}
+          - {visible: termTests}
+          - {hidden: hetTests}
+          - {hidden: vifTable}
+          - {hidden: resetTable}
+          - {hidden: normTable}
+          - {hidden: genElas}
+          - {hidden: mpTable}
+          - {hidden: epTable}
+          - {image_absent: qqPlot}
+          - {image_absent: marginsPlot}
+          - {image_absent: effectPlot}
+          - {selected: Other variables, equals: Averaged over the rows}
+  # 1.4.0's items U1 (the Save section's Output) and U2 (the Action beside a table of
+  # plotted values); IMPROVEMENTS_SPEC.md, Section 11.4. U4 wrote them as the targeted items
+  # for the new controls (rule 8 from 1.1.0)
+  - id: "U1"
+    title: 1.4.0, Predicted values and Residuals saved, with a missing value, a zero weight and a filter; refilled; one unticked
+    steps:
+      - name: both columns (x1 missing at row 4, w 0 at row 3, x2 <= 2 filtering out row 35)
+        do:
+          - open_library: Simulated OLS data
+          - clear_cells: {column: x1, rows: [4, 4]}
+          - set_cells: {column: w, rows: [3, 3], value: "0"}
+          - filter: x2 <= 2
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (Robust and Clustered SEs only): [w]}
+          - expand: Save
+          - checkbox: {Predicted values: true, Residuals: true}
+        check:
+          - column:
+              name: Predicted values (y)
+              rows: {1: 'at_row(u_f, 1, rows = u_kr)', 2: 'at_row(u_f, 2, rows = u_kr)', 2000: 'at_row(u_f, 2000, rows = u_kr)'}
+              empty: [3, 4, 35]
+          - column:
+              name: Residuals (y)
+              rows: {1: 'at_row(u_f, 1, field = "residuals", rows = u_kr)', 36: 'at_row(u_f, 36, field = "residuals", rows = u_kr)'}
+              empty: [3, 4, 35]
+      - name: x2 removed refills both columns
+        do:
+          - unassign: {Covariates: [x2]}
+        check:
+          - column:
+              name: Predicted values (y)
+              rows: {1: 'at_row(u_f1, 1, rows = u_kr)', 2000: 'at_row(u_f1, 2000, rows = u_kr)'}
+              empty: [3, 4, 35]
+          - column:
+              name: Residuals (y)
+              rows: {2: 'at_row(u_f1, 2, field = "residuals", rows = u_kr)'}
+      - name: Residuals unticked removes its column
+        do:
+          - checkbox: {Residuals: false}
+        check:
+          - column: {name: Residuals (y), absent: true}
+          - column:
+              name: Predicted values (y)
+              rows: {5: 'at_row(u_f1, 5, rows = u_kr)'}
+  - id: "U2"
+    title: 1.4.0, the margins plot's values opened as data
+    steps:
+      - name: the margins plot on x1, the Action clicked
+        do: [*model, {expand: Plots}, {checkbox: {Margins plot: true}}, {assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}},
+             {open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Linear Regression (Robust SE)"}}]
+        check:
+          - title_contains: "Plotted values: Margins Plot, Linear Regression (Robust SE)"
+          - columns: [x1, Estimate, SE, Lower, Upper]
+          - row_count: rows of the data set
+            source: nrow(u_mp)
+          - measure: Estimate
+            equals: continuous
+          - column: {name: Estimate, rows: {1: 'u_mp$estimate[1]', 50: 'u_mp$estimate[50]'}}
+          - column: {name: SE, rows: {50: 'u_mp$se[50]'}}
+          - column: {name: Upper, rows: {1: 'u_mp$upper[1]'}}
+      - name: the data set closed
+        do: [{close_data: true}]
+        check:
+          - title_contains: Simulated OLS data
+  # 1.4.0's item U4 (IMPROVEMENTS_SPEC.md, Sections 9.3 and 11.4; D-6, the owner's (a) at
+  # Stop 1), written in U5: the Q-Q plot's clearWith holds seType and cluster, so it redraws
+  # when Clustered drops the rows whose cluster value is missing, and again when it no longer
+  # does; the normality tests beside it follow the same rows
+  - id: "U4"
+    title: 1.4.0, the normal Q-Q plot redraws when Standard Errors is switched to and from Clustered (cluster_id missing at rows 1 to 50)
+    steps:
+      - name: Robust (HC1) with cluster_id assigned (rows 1 to 50 kept), the Q-Q plot and the normality tests
+        do:
+          - open_library: Simulated OLS data
+          - clear_cells: {column: cluster_id, rows: [1, 50]}
+          - analysis: Linear Regression (Robust SE)
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [cluster_id]}
+          - expand: Diagnostics
+          - checkbox: {Normality of the residuals: true}
+          - expand: Plots
+          - checkbox: {Normal Q-Q plot: true}
+        check:
+          - {image_drawn: qqPlot}
+          - {number: {table: modelFit, col: N}, source: u_dr$fit$n}
+          - {number: {table: normTable, row: "Shapiro–Wilk", col: z}, source: u_nr$sw$z}
+      - name: Clustered drops rows 1 to 50, and the Q-Q plot redraws
+        do: [{radio: {seType: cluster}}]
+        check:
+          - {image_changed: qqPlot}
+          - {number: {table: modelFit, col: N}, source: u_dc$fit$n}
+          - {number: {table: normTable, row: "Shapiro–Wilk", col: z}, source: u_nc$sw$z}
+      - name: back to Robust (HC1), and the Q-Q plot redraws
+        do: [{radio: {seType: hc1}}]
+        check:
+          - {image_changed: qqPlot}
+          - {number: {table: modelFit, col: N}, source: u_dr$fit$n}
+          - {number: {table: normTable, row: "Shapiro–Wilk", col: z}, source: u_nr$sw$z}

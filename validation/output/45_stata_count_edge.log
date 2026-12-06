@@ -1,0 +1,1836 @@
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+      name:  ce
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/45_stata_count_edge.log
+  log type:  text
+ opened on:   4 Nov 2026, 11:24:35
+
+. 
+. display "Stata " c(stata_version) " (" c(edition_real) "), run " c(current_date) " " c(current_time) "; maxiter " c(maxiter)
+Stata 19 (SE), run  4 Nov 2026 11:24:35; maxiter 300
+
+. display "Tight tolerances: `TOL'; reference folder `refdir'"
+Tight tolerances: tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14); reference folder validation/reference
+
+. which poisson
+C:\Program Files\Stata19\ado\base\p\poisson.ado
+*! version 3.7.4  02dec2025
+
+. which nbreg
+C:\Program Files\Stata19\ado\base\n\nbreg.ado
+*! version 3.10.2  15oct2019
+
+. do validation/45a_stata_count_ml.do
+
+. * 45a_stata_count_ml.do
+. *
+. * The Stata ml evaluator for Poisson and NB2 regression (COUNT_SPEC.md,
+. * Section 4, "The evaluator cntml"): it polishes every Stata reference of
+. * script 46, and is the judged Stata reference of script 45 wherever poisson
+. * or nbreg fails to reach the maximum (FD3's approach for fractional
+. * regression). It defines programs only and writes nothing; scripts 45 and 46
+. * run it with
+. *   do validation/45a_stata_count_ml.do
+. * Validation-only; nothing here ships.
+. *
+. * Two evaluators: cntml_lf2p (Poisson, one equation) and cntml_lf2 (NB2).
+. * The log likelihoods, scores and observed information (COUNT_SPEC.md,
+. * Section 1), per row, eta = xb + offset, mu = exp(eta):
+. *   Poisson  y eta - mu - lngamma(y + 1); score y - mu; information mu.
+. *   NB2      a = ln alpha (equation 2, a constant), m = 1/alpha:
+. *            L1 + y ln mu - lngamma(y + 1) - (m + y) ln1p(alpha mu), where
+. *            L1 = lngamma(y + m) - lngamma(m) + y ln alpha = sum_{j<y}
+. *            ln1p(j alpha) (the stable form), used when alpha < 1e-4, the
+. *            largest y is between 1 and 1e5 and every y is a whole number;
+. *            otherwise the large-count form C - lngamma(m)
+. *            - y ln1p(1/(alpha mu)) - m ln1p(alpha mu), with C =
+. *            lngamma(y + m) - lngamma(y + 1), by Stirling's series without
+. *            cancelling terms for y >= 1e5 (validation/count_r_lib.R);
+. *            dpsi = psi(y + m) - psi(m) and dtri = psi'(y + m) - psi'(m) by
+. *            the same switch, as sum_{j<y} 1/(m + j) and -sum_{j<y} 1/(m + j)^2;
+. *            score in eta: (y - mu)/(1 + alpha mu);
+. *            score in a:   {ln1p(alpha mu) - dpsi}/alpha + (y - mu)/(1 + alpha mu);
+. *            d2/deta2:     -mu (1 + alpha y)/(1 + alpha mu)^2;
+. *            d2/deta da:   -(y - mu) alpha mu/(1 + alpha mu)^2;
+. *            d2/da2:       mu/(1 + alpha mu) + m^2 dtri - L/alpha
+. *                          - (y - mu) alpha mu/(1 + alpha mu)^2,
+. *                          L = ln1p(alpha mu) - dpsi.
+. *
+. * cntml y [xvars] [pweight] [if] [in], model(poisson|nb2)
+. *       [exposure(varname) offset(varname) vce(...) tolopts(...) from(matrix)]
+. *   fits by ml model lf2 at the tolerances in tolopts(), from the matrix in
+. *   from() when given (e.g. the command's e(b)), otherwise from the
+. *   intercept-only Poisson maximizer ln(sum w y / sum w e) and ln alpha = 0;
+. *   then, as script 22 does for its gologit2 reference and script 38a for
+. *   fracml, takes up to five plain Newton steps b + g V (g and V = (-H)^-1
+. *   the analytic gradient and inverse Hessian at b, from an OIM evaluation
+. *   with the weights as iweights) while the standardized gradient
+. *   max_k |g_k| sqrt(V_kk) is at least 1e-10, and evaluates the requested
+. *   fit at the final b with iterate(0). Equations: the outcome's (named after
+. *   it) and, for NB2, lnalpha. It posts e(cmd) "cntml", e(max_gradient),
+. *   e(std_gradient), e(polish_steps), e(cnt_model), e(cnt_stable) (1 if the
+. *   last evaluation used the stable sums), e(ml_rc) and e(ml_converged) (ml's
+. *   own return code and flag; r(430) is accepted, since ml started at the
+. *   maximum cannot meet its 1e-14 tests), and e(converged) = 1 only when the
+. *   standardized gradient is below 1e-10.
+. 
+. * Poisson: one equation, so ml passes todo b lnfj g1 H
+. capture program drop cntml_lf2p
+
+. program define cntml_lf2p
+  1.     version 19
+  2.     args todo b lnfj g1 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         replace `lnfj' = $ML_y1 * `xb' - `mu' - lngamma($ML_y1 + 1)
+  8.         if (`todo' == 0) exit
+  9.         replace `g1' = $ML_y1 - `mu'
+ 10.         if (`todo' == 1) exit
+ 11.         mlmatsum `lnfj' `H' = -`mu', eq(1, 1)
+ 12.     }
+ 13. end
+
+. 
+. * NB2: two equations (the outcome's and lnalpha), so todo b lnfj g1 g2 H
+. capture program drop cntml_lf2
+
+. program define cntml_lf2
+  1.     version 19
+  2.     args todo b lnfj g1 g2 H
+  3.     tempvar xb mu
+  4.     mleval `xb' = `b', eq(1)
+  5.     quietly {
+  6.         generate double `mu' = exp(`xb')
+  7.         tempname la
+  8.         mleval `la' = `b', eq(2) scalar
+  9.         local al = exp(scalar(`la'))
+ 10.         local m = 1 / `al'
+ 11.         tempvar L1 dpsi dtri L h11 h12 h22
+ 12.         summarize $ML_y1 if $ML_samp, meanonly
+ 13.         local ymax = r(max)
+ 14.         count if $ML_samp & $ML_y1 != floor($ML_y1)
+ 15.         if `al' < 1e-4 & `ymax' >= 1 & `ymax' <= 1e5 & r(N) == 0 {
+ 16.             global CNT_STABLE 1
+ 17.             generate double `L1' = 0
+ 18.             generate double `dpsi' = 0
+ 19.             generate double `dtri' = 0
+ 20.             forvalues j = 0/`=`ymax' - 1' {
+ 21.                 replace `L1' = `L1' + ln1p(`j' * `al') if $ML_y1 > `j'
+ 22.                 replace `dpsi' = `dpsi' + 1 / (`m' + `j') if $ML_y1 > `j'
+ 23.                 replace `dtri' = `dtri' - 1 / (`m' + `j')^2 if $ML_y1 > `j'
+ 24.             }
+ 25.         }
+ 26.         else {
+ 27.             global CNT_STABLE 0
+ 28.             generate double `dpsi' = digamma($ML_y1 + `m') - digamma(`m')
+ 29.             generate double `dtri' = trigamma($ML_y1 + `m') - trigamma(`m')
+ 30.         }
+ 31.         if $CNT_STABLE {
+ 32.             replace `lnfj' = `L1' + $ML_y1 * `xb' - lngamma($ML_y1 + 1) - (`m' + $ML_y1) * ln1p(`al' * `mu')
+ 33.         }
+ 34.         else {
+ 35.             * the large-count form: ln G(y + m) - ln G(y + 1) by Stirling's
+.             * series for y >= 1e5 (a = y + m, b = y + 1), and
+.             * y ln alpha + y eta - y ln(1 + alpha mu) = -y ln1p(1/(alpha mu))
+.             tempvar C
+ 36.             generate double `C' = cond($ML_y1 >= 1e5, ///
+>                 (`m' - 1) * ln($ML_y1 + 1) + ($ML_y1 + `m' - 0.5) * ln1p((`m' - 1) / ($ML_y1 + 1)) - (`m' - 1) ///
+>                 + 1 / (12 * ($ML_y1 + `m')) - 1 / (12 * ($ML_y1 + 1)) - 1 / (360 * ($ML_y1 + `m')^3) + 1 / (360 * ($ML_y1 + 1)^3), ///
+>                 lngamma($ML_y1 + `m') - lngamma($ML_y1 + 1))
+ 37.             replace `lnfj' = `C' - lngamma(`m') - cond($ML_y1 > 0, $ML_y1 * ln1p(1 / (`al' * `mu')), 0) - `m' * ln1p(`al' * `mu')
+ 38.         }
+ 39.         if (`todo' == 0) exit
+ 40.         generate double `L' = ln1p(`al' * `mu') - `dpsi'
+ 41.         replace `g1' = ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 42.         replace `g2' = `L' / `al' + ($ML_y1 - `mu') / (1 + `al' * `mu')
+ 43.         if (`todo' == 1) exit
+ 44.         generate double `h11' = -`mu' * (1 + `al' * $ML_y1) / (1 + `al' * `mu')^2
+ 45.         generate double `h12' = -($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 46.         generate double `h22' = `mu' / (1 + `al' * `mu') + `m'^2 * `dtri' - `L' / `al' - ($ML_y1 - `mu') * `al' * `mu' / (1 + `al' * `mu')^2
+ 47.         tempname d11 d12 d22
+ 48.         mlmatsum `lnfj' `d11' = `h11', eq(1, 1)
+ 49.         mlmatsum `lnfj' `d12' = `h12', eq(1, 2)
+ 50.         mlmatsum `lnfj' `d22' = `h22', eq(2, 2)
+ 51.         matrix `H' = (`d11', `d12' \ `d12'', `d22')
+ 52.     }
+ 53. end
+
+. 
+. capture program drop cntml
+
+. program define cntml, eclass
+  1.     version 19
+  2.     syntax varlist(fv min=1) [pweight] [if] [in], Model(string) [EXPosure(varname) OFFset(varname) VCE(passthru) TOLopts(string) FROM(string)]
+  3.     gettoken y xs : varlist
+  4.     assert inlist("`model'", "poisson", "nb2")
+  5.     assert "`exposure'" == "" | "`offset'" == ""
+  6.     global CNT_MODEL `model'
+  7.     global CNT_STABLE 0
+  8.     marksample touse
+  9.     if "`exposure'" != "" markout `touse' `exposure'
+ 10.     if "`offset'" != "" markout `touse' `offset'
+ 11.     local wexp ""
+ 12.     if "`weight'" != "" local wexp "[`weight'`exp']"
+ 13.     local eqopt ""
+ 14.     if "`exposure'" != "" local eqopt ", exposure(`exposure')"
+ 15.     if "`offset'" != "" local eqopt ", offset(`offset')"
+ 16.     local eq1 "(`y': `y' = `xs'`eqopt')"
+ 17.     local eqs "`eq1'"
+ 18.     if "`model'" == "nb2" local eqs "`eq1' /lnalpha"
+ 19.     local ev = cond("`model'" == "poisson", "cntml_lf2p", "cntml_lf2")
+ 20.     local mlspec "lf2 `ev' `eqs' `wexp' if `touse', `vce'"
+ 21.     ml model `mlspec'
+ 22.     if "`from'" != "" {
+ 23.         ml init `from', copy
+ 24.     }
+ 25.     else {
+ 26.         tempvar wv e wy
+ 27.         if "`weight'" != "" quietly generate double `wv' `exp' if `touse'
+ 28.         else quietly generate double `wv' = 1 if `touse'
+ 29.         if "`exposure'" != "" quietly generate double `e' = `exposure' if `touse'
+ 30.         else if "`offset'" != "" quietly generate double `e' = exp(`offset') if `touse'
+ 31.         else quietly generate double `e' = 1 if `touse'
+ 32.         quietly generate double `wy' = `wv' * `y' if `touse'
+ 33.         quietly replace `e' = `wv' * `e' if `touse'
+ 34.         quietly summarize `wy' if `touse', meanonly
+ 35.         local sy = r(sum)
+ 36.         quietly summarize `e' if `touse', meanonly
+ 37.         ml init `y':_cons = `=ln(`sy' / r(sum))'
+ 38.     }
+ 39.     * ml can stop with r(430) when it starts at the maximum (the command's
+.     * e(b)) and its 1e-14 tests cannot be met; the polish below is the
+.     * criterion, so r(430) is accepted and recorded (e(ml_rc))
+.     capture noisily ml maximize, `tolopts'
+ 40.     local mlrc = _rc
+ 41.     if !inlist(`mlrc', 0, 430) exit `mlrc'
+ 42.     local conv0 = e(converged)
+ 43.     local ic0 = e(ic)
+ 44.     * Polish (script 22, script 38a): plain Newton steps from an OIM evaluation
+.     local polish_steps = 0
+ 45.     tempname b1 g1 V1
+ 46.     local hw ""
+ 47.     if "`weight'" != "" local hw "[iweight`exp']"
+ 48.     local hspec "lf2 `ev' `eqs' `hw' if `touse'"
+ 49.     forvalues r = 0/5 {
+ 50.         matrix `b1' = e(b)
+ 51.         quietly ml model `hspec'
+ 52.         quietly ml init `b1', copy
+ 53.         quietly ml maximize, iterate(0)
+ 54.         matrix `g1' = e(gradient)
+ 55.         matrix `V1' = e(V)
+ 56.         mata: st_numscalar("CNT_SG", max(abs(st_matrix("`g1'")) :* sqrt(diagonal(st_matrix("`V1'"))')))
+ 57.         mata: st_numscalar("CNT_GMAX", max(abs(st_matrix("`g1'"))))
+ 58.         local sg = scalar(CNT_SG)
+ 59.         local gmax = scalar(CNT_GMAX)
+ 60.         if `sg' < 1e-10 | `r' == 5 {
+ 61.             quietly ml model `mlspec'
+ 62.             quietly ml init `b1', copy
+ 63.             quietly ml maximize, iterate(0)
+ 64.             continue, break
+ 65.         }
+ 66.         matrix `b1' = `b1' + `g1' * `V1'
+ 67.         quietly ml model `mlspec'
+ 68.         quietly ml init `b1', copy
+ 69.         quietly ml maximize, iterate(0)
+ 70.         local polish_steps = `r' + 1
+ 71.     }
+ 72.     ereturn scalar max_gradient = `gmax'
+ 73.     ereturn scalar std_gradient = `sg'
+ 74.     ereturn scalar converged = (`sg' < 1e-10)
+ 75.     ereturn scalar ml_rc = `mlrc'
+ 76.     ereturn scalar ml_converged = `conv0'
+ 77.     ereturn scalar ic = `ic0'
+ 78.     ereturn scalar polish_steps = `polish_steps'
+ 79.     ereturn scalar cnt_stable = $CNT_STABLE
+ 80.     ereturn local cnt_model "`model'"
+ 81.     ereturn local cmd "cntml"
+ 82. end
+
+. 
+end of do-file
+
+. 
+. capture frame drop F_edge
+
+. frame create F_edge str24 case str8 model str8 family str8 se_type str10 weights str8 tol str10 cluster ///
+>     str6 block str40 term str40 col str24 quantity double value str244 strvalue
+
+. 
+. * Labels of the current fit
+. capture program drop setc
+
+. program define setc
+  1.     args case model family se wt tol cl
+  2.     global C_case "`case'"
+  3.     global C_model "`model'"
+  4.     global C_family "`family'"
+  5.     global C_se "`se'"
+  6.     global C_wt "`wt'"
+  7.     global C_tol "`tol'"
+  8.     global C_cl "`cl'"
+  9. end
+
+. 
+. capture program drop prow
+
+. program define prow
+  1.     args block term col quantity value strvalue
+  2.     frame post F_edge ("$C_case") ("$C_model") ("$C_family") ("$C_se") ("$C_wt") ("$C_tol") ("$C_cl") ///
+>         ("`block'") ("`term'") ("`col'") ("`quantity'") (`value') (`"`strvalue'"')
+  3. end
+
+. 
+. * The canonical name of a column of r(table): the outcome's equation dropped
+. * (lnalpha kept as "lnalpha"), factor levels as <level>.<factor>
+. capture program drop canon
+
+. program define canon, rclass
+  1.     args t
+  2.     local nm "`t'"
+  3.     if ustrregexm("`nm'", "lnalpha") local nm "lnalpha"
+  4.     else if ustrregexm("`nm'", "^[^:]*:(.*)$") local nm = ustrregexs(1)
+  5.     if ustrregexm("`nm'", "^([0-9]+)[a-z]*\.(.+)$") local nm = ustrregexs(1) + "." + ustrregexs(2)
+  6.     return local name "`nm'"
+  7. end
+
+. 
+. capture program drop post_table
+
+. program define post_table
+  1.     args block T
+  2.     local names : colfullnames `T'
+  3.     local k = colsof(`T')
+  4.     foreach q in b se z pvalue ll ul {
+  5.         local i = rownumb(`T', "`q'")
+  6.         if missing(`i') continue
+  7.         forvalues j = 1/`k' {
+  8.             local tj : word `j' of `names'
+  9.             canon `tj'
+ 10.             prow `block' "`r(name)'" "" `q' `T'[`i',`j']
+ 11.         }
+ 12.     }
+ 13. end
+
+. 
+. capture program drop emsgs
+
+. program define emsgs
+  1.     args file rc
+  2.     local k = 0
+  3.     local nc = 0
+  4.     local bu = 0
+  5.     local last ""
+  6.     tempname fh
+  7.     file open `fh' using "`file'", read text
+  8.     file read `fh' line
+  9.     local eof = r(eof)
+ 10.     while `eof' == 0 {
+ 11.         local t `"`macval(line)'"'
+ 12.         file read `fh' line
+ 13.         local eof = r(eof)
+ 14.         while `eof' == 0 & substr(`"`macval(line)'"', 1, 2) == "> " {
+ 15.             local more = substr(`"`macval(line)'"', 3, .)
+ 16.             local t `"`macval(t)'`macval(more)'"'
+ 17.             file read `fh' line
+ 18.             local eof = r(eof)
+ 19.         }
+ 20.         local t = strtrim(subinstr(`"`macval(t)'"', `"""', "'", .))
+ 21.         if `"`macval(t)'"' != "" local last `"`macval(t)'"'
+ 22.         if strpos(`"`macval(t)'"', "(not concave)") local ++nc
+ 23.         else if strpos(`"`macval(t)'"', "(backed up)") local ++bu
+ 24.         else if ustrregexm(`"`macval(t)'"', "(WARNING|Warning|[Nn]ote:|convergence not achieved|not allowed|omitted|cannot be computed|invalid|must be|does not vary|responsible|negative|zero for all|only one of|LR test|r\([0-9]+\);)") {
+ 25.             local ++k
+ 26.             local t = usubstr(`"`macval(t)'"', 1, 244)
+ 27.             prow msg "" "" line`k' . `"`macval(t)'"'
+ 28.             display as text `"  message: `macval(t)'"'
+ 29.         }
+ 30.     }
+ 31.     file close `fh'
+ 32.     prow msg "" "" n_not_concave `nc'
+ 33.     prow msg "" "" n_backed_up `bu'
+ 34.     display as text "  iteration lines marked (not concave): `nc'; (backed up): `bu'"
+ 35.     if `rc' != 0 {
+ 36.         local last = usubstr(`"`macval(last)'"', 1, 244)
+ 37.         prow msg "" "" last_line . `"`macval(last)'"'
+ 38.     }
+ 39. end
+
+. 
+. capture program drop rclear
+
+. program define rclear, rclass
+  1.     return clear
+  2. end
+
+. 
+. * Run the command line after the classification (exists) under capture
+. * noisily and record it (script 21's efit, as script 38's)
+. capture program drop efit
+
+. program define efit
+  1.     gettoken exists 0 : 0
+  2.     display as text _n "==== $C_case ($C_model, $C_family, $C_se, $C_wt, $C_tol): `0'"
+  3.     tempfile msgfile
+  4.     tempname T B
+  5.     ereturn clear
+  6.     rclear
+  7.     timer clear 1
+  8.     timer on 1
+  9.     quietly log off ce
+ 10.     quietly log using "`msgfile'.log", text name(msgs) replace
+ 11.     capture noisily `0'
+ 12.     local rc = _rc
+ 13.     capture matrix `T' = r(table)
+ 14.     quietly log close msgs
+ 15.     quietly log on ce
+ 16.     timer off 1
+ 17.     quietly timer list 1
+ 18.     prow fit "" "" seconds r(t1)
+ 19.     prow fit "" "" rc `rc'
+ 20.     prow fit "" "" exists `exists'
+ 21.     emsgs "`msgfile'.log" `rc'
+ 22.     erase "`msgfile'.log"
+ 23.     local posted = 0
+ 24.     if `rc' != 0 {
+ 25.         display as text "  return code `rc'"
+ 26.         capture confirm matrix e(b)
+ 27.         local nob = _rc
+ 28.         capture confirm matrix e(V)
+ 29.         if `nob' | _rc | "`e(cmd)'" == "" exit
+ 30.         local posted = 1
+ 31.         prow fit "" "" posted_after_error 1
+ 32.         display as text "  e(b) was posted: recorded"
+ 33.     }
+ 34.     if missing(rownumb(`T', "b")) {
+ 35.         assert `posted' | "`e(cmd)'" == "cntml"
+ 36.         quietly ereturn display
+ 37.         matrix `T' = r(table)
+ 38.     }
+ 39.     matrix `B' = e(b)
+ 40.     post_table coef `T'
+ 41.     foreach s in N N_clust ll ll_0 ll_c chi2 chi2_c df_m p r2_p rank converged ic rc alpha max_gradient std_gradient polish_steps cnt_stable ml_rc ml_converged {
+ 42.         prow fit "" "" `s' e(`s')
+ 43.     }
+ 44.     foreach s in chi2type vce cmd crittype {
+ 45.         prow fit "" "" `s' . "`e(`s')'"
+ 46.     }
+ 47.     local names : colfullnames `B'
+ 48.     local omitted ""
+ 49.     foreach t of local names {
+ 50.         if ustrregexm("`t'", "(^|:)[0-9]*o\.") local omitted "`omitted' `t'"
+ 51.     }
+ 52.     local omitted = strtrim("`omitted'")
+ 53.     prow fit "" "" omitted . "`omitted'"
+ 54.     mata: V_ = st_matrix("e(V)"); st_numscalar("E_RANK_V", hasmissing(V_) ? -1 : rank(V_)); ///
+>         st_numscalar("E_MAXB", max(abs(st_matrix("e(b)")))); ///
+>         st_numscalar("E_MAXSE", max(sqrt(diagonal(V_))))
+ 55.     prow fit "" "" rank_V scalar(E_RANK_V)
+ 56.     prow fit "" "" max_abs_b scalar(E_MAXB)
+ 57.     prow fit "" "" max_se scalar(E_MAXSE)
+ 58.     display as text "  N = " e(N) ", converged = " e(converged) ", iterations = " e(ic) ", rank of e(V) = " ///
+>         scalar(E_RANK_V) " of " colsof(`B') ", max |b| = " %12.4g scalar(E_MAXB) ", max SE = " %12.4g scalar(E_MAXSE) ///
+>         "; ll = " %21.0g e(ll) "; omitted:`omitted'"
+ 59. end
+
+. 
+. * poisson and nbreg at both tolerances and, when the estimate exists, cntml
+. * (tight). Arguments: case, exists for Poisson, exists for NB2, the SE type
+. * ("default": robust for Poisson, model-based for NB2), the weight variable
+. * ("-" for none), the cluster variable ("-" for none), the exposure or
+. * offset option ("-" for none), then the varlist and an optional if.
+. capture program drop fcase
+
+. program define fcase
+  1.     gettoken case 0 : 0
+  2.     gettoken ep 0 : 0
+  3.     gettoken enb 0 : 0
+  4.     gettoken se 0 : 0
+  5.     gettoken wv 0 : 0
+  6.     gettoken cl 0 : 0
+  7.     gettoken eopt 0 : 0
+  8.     if "`wv'" == "-" local wv ""
+  9.     if "`cl'" == "-" local cl ""
+ 10.     if "`eopt'" == "-" local eopt ""
+ 11.     local wexp ""
+ 12.     if "`wv'" != "" local wexp "[pweight = `wv']"
+ 13.     local wlab = cond("`wv'" == "", "none", "`wv'")
+ 14.     local TOL "tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)"
+ 15.     local vars = strtrim("`0'")
+ 16.     local ifin ""
+ 17.     if ustrregexm("`vars'", "^(.*) (if .*)$") {
+ 18.         local ifin = ustrregexs(2)
+ 19.         local vars = ustrregexs(1)
+ 20.     }
+ 21.     foreach fam in poisson nb2 {
+ 22.         local cmd = cond("`fam'" == "poisson", "poisson", "nbreg")
+ 23.         local ex = cond("`fam'" == "poisson", "`ep'", "`enb'")
+ 24.         local s = "`se'"
+ 25.         if "`s'" == "default" local s = cond("`fam'" == "poisson", "robust", "oim")
+ 26.         local vce = cond("`s'" == "cluster", "vce(cluster `cl')", "vce(`s')")
+ 27.         setc `case' `cmd' `fam' `s' `wlab' default `cl'
+ 28.         efit `ex' `cmd' `vars' `wexp' `ifin', `eopt' `vce'
+ 29.         setc `case' `cmd' `fam' `s' `wlab' tight `cl'
+ 30.         efit `ex' `cmd' `vars' `wexp' `ifin', `eopt' `vce' `TOL'
+ 31.         if "`ex'" == "1" {
+ 32.             setc `case' cntml `fam' `s' `wlab' tight `cl'
+ 33.             efit `ex' cntml `vars' `wexp' `ifin', model(`fam') `eopt' `vce' tolopts(`TOL')
+ 34.         }
+ 35.         if "`ex'" == "2" {
+ 36.             * NB2 at alpha = 0: the module reports the Poisson fit with the NB2
+.             * analysis's SEs; its Stata reference is poisson (and cntml)
+.             setc `case' poisson `fam' `s' `wlab' tight `cl'
+ 37.             efit `ex' poisson `vars' `wexp' `ifin', `eopt' `vce' `TOL'
+ 38.             setc `case' cntml `fam' `s' `wlab' tight `cl'
+ 39.             efit `ex' cntml `vars' `wexp' `ifin', model(poisson) `eopt' `vce' tolopts(`TOL')
+ 40.         }
+ 41.     }
+ 42. end
+
+. 
+. * -------------------------------------------------------------------- data
+. use "validation/data/sim_count.dta", clear
+
+. rename late_payments y
+
+. generate long row = _n
+
+. generate byte Z = y == 0
+
+. generate byte P = y > 0
+
+. bysort Z (row): generate long rk = _n
+
+. sort row
+
+. tabulate Z
+
+          Z |      Freq.     Percent        Cum.
+------------+-----------------------------------
+          0 |      1,092       54.60       54.60
+          1 |        908       45.40      100.00
+------------+-----------------------------------
+      Total |      2,000      100.00
+
+. generate byte fz = cond(Z & rk <= 40, 4, f1)
+
+. generate byte ft = cond(Z & rk <= 40, 4, cond(Z & rk > 40 & rk <= 80, 5, f1))
+
+. generate byte f0 = cond(Z & rk <= 40, 0, f1)
+
+. generate byte fr = cond((Z & rk <= 40) | (P & rk == 1), 4, f1)
+
+. generate double xp = cond(Z, exp(x2), 0)
+
+. generate double xz = cond(Z, 0, exp(x1))
+
+. generate double xt = cond(Z, x2, 0)
+
+. generate double xa = x1 + cond(Z, exp(x2), 0)
+
+. generate double xb = x1
+
+. generate double xa1 = xa + cond(P & rk == 1, 0.5, 0)
+
+. generate long y_neg = cond(row == 1, -1, y)
+
+. generate byte y_zero = 0
+
+. generate double y_half = y / 2
+
+. generate byte y_bin = y > 0
+
+. generate byte y_012 = min(y, 2)
+
+. generate double y_big = y + 1e9
+
+. generate double y_huge = y * 1e6
+
+. * y_det: the design mean of script 44, a = ln(2 / (21 mean(exp(x'slopes))))
+. generate double es = exp(0.5 * x1 - 0.4 * x2 + 0.3 * (f1 == 2) + 0.6 * (f1 == 3))
+
+. quietly summarize es
+
+. local a = ln(2 / (21 * r(mean)))
+
+. display "design intercept " %20.15f `a'
+design intercept   -2.934827518207832
+
+. generate double mu_d = months_observed * exp(`a') * es
+
+. generate long y_det = floor(mu_d + 0.5)
+
+. set seed 41261028
+
+. generate long y_pois = rpoisson(mu_d)
+
+. assert !missing(y_pois)
+
+. generate double expo0 = cond(row == 1, 0, months_observed)
+
+. generate double exponeg = cond(row == 1, -1, months_observed)
+
+. generate double expo_miss = cond(row <= 25, ., months_observed)
+(25 missing values generated)
+
+. generate double lnmonths = ln(months_observed)
+
+. generate double lnexpo0 = ln(expo0)
+(1 missing value generated)
+
+. generate double x1_miss = cond(row <= 25, ., x1)
+(25 missing values generated)
+
+. generate double x3 = x1 + x2
+
+. generate byte g3 = 1 + mod(cluster_id, 3)
+
+. generate byte g5 = 1 + mod(cluster_id, 5)
+
+. generate byte g6 = 1 + mod(cluster_id, 6)
+
+. generate double w_miss = cond(inrange(row, 26, 45), ., w)
+(20 missing values generated)
+
+. generate double w_zero = cond(inrange(row, 46, 65), 0, w)
+
+. generate double w_neg = cond(inrange(row, 66, 85), -w, w)
+
+. generate double w_all = cond(inrange(row, 26, 45), ., cond(inrange(row, 46, 65), 0, cond(inrange(row, 66, 85), -w, w)))
+(20 missing values generated)
+
+. setc data none none none none none ""
+
+. foreach v in y fz ft f0 fr xp xz xt xa xb xa1 y_neg y_half y_bin y_012 y_big y_huge mu_d y_det y_pois ///
+>     expo0 exponeg expo_miss lnmonths x1_miss x3 g3 g5 g6 w_miss w_zero w_neg w_all {
+  2.     quietly summarize `v'
+  3.     prow data "`v'" "" n r(N)
+  4.     prow data "`v'" "" sum r(sum)
+  5. }
+
+. foreach v in fz ft f0 fr {
+  2.     tabulate `v' Z
+  3. }
+
+           |           Z
+        fz |         0          1 |     Total
+-----------+----------------------+----------
+         1 |       403        403 |       806 
+         2 |       377        295 |       672 
+         3 |       312        170 |       482 
+         4 |         0         40 |        40 
+-----------+----------------------+----------
+     Total |     1,092        908 |     2,000 
+
+           |           Z
+        ft |         0          1 |     Total
+-----------+----------------------+----------
+         1 |       403        385 |       788 
+         2 |       377        280 |       657 
+         3 |       312        163 |       475 
+         4 |         0         40 |        40 
+         5 |         0         40 |        40 
+-----------+----------------------+----------
+     Total |     1,092        908 |     2,000 
+
+           |           Z
+        f0 |         0          1 |     Total
+-----------+----------------------+----------
+         0 |         0         40 |        40 
+         1 |       403        403 |       806 
+         2 |       377        295 |       672 
+         3 |       312        170 |       482 
+-----------+----------------------+----------
+     Total |     1,092        908 |     2,000 
+
+           |           Z
+        fr |         0          1 |     Total
+-----------+----------------------+----------
+         1 |       403        403 |       806 
+         2 |       377        295 |       672 
+         3 |       311        170 |       481 
+         4 |         1         40 |        41 
+-----------+----------------------+----------
+     Total |     1,092        908 |     2,000 
+
+. * y_pois row by row (block ypois), for the R references of script 45b
+. forvalues i = 1/`=_N' {
+  2.     prow ypois "`i'" "" y_pois y_pois[`i']
+  3. }
+
+. 
+. * ------------------------------------------------------------------ fits
+. local E "exposure(months_observed)"
+
+. * Existence and its negative controls
+. fcase f_zero 0 0 default - - `E' y x1 x2 i.fz
+
+==== f_zero (poisson, poisson, robust, none, default):  poisson y x1 x2 i.fz  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 6 of 7, max |b| =        17.62, max SE =         .202; ll = -4007.185925985749691; omitted:
+
+==== f_zero (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.fz  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 18, rank of e(V) = 6 of 7, max |b| =           36, max SE =         .202; ll = -4007.185925156109533; omitted:
+
+==== f_zero (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.fz  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 7 of 8, max |b| =        20.17, max SE =         4149; ll = -3231.134409217114353; omitted:
+
+==== f_zero (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.fz  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 21, rank of e(V) = 1 of 8, max |b| =        35.76, max SE =     10066598; ll = -3231.134409159031293; omitted:
+
+. fcase f_zero_kept 1 1 default - - `E' y x1 x2 i.fz if fz != 4
+
+==== f_zero_kept (poisson, poisson, robust, none, default):  poisson y x1 x2 i.fz  if fz != 4, exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_zero_kept (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.fz  if fz != 4, exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_zero_kept (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.fz  if fz != 4, model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_zero_kept (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.fz  if fz != 4, exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159047209; omitted:
+
+==== f_zero_kept (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.fz  if fz != 4, exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159031293; omitted:
+
+==== f_zero_kept (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.fz  if fz != 4, model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159031293; omitted:
+
+. fcase f_two 0 0 default - - `E' y x1 x2 i.ft
+
+==== f_two (poisson, poisson, robust, none, default):  poisson y x1 x2 i.ft  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 7 of 8, max |b| =        17.89, max SE =        .2068; ll = -3966.053660480193685; omitted:
+
+==== f_two (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.ft  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 23, rank of e(V) = 7 of 8, max |b| =        36.89, max SE =        .2068; ll = -3966.053658367605749; omitted:
+
+==== f_two (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.ft  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1520.86              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 10, rank of e(V) = 8 of 9, max |b| =        16.49, max SE =        693.5; ll = -3205.625565190116959; omitted:
+
+==== f_two (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.ft  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1520.86              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 26, rank of e(V) = 2 of 9, max |b| =        36.74, max SE =     17309611; ll = -3205.625559235667879; omitted:
+
+. fcase f_two_kept 1 1 default - - `E' y x1 x2 i.ft if ft < 4
+
+==== f_two_kept (poisson, poisson, robust, none, default):  poisson y x1 x2 i.ft  if ft < 4, exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =            3, max SE =       .08269; ll = -3966.053658367605749; omitted:
+
+==== f_two_kept (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.ft  if ft < 4, exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =            3, max SE =       .08269; ll = -3966.053658367605749; omitted:
+
+==== f_two_kept (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.ft  if ft < 4, model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =            3, max SE =       .08269; ll = -3966.053658367605749; omitted:
+
+==== f_two_kept (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.ft  if ft < 4, exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1520.86              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =       .07512; ll = -3205.625559235677429; omitted:
+
+==== f_two_kept (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.ft  if ft < 4, exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 1520.86              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =       .07512; ll = -3205.625559235668334; omitted:
+
+==== f_two_kept (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.ft  if ft < 4, model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1920, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =       .07512; ll = -3205.625559235667879; omitted:
+
+. fcase f_ref 0 0 default - - `E' y x1 x2 i.f0
+
+==== f_ref (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f0  , exposure(months_observed) vce(robust)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 293; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        20.64, max SE =       .08288; ll = -4007.185925920425234; omitted:
+
+==== f_ref (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f0  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 293; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        20.64, max SE =       .08288; ll = -4007.185925920425234; omitted:
+
+==== f_ref (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f0  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 293; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        20.64, max SE =       .04023; ll = -4007.185925920425234; omitted:
+
+==== f_ref (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f0  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 293; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        20.64, max SE =       .04023; ll = -4007.185925920425234; omitted:
+
+. fcase f_ref_kept 1 1 default - - `E' y x1 x2 i.f0 if f0 != 0
+
+==== f_ref_kept (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f0  if f0 != 0, exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_ref_kept (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f0  if f0 != 0, exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_ref_kept (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f0  if f0 != 0, model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.018, max SE =       .08288; ll = -4007.185925156109533; omitted:
+
+==== f_ref_kept (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f0  if f0 != 0, exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159047209; omitted:
+
+==== f_ref_kept (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f0  if f0 != 0, exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 1552.10              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159031293; omitted:
+
+==== f_ref_kept (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f0  if f0 != 0, model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1960, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =         3.04, max SE =       .07556; ll = -3231.134409159031293; omitted:
+
+. fcase f_rare 1 1 default - - `E' y x1 x2 i.fr
+
+==== f_rare (poisson, poisson, robust, none, default):  poisson y x1 x2 i.fr  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =        1.004; ll = -4015.152213569013838; omitted:
+
+==== f_rare (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.fr  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =        1.004; ll = -4015.152213568845582; omitted:
+
+==== f_rare (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.fr  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.018, max SE =        1.004; ll = -4015.152213568845582; omitted:
+
+==== f_rare (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.fr  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1554.41              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 7 of 8, max |b| =         3.04, max SE =        .7333; ll = -3237.944980376752937; omitted:
+
+==== f_rare (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.fr  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1554.41              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 7 of 8, max |b| =         3.04, max SE =        .7333; ll = -3237.944980376752483; omitted:
+
+==== f_rare (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.fr  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 1; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 7 of 8, max |b| =         3.04, max SE =        .7333; ll = -3237.944980376752483; omitted:
+
+. fcase x_zint 0 0 default - - `E' y xp x1 x2 i.f1
+
+==== x_zint (poisson, poisson, robust, none, default):  poisson y xp x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 17, rank of e(V) = 6 of 7, max |b| =        640.2, max SE =        44.31; ll = -2685.553080769660937; omitted:
+
+==== x_zint (poisson, poisson, robust, none, tight):  poisson y xp x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 32, rank of e(V) = 6 of 7, max |b| =         1557, max SE =        47.12; ll = -2685.553077371357176; omitted:
+
+==== x_zint (nbreg, nb2, oim, none, default):  nbreg y xp x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 361.71               Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 295
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 8, max |b| =         7.15, max SE =         .475; ll = -2504.698772382954303; omitted:
+
+==== x_zint (nbreg, nb2, oim, none, tight):  nbreg y xp x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 361.71               Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 592
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 8, max |b| =         7.15, max SE =         .475; ll = -2504.698772382964307; omitted:
+
+. fcase x_zpos 1 1 default - - `E' y xz x1 x2 i.f1
+
+==== x_zpos (poisson, poisson, robust, none, default):  poisson y xz x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        3.076, max SE =       .08282; ll = -4009.222187767567448; omitted:
+
+==== x_zpos (poisson, poisson, robust, none, tight):  poisson y xz x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.076, max SE =       .08282; ll = -4009.222187767567448; omitted:
+
+==== x_zpos (cntml, poisson, robust, none, tight):  cntml y xz x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.076, max SE =       .08282; ll = -4009.222187767567448; omitted:
+
+==== x_zpos (nbreg, nb2, oim, none, default):  nbreg y xz x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1655.30              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 7 of 8, max |b| =        3.499, max SE =       .07628; ll = -3181.574323440328953; omitted:
+
+==== x_zpos (nbreg, nb2, oim, none, tight):  nbreg y xz x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1655.30              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 7 of 8, max |b| =        3.499, max SE =       .07628; ll = -3181.574323440328499; omitted:
+
+==== x_zpos (cntml, nb2, oim, none, tight):  cntml y xz x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 7 of 8, max |b| =        3.499, max SE =       .07628; ll = -3181.574323440328953; omitted:
+
+. fcase x_two 1 1 default - - `E' y xt x1 x2 i.f1
+
+==== x_two (poisson, poisson, robust, none, default):  poisson y xt x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 6 of 7, max |b| =        3.093, max SE =       .07912; ll = -3930.957525279604397; omitted:
+
+==== x_two (poisson, poisson, robust, none, tight):  poisson y xt x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 6 of 7, max |b| =        3.093, max SE =       .07912; ll = -3930.957525279603033; omitted:
+
+==== x_two (cntml, poisson, robust, none, tight):  cntml y xt x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        3.093, max SE =       .07912; ll = -3930.957525279603033; omitted:
+
+==== x_two (nbreg, nb2, oim, none, default):  nbreg y xt x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1358.63              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 7 of 8, max |b| =        3.087, max SE =       .07496; ll = -3251.640643691917376; omitted:
+
+==== x_two (nbreg, nb2, oim, none, tight):  nbreg y xt x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1358.63              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 7 of 8, max |b| =        3.087, max SE =       .07496; ll = -3251.640643691917376; omitted:
+
+==== x_two (cntml, nb2, oim, none, tight):  cntml y xt x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 7 of 8, max |b| =        3.087, max SE =       .07496; ll = -3251.640643691916921; omitted:
+
+. fcase comb 0 0 default - - `E' y xa xb x2 i.f1
+
+==== comb (poisson, poisson, robust, none, default):  poisson y xa xb x2 i.f1  , exposure(months_observed) vce(robust)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 289; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        303.8, max SE =       .07359; ll = -2685.558389738886945; omitted:
+
+==== comb (poisson, poisson, robust, none, tight):  poisson y xa xb x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 289; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        303.8, max SE =       .07359; ll = -2685.558389738886945; omitted:
+
+==== comb (nbreg, nb2, oim, none, default):  nbreg y xa xb x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 289; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        303.8, max SE =       .04028; ll = -2685.558389738886945; omitted:
+
+==== comb (nbreg, nb2, oim, none, tight):  nbreg y xa xb x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 289; (backed up): 0
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        303.8, max SE =       .04028; ll = -2685.558389738886945; omitted:
+
+. fcase comb1 1 1 default - - `E' y xa1 xb x2 i.f1
+
+==== comb1 (poisson, poisson, robust, none, default):  poisson y xa1 xb x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 9, rank of e(V) = 6 of 7, max |b| =        37.22, max SE =        16.55; ll = -2740.880071771789972; omitted:
+
+==== comb1 (poisson, poisson, robust, none, tight):  poisson y xa1 xb x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 10, rank of e(V) = 6 of 7, max |b| =        37.22, max SE =        16.55; ll = -2740.880071771777239; omitted:
+
+==== comb1 (cntml, poisson, robust, none, tight):  cntml y xa1 xb x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 13, rank of e(V) = 6 of 7, max |b| =        37.22, max SE =        16.55; ll = -2740.880071771776784; omitted:
+
+==== comb1 (nbreg, nb2, oim, none, default):  nbreg y xa1 xb x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 463.29               Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 294
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 8, max |b| =         7.49, max SE =        .4738; ll = -2509.235490802549521; omitted:
+
+==== comb1 (nbreg, nb2, oim, none, tight):  nbreg y xa1 xb x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 463.29               Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 591
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 7 of 8, max |b| =         7.49, max SE =        .4738; ll = -2509.235490802589538; omitted:
+
+==== comb1 (cntml, nb2, oim, none, tight):  cntml y xa1 xb x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 1; (backed up): 0
+  N = 2000, converged = 1, iterations = 12, rank of e(V) = 7 of 8, max |b| =        31.84, max SE =        3.807; ll = -2416.882788981748035; omitted:
+
+. * The outcome
+. fcase y_neg . . default - - `E' y_neg x1 x2 i.f1
+
+==== y_neg (poisson, poisson, robust, none, default):  poisson y_neg x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  message: y_neg must be greater than or equal to zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== y_neg (poisson, poisson, robust, none, tight):  poisson y_neg x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_neg must be greater than or equal to zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== y_neg (nbreg, nb2, oim, none, default):  nbreg y_neg x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: y_neg must be greater than or equal to zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== y_neg (nbreg, nb2, oim, none, tight):  nbreg y_neg x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_neg must be greater than or equal to zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+. fcase y_zero . . default - - `E' y_zero x1 x2 i.f1
+
+==== y_zero (poisson, poisson, robust, none, default):  poisson y_zero x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  message: y_zero is zero for all observations
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 498
+
+==== y_zero (poisson, poisson, robust, none, tight):  poisson y_zero x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_zero is zero for all observations
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 498
+
+==== y_zero (nbreg, nb2, oim, none, default):  nbreg y_zero x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: y_zero is zero for all observations
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 498
+
+==== y_zero (nbreg, nb2, oim, none, tight):  nbreg y_zero x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: y_zero is zero for all observations
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 498
+
+. fcase y_half 1 . default - - `E' y_half x1 x2 i.f1
+
+==== y_half (poisson, poisson, robust, none, default):  poisson y_half x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  message: note: noncount dependent variable encountered; results correspond to an exponential-mean model rather than a poisson model.
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =         3.73, max SE =       .08311; ll = -2452.429218010013756; omitted:
+
+==== y_half (poisson, poisson, robust, none, tight):  poisson y_half x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: noncount dependent variable encountered; results correspond to an exponential-mean model rather than a poisson model.
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =         3.73, max SE =       .08311; ll = -2452.429218010013756; omitted:
+
+==== y_half (cntml, poisson, robust, none, tight):  cntml y_half x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =         3.73, max SE =       .08311; ll = -2452.429218010013756; omitted:
+
+==== y_half (nbreg, nb2, oim, none, default):  nbreg y_half x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: note: you are responsible for interpretation of non-count dep. variable
+  message: LR test of alpha=0: chibar2(01) = 279.36               Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.743, max SE =       .09983; ll = -2312.748234825557574; omitted:
+
+==== y_half (nbreg, nb2, oim, none, tight):  nbreg y_half x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: you are responsible for interpretation of non-count dep. variable
+  message: LR test of alpha=0: chibar2(01) = 279.36               Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        3.743, max SE =       .09983; ll =  -2312.74823482555712; omitted:
+
+. fcase y_bin 1 2 default - - `E' y_bin x1 x2 i.f1
+
+==== y_bin (poisson, poisson, robust, none, default):  poisson y_bin x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 5 of 6, max |b| =        3.831, max SE =       .04901; ll = -1708.226050639769028; omitted:
+
+==== y_bin (poisson, poisson, robust, none, tight):  poisson y_bin x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.831, max SE =       .04901; ll =   -1708.2260506397688; omitted:
+
+==== y_bin (cntml, poisson, robust, none, tight):  cntml y_bin x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.831, max SE =       .04901; ll =   -1708.2260506397688; omitted:
+
+==== y_bin (nbreg, nb2, oim, none, default):  nbreg y_bin x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 6.7e-04              Prob >= chibar2 = 0.490
+  message: convergence not achieved
+  iteration lines marked (not concave): 301; (backed up): 3
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        18.26, max SE =       .07541; ll = -1708.225713487177472; omitted:
+
+==== y_bin (nbreg, nb2, oim, none, tight):  nbreg y_bin x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1.4e-04              Prob >= chibar2 = 0.495
+  message: convergence not achieved
+  iteration lines marked (not concave): 300; (backed up): 290
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 7, max |b| =        17.17, max SE =       .07541; ll = -1708.225979685960283; omitted:
+
+==== y_bin (poisson, nb2, oim, none, tight):  poisson y_bin x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.831, max SE =       .07541; ll =   -1708.2260506397688; omitted:
+
+==== y_bin (cntml, nb2, oim, none, tight):  cntml y_bin x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.831, max SE =       .07541; ll =   -1708.2260506397688; omitted:
+
+. fcase y_012 1 2 default - - `E' y_012 x1 x2 i.f1
+
+==== y_012 (poisson, poisson, robust, none, default):  poisson y_012 x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 5 of 6, max |b| =        3.389, max SE =       .05138; ll =   -2314.6512773508789; omitted:
+
+==== y_012 (poisson, poisson, robust, none, tight):  poisson y_012 x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.389, max SE =       .05138; ll = -2314.651277350878445; omitted:
+
+==== y_012 (cntml, poisson, robust, none, tight):  cntml y_012 x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.389, max SE =       .05138; ll = -2314.651277350878445; omitted:
+
+==== y_012 (nbreg, nb2, oim, none, default):  nbreg y_012 x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 0.00                 Prob >= chibar2 = 1.000
+  iteration lines marked (not concave): 289; (backed up): 1
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 7, max |b| =        37.69, max SE =       .05894; ll = -2314.651277350879354; omitted:
+
+==== y_012 (nbreg, nb2, oim, none, tight):  nbreg y_012 x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 0.00                 Prob >= chibar2 = 1.000
+  iteration lines marked (not concave): 289; (backed up): 1
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 5 of 7, max |b| =        37.69, max SE =       .05894; ll = -2314.651277350878445; omitted:
+
+==== y_012 (poisson, nb2, oim, none, tight):  poisson y_012 x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.389, max SE =       .05894; ll = -2314.651277350878445; omitted:
+
+==== y_012 (cntml, nb2, oim, none, tight):  cntml y_012 x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.389, max SE =       .05894; ll = -2314.651277350878445; omitted:
+
+. fcase y_big 1 1 default - - `E' y_big x1 x2 i.f1
+
+==== y_big (poisson, poisson, robust, none, default):  poisson y_big x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 5 of 6, max |b| =        17.67, max SE =       .02408; ll =  -220391577297.272644; omitted:
+
+==== y_big (poisson, poisson, robust, none, tight):  poisson y_big x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 299
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 6, max |b| =        17.67, max SE =       .02408; ll =  -220391577297.272644; omitted:
+
+==== y_big (cntml, poisson, robust, none, tight):  cntml y_big x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 0, iterations = 3, rank of e(V) = 5 of 6, max |b| =        17.67, max SE =       .02408; ll = -220391577297.2727661; omitted:
+
+==== y_big (nbreg, nb2, oim, none, default):  nbreg y_big x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 4.4e+11              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =         17.9, max SE =       .03037; ll = -43009.36434763677971; omitted:
+
+==== y_big (nbreg, nb2, oim, none, tight):  nbreg y_big x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 299
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 5 of 6, max |b| =        17.67, max SE =    1.807e-06; ll =  -220391577297.272644; omitted:
+
+==== y_big (cntml, nb2, oim, none, tight):  cntml y_big x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =         17.9, max SE =       .03037; ll = -43009.37184360935498; omitted:
+
+. fcase y_huge 1 1 default - - `E' y_huge x1 x2 i.f1
+
+==== y_huge (poisson, poisson, robust, none, default):  poisson y_huge x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        10.78, max SE =       .08311; ll = -2532235667.538288116; omitted:
+
+==== y_huge (poisson, poisson, robust, none, tight):  poisson y_huge x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        10.78, max SE =       .08311; ll =  -2532235667.53828764; omitted:
+
+==== y_huge (cntml, poisson, robust, none, tight):  cntml y_huge x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        10.78, max SE =       .08311; ll = -2532235667.538288116; omitted:
+
+==== y_huge (nbreg, nb2, oim, none, default):  nbreg y_huge x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 5.1e+09              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 6 of 7, max |b| =        10.74, max SE =        .2267; ll = -20234.96284534983351; omitted:
+
+==== y_huge (nbreg, nb2, oim, none, tight):  nbreg y_huge x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 5.1e+09              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 295
+  N = 2000, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        10.74, max SE =        .2267; ll = -20234.96284208073848; omitted:
+
+==== y_huge (cntml, nb2, oim, none, tight):  cntml y_huge x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        10.74, max SE =        .2267; ll = -20234.96284430910964; omitted:
+
+. fcase y_det 1 2 default - - `E' y_det x1 x2 i.f1
+
+==== y_det (poisson, poisson, robust, none, default):  poisson y_det x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        2.959, max SE =      .008943; ll =  -2319.65401724161984; omitted:
+
+==== y_det (poisson, poisson, robust, none, tight):  poisson y_det x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        2.959, max SE =      .008943; ll =  -2319.65401724161984; omitted:
+
+==== y_det (cntml, poisson, robust, none, tight):  cntml y_det x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        2.959, max SE =      .008943; ll =  -2319.65401724161984; omitted:
+
+==== y_det (nbreg, nb2, oim, none, default):  nbreg y_det x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 0.00                 Prob >= chibar2 = 1.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 11, rank of e(V) = 5 of 7, max |b| =        20.33, max SE =       .03912; ll =  -2319.65401724161984; omitted:
+
+==== y_det (nbreg, nb2, oim, none, tight):  nbreg y_det x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 0.00                 Prob >= chibar2 = 1.000
+  iteration lines marked (not concave): 0; (backed up): 1
+  N = 2000, converged = 1, iterations = 11, rank of e(V) = 5 of 7, max |b| =        22.07, max SE =       .03912; ll =  -2319.65401724161984; omitted:
+
+==== y_det (poisson, nb2, oim, none, tight):  poisson y_det x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        2.959, max SE =       .03912; ll =  -2319.65401724161984; omitted:
+
+==== y_det (cntml, nb2, oim, none, tight):  cntml y_det x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        2.959, max SE =       .03912; ll =  -2319.65401724161984; omitted:
+
+. fcase y_pois 1 1 default - - `E' y_pois x1 x2 i.f1
+
+==== y_pois (poisson, poisson, robust, none, default):  poisson y_pois x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        2.991, max SE =       .04019; ll = -2951.282658058032212; omitted:
+
+==== y_pois (poisson, poisson, robust, none, tight):  poisson y_pois x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        2.991, max SE =       .04019; ll = -2951.282658058032212; omitted:
+
+==== y_pois (cntml, poisson, robust, none, tight):  cntml y_pois x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        2.991, max SE =       .04019; ll = -2951.282658058032212; omitted:
+
+==== y_pois (nbreg, nb2, oim, none, default):  nbreg y_pois x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 0.26                 Prob >= chibar2 = 0.307
+  iteration lines marked (not concave): 2; (backed up): 0
+  N = 2000, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        5.185, max SE =         2.03; ll = -2951.154907946995536; omitted:
+
+==== y_pois (nbreg, nb2, oim, none, tight):  nbreg y_pois x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 0.26                 Prob >= chibar2 = 0.307
+  iteration lines marked (not concave): 2; (backed up): 1
+  N = 2000, converged = 1, iterations = 10, rank of e(V) = 6 of 7, max |b| =        5.185, max SE =        2.031; ll =  -2951.15490792677474; omitted:
+
+==== y_pois (cntml, nb2, oim, none, tight):  cntml y_pois x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 2; (backed up): 0
+  N = 2000, converged = 1, iterations = 9, rank of e(V) = 6 of 7, max |b| =        5.185, max SE =        2.031; ll = -2951.154907926941178; omitted:
+
+. * Exposure and offset
+. fcase expo0 . . default - - exposure(expo0) y x1 x2 i.f1
+
+==== expo0 (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , exposure(expo0) vce(robust)
+  message: exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== expo0 (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , exposure(expo0) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== expo0 (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , exposure(expo0) vce(oim)
+  message: option exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== expo0 (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , exposure(expo0) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: option exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+. fcase exponeg . . default - - exposure(exponeg) y x1 x2 i.f1
+
+==== exponeg (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , exposure(exponeg) vce(robust)
+  message: exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== exponeg (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , exposure(exponeg) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== exponeg (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , exposure(exponeg) vce(oim)
+  message: option exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+==== exponeg (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , exposure(exponeg) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: option exposure() must be greater than zero
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 459
+
+. fcase expo_miss 1 1 default - - exposure(expo_miss) y x1 x2 i.f1
+
+==== expo_miss (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , exposure(expo_miss) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== expo_miss (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , exposure(expo_miss) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== expo_miss (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(expo_miss) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== expo_miss (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , exposure(expo_miss) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1569.01              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll = -3227.851316111893539; omitted:
+
+==== expo_miss (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , exposure(expo_miss) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 1569.01              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll =  -3227.85131611187353; omitted:
+
+==== expo_miss (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(expo_miss) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll = -3227.851316111873984; omitted:
+
+. foreach fam in poisson nbreg {
+  2.     local fl = cond("`fam'" == "poisson", "poisson", "nb2")
+  3.     setc both `fam' `fl' default none default ""
+  4.     efit . `fam' y x1 x2 i.f1, exposure(months_observed) offset(lnmonths)
+  5.     setc offset_minf `fam' `fl' default none default ""
+  6.     efit . `fam' y x1 x2 i.f1, offset(lnexpo0)
+  7. }
+
+==== both (poisson, poisson, default, none, default):  poisson y x1 x2 i.f1, exposure(months_observed) offset(lnmonths)
+  message: only one of offset() or exposure() can be specified
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 198
+
+==== offset_minf (poisson, poisson, default, none, default):  poisson y x1 x2 i.f1, offset(lnexpo0)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1999, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .04023; ll = -4049.102925052157389; omitted:
+
+==== both (nbreg, nb2, default, none, default):  nbreg y x1 x2 i.f1, exposure(months_observed) offset(lnmonths)
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 198
+
+==== offset_minf (nbreg, nb2, default, none, default):  nbreg y x1 x2 i.f1, offset(lnexpo0)
+  message: LR test of alpha=0: chibar2(01) = 1586.84              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1999, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .07608; ll = -3255.681599635510338; omitted:
+
+. fcase offset_lnmonths 1 1 default - - offset(lnmonths) y x1 x2 i.f1
+
+==== offset_lnmonths (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , offset(lnmonths) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== offset_lnmonths (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , offset(lnmonths) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== offset_lnmonths (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f1  , model(poisson) offset(lnmonths) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== offset_lnmonths (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , offset(lnmonths) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399518342; omitted:
+
+==== offset_lnmonths (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , offset(lnmonths) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399501062; omitted:
+
+==== offset_lnmonths (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f1  , model(nb2) offset(lnmonths) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399501062; omitted:
+
+. * The model
+. fcase no_pred 1 1 default - - `E' y
+
+==== no_pred (poisson, poisson, robust, none, default):  poisson y  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =       .04132; ll = -5274.252683745135982; omitted:
+
+==== no_pred (poisson, poisson, robust, none, tight):  poisson y  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =       .04132; ll = -5274.252683745135982; omitted:
+
+==== no_pred (cntml, poisson, robust, none, tight):  cntml y  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =       .04132; ll = -5274.252683745135982; omitted:
+
+==== no_pred (nbreg, nb2, oim, none, default):  nbreg y  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 3449.09              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 1
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =       .04967; ll = -3549.708281678259937; omitted:
+
+==== no_pred (nbreg, nb2, oim, none, tight):  nbreg y  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 3449.09              Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 597
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =       .04967; ll = -3549.708281678259937; omitted:
+
+==== no_pred (cntml, nb2, oim, none, tight):  cntml y  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =       .04967; ll = -3549.708281678260391; omitted:
+
+. fcase no_pred 1 1 cluster - cluster_id `E' y
+
+==== no_pred (poisson, poisson, cluster, none, default):  poisson y  , exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =        .1124; ll = -5274.252683745135982; omitted:
+
+==== no_pred (poisson, poisson, cluster, none, tight):  poisson y  , exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =        .1124; ll = -5274.252683745135982; omitted:
+
+==== no_pred (cntml, poisson, cluster, none, tight):  cntml y  , model(poisson) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.393, max SE =        .1124; ll = -5274.252683745135982; omitted:
+
+==== no_pred (nbreg, nb2, cluster, none, default):  nbreg y  , exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 1
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =        .1075; ll = -3549.708281678259937; omitted:
+
+==== no_pred (nbreg, nb2, cluster, none, tight):  nbreg y  , exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: convergence not achieved
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 597
+  return code 430
+  e(b) was posted: recorded
+  N = 2000, converged = 0, iterations = 300, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =        .1075; ll = -3549.708281678259937; omitted:
+
+==== no_pred (cntml, nb2, cluster, none, tight):  cntml y  , model(nb2) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 2 of 2, max |b| =        2.397, max SE =        .1075; ll = -3549.708281678260391; omitted:
+
+. fcase no_pred 1 1 cluster w cluster_id `E' y
+
+==== no_pred (poisson, poisson, cluster, w, default):  poisson y [pweight = w] , exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.206, max SE =        .1123; ll = -13717.01850125007695; omitted:
+
+==== no_pred (poisson, poisson, cluster, w, tight):  poisson y [pweight = w] , exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.206, max SE =        .1123; ll = -13717.01850125007695; omitted:
+
+==== no_pred (cntml, poisson, cluster, w, tight):  cntml y [pweight = w] , model(poisson) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 1 of 1, max |b| =        2.206, max SE =        .1123; ll = -13717.01850125007695; omitted:
+
+==== no_pred (nbreg, nb2, cluster, w, default):  nbreg y [pweight = w] , exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 2, max |b| =        2.217, max SE =        .1056; ll =  -8892.38421678580562; omitted:
+
+==== no_pred (nbreg, nb2, cluster, w, tight):  nbreg y [pweight = w] , exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 1, rank of e(V) = 2 of 2, max |b| =        2.217, max SE =        .1056; ll =  -8892.38421678580562; omitted:
+
+==== no_pred (cntml, nb2, cluster, w, tight):  cntml y [pweight = w] , model(nb2) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 2 of 2, max |b| =        2.217, max SE =        .1056; ll =  -8892.38421678580562; omitted:
+
+. fcase collinear 1 1 default - - `E' y x1 x2 i.f1 x3
+
+==== collinear (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1 x3  , exposure(months_observed) vce(robust)
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 7, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:y:o.x3
+
+==== collinear (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1 x3  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 7, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:y:o.x3
+
+==== collinear (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f1 x3  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 7, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:y:o.x3
+
+==== collinear (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1 x3  , exposure(months_observed) vce(oim)
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  message: LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 6 of 8, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399518342; omitted:y:o.x3
+
+==== collinear (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1 x3  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: note: x3 omitted because of collinearity.
+  message: convergence not achieved
+  message: x3 |          0  (omitted)
+  message: LR test of alpha=0: chibar2(01) = 1586.02              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 6 of 8, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399501062; omitted:y:o.x3
+
+==== collinear (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f1 x3  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  message: note: x3 omitted because of collinearity.
+  message: x3 |          0  (omitted)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 6 of 8, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399501062; omitted:y:o.x3
+
+. foreach g in g3 g5 g6 {
+  2.     fcase few_clust 1 1 cluster - `g' `E' y x1 x2 i.f1
+  3. }
+
+==== few_clust (poisson, poisson, cluster, none, default):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g3)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 2 of 6, max |b| =        3.037, max SE =        .1143; ll = -4050.712637008257389; omitted:
+
+==== few_clust (poisson, poisson, cluster, none, tight):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 2 of 6, max |b| =        3.037, max SE =        .1143; ll = -4050.712637008257389; omitted:
+
+==== few_clust (cntml, poisson, cluster, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 2 of 6, max |b| =        3.037, max SE =        .1143; ll = -4050.712637008257389; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, default):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g3)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 3 of 7, max |b| =        3.062, max SE =       .07263; ll = -3257.700851399518342; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, tight):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g3) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 2 of 7, max |b| =        3.062, max SE =       .07263; ll = -3257.700851399501062; omitted:
+
+==== few_clust (cntml, nb2, cluster, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(cluster g3) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 2 of 7, max |b| =        3.062, max SE =       .07263; ll = -3257.700851399501062; omitted:
+
+==== few_clust (poisson, poisson, cluster, none, default):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g5)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 4 of 6, max |b| =        3.037, max SE =       .08428; ll = -4050.712637008257389; omitted:
+
+==== few_clust (poisson, poisson, cluster, none, tight):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 4 of 6, max |b| =        3.037, max SE =       .08428; ll = -4050.712637008257389; omitted:
+
+==== few_clust (cntml, poisson, cluster, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 4 of 6, max |b| =        3.037, max SE =       .08428; ll = -4050.712637008257389; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, default):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g5)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 5 of 7, max |b| =        3.062, max SE =       .08783; ll = -3257.700851399518342; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, tight):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g5) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 4 of 7, max |b| =        3.062, max SE =       .08783; ll = -3257.700851399501062; omitted:
+
+==== few_clust (cntml, nb2, cluster, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(cluster g5) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 4 of 7, max |b| =        3.062, max SE =       .08783; ll = -3257.700851399501062; omitted:
+
+==== few_clust (poisson, poisson, cluster, none, default):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g6)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .09311; ll = -4050.712637008257389; omitted:
+
+==== few_clust (poisson, poisson, cluster, none, tight):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .09311; ll = -4050.712637008257389; omitted:
+
+==== few_clust (cntml, poisson, cluster, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .09311; ll = -4050.712637008257389; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, default):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g6)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .06504; ll = -3257.700851399518342; omitted:
+
+==== few_clust (nbreg, nb2, cluster, none, tight):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(cluster g6) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 297
+  N = 2000, converged = 1, iterations = 5, rank of e(V) = 5 of 7, max |b| =        3.062, max SE =       .06504; ll = -3257.700851399501062; omitted:
+
+==== few_clust (cntml, nb2, cluster, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(cluster g6) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2000, converged = 1, iterations = 8, rank of e(V) = 5 of 7, max |b| =        3.062, max SE =       .06504; ll = -3257.700851399501062; omitted:
+
+. fcase x1_miss 1 1 default - - `E' y x1_miss x2 i.f1
+
+==== x1_miss (poisson, poisson, robust, none, default):  poisson y x1_miss x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== x1_miss (poisson, poisson, robust, none, tight):  poisson y x1_miss x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== x1_miss (cntml, poisson, robust, none, tight):  cntml y x1_miss x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.032, max SE =        .0835; ll = -4012.357994190994759; omitted:
+
+==== x1_miss (nbreg, nb2, oim, none, default):  nbreg y x1_miss x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 1569.01              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll = -3227.851316111893539; omitted:
+
+==== x1_miss (nbreg, nb2, oim, none, tight):  nbreg y x1_miss x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 1569.01              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll =  -3227.85131611187353; omitted:
+
+==== x1_miss (cntml, nb2, oim, none, tight):  cntml y x1_miss x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1975, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.059, max SE =       .07615; ll = -3227.851316111873984; omitted:
+
+. * Weights, weighted clustered: the commands' behavior, and the module's fit
+. foreach v in w_miss w_zero w_neg w_all {
+  2.     foreach fam in poisson nbreg {
+  3.         local fl = cond("`fam'" == "poisson", "poisson", "nb2")
+  4.         setc `v' `fam' `fl' cluster `v' default cluster_id
+  5.         efit . `fam' y x1 x2 i.f1 [pweight = `v'], exposure(months_observed) vce(cluster cluster_id)
+  6.     }
+  7. }
+
+==== w_miss (poisson, poisson, cluster, w_miss, default):  poisson y x1 x2 i.f1 [pweight = w_miss], exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1980, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        2.985, max SE =        .1347; ll = -10524.39584915763771; omitted:
+
+==== w_miss (nbreg, nb2, cluster, w_miss, default):  nbreg y x1 x2 i.f1 [pweight = w_miss], exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1980, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.039, max SE =       .08957; ll = -8137.091327815718614; omitted:
+
+==== w_zero (poisson, poisson, cluster, w_zero, default):  poisson y x1 x2 i.f1 [pweight = w_zero], exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1980, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        2.983, max SE =        .1344; ll = -10538.39869044070474; omitted:
+
+==== w_zero (nbreg, nb2, cluster, w_zero, default):  nbreg y x1 x2 i.f1 [pweight = w_zero], exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1980, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.036, max SE =       .08871; ll = -8150.276277845063305; omitted:
+
+==== w_neg (poisson, poisson, cluster, w_neg, default):  poisson y x1 x2 i.f1 [pweight = w_neg], exposure(months_observed) vce(cluster cluster_id)
+  message: negative weights encountered
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 402
+
+==== w_neg (nbreg, nb2, cluster, w_neg, default):  nbreg y x1 x2 i.f1 [pweight = w_neg], exposure(months_observed) vce(cluster cluster_id)
+  message: negative weights encountered
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 402
+
+==== w_all (poisson, poisson, cluster, w_all, default):  poisson y x1 x2 i.f1 [pweight = w_all], exposure(months_observed) vce(cluster cluster_id)
+  message: negative weights encountered
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 402
+
+==== w_all (nbreg, nb2, cluster, w_all, default):  nbreg y x1 x2 i.f1 [pweight = w_all], exposure(months_observed) vce(cluster cluster_id)
+  message: negative weights encountered
+  iteration lines marked (not concave): 0; (backed up): 0
+  return code 402
+
+. fcase w_kept 1 1 cluster w cluster_id `E' y x1 x2 i.f1 if w_all > 0 & !missing(w_all)
+
+==== w_kept (poisson, poisson, cluster, w, default):  poisson y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =        2.977, max SE =        .1352; ll = -10420.49377321114662; omitted:
+
+==== w_kept (poisson, poisson, cluster, w, tight):  poisson y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =        2.977, max SE =        .1352; ll = -10420.49377321114662; omitted:
+
+==== w_kept (cntml, poisson, cluster, w, tight):  cntml y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), model(poisson) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        2.977, max SE =        .1352; ll = -10420.49377321114662; omitted:
+
+==== w_kept (nbreg, nb2, cluster, w, default):  nbreg y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), exposure(months_observed) vce(cluster cluster_id)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        3.028, max SE =       .08961; ll = -8033.465858790782477; omitted:
+
+==== w_kept (nbreg, nb2, cluster, w, tight):  nbreg y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), exposure(months_observed) vce(cluster cluster_id) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        3.028, max SE =       .08961; ll = -8033.465858790778839; omitted:
+
+==== w_kept (cntml, nb2, cluster, w, tight):  cntml y x1 x2 i.f1 [pweight = w] if w_all > 0 & !missing(w_all), model(nb2) exposure(months_observed) vce(cluster cluster_id) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 1940, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        3.028, max SE =       .08961; ll = -8033.465858790778839; omitted:
+
+. 
+. * nc1 and nc2: row 1 repeated last with y = 0 and x1 = -2000 (+2000)
+. preserve
+
+. expand 2 if row == 1, generate(dup)
+(1 observation created)
+
+. replace y = 0 if dup
+(1 real change made)
+
+. replace x1 = -2000 if dup
+(1 real change made)
+
+. fcase nc1 1 1 default - - `E' y x1 x2 i.f1
+
+==== nc1 (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 4, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== nc1 (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== nc1 (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 7, rank of e(V) = 5 of 6, max |b| =        3.037, max SE =       .08311; ll = -4050.712637008257389; omitted:
+
+==== nc1 (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1531.65              Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 297
+  return code 430
+  e(b) was posted: recorded
+  N = 2001, converged = 0, iterations = 300, rank of e(V) = 6 of 7, max |b| =        2.917, max SE =       .06987; ll = -3284.889931453995359; omitted:
+
+==== nc1 (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: convergence not achieved
+  message: LR test of alpha=0: chibar2(01) = 1531.65              Prob >= chibar2 = 0.000
+  message: convergence not achieved
+  iteration lines marked (not concave): 0; (backed up): 297
+  return code 430
+  e(b) was posted: recorded
+  N = 2001, converged = 0, iterations = 300, rank of e(V) = 6 of 7, max |b| =        2.917, max SE =       .06987; ll = -3284.889926555499642; omitted:
+
+==== nc1 (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 7, rank of e(V) = 6 of 7, max |b| =        3.062, max SE =       .07601; ll = -3257.700851399501062; omitted:
+
+. replace x1 = 2000 if dup
+(1 real change made)
+
+. fcase nc2 1 1 default - - `E' y x1 x2 i.f1
+
+==== nc2 (poisson, poisson, robust, none, default):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(robust)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 2, rank of e(V) = 5 of 6, max |b| =         2.95, max SE =       .09152; ll = -4552.324784963220736; omitted:
+
+==== nc2 (poisson, poisson, robust, none, tight):  poisson y x1 x2 i.f1  , exposure(months_observed) vce(robust) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 3, rank of e(V) = 5 of 6, max |b| =         2.95, max SE =       .09152; ll = -4552.324784963220736; omitted:
+
+==== nc2 (cntml, poisson, robust, none, tight):  cntml y x1 x2 i.f1  , model(poisson) exposure(months_observed) vce(robust) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 5, rank of e(V) = 5 of 6, max |b| =         2.95, max SE =       .09152; ll = -4552.324784963220736; omitted:
+
+==== nc2 (nbreg, nb2, oim, none, default):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(oim)
+  message: LR test of alpha=0: chibar2(01) = 2320.75              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 4, rank of e(V) = 6 of 7, max |b| =        2.954, max SE =       .08178; ll = -3391.952222936043199; omitted:
+
+==== nc2 (nbreg, nb2, oim, none, tight):  nbreg y x1 x2 i.f1  , exposure(months_observed) vce(oim) tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14)
+  message: LR test of alpha=0: chibar2(01) = 2320.75              Prob >= chibar2 = 0.000
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 5, rank of e(V) = 6 of 7, max |b| =        2.954, max SE =       .08178; ll = -3391.952222936043199; omitted:
+
+==== nc2 (cntml, nb2, oim, none, tight):  cntml y x1 x2 i.f1  , model(nb2) exposure(months_observed) vce(oim) tolopts(tolerance(1e-14) ltolerance(1e-14) nrtolerance(1e-14))
+  iteration lines marked (not concave): 0; (backed up): 0
+  N = 2001, converged = 1, iterations = 6, rank of e(V) = 6 of 7, max |b| =        2.954, max SE =       .08178; ll = -3391.952222936042745; omitted:
+
+. restore
+
+. 
+. frame F_edge {
+.     compress
+  variable case was str24 now str15
+  variable model was str8 now str7
+  variable family was str8 now str7
+  variable se_type was str8 now str7
+  variable weights was str10 now str6
+  variable tol was str8 now str7
+  variable block was str6 now str5
+  variable term was str40 now str9
+  variable col was str40 now str1
+  variable quantity was str24 now str18
+  variable strvalue was str244 now str123
+  (3,514,605 bytes saved)
+.     save "`target'"
+file validation/reference/stata_countreg_edge_behavior.dta saved
+. }
+
+. display as text "wrote `target'"
+wrote validation/reference/stata_countreg_edge_behavior.dta
+
+. display as text _n "Done: " c(current_date) " " c(current_time)
+
+Done:  4 Nov 2026 11:34:01
+
+. log close ce
+      name:  ce
+       log:  %USERPROFILE%\Desktop\jamovi_dev\raidermetrics\validation/output/45_stata_count_edge.log
+  log type:  text
+ closed on:   4 Nov 2026, 11:34:01
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------

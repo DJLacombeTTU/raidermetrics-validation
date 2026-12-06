@@ -1,0 +1,206 @@
+---
+title: Applied Econometrics
+name: raidermetrics
+version: 1.4.1
+jms: '1.0'
+authors:
+  - Donald Lacombe
+maintainer: Donald Lacombe <donald.lacombe@ttu.edu>
+date: '2026-12-05'
+type: R
+description: >-
+  Econometric analyses for research and teaching, under an Econometrics menu:
+  linear regression with classical, robust and cluster-robust standard errors;
+  binary, ordered (including the generalized ordered model), multinomial and
+  fractional regression, each with logit or probit; Poisson and negative
+  binomial regression for counts, with optional zero inflation; Tobit, truncated
+  and interval regression for limited outcomes; and linear panel regression
+  (pooled, fixed and random effects, between and first differences). All
+  analyses offer clustered standard errors and probability weights, with two
+  exceptions in panel regression: the random-effects estimator takes no weights,
+  and the between estimator takes neither. Models can include interactions,
+  squares, and log or inverse hyperbolic sine terms. Results include marginal
+  effects, margins and elasticities that account for these terms, diagnostic
+  tests where they apply, and margins and effect plots. Developed for PhD
+  econometrics courses at Texas Tech University.
+analyses:
+  - title: Linear Regression (Robust SE)
+    name: ols
+    ns: raidermetrics
+    menuGroup: Econometrics
+    menuTitle: Linear Regression (Robust SE)
+    category: analyses
+    description: >-
+      Ordinary least squares with classical, heteroskedasticity-robust (HC1,
+      HC3) or cluster-robust (CR1) standard errors, and probability weights.
+  - title: Binary Regression (Logit/Probit)
+    name: binreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Binary Regression (Logit/Probit)
+    description: >-
+      Logit and probit with model-based, robust or cluster-robust standard
+      errors, probability weights, odds ratios and marginal effects.
+  - title: Ordered Regression (Logit/Probit)
+    name: ordreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Ordered Regression (Logit/Probit)
+    description: >-
+      Ordered logit and probit, the proportional odds model and the generalized
+      ordered model, with model-based, robust or cluster-robust standard errors,
+      probability weights, odds ratios, marginal effects on every category and
+      the Brant test.
+  - title: Multinomial Regression (Logit/Probit)
+    name: mnreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Multinomial Regression (Logit/Probit)
+    description: >-
+      Multinomial logit and probit for a nominal outcome with three or more
+      categories, with model-based, robust or cluster-robust standard errors,
+      probability weights, relative risk ratios, marginal effects on every
+      outcome, and tests of each predictor and of combining outcomes.
+  - title: Fractional Regression (Logit/Probit)
+    name: fracreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Fractional Regression (Logit/Probit)
+    description: >-
+      Fractional logit and probit for an outcome between 0 and 1, exact zeros
+      and ones included, with robust, cluster-robust or model-based standard
+      errors, probability weights, odds ratios and marginal effects.
+  - title: Poisson Regression
+    name: poissonreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Poisson Regression
+    description: >-
+      Poisson regression for a count, with an exposure or offset, robust,
+      cluster-robust or model-based standard errors, probability weights,
+      incidence-rate ratios, goodness-of-fit tests and marginal effects, and the
+      zero-inflated Poisson model.
+  - title: Negative Binomial Regression
+    name: nbreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Negative Binomial Regression
+    description: >-
+      Negative binomial (NB2) regression for an overdispersed count, with an
+      exposure or offset, model-based, robust or cluster-robust standard errors,
+      probability weights, incidence-rate ratios, the dispersion and its
+      likelihood-ratio test, marginal effects, and the zero-inflated negative
+      binomial model.
+  - title: Tobit Regression
+    name: tobitreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Tobit Regression
+    description: >-
+      Tobit regression for an outcome censored at a lower limit, an upper limit
+      or both, with model-based, robust or cluster-robust standard errors,
+      probability weights, the scale, and marginal effects on the latent mean,
+      the observed mean, the mean between the limits and the probability between
+      the limits.
+  - title: Truncated Regression
+    name: truncatedreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Truncated Regression
+    description: >-
+      Truncated regression for an outcome observed only between truncation
+      limits (units beyond them are not in the data), with model-based, robust
+      or cluster-robust standard errors, probability weights, the scale, and
+      marginal effects on the latent mean, the mean in the truncated population
+      and the probability of being in the sample.
+  - title: Interval Regression
+    name: intreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Interval Regression
+    description: >-
+      Interval regression for an outcome known only to lie between a lower and
+      an upper bound in each row (an exact value when they are equal, no bound
+      on a side where one is missing), entered as two bound variables or as
+      bracket codes with cut points, with model-based, robust or cluster-robust
+      standard errors, probability weights, the scale, and marginal effects on
+      the latent mean and, at limits you set, on the observed mean, the mean
+      between the limits and the probability between the limits.
+  - title: Panel Regression
+    name: panelreg
+    ns: raidermetrics
+    category: analyses
+    menuGroup: Econometrics
+    menuTitle: Panel Regression
+    description: >-
+      Linear regression on panel data in long format, one row per unit and time:
+      pooled OLS, fixed effects (one-way or two-way with time effects), random
+      effects with an optional Mundlak correction (correlated random effects),
+      between, and first differences, with cluster-robust (by unit) or
+      model-based standard errors, probability weights for pooled OLS, fixed
+      effects and first differences, and the F test of the unit effects, the
+      Breusch-Pagan LM test, the Mundlak test and the Hausman test.
+datasets:
+  - name: Simulated OLS data
+    path: sim_ols.omv
+    description: >-
+      Linear regression: 2,000 observations in 40 clusters, heteroskedastic
+      errors, probability weight w
+  - name: Simulated binary data
+    path: sim_binary.omv
+    description: >-
+      Binary regression: outcome ybin (0/1) or ybin_f (No/Yes), about 30 percent
+      events. 2,000 observations in 40 clusters, weight w
+  - name: Simulated ordinal data
+    path: sim_ordinal.omv
+    description: >-
+      Ordered regression: five-category outcome y_ord (1 to 5) or y_ord_f
+      (labeled). 2,000 observations in 40 clusters, weight w
+  - name: Simulated multinomial data
+    path: sim_multinomial.omv
+    description: >-
+      Multinomial regression: travel mode, mode (Car, Bus, Train, Walk). 2,000
+      observations in 40 clusters, weight w
+  - name: Simulated stock shares
+    path: sim_fractional.omv
+    description: >-
+      Fractional regression: stock_share, the share of financial assets in
+      stocks, with exact zeros and ones. 2,000 observations, weight w
+  - name: Simulated late payments
+    path: sim_count.omv
+    description: >-
+      Count regression: late_payments over months_observed (the exposure), and
+      late_payments_zi with excess zeros. 2,000 observations, weight w
+  - name: Simulated 401(k) contributions
+    path: sim_tobit.omv
+    description: >-
+      Tobit and interval regression: 401(k) contributions, contrib_pct, censored
+      at 0 and 15, and survey bands contrib_lo and contrib_hi
+  - name: Simulated advisory clients
+    path: sim_truncated.omv
+    description: >-
+      Truncated regression: client assets, assets_k (thousands of dollars),
+      truncated below at the firm's 250 minimum. 2,000 observations, weight w
+  - name: Simulated household panel
+    path: sim_panel.omv
+    description: >-
+      Panel regression: 150 households, 2019 to 2024 (900 rows, balanced),
+      outcome savings_pct, weight hh_weight
+  - name: Simulated unbalanced household panel
+    path: sim_panel_unbal.omv
+    description: >-
+      Panel regression: 200 households, 2019 to 2024 (829 rows, unbalanced, some
+      with gaps), the variables of the balanced panel
+usesNative: false
+minApp: 2.7.41
+
+...

@@ -1,0 +1,23 @@
+"case","estimator","codes","note","period"
+"dup","any","duplicate_unit_time","1 unit, the first unit 1 at 2019",1
+"noninteger","any","time_not_integer","2020.5 in row 6",0.5
+"step2","fd","","the note: Time step: 2",2
+"nopairs","fd","fd_no_pairs","",1
+"singletons","fe","fe_no_df","",NA
+"singletons","re","re_no_within_df","no within-unit degrees of freedom",NA
+"oneunit","any","too_few_units","1 unit",1
+"negsu","re","sigma_u_zero","",1
+"hneg","fe, re","","the classic test with sigmamore is positive",1
+"tinv","fe","time_invariant_omitted, no_time_varying","",1
+"tinv","re (Mundlak)","mundlak_none","",1
+"wvary","fe, pooled, fd","weights_vary_within_unit","3 units, the first unit 1",1
+"wzero","fe","zero_weights_dropped","unit 2's 4 rows",1
+"wneg","fe","negative_weights_dropped","unit 2's 4 rows",1
+"constunit","fe, re","","",1
+"textunit","fe","","the same fit as the numeric id",1
+"fewunits","fe (cluster-robust)","few_clusters","12 units",1
+"missing","fe, re","rows_dropped","4 rows",1
+"collinear","fe, pooled","collinear_omitted","extra",1
+"constcov","fe","time_invariant_omitted","extra",1
+"constcov","pooled","collinear_omitted","extra",1
+"absentlevel","fe, re","","employment's base level is the first present (Part-time)",1

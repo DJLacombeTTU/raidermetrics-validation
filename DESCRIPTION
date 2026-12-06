@@ -1,0 +1,31 @@
+Package: raidermetrics
+Title: Applied Econometrics for jamovi
+Version: 1.4.1
+Authors@R: person("Donald", "Lacombe", email = "donald.lacombe@ttu.edu", role = c("aut", "cre", "cph"))
+Description: Econometric analyses for research and teaching, under an
+    Econometrics menu: linear regression with classical, robust and
+    cluster-robust standard errors; binary, ordered (including the
+    generalized ordered model), multinomial and fractional regression, each
+    with logit or probit; Poisson and negative binomial regression for
+    counts, with optional zero inflation; Tobit, truncated and interval
+    regression for limited outcomes; and linear panel regression (pooled,
+    fixed and random effects, between and first differences). All analyses
+    offer clustered standard errors and probability weights, with two
+    exceptions in panel regression: the random-effects estimator takes no
+    weights, and the between estimator takes neither. Models can include
+    interactions, squares, and log or inverse hyperbolic sine terms.
+    Results include marginal effects, margins and elasticities that account
+    for these terms, diagnostic tests where they apply, and margins and
+    effect plots. Developed for PhD econometrics courses at Texas Tech
+    University.
+License: GPL (>= 2)
+URL: https://github.com/DJLacombeTTU/raidermetrics
+BugReports: https://github.com/DJLacombeTTU/raidermetrics/issues
+Depends: R (>= 4.1.0)
+Imports: jmvcore (>= 2.7.35), R6, stats, graphics, grDevices
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/testthat/parallel: true
+Config/testthat/start-first: edge-matrix-mnreg-probit, mnreg-edge, mnreg-probit, mnreg-terms, mnreg-headless, countreg-zi-terms, mnreg-ondemand,
+    edge-terms-mnreg-probit-1, edge-matrix-zinb, edge-terms-zinb, edge-matrix-zip, edge-terms-mnreg-probit-2, edge-terms-zip, terms-transform, ordreg-terms
+Encoding: UTF-8

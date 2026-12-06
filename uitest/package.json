@@ -1,0 +1,9 @@
+{
+  "name": "raidermetrics-uitest",
+  "private": true,
+  "description": "UI click-through suite for the raidermetrics jamovi module (local only, never shipped)",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "1.64.1"
+  }
+}
