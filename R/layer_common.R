@@ -236,3 +236,18 @@ data_weights_ignored <- function(status) {
 blank_cell <- function(x) {
     if (length(x) == 1 && is.na(x)) "" else x
 }
+
+# A row whose standard error is zero to numerical precision: the estimator
+# left its test and p-value blank (se_zero_numerical(), R/terms_effects.R),
+# and the footnote says why (MODULE_1_5_0_SPEC.md Section 3). A difference
+# that is exactly 0, with an SE of 0, has its own footnote (tl_fill_cme())
+layer_se_zero_note <- function(self, table, key, est, se, stat) {
+    # only the tables the delta method builds: a coefficient's or a
+    # threshold's blank test has its own reason (thresholds have none)
+    delta <- c("ame", "mem", "predMargins", "cme", "cmeDiff", "meXb", "meYstar", "meE", "mePr")
+    if (!(table$name %in% delta) || length(est) != 1 || length(se) != 1 || length(stat) != 1)
+        return(invisible())
+    if (is.numeric(est) && is.finite(est) && is.finite(se) && is.na(stat) && !(se == 0 && est == 0))
+        table$addFootnote(rowKey = key, col = "se",
+            .("The standard error is zero to numerical precision, so the test and its p-value are not shown."))
+}

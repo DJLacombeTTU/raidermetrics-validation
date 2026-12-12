@@ -1,0 +1,29 @@
+{
+ "id": "ols-clustered-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:40:33Z",
+ "boxes": {
+  "table:modelFit": {
+   "x": 37.4,
+   "y": 219.8,
+   "width": 593.3,
+   "height": 124.4
+  },
+  "note:coefs": {
+   "x": 37.4,
+   "y": 572.4,
+   "width": 512.4,
+   "height": 40.8
+  }
+ }
+}

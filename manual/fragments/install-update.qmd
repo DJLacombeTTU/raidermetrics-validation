@@ -1,0 +1,2 @@
+- **To update** the module, side-load the newer `.jmo` file as in @sec-install-sideload. It replaces the version installed. Files saved with an earlier version of the module open in the newer one, with their options.
+- **To remove** it, click **REMOVE** under its entry on the Installed tab. **HIDE** keeps the module installed but takes its menu off the Analyses tab.

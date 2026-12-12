@@ -1,0 +1,475 @@
+# Fractional Regression (Logit/Probit) {#sec-fracreg}
+
+```{r}
+#| label: setup-fracreg
+source("R/setup.R")
+source("examples/fracreg.R")
+d_fr <- bundled("sim_fractional")
+ex_fr <- example_fracreg(d_fr)
+lg <- ex_fr$logit$results
+pb <- ex_fr$probit$results
+fit_f <- lg$modelFit$asDF
+os_f <- lg$outcomeSummary$asDF
+co_f <- lg$coefs$asDF
+or_f <- lg$oddsRatios$asDF
+ame_f <- lg$ame$asDF
+pm_f <- lg$predMargins$asDF
+co_p <- pb$coefs$asDF
+ame_p <- pb$ame$asDF
+fit_p <- pb$modelFit$asDF
+r_ <- function(df, term) which(df$term == term)
+pp <- function(x) formatC(100 * abs(x), format = "f", digits = 1)
+# The margins plot of x1 (the shot fracreg-margins-plot): its 50 plotted
+# values, and the slope of the curve over its first and its last step
+mp_f <- ex_fr$margins$results$mpTable$asDF
+mp_n <- nrow(mp_f)
+mp_slope_lo <- (mp_f$est[2] - mp_f$est[1]) / (mp_f$x[2] - mp_f$x[1])
+mp_slope_hi <- (mp_f$est[mp_n] - mp_f$est[mp_n - 1]) / (mp_f$x[mp_n] - mp_f$x[mp_n - 1])
+# The slots of the shared text (options/shared.yaml) for Fractional Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Fractional Regression",
+  outcome = "the mean of the outcome given the predictors (a share between 0 and 1)",
+  prediction = "the predicted mean",
+  effect_units = "An effect is a difference in the mean of the outcome, on its own scale: for a share, an effect of 0.05 is 5 percentage points.",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  ame_default = "ticked by default",
+  pm_label = "Predictive margins by factor level",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Fractional Regression the coefficient of a product describes how one variable's coefficient changes with the other on the scale of the linear predictor, the log odds of the mean under the logit link. How the predicted mean changes with one variable at different values of another is read from the conditional marginal effects, not from the product's coefficient.",
+  test_kind = "In Fractional Regression each is a Wald $\\chi^2$ test with the standard errors chosen, as the footnote says: the estimates maximize a pseudolikelihood, which supports no likelihood-ratio test. Its **df** is the number of coefficients tested.",
+  turning_note = "Under either link the predicted mean rises and falls with the linear predictor, so this is also the value of the covariate at which the predicted mean peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Predicted values (stock_share)**",
+  pm_columns = "**Factor** and **Level** naming it, the **Predicted mean**, its **SE** and the interval, and no test.",
+  cme_note = "In Fractional Regression this difference, not the coefficient of a product term, describes whether one variable's association with the predicted mean depends on the other's value, as the footnote says. It can differ from zero even with no product in the model, because the slope of the mean depends on where each row's mean lies.",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$",
+  link_refit = "",
+  link_unavailable = ""
+))
+```
+
+Fractional Regression models an outcome that is a share or proportion, a number between 0 and 1 with exact zeros and ones allowed, such as the share of a household's financial assets held in stocks, the share of a budget spent on food or a participation rate, as a function of covariates and factors. It fits the fractional logit or the fractional probit model by quasi-maximum likelihood, with robust standard errors by default, cluster-robust or model-based ones, and optional probability weights. It reports the coefficients, odds ratios, marginal effects on the mean share and a summary of how many outcomes are exactly 0, between 0 and 1, and exactly 1.
+
+*This chapter explains every option, table and plot of Fractional Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-fracreg
+#| results: asis
+rm_quickstart("fracreg")
+```
+
+## The model {#sec-fracreg-model}
+
+The model describes the mean of the outcome $y_i$, which lies between 0 and 1, as a function of the linear predictor $x_i^{\top}\beta$:
+
+[$$
+E(y_i \mid x_i) = G(x_i^{\top}\beta), \qquad G(z) = \frac{e^{z}}{1 + e^{z}} \ \text{(logit)} \quad\text{or}\quad G(z) = \Phi(z) \ \text{(probit)},
+$$]{alt="The expected value of y sub i given x sub i equals G of x sub i transpose beta, where G of z is e to the z over one plus e to the z for the logit, or capital Phi of z, the standard normal distribution function, for the probit."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms. Both functions keep every predicted mean between 0 and 1. The estimates maximize the Bernoulli log likelihood, the one a 0/1 outcome would have, applied to the share,
+
+[$$
+\ell(\beta) = \sum_i \left[\, y_i \ln G(x_i^{\top}\beta) + (1 - y_i) \ln\{1 - G(x_i^{\top}\beta)\} \,\right],
+$$]{alt="ell of beta equals the sum over i of y sub i times the log of G of x sub i transpose beta, plus one minus y sub i times the log of one minus G of x sub i transpose beta."}
+
+which is not the likelihood of a share. It is a **pseudolikelihood**, or quasi-likelihood: its maximum gives consistent estimates of $\beta$ whenever the mean is correctly specified, whatever the distribution of the share around its mean. That is why the robust standard errors, which also rest only on the mean, are the default, and why the analysis reports no likelihood-ratio tests, AIC or BIC. Under the logit link, $x_i^{\top}\beta$ is the log of the odds of the mean, $\ln[E/(1 - E)]$, so a coefficient is a difference in those log odds and its exponential an odds ratio of the mean. Under the probit link it is a difference on the scale of a standard normal variable.
+
+**When to use it.** Fractional Regression suits a continuous outcome bounded by 0 and 1, including the bounds themselves: shares, proportions and rates. A linear regression of a share can predict values below 0 or above 1, and the effect of a predictor cannot shrink as the share approaches a bound. Taking the log odds of the share first fails at exact zeros and ones, which this model accepts. Other analyses in the Econometrics menu suit neighboring outcomes: Binary Regression an outcome that is only 0 or 1, Tobit Regression a continuous outcome piled up at a limit, where the pile is treated as censoring rather than as values of the mean, and Linear Regression an unbounded outcome.
+
+## Its assumptions {#sec-fracreg-assumptions}
+
+- **The mean follows the model:** the mean of the share is $G(x_i^{\top}\beta)$ for the link chosen. This is the model's one essential assumption. The link test (@sec-fracreg-diagnostics) checks it in a general way.
+- **Nothing about the distribution around the mean:** the model does not assume a variance or a distribution for the share given the predictors. The robust and clustered standard errors use none. The model-based standard errors assume the variance of a 0/1 outcome, $E(1 - E)$, which a share rarely has, and a footnote says so.
+- **One process for every value:** exact zeros and ones are values of the same mean as the shares between them. When zeros arise from a separate decision, such as households that hold no stocks at all for reasons unrelated to how much they would hold, the mean model still describes the mean share, but it says nothing about the two decisions separately.
+- **Independent rows, or independent clusters:** the robust and model-based standard errors assume independent rows, and clustered standard errors assume only that the clusters are independent.
+- **No perfect prediction:** no predictor, or combination of predictors, predicts which rows are at 0 or at 1 perfectly. When one does, its coefficient would be infinite, and the analysis stops with a message that names it (@sec-fracreg-messages).
+
+As in every regression, the coefficients describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-fracreg-panel}
+
+```{r}
+#| label: shot-fracreg-panel
+#| results: asis
+rm_shot("fracreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, followed by **Link**, the standard errors, the confidence interval, the odds ratios and the outcome summary, then the sections **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-fracreg-variables}
+
+<!-- cover: fracreg/option/dep fracreg/option/covs fracreg/option/factors fracreg/option/cluster fracreg/option/weights -->
+**Dependent Variable (between 0 and 1)** holds the outcome, a numeric variable whose every value among the rows used lies between 0 and 1, both included. The analysis waits until one is given. A value below 0 or above 1 stops the analysis with a message that gives how many values are out of range, and suggests dividing by 100 when the variable looks like a percentage. An outcome that takes only one value among the rows used stops it too. An outcome whose values are all 0 or 1 is accepted, with a Notice that the estimates then equal Binary Regression's. A variable set to Nominal or Ordinal in jamovi is read through its numeric codes, with a Notice.
+
+```{r}
+#| label: fracreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Fractional Regression a factor level with no rows strictly between 0 and 1, whose rows are all at 0 or all at 1, would have an infinite coefficient. Such a level is left out with its rows, with a Notice, and the model is estimated on the other rows.
+
+```{r}
+#| label: fracreg-sh-covs2
+#| results: asis
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-fracreg-model-section}
+
+<!-- cover: fracreg/option/modelTerms fracreg/option/transforms -->
+```{r}
+#| label: fracreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Link {#sec-fracreg-link}
+
+<!-- cover: fracreg/option/link -->
+**Link** chooses $G$: **Logit**, the default, for the fractional logit model, or **Probit** for the fractional probit model. The two usually give similar predicted means and marginal effects, and their coefficients differ mainly in scale, since the standard deviation of the logistic distribution is about 1.8 and that of the standard normal 1. The odds ratios exist only under the logit link. A footnote of the Coefficients table gives the model's mean function.
+
+### Standard errors {#sec-fracreg-se}
+
+<!-- cover: fracreg/option/seType -->
+```{r}
+#| label: fracreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Fractional Regression offers three choices, in this order in the panel:
+
+- **Robust**, the default: the sandwich estimator, with the small-sample adjustment $n/(n - 1)$. It allows any variance of the share given the predictors, and assumes only that the rows are independent.
+- **Clustered:** the cluster-robust estimator, with the adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the **Cluster Variable**. It allows any variance and any correlation within clusters, and assumes that the clusters are independent. The Model Fit table then gains a **Clusters** column.
+- **Model-based (OIM):** from the observed information of the pseudolikelihood. It assumes that the share's variance is $E(1 - E)$, as for a 0/1 outcome. A share between 0 and 1 rarely has that variance, so these standard errors can be far too large or far too small, as their footnote says. They are offered for comparison.
+
+Every test is a $z$ or Wald $\chi^2$ test and every interval normal-based, as the footnotes say. Probability weights are allowed with **Robust** and **Clustered** only. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval, odds ratios and the outcome summary {#sec-fracreg-ci}
+
+<!-- cover: fracreg/option/ci fracreg/option/ciWidth fracreg/option/oddsRatios fracreg/option/outcomeSummary -->
+```{r}
+#| label: fracreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Odds ratios (logit only)**, off by default, adds the **Odds Ratios** table, the exponentials of the logit coefficients (@sec-fracreg-results-main): the factor by which a one-unit higher covariate, or a factor level against its reference level, multiplies the odds of the mean, $E/(1 - E)$. With **Probit** the table is not shown, and the checkbox is not available.
+
+**Outcome summary**, ticked by default, adds the **Outcome Summary** table, which counts the rows used at exactly 0, strictly between 0 and 1, and at exactly 1 (@sec-fracreg-results-main).
+
+### Marginal Effects {#sec-fracreg-marginal}
+
+<!-- cover: fracreg/option/ame fracreg/option/mem fracreg/option/predMargins fracreg/option/cme fracreg/option/cmeFocal fracreg/option/cmeModerator fracreg/option/cmeValues fracreg/option/cmeDiff fracreg/option/turningPoints fracreg/option/eyex fracreg/option/dyex fracreg/option/eydx fracreg/option/elasAt -->
+```{r}
+#| label: fracreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("fracreg-marginal")
+rm_shot("fracreg-marginal-results")
+sh("ame")
+```
+
+Unlike a coefficient, the effect of a covariate on the predicted mean differs from row to row even in a model of main effects only, since the slope of $G$ is largest where the mean is near 0.5 and flattens toward 0 and 1. The average marginal effect averages those slopes.
+
+```{r}
+#| label: fracreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+sh("turning")
+sh("elasticities")
+```
+
+In Fractional Regression the elasticities are of the predicted mean: ey/ex, for example, is the percentage change in the mean share for a 1% change in the covariate, not a change in percentage points.
+
+### Diagnostics {#sec-fracreg-diagnostics}
+
+<!-- cover: fracreg/option/linkTest -->
+```{r}
+#| label: fracreg-sh-diag
+#| results: asis
+sh("link-test")
+```
+
+### Tests {#sec-fracreg-tests}
+
+<!-- cover: fracreg/option/termTests fracreg/option/varTests -->
+```{r}
+#| label: fracreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-fracreg-plots}
+
+<!-- cover: fracreg/option/marginsPlot fracreg/option/mpVar fracreg/option/mpLines fracreg/option/mpLineValues fracreg/option/mpAt fracreg/option/mpRange fracreg/option/mpMin fracreg/option/mpMax fracreg/option/mpBand fracreg/option/mpRug fracreg/option/mpTable fracreg/option/mpOpen fracreg/option/effectPlot fracreg/option/epRange fracreg/option/epMin fracreg/option/epMax fracreg/option/epBand fracreg/option/epTable fracreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: fracreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("fracreg-margins-plot")
+```
+
+The shot shows the margins plot of `x1` for the worked example's logit model (@sec-fracreg-example). At each value of `x1` every row is given that value, keeping its own `x2` and income group, and the predicted means are averaged. The curve rises from `r jmv(mp_f$est[1], digits = 3)` at the smallest `x1`, `r jmv(mp_f$x[1], digits = 2)`, to `r jmv(mp_f$est[mp_n], digits = 3)` at the largest, `r jmv(mp_f$x[mp_n], digits = 2)`, and it is much steeper at the right: about `r pp(mp_slope_lo)` percentage points per unit of `x1` at the left end and `r pp(mp_slope_hi)` at the right, since the logistic curve is steepest where the mean is 0.5, a value the curve reaches only toward the right.
+
+```{r}
+#| label: fracreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+### Save {#sec-fracreg-save}
+
+<!-- cover: fracreg/option/predictOV fracreg/option/residsOV -->
+```{r}
+#| label: fracreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Fractional Regression has two such options:
+
+- **Predicted values** writes each row's predicted mean, $G(x_i^{\top}\hat\beta)$, a share between 0 and 1.
+- **Residuals** writes each row's outcome minus its predicted mean. A positive residual is a share above the model's prediction.
+
+## The results {#sec-fracreg-results}
+
+```{r}
+#| label: shot-fracreg-results
+#| results: asis
+rm_shot("fracreg-results")
+```
+
+### Model Fit, Outcome Summary, Coefficients and Odds Ratios {#sec-fracreg-results-main}
+
+<!-- cover: fracreg/table/modelFit fracreg/table/outcomeSummary fracreg/table/coefs fracreg/table/oddsRatios -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **Log pseudolikelihood**, the maximized log pseudolikelihood, as a footnote explains: it is not a true likelihood, so likelihood-ratio tests, AIC and BIC are not available;
+- **Deviance R²**, $1 - D/D_0$, where $D$ is the model's deviance, twice the gap between the largest possible log pseudolikelihood, reached when every predicted mean equals the outcome, and the model's, and $D_0$ the same for the intercept-only model, as a footnote says. It runs from 0 to 1, and for a 0/1 outcome it equals McFadden's pseudo R²;
+- **Wald χ²**, **df** and **p**: the Wald test that all the slopes are zero, with the standard errors chosen, on the number of slopes. With clustered standard errors a footnote warns that with few clusters, or clusters of very different sizes, it can reject too often;
+- **Clusters**, with clustered standard errors.
+
+The deviance R² says how much of the intercept-only model's deviance the predictors remove. It is not a share of the outcome's variance, and a share with much variation around its mean can have a low deviance R² under a correctly specified mean. The Wald test asks whether the predictors are jointly associated with the mean share, not how well the model predicts each row.
+
+**Outcome Summary** has three rows, **0**, **Between 0 and 1** and **1**, each with its **N** and **% of rows**, and, with probability weights, its **Weighted %**. Its footnotes say that it counts the rows used and give the mean of the outcome (the weighted mean with weights). It describes the data, not the model: it shows how much of the sample sits at the bounds, which the model treats as values of the same mean, and whether the outcome is in fact a share or only 0 and 1.
+
+**Coefficients** has, for each term, its **Estimate**, **SE**, $z$ statistic, **p** and confidence interval. Its footnotes name the standard errors, give the model's mean function and name each factor's reference level. Under the logit link, an estimate is the difference in the log odds of the mean for a one-unit difference in a covariate, or between a factor level and its reference level, holding the other predictors fixed. Under the probit link it is the difference in the linear predictor of a normal model, which has no simpler reading. $z$ is the estimate divided by its SE, and **p** the probability of a $z$ at least as far from zero if the true coefficient were zero. The marginal effects give either link's results in the share's own units.
+
+**Odds Ratios** has the same rows on the odds scale: each estimate is $e^{b}$, with its delta-method standard error, the same $z$ and p as the coefficient, and the interval's endpoints exponentiated. A ratio above 1 means a higher odds of the mean, $E/(1 - E)$, as the footnote says. The intercept's row is the odds of the mean when every covariate is 0 and every factor is at its reference level. For a product or a square, a footnote says that the ratio is a ratio of ratios, not an effect on its own. An odds ratio of the mean is not a ratio of shares: near a share of 0.5 a given odds ratio is a much larger change in percentage points than near 0 or 1.
+
+### Marginal effects and elasticities {#sec-fracreg-results-me}
+
+<!-- cover: fracreg/table/ame fracreg/table/mem fracreg/table/predMargins fracreg/table/cme fracreg/table/cmeDiff fracreg/table/turningPoints fracreg/table/genElas -->
+Each table appears when its option is ticked, the Average Marginal Effects by default, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: fracreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-elasticities")
+```
+
+### Tests {#sec-fracreg-results-tests}
+
+<!-- cover: fracreg/table/termTests fracreg/table/varTests -->
+```{r}
+#| label: fracreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-fracreg-results-diag}
+
+<!-- cover: fracreg/table/linkTest -->
+```{r}
+#| label: fracreg-sh-tbl-diag
+#| results: asis
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-fracreg-results-plots}
+
+<!-- cover: fracreg/plot/marginsPlot fracreg/table/mpTable fracreg/plot/effectPlot fracreg/table/epTable -->
+```{r}
+#| label: fracreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-fracreg-example}
+
+The bundled **Simulated stock shares** hold, for `r count(fit_f$n)` households, `stock_share`, the share of financial assets held in stocks, and the predictors `x1`, `x2` and the income factor `f1`. The example fits the fractional logit model of `stock_share` on `x1`, `x2` and `f1` with the default robust standard errors, with the odds ratios and the predictive margins ticked; the outcome summary and the average marginal effects are on by default. It then fits the fractional probit model for comparison.
+
+**The fractional logit model.** As jamovi's syntax mode writes it:
+
+```{r}
+#| label: fracreg-call-logit
+#| results: asis
+rm_code(ex_fr$logit$source)
+```
+
+```{r}
+#| label: fracreg-fit-logit
+#| results: asis
+rm_table(data.frame(N = as.character(fit_f$n), `Log pseudolikelihood` = jmv(fit_f$ll), `Deviance R²` = jmv(fit_f$r2dev),
+                    `Wald χ²` = jmv(fit_f$chi2), df = as.character(fit_f$df), p = pval(fit_f$p), check.names = FALSE),
+         "Model Fit, fractional logit")
+rm_table(data.frame(Value = os_f$value, N = as.character(os_f$n), `% of rows` = jmv_col(os_f$pct, digits = 2),
+                    check.names = FALSE), "Outcome Summary")
+rm_table(rm_coef_cells(co_f, stat = "z"), "Coefficients, fractional logit")
+rm_table(rm_coef_cells(or_f, stat = "z", est = "Odds ratio"), "Odds Ratios")
+rm_table(rm_coef_cells(ame_f, stat = "z", est = "Effect"), "Average Marginal Effects, fractional logit")
+```
+
+The Outcome Summary shows that `r jmv(os_f$pct, 1, digits = 2)` percent of the households hold no stocks, `r jmv(os_f$pct, 3, digits = 2)` percent hold only stocks, and the rest, `r jmv(os_f$pct, 2, digits = 2)` percent, hold a share in between. The mean share is `r jmv(mean(d_fr$stock_share), digits = 3)`. The fractional model treats all of them as values of one mean. The Wald test of the four slopes, $\chi^2 =$ `r jmv(fit_f$chi2)` on `r fit_f$df` degrees of freedom with p `r pval(fit_f$p)`, shows that the predictors are jointly associated with the mean share, and the deviance R² of `r jmv(fit_f$r2dev)` says that they remove about `r round(100 * fit_f$r2dev)` percent of the intercept-only model's deviance.
+
+The coefficient of `x1` is `r jmv(co_f$est, r_(co_f, "x1"))`: among households with the same `x2` and income level, a one-unit higher `x1` is associated with log odds of the mean share `r jmv(co_f$est, r_(co_f, "x1"))` higher, or odds of the mean `r jmv(or_f$est, r_(or_f, "x1"))` times as large. In the share's own units, the average marginal effect of `x1`, `r jmv(ame_f$est, r_(ame_f, "x1"))`, says that the mean share of stocks is about `r pp(ame_f$est[r_(ame_f, "x1")])` percentage points higher per unit of `x1`, averaged over the households. The high income group's average marginal effect, `r jmv(ame_f$est, r_(ame_f, "f1: High income"))`, says that its mean share is about `r pp(ame_f$est[r_(ame_f, "f1: High income")])` points higher than the low income group's, with the same `x1` and `x2`. These are associations in these data, not the effects of changing `x1` or income.
+
+```{r}
+#| label: fracreg-pm-logit
+#| results: asis
+rm_table(data.frame(Factor = pm_f$factor, Level = pm_f$level, `Predicted mean` = jmv_col(pm_f$est), SE = jmv_col(pm_f$se),
+                    Lower = jmv_col(pm_f$lower), Upper = jmv_col(pm_f$upper), check.names = FALSE), "Predictive Margins", left = 2)
+```
+
+The predictive margins give the mean share with every household set to each income group in turn: `r jmv(pm_f$est, 1, digits = 3)` for the low income group, `r jmv(pm_f$est, 2, digits = 3)` for the middle and `r jmv(pm_f$est, 3, digits = 3)` for the high. The difference between the high and the low group's margins, `r jmv(pm_f$est[3] - pm_f$est[1], digits = 3)`, is the high income group's average marginal effect.
+
+**The fractional probit model.** Choose **Probit** under **Link**, with the other options at their defaults:
+
+```{r}
+#| label: fracreg-call-probit
+#| results: asis
+rm_code(ex_fr$probit$source)
+```
+
+```{r}
+#| label: fracreg-compare
+#| results: asis
+rm_table(data.frame(Term = co_f$term, `Logit coefficient` = jmv_col(co_f$est), `Probit coefficient` = jmv_col(co_p$est),
+                    check.names = FALSE), "Coefficients, fractional logit and probit")
+rm_table(data.frame(Term = ame_f$term, `Logit AME` = jmv_col(ame_f$est), `Probit AME` = jmv_col(ame_p$est),
+                    check.names = FALSE), "Average marginal effects, fractional logit and probit")
+```
+
+The probit coefficients are about `r round(mean(co_p$est / co_f$est), 2)` times the logit ones, since the two links measure the linear predictor on different scales. The average marginal effects differ by at most `r jmv(max(abs(ame_f$est - ame_p$est)), digits = 4)`, and the two log pseudolikelihoods, `r jmv(fit_f$ll, digits = 1)` and `r jmv(fit_p$ll, digits = 1)`, are close. On these data the choice of link makes little difference to what the model says about the mean share.
+
+```{r}
+#| label: check-fracreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed reference for this model (logit,
+# robust SEs). Its terms are _cons, x1, x2, 2.f1 and 3.f1, and its predictive
+# margins 1.f1 to 3.f1. The outcome summary is checked against the data.
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+ref <- rm_reference("r_fracreg_logit_robust.rds")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+stopifnot(ref$link == "logit", ref$case == "robust",
+          rm_same(co_f$est, by(ref$coef, key[co_f$term], "b")), rm_same(co_f$se, by(ref$coef, key[co_f$term], "se")),
+          fit_f$n == ref$fit[["N"]], rm_same(fit_f$ll, ref$fit[["ll"]]), rm_same(fit_f$r2dev, ref$fit[["r2_dev"]]),
+          rm_same(fit_f$chi2, ref$fit[["wald_chi2"]]), fit_f$df == ref$fit[["wald_df"]],
+          rm_same(or_f$est, by(ref$or, key[or_f$term], "b")), rm_same(or_f$se, by(ref$or, key[or_f$term], "se")),
+          rm_same(ame_f$est, by(ref$ame$est, key[ame_f$term], "b")), rm_same(ame_f$se, by(ref$ame$est, key[ame_f$term], "se")),
+          rm_same(pm_f$est, by(ref$pm$est, paste0(match(pm_f$level, levels(d_fr$f1)), ".f1"), "b")),
+          os_f$n[1] == sum(d_fr$stock_share == 0), os_f$n[3] == sum(d_fr$stock_share == 1),
+          os_f$n[2] == sum(d_fr$stock_share > 0 & d_fr$stock_share < 1))
+ref_p <- rm_reference("r_fracreg_probit_robust.rds")
+stopifnot(rm_same(co_p$est, by(ref_p$coef, key[co_p$term], "b")), rm_same(fit_p$ll, ref_p$fit[["ll"]]),
+          rm_same(ame_p$est, by(ref_p$ame$est, key[ame_p$term], "b")))
+# The readings' claims: the margins plot is this model's, with 50 points over
+# x1's observed range, rising throughout and steeper at the right end; the
+# high minus the low income group's margin is its average marginal effect
+stopifnot(identical(ex_fr$margins$results$coefs$asDF$est, co_f$est), mp_n == 50,
+          rm_same(range(mp_f$x), range(d_fr$x1)), all(diff(mp_f$est) > 0), mp_slope_hi > mp_slope_lo, min(mp_f$est) < 0.5, max(mp_f$est) > 0.5,
+          mp_f$x[which.min(abs(mp_f$est - 0.5))] > 0,
+          rm_same(pm_f$est[3] - pm_f$est[1], ame_f$est[r_(ame_f, "f1: High income")], tol = 1e-8))
+```
+
+## Limitations {#sec-fracreg-limitations}
+
+```{r}
+#| label: fracreg-limits
+#| results: asis
+rm_limits("fracreg")
+```
+
+## Messages {#sec-fracreg-messages}
+
+Fractional Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: fracreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_numeric", "rejection dep_out_of_range", "rejection dep_constant",
+              "rejection separation_split", "rejection separation_complete", "rejection separation_quasi",
+              "rejection separation_combination", "rejection not_converged", "rejection cluster_missing",
+              "rejection too_few_clusters", "rejection weights_se_not_allowed", "rejection no_rows",
+              "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "fracreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: fracreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note dep_binary", "note level_predicts_perfectly",
+              "note factor_single_level", "note levels_absent", "note reference_changed", "note collinear_omitted",
+              "note hierarchy", "note term_variable_missing", "note cell_empty", "note few_clusters",
+              "note no_slopes", "note wald_unavailable_rank"), "fracreg")
+```
+
+**Notices and footnotes of the odds ratios, marginal effects, tests and elasticities:**
+
+```{r}
+#| label: fracreg-messages-me
+#| results: asis
+rm_messages(c("note ratio_product", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note wald_rank", "note elas_factors"),
+            "fracreg")
+```
+
+**Footnotes of the link test:**
+
+```{r}
+#| label: fracreg-messages-diag
+#| results: asis
+rm_messages(c("note link_fit_failed", "note diag_no_regressors"), "fracreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: fracreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "fracreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a dependent variable set to Nominal or Ordinal was read through its numeric codes; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

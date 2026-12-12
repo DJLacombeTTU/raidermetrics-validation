@@ -1,0 +1,1638 @@
+{
+  "generated_by": "manual/messages/generate_catalog.R",
+  "source_files": 68,
+  "counts": {
+    "rejection": 79,
+    "note": 119,
+    "layer": 5,
+    "without_message": 7,
+    "dynamic_calls": 4
+  },
+  "dynamic": ["rejection R/countreg_zi.R:371", "rejection R/countreg_zi.R:375", "rejection R/limreg_checks.R:196", "note R/mnreg_tests.R:29"],
+  "codes": [
+    {
+      "code": "bad_argument",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:69", "R/binreg_fit.R:71", "R/binreg_fit.R:74", "R/binreg_fit.R:77", "R/binreg_fit.R:80", "R/binreg_separation.R:17", "R/countreg_fit.R:108", "R/countreg_fit.R:111", "R/countreg_fit.R:114", "R/countreg_fit.R:117", "R/countreg_fit.R:121", "R/countreg_fit.R:126", "R/countreg_fit.R:129", "R/countreg_fit.R:130", "R/countreg_fit.R:132", "R/countreg_fit.R:136", "R/fracreg_fit.R:72", "R/fracreg_fit.R:74", "R/fracreg_fit.R:77", "R/fracreg_fit.R:80", "R/limreg_checks.R:16", "R/limreg_checks.R:469", "R/limreg_checks.R:512", "R/limreg_checks.R:533", "R/limreg_checks.R:538", "R/limreg_checks.R:540", "R/limreg_checks.R:541", "R/limreg_checks.R:550", "R/limreg_fit.R:146", "R/limreg_fit.R:151", "R/limreg_fit.R:152", "R/limreg_fit.R:154", "R/limreg_fit.R:158", "R/limreg_fit.R:166", "R/mnreg_fit.R:94", "R/mnreg_fit.R:96", "R/mnreg_fit.R:99", "R/mnreg_fit.R:102", "R/mnreg_fit.R:107", "R/mnreg_outcome.R:58", "R/ols_design.R:86", "R/ols_design.R:89", "R/ols_design.R:90", "R/ols_design.R:91", "R/ols_design.R:98", "R/ols_design.R:104", "R/ols_fit.R:55", "R/ols_fit.R:60", "R/ols_fit.R:63", "R/ordreg_fit.R:98", "R/ordreg_fit.R:109", "R/ordreg_fit.R:111", "R/ordreg_fit.R:114", "R/ordreg_fit.R:117", "R/ordreg_fit.R:127", "R/panelreg_fit.R:119", "R/panelreg_fit.R:123", "R/panelreg_fit.R:125", "R/panelreg_fit.R:126", "R/panelreg_fit.R:127", "R/panelreg_fit.R:130", "R/terms_effects.R:463", "R/terms_effects.R:886", "R/terms_effects.R:887", "R/terms_effects.R:888", "R/terms_effects.R:889", "R/terms_effects.R:890", "R/terms_engine.R:86", "R/terms_engine.R:92", "R/terms_layer.R:62", "R/terms_outcome.R:50"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg", "shared"],
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "base_level_not_found",
+      "kind": "rejection",
+      "raised_in": "R/mnreg_outcome.R:63",
+      "analyses": "mnreg",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "be_too_few_units",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:376",
+      "analyses": "panelreg",
+      "messages": "Between estimation needs more units ({}) than terms in the regression on the unit means ({}).",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "bounds_not_numeric",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:560",
+      "analyses": "limreg",
+      "messages": ["The lower bound '{}' must be numeric.", "The upper bound '{}' must be numeric."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "bounds_one_side",
+      "kind": "rejection",
+      "raised_in": ["R/limreg_fit.R:201", "R/limreg_fit.R:202"],
+      "analyses": "limreg",
+      "messages": ["Every row's interval is open below: no row has a lower bound, so the likelihood has no maximum (the intercept would go to minus infinity). Interval regression needs some rows with a lower bound.", "Every row's interval is open above: no row has an upper bound, so the likelihood has no maximum (the intercept would go to plus infinity). Interval regression needs some rows with an upper bound."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "bounds_order",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:318",
+      "analyses": "limreg",
+      "messages": ["In 1 row the lower bound '{}' is above the upper bound '{}' (row {}: {} = {}, {} = {}). Check that each variable is in the right box.", "In {} rows the lower bound '{}' is above the upper bound '{}' (the first is row {}: {} = {}, {} = {}). Check that each variable is in the right box."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "brackets_mismatch",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:476",
+      "analyses": "limreg",
+      "messages": "'{}' has {} levels ({}), but the cut points and open ends give {} brackets. Each level must be one bracket: codes such as 'don't know' or 'refused' should be set as missing values in the data.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "cluster_missing",
+      "kind": "rejection",
+      "raised_in": "R/ols_design.R:97",
+      "analyses": ["ols", "shared"],
+      "messages": "Clustered standard errors need a cluster variable. Choose one, or choose another type of standard errors.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "cme_value_unreadable",
+      "kind": "rejection",
+      "raised_in": "R/terms_layer.R:89",
+      "analyses": "shared",
+      "messages": "Under Marginal Effects, the moderator values must be numbers, but '{}' is not one. Enter numbers separated by commas or spaces, or leave the box empty for the defaults.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "cov_not_numeric",
+      "kind": "rejection",
+      "raised_in": "R/ols_design.R:133",
+      "analyses": ["ols", "shared"],
+      "messages": "The covariate '{}' must be numeric. Move it to Factors if it is categorical.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "cuts_not_increasing",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:427",
+      "analyses": "limreg",
+      "messages": "The cut points must increase from left to right: {}.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "cuts_not_numeric",
+      "kind": "rejection",
+      "raised_in": ["R/limreg_checks.R:421", "R/limreg_checks.R:424"],
+      "analyses": "limreg",
+      "messages": "The cut points must be numbers separated by commas: '{}' is not.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "cuts_too_few",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:426",
+      "analyses": "limreg",
+      "messages": "Enter at least two cut points.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "dep_all_zero",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_checks.R:23", "R/countreg_checks.R:74", "R/countreg_zi.R:344"],
+      "analyses": "countreg",
+      "messages": "'{}' is 0 in every row used, so the model cannot be estimated.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "dep_beyond_limit",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:35",
+      "analyses": "limreg",
+      "messages": ["1 value of '{}' is below the lower limit {} ({}).", "{} values of '{}' are below the lower limit {} (the smallest is {}).", "1 value of '{}' is above the upper limit {} ({}).", "{} values of '{}' are above the upper limit {} (the largest is {}).", "In censored data a value beyond a limit is recorded at the limit, so check the limit."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "dep_beyond_truncation",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:43",
+      "analyses": "limreg",
+      "messages": ["{} at or below {}", "{} at or above {}", "1 observation has a value of '{}' at or beyond a truncation limit ({}).", "{} observations have values of '{}' at or beyond a truncation limit ({}).", "A truncated sample cannot contain them. If those values were recorded at the limit, the data are censored: use Tobit Regression."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "dep_categories_after_levels",
+      "kind": "rejection",
+      "raised_in": ["R/mnreg_outcome.R:85", "R/ordreg_outcome.R:66"],
+      "analyses": ["mnreg", "ordreg", "shared"],
+      "messages": ["After leaving out {} = {}, whose rows are all '{}', only one category of '{}' remains ({}), so the model cannot be estimated.", "After leaving out {} = {}, whose rows are all '{}', only two categories of '{}' remain ({}, {}), so the model cannot be estimated.", "{} = {}, all '{}'", "After leaving out the factor levels whose rows are all one category ({}), only one category of '{}' remains ({}), so the model cannot be estimated.", "After leaving out the factor levels whose rows are all one category ({}), only two categories of '{}' remain ({}, {}), so the model cannot be estimated."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "dep_constant",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:91", "R/binreg_separation.R:87", "R/fracreg_outcome.R:33", "R/fracreg_outcome.R:67", "R/limreg_fit.R:208", "R/mnreg_outcome.R:37", "R/ordreg_outcome.R:35", "R/panelreg_fit.R:236"],
+      "analyses": ["binreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg"],
+      "messages": ["The dependent variable '{}' takes only one value in the rows used, so the model cannot be estimated.", "The dependent variable '{}' takes only one value ({}) in the rows used, so the model cannot be estimated.", "The dependent variable is constant, so the slopes cannot be estimated. They are shown as omitted, and R-squared is undefined."],
+      "message_in": ["R/binreg.b.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "dep_negative",
+      "kind": "rejection",
+      "raised_in": "R/countreg_checks.R:22",
+      "analyses": "countreg",
+      "messages": ["'{}' is a count and cannot be negative, but 1 of its values is below 0 ({}).", "'{}' is a count and cannot be negative, but {} of its values are below 0 (the smallest is {})."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "dep_no_within",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:238",
+      "analyses": "panelreg",
+      "messages": ["The dependent variable '{}' does not vary within any unit, so Fixed effects cannot estimate the model. Pooled OLS and Between estimation use the differences between units.", "The dependent variable '{}' does not vary within any unit, so First differences cannot estimate the model. Pooled OLS and Between estimation use the differences between units.", "The dependent variable '{}' does not vary within any unit, so Random effects cannot estimate the model. Pooled OLS and Between estimation use the differences between units."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "dep_not_binary",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_separation.R:23", "R/binreg_separation.R:35", "R/binreg_separation.R:37"],
+      "analyses": "binreg",
+      "messages": ["The dependent variable '{}' must be coded 0 and 1, or have exactly two levels. It has the values {}.", "It has two values, so set its measure type to Nominal and choose the event level."],
+      "message_in": "R/binreg.b.R"
+    },
+    {
+      "code": "dep_not_categorical",
+      "kind": "rejection",
+      "raised_in": "R/mnreg_outcome.R:34",
+      "analyses": "mnreg",
+      "messages": "The dependent variable '{}' must be numeric, or a Nominal or Ordinal variable.",
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "dep_not_integer",
+      "kind": "rejection",
+      "raised_in": "R/countreg_checks.R:27",
+      "analyses": "countreg",
+      "messages": ["1 value of '{}' is not a whole number, so the model is fitted by Poisson pseudo-maximum likelihood. The coefficients are valid if the model for the mean is right, but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests assume counts. Use robust standard errors.", "{} values of '{}' are not whole numbers, so the model is fitted by Poisson pseudo-maximum likelihood. The coefficients are valid if the model for the mean is right, but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests assume counts. Use robust standard errors.", "The zero-inflated model needs a count, but 1 value of '{}' is not a whole number ({}). Untick Zero-inflated model to fit Poisson regression, which allows it.", "The zero-inflated model needs a count, but {} values of '{}' are not whole numbers (for example {}). Untick Zero-inflated model to fit Poisson regression, which allows them.", "Negative binomial regression needs a count, but 1 value of '{}' is not a whole number ({}). Poisson Regression can fit an outcome that is not a count.", "Negative binomial regression needs a count, but {} values of '{}' are not whole numbers (for example {}). Poisson Regression can fit an outcome that is not a count."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "dep_not_numeric",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_checks.R:19", "R/fracreg_outcome.R:23", "R/ols_design.R:128"],
+      "analyses": ["countreg", "fracreg", "limreg", "ols", "panelreg"],
+      "messages": ["The dependent variable '{}' must be numeric: a count, 0, 1, 2 and so on.", "The dependent variable '{}' must be numeric, with every value between 0 and 1.", "Its values are 0 and 1, so Binary Regression (Logit/Probit) also fits it.", "The dependent variable '{}' must be numeric.", "The dependent variable '{}' must be continuous (numeric)."],
+      "message_in": ["R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/ols.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "dep_not_ordinal",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_outcome.R:32",
+      "analyses": "ordreg",
+      "messages": "The dependent variable '{}' must be numeric, or a Nominal or Ordinal variable.",
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "dep_out_of_range",
+      "kind": "rejection",
+      "raised_in": "R/fracreg_outcome.R:30",
+      "analyses": "fracreg",
+      "messages": ["'{}' must lie between 0 and 1, but 1 of its values is outside that range ({}).", "'{}' must lie between 0 and 1, but {} of its values are outside that range (from {} to {}).", "If '{}' is a percentage, divide it by 100."],
+      "message_in": "R/fracreg.b.R"
+    },
+    {
+      "code": "dep_too_many_categories",
+      "kind": "rejection",
+      "raised_in": ["R/mnreg_outcome.R:39", "R/ordreg_outcome.R:37"],
+      "analyses": ["mnreg", "ordreg"],
+      "messages": ["'{}' has {} categories, more than the 30 a multinomial model allows here. Combine categories, or if it is a continuous measure, use Linear Regression.", "'{}' has {} categories, more than the 100 an ordered model allows here. If it is a continuous measure, use Linear Regression."],
+      "message_in": ["R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "dep_two_categories",
+      "kind": "rejection",
+      "raised_in": ["R/mnreg_outcome.R:38", "R/ordreg_outcome.R:36"],
+      "analyses": ["mnreg", "ordreg"],
+      "messages": "The dependent variable '{}' has only two categories in the rows used. Use Binary Regression (Logit/Probit) for an outcome with two categories.",
+      "message_in": ["R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "duplicate_unit_time",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:216",
+      "analyses": "panelreg",
+      "messages": ["Unit {} has more than one row for time {}. Each unit can have one row per time.", "{} units have more than one row for the same time (the first is unit {} at time {}). Each unit can have one row per time."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "event_level_not_found",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_separation.R:28", "R/binreg_separation.R:40"],
+      "analyses": "binreg",
+      "messages": "'{}' is not a level of the dependent variable '{}'.",
+      "message_in": "R/binreg.b.R"
+    },
+    {
+      "code": "exposure_and_offset",
+      "kind": "rejection",
+      "raised_in": "R/countreg_fit.R:123",
+      "analyses": "countreg",
+      "messages": "Use an exposure or an offset, not both. An exposure e is the same as an offset of ln(e).",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "exposure_not_positive",
+      "kind": "rejection",
+      "raised_in": "R/countreg_checks.R:38",
+      "analyses": "countreg",
+      "messages": ["The exposure '{}' must be greater than 0, but 1 row has a value at or below 0.", "The exposure '{}' must be greater than 0, but {} rows have values at or below 0."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "factor_square",
+      "kind": "rejection",
+      "raised_in": "R/terms_engine.R:108",
+      "analyses": "shared",
+      "messages": "{} is a factor, so it has no square or higher power: a power above 1 applies to covariates only. Set its power to 1.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "fd_no_pairs",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:327",
+      "analyses": "panelreg",
+      "messages": ["No unit has observations at two times, so first differences cannot be formed.", "No unit has observations at two consecutive times (time step {}), so first differences cannot be formed."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "fe_no_df",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:314",
+      "analyses": "panelreg",
+      "messages": "Fixed effects leaves no residual degrees of freedom: {} observations, {} units and {} slopes.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "inflate_level_all_positive",
+      "kind": "rejection",
+      "raised_in": "R/countreg_zi.R:330",
+      "analyses": "countreg",
+      "messages": ["Inflation equation: the only row with {} = {} has '{}' above 0, so its probability of an excess zero would be 0 and its coefficient minus infinity. Remove {} from the inflation factors.", "Inflation equation: every one of the {} rows with {} = {} has '{}' above 0, so its probability of an excess zero would be 0 and its coefficient minus infinity. Remove {} from the inflation factors."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "inflation_not_identified",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_zi.R:802", "R/countreg_zi.R:815", "R/countreg_zi.R:824"],
+      "analyses": "countreg",
+      "messages": ["ln α", "Inflation equation: the likelihood keeps rising as some inflation coefficients go to plus or minus infinity, so the probability of an excess zero would be exactly 0 or 1 for some rows.", "Inflation equation: the likelihood keeps rising as the coefficient of {} goes to plus or minus infinity, so the probability of an excess zero would be exactly 0 or 1 for some rows.", "Inflation equation: the likelihood keeps rising as the coefficients of {} go to plus or minus infinity, so the probability of an excess zero would be exactly 0 or 1 for some rows.", "{} and {}", "This happens when the inflation predictors separate the zeros of '{}' from the other counts, or when some rows show no excess zeros beyond the count model's.", "Fit the model without zero inflation.", "Remove {} from the inflation equation, or fit the model without zero inflation.", "Remove one or more inflation predictors, or fit the model without zero inflation."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "information_singular",
+      "kind": "rejection",
+      "raised_in": "R/limreg_fit.R:309",
+      "analyses": "limreg",
+      "messages": "The maximum exists, but its standard errors cannot be computed: the information matrix is singular at the estimate.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "interval_bound_infinite",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:564",
+      "analyses": ["limreg", "shared"],
+      "messages": ["The lower bound '{}' contains +∞ in {} rows, which no value can lie above. Correct those rows, or leave the bound empty for an interval open below.", "The upper bound '{}' contains −∞ in {} rows, which no value can lie below. Correct those rows, or leave the bound empty for an interval open above."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "level_outcome_empty",
+      "kind": "rejection",
+      "raised_in": "R/mnreg_outcome.R:133",
+      "analyses": "mnreg",
+      "messages": ["{} = {} has no rows in category '{}' of '{}', so its coefficients would be infinite and the model cannot be estimated. Merge {} with another level of {}, or merge '{}' with another category of '{}'.", "{} = {} has no rows in categories {} of '{}', so its coefficients would be infinite and the model cannot be estimated. Merge {} with another level of {}, or merge each of those categories with another category of '{}'.", "{} or {}", "{} = {} has none in {}", "Some factor levels have no rows in some categories of '{}': {}. Their coefficients would be infinite, so the model cannot be estimated. Merge each such level with another level of its factor, or merge the categories with others."],
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "limits_none",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:18",
+      "analyses": "limreg",
+      "messages": ["Set a lower limit, an upper limit or both. Without a limit nothing is censored, and the model is linear regression.", "Set a lower truncation limit, an upper one or both. Without a limit the model is linear regression."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "limits_order",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:19",
+      "analyses": "limreg",
+      "messages": "The lower limit ({}) must be below the upper limit ({}).",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "log_domain",
+      "kind": "rejection",
+      "raised_in": "R/terms_engine.R:325",
+      "analyses": "shared",
+      "messages": ["ln({}) needs values above 0, but 1 row used has {} at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with {} above 0.", "ln({}) needs values above 0, but {} rows used have {} at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with {} above 0."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "log_domain_outcome",
+      "kind": "rejection",
+      "raised_in": "R/terms_outcome.R:60",
+      "analyses": "shared",
+      "messages": ["ln({}) needs values above 0, but 1 row used has {} at or below 0. Use the inverse hyperbolic sine (IHS), or model {} with Poisson Regression, which accepts zeros.", "ln({}) needs values above 0, but {} rows used have {} at or below 0. Use the inverse hyperbolic sine (IHS), or model {} with Poisson Regression, which accepts zeros."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "maximum_near_boundary",
+      "kind": "rejection",
+      "raised_in": ["R/limreg_fit.R:316", "R/limreg_fit.R:324"],
+      "analyses": "limreg",
+      "messages": ["The likelihood has a maximum, but it lies close to the boundary σ → ∞ (σ about {} times the standard deviation of '{}'), and the estimates did not converge to the required precision after {} iterations. The values of '{}' are almost as spread out as a truncated normal distribution allows, so the estimates would be very imprecise.", "The likelihood has a maximum, but it lies close to the boundary σ → ∞ (σ about {} times the standard deviation of the bounds), and the estimates did not converge to the required precision after {} iterations. The bounds carry little information on the spread of y*, so the estimates would be very imprecise."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "mp_value_unreadable",
+      "kind": "rejection",
+      "raised_in": "R/diag_layer.R:584",
+      "analyses": "shared",
+      "messages": "Under Plots, the line values must be numbers, but '{}' is not one. Enter numbers separated by commas or spaces, or leave the box empty for the defaults.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "no_rows",
+      "kind": "rejection",
+      "raised_in": ["R/ols_design.R:176", "R/ols_design.R:177"],
+      "analyses": ["ols", "shared"],
+      "messages": ["No row has a usable probability weight: in every row with complete data, '{}' is zero, negative or missing. Probability weights must be positive and non-missing.", "There are no complete rows: every row has a missing value in at least one variable in the model.", "There are no rows to estimate: every row has a missing value in at least one variable in the model, or a probability weight that is zero or negative."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "no_uncensored",
+      "kind": "rejection",
+      "raised_in": "R/limreg_checks.R:78",
+      "analyses": "limreg",
+      "messages": "Every observation of '{}' is at a censoring limit, so the model cannot be estimated: no value between the limits is observed.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "non_finite",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_checks.R:21", "R/fracreg_outcome.R:26", "R/mnreg_outcome.R:28", "R/ols_design.R:139", "R/ols_design.R:149", "R/ordreg_outcome.R:26"],
+      "analyses": ["countreg", "fracreg", "mnreg", "ols", "ordreg", "shared"],
+      "messages": "The variable '{}' contains infinite values.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "not_converged",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:133", "R/countreg_fit.R:211", "R/countreg_fit.R:238", "R/countreg_fit.R:245", "R/countreg_zi.R:805", "R/countreg_zi.R:808", "R/fracreg_fit.R:135", "R/fracreg_fit.R:138", "R/limreg_fit.R:327", "R/mnreg_fit.R:184", "R/mnreg_fit.R:187", "R/ordreg_fit.R:201", "R/ordreg_fit.R:399"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ordreg"],
+      "messages": ["The estimates did not converge after {} iterations. Check for predictors that nearly predict the outcome perfectly, or that have very large values; rescaling them can help.", "The model could not be estimated: its estimates are not unique. This usually means that some predictors nearly predict zeros of the outcome perfectly, or are nearly collinear.", "The estimates did not converge after {} iterations. Check for predictors that nearly predict zeros of the outcome perfectly, or that have very large values; rescaling them can help.", "The model could not be estimated: its estimates are not unique. This usually means that some predictors nearly predict the outcome perfectly, or are nearly collinear.", "The model could not be estimated: its estimates are not unique. This usually means that some predictors are nearly collinear, or nearly constant, in the truncated sample.", "The model could not be estimated: its estimates are not unique. This usually means that some predictors nearly predict censoring perfectly, or are nearly collinear.", "The estimates did not converge after {} iterations. Check for predictors that have very large values; rescaling them can help.", "The model could not be estimated: its estimates are not unique. This usually means that some predictors nearly predict which rows are open, or are nearly collinear."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "perfect_fit",
+      "kind": "rejection",
+      "raised_in": "R/limreg_fit.R:281",
+      "analyses": "limreg",
+      "messages": ["The values of '{}' between the limits are an exact linear function of the predictors, so σ would be 0 and the model cannot be estimated.", "The exact values of y* are an exact linear function of the predictors, and every other row's bounds contain it, so σ would be 0 and the model cannot be estimated."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "re_no_within_df",
+      "kind": "rejection",
+      "raised_in": ["R/panelreg_fit.R:399", "R/panelreg_fit.R:439"],
+      "analyses": "panelreg",
+      "messages": "Random effects needs variation within units to estimate σe: {} observations, {} units and {} time-varying slopes leave no degrees of freedom.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "re_too_few_units",
+      "kind": "rejection",
+      "raised_in": ["R/panelreg_fit.R:400", "R/panelreg_fit.R:440"],
+      "analyses": "panelreg",
+      "messages": "Random effects needs more units ({}) than terms in the regression on the unit means ({}).",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "scale_not_identified",
+      "kind": "rejection",
+      "raised_in": "R/limreg_fit.R:272",
+      "analyses": "limreg",
+      "messages": "Every row has only a lower or only an upper bound, and these bounds do not vary enough with y* to estimate its spread: the likelihood has no maximum (σ grows without bound). With one bound per row, the bounds must differ from row to row and be informative about y*.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "separation_combination",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:132", "R/countreg_checks.R:108", "R/countreg_fit.R:201", "R/countreg_fit.R:240", "R/countreg_zi.R:799", "R/fracreg_fit.R:134", "R/limreg_checks.R:217", "R/mnreg_fit.R:183", "R/ordreg_fit.R:200", "R/ordreg_fit.R:374", "R/ordreg_fit.R:391"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ordreg"],
+      "messages": ["A combination of the predictors predicts the outcome perfectly for {} rows (their predicted probabilities are 0 or 1), so the coefficients would be infinite. Remove one or more of the predictors.", "Count equation: {}", "A combination of {} is the same for every row with '{}' above 0 and moves {} rows with '{}' = 0 in one direction only, so the coefficients would be infinite. Remove one or more of these predictors.", "A combination of {} predicts some zeros of '{}' perfectly, so the coefficients would be infinite. Remove one or more of these predictors.", "A combination of the predictors predicts some zeros of '{}' perfectly, so the coefficients would be infinite. Remove one or more of the predictors.", "A combination of the predictors predicts the outcome perfectly for {} rows (their predicted means are 0 or 1), so the coefficients would be infinite. Remove one or more of the predictors.", "A combination of {} is the same for every uncensored row and moves {} censored rows toward their limits only, so the coefficients would be infinite. Remove one or more of these predictors.", "{} and {}", "A combination of {} moves {} rows toward their open side only, so the coefficients would be infinite. Remove one or more of these predictors.", "A combination of {} is the same for every row with both bounds or an exact value, and moves {} rows toward their open side only, so the coefficients would be infinite. Remove one or more of these predictors."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "separation_complete",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_separation.R:107", "R/ordreg_outcome.R:114"],
+      "analyses": ["binreg", "fracreg", "ordreg"],
+      "messages": ["{} predicts the outcome perfectly: the event occurs exactly when {} is greater than {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: the event occurs exactly when {} is less than {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: '{}' is 1 exactly when {} is greater than {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: '{}' is 1 exactly when {} is less than {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: each category's values of {} are all greater than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: each category's values of {} are all less than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model."],
+      "message_in": ["R/binreg.b.R", "R/fracreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "separation_quasi",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_separation.R:109", "R/ordreg_outcome.R:117"],
+      "analyses": ["binreg", "fracreg", "ordreg"],
+      "messages": ["{} predicts the outcome perfectly except at {} = {}: every row above that value has the event and every row below it does not. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors.", "{} predicts the outcome perfectly except at {} = {}: every row below that value has the event and every row above it does not. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors.", "{} predicts the outcome perfectly except at {} = {}: every row above that value has '{}' = 1 and every row below it has '{}' = 0. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors.", "{} predicts the outcome perfectly except at {} = {}: every row below that value has '{}' = 1 and every row above it has '{}' = 0. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors.", "{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all greater than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator whose rows at one of its two values are all in the lowest or all in the highest category, move it to Factors.", "{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all less than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator whose rows at one of its two values are all in the lowest or all in the highest category, move it to Factors."],
+      "message_in": ["R/binreg.b.R", "R/fracreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "separation_split",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_checks.R:105", "R/fracreg_outcome.R:90", "R/fracreg_outcome.R:91", "R/limreg_checks.R:213", "R/mnreg_outcome.R:167"],
+      "analyses": ["countreg", "fracreg", "limreg", "mnreg"],
+      "messages": ["Count equation: {}", "{} predicts zeros of '{}' perfectly: every row with '{}' above 0 has {} = {}, and all {} rows with {} above {} have '{}' = 0. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts zeros of '{}' perfectly: every row with '{}' above 0 has {} = {}, and all {} rows with {} below {} have '{}' = 0. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the zeros and ones of '{}' perfectly: every row with '{}' between 0 and 1 has {} = {}, the rows with '{}' = 0 have {} at or below {}, and the rows with '{}' = 1 have it at or above {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the zeros and ones of '{}' perfectly: every row with '{}' between 0 and 1 has {} = {}, the rows with '{}' = 0 have {} at or above {}, and the rows with '{}' = 1 have it at or below {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "all {} rows with {} above {} are at the lower limit", "all {} rows with {} below {} are at the lower limit", "all {} rows with {} above {} are at the upper limit", "all {} rows with {} below {} are at the upper limit", "{} predicts censoring of '{}' perfectly: every uncensored row has {} = {}, and {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} and {}", "all {} rows with {} above {} have no lower bound", "all {} rows with {} below {} have no lower bound", "all {} rows with {} above {} have no upper bound", "all {} rows with {} below {} have no upper bound", "{} predicts which rows are open perfectly: {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts which rows are open perfectly: every row with both bounds or an exact value has {} = {}, and {}. Its coefficient would be infinite, so the model cannot be estimated. Remove {} from the model.", "{} predicts the outcome perfectly: its values in {} are all less than its values in {}. Its coefficients would be infinite, so the model cannot be estimated. Remove {} from the model.", "category {}", "categories {}"],
+      "message_in": ["R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R"]
+    },
+    {
+      "code": "separation_split_quasi",
+      "kind": "rejection",
+      "raised_in": "R/mnreg_outcome.R:172",
+      "analyses": "mnreg",
+      "messages": ["{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, its values in {} are all less than its values in {}. Its coefficients would be infinite, so the model cannot be estimated. Remove {} from the model.", "category {}", "categories {}", "{} and {}"],
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "separation_vary",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_fit.R:366",
+      "analyses": "ordreg",
+      "messages": ["{} and {}", "{} predicts the outcome perfectly at thresholds {} once it varies across thresholds: at each, it alone separates the categories below the threshold from those above it. Its coefficient there would be infinite or undefined, so the model cannot be estimated.", "{} predicts the outcome perfectly at threshold {} once it varies across thresholds: at each, it alone separates the categories below the threshold from those above it. Its coefficient there would be infinite or undefined, so the model cannot be estimated.", "{} (level {}) predicts the outcome perfectly at thresholds {} once {} varies across thresholds: at each, all of its rows lie on one side of the threshold. Its coefficient there would be infinite or undefined, so the model cannot be estimated.", "{} (level {}) predicts the outcome perfectly at threshold {} once {} varies across thresholds: at each, all of its rows lie on one side of the threshold. Its coefficient there would be infinite or undefined, so the model cannot be estimated.", "Remove {} from Vary across thresholds.", "Remove them from Vary across thresholds.", "Remove {} from Vary across thresholds (terms)."],
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "separation_vary_combination",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_fit.R:395",
+      "analyses": "ordreg",
+      "messages": ["{} (level {})", "A combination of the predictors that vary across thresholds predicts the outcome perfectly at threshold {} for {} rows (their predicted probabilities are 0 or 1), so the coefficients of {} there would be infinite. Remove one of them from Vary across thresholds or Vary across thresholds (terms).", "A combination of the predictors that vary across thresholds predicts the outcome perfectly at thresholds {} for {} rows (their predicted probabilities are 0 or 1), so the coefficients of {} there would be infinite. Remove one of them from Vary across thresholds or Vary across thresholds (terms).", "{} and {}", "A combination of the predictors that vary across thresholds predicts the outcome perfectly at threshold {} for {} rows (their predicted probabilities are 0 or 1), so the coefficients of {} there would be infinite. Remove one of them from Vary across thresholds.", "A combination of the predictors that vary across thresholds predicts the outcome perfectly at thresholds {} for {} rows (their predicted probabilities are 0 or 1), so the coefficients of {} there would be infinite. Remove one of them from Vary across thresholds."],
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "term_repeated",
+      "kind": "rejection",
+      "raised_in": "R/terms_engine.R:115",
+      "analyses": "shared",
+      "messages": "The term {} is in the model twice. Remove one of them.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "term_too_many",
+      "kind": "rejection",
+      "raised_in": "R/terms_engine.R:162",
+      "analyses": "shared",
+      "messages": "{} is a product of more than two variables, but a term holds at most two: a product of two variables, or a covariate's square. Remove the term from the model.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "time_not_integer",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:191",
+      "analyses": "panelreg",
+      "messages": ["The time variable {} must hold whole numbers; 1 value is not whole ({} in row {}).", "The time variable {} must hold whole numbers; {} values are not whole (the first is {} in row {})."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "time_not_numeric",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:162",
+      "analyses": "panelreg",
+      "messages": "The time variable {} must hold numbers (for example years). Text values cannot be ordered in time.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "too_few_clusters",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:121", "R/countreg_fit.R:186", "R/countreg_zi.R:722", "R/fracreg_fit.R:120", "R/limreg_fit.R:255", "R/mnreg_fit.R:164", "R/ols_fit.R:104", "R/ordreg_fit.R:178"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "shared"],
+      "messages": "Clustered standard errors need at least two clusters in the estimation sample.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "too_few_observations",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:116", "R/countreg_fit.R:181", "R/countreg_zi.R:717", "R/fracreg_fit.R:115", "R/limreg_fit.R:250", "R/mnreg_fit.R:158", "R/ols_fit.R:99", "R/ordreg_fit.R:173", "R/ordreg_fit.R:361", "R/panelreg_fit.R:284", "R/panelreg_fit.R:364"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg", "shared"],
+      "messages": ["The model has 1 coefficient but only 1 complete row, so it cannot be estimated.", "The model has {} coefficients but only 1 complete row, so it cannot be estimated.", "The model has {} coefficients but only {} complete rows, so it cannot be estimated."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "too_few_units",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:226",
+      "analyses": "panelreg",
+      "messages": "A panel needs at least two units; the data hold {}.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "truncated_no_maximum",
+      "kind": "rejection",
+      "raised_in": ["R/limreg_fit.R:284", "R/limreg_fit.R:297"],
+      "analyses": "limreg",
+      "messages": "The values of '{}' are more spread out than a truncated normal distribution allows, so the likelihood has no maximum (σ grows without bound) and the model cannot be estimated.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "variable_not_found",
+      "kind": "rejection",
+      "raised_in": ["R/limreg_checks.R:539", "R/limreg_checks.R:553", "R/ols_design.R:108", "R/panelreg_fit.R:160"],
+      "analyses": ["limreg", "ols", "panelreg", "shared"],
+      "messages": "Variable not found in the data: {}.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "variable_repeated",
+      "kind": "rejection",
+      "raised_in": ["R/ols_design.R:94", "R/panelreg_fit.R:139"],
+      "analyses": ["ols", "panelreg", "shared"],
+      "messages": "Each variable can appear only once in the model: {}.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "vary_term",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_fit.R:93",
+      "analyses": ["ordreg", "shared"],
+      "messages": "Vary across thresholds takes main effects only; {} is a term. Put it in Vary across thresholds (terms).",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "vary_term_main",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_fit.R:103",
+      "analyses": ["ordreg", "shared"],
+      "messages": "{} is a main effect: put it in Vary across thresholds, not in Vary across thresholds (terms).",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "vary_term_not_in_model",
+      "kind": "rejection",
+      "raised_in": "R/ordreg_fit.R:577",
+      "analyses": ["ordreg", "shared"],
+      "messages": "{} is in Vary across thresholds (terms) but not in the model. Add it to Model Terms, or remove it from Vary across thresholds (terms).",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "weights_estimator_not_allowed",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:141",
+      "analyses": "panelreg",
+      "messages": ["Between estimation has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences.", "Random effects has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "weights_not_numeric",
+      "kind": "rejection",
+      "raised_in": "R/ols_design.R:147",
+      "analyses": ["ols", "shared"],
+      "messages": "The probability weight '{}' must be numeric.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "weights_se_not_allowed",
+      "kind": "rejection",
+      "raised_in": ["R/binreg_fit.R:85", "R/countreg_fit.R:139", "R/countreg_fit.R:147", "R/fracreg_fit.R:84", "R/limreg_fit.R:183", "R/mnreg_fit.R:113", "R/ols_fit.R:68", "R/ordreg_fit.R:122", "R/panelreg_fit.R:142"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg"],
+      "messages": ["Probability weights require Robust or Clustered standard errors.", "Probability weights require Robust (HC1) or Clustered (CR1) standard errors.", "Probability weights require cluster-robust standard errors."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "weights_vary_within_unit",
+      "kind": "rejection",
+      "raised_in": "R/panelreg_fit.R:222",
+      "analyses": "panelreg",
+      "messages": ["The probability weights must be the same in every row of a unit. They vary within unit {}.", "The probability weights must be the same in every row of a unit. They vary within {} units (the first is unit {})."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "zi_no_zeros",
+      "kind": "rejection",
+      "raised_in": ["R/countreg_zi.R:345", "R/countreg_zi.R:679", "R/countreg_zi.R:688"],
+      "analyses": "countreg",
+      "messages": "'{}' is never 0 in the rows used, so there are no zeros to model. Untick Zero-inflated model.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "all_exact",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:443",
+      "analyses": "limreg",
+      "messages": "Every row has an exact value (the lower bound equals the upper), so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of σ, so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor √((n - k)/n).",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "alpha_boundary",
+      "kind": "note",
+      "raised_in": ["R/countreg_fit.R:236", "R/countreg_zi.R:759"],
+      "analyses": "countreg",
+      "messages": ["The data show no overdispersion beyond the zero inflation: the likelihood is largest at α = 0, the zero-inflated Poisson model, so the estimates are its estimates. Poisson Regression with a zero-inflated model gives the same coefficients.", "The data show no overdispersion: the negative binomial likelihood is largest at α = 0, the Poisson model, so the estimates are the Poisson estimates. Poisson Regression gives the same coefficients."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "be_model_based",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:152",
+      "analyses": "panelreg",
+      "messages": "Between estimation has model-based standard errors only, so they are used.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "bp_wrong_sign",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:416",
+      "analyses": "panelreg",
+      "messages": "The residuals of the pooled regression are negatively correlated within units, so the Breusch–Pagan test's evidence does not point toward unit effects, and its one-sided p-value does not apply here.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "bracket_text_order",
+      "kind": "note",
+      "raised_in": "R/limreg_checks.R:544",
+      "analyses": "limreg",
+      "messages": "'{}' is a text variable. Text levels are sorted alphabetically when data are imported, so the brackets follow that order unless it was changed in the variable's setup. Check the order in the Brackets table.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "cell_empty",
+      "kind": "note",
+      "raised_in": "R/terms_engine.R:378",
+      "analyses": "shared",
+      "messages": ["Inflation equation: no rows used have {} = {} and {} = {}, so {} cannot be estimated. Omitted.", "Inflation equation: {} is 0 in every row used with {} = {}, so {} cannot be estimated. Omitted.", "No rows used have {} = {} and {} = {}, so {} cannot be estimated. Omitted.", "{} is 0 in every row used with {} = {}, so {} cannot be estimated. Omitted."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "cm_cluster",
+      "kind": "note",
+      "raised_in": "R/limreg_diag.R:274",
+      "analyses": ["limreg", "shared"],
+      "messages": "Not shown with clustered standard errors: the bootstrap draws each row independently.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "cm_failures",
+      "kind": "note",
+      "raised_in": "R/limreg_diag.R:303",
+      "analyses": ["limreg", "shared"],
+      "messages": ["The p-value is not shown: {} of {} bootstrap replicates could not be estimated.", "{} of {} bootstrap replicates could not be estimated and were left out."],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "cm_no_grid",
+      "kind": "note",
+      "raised_in": "R/limreg_diag.R:277",
+      "analyses": ["limreg", "shared"],
+      "messages": "Not computed: with two bound variables, the rows' intervals do not form one grid of cut points, so the bootstrap cannot turn each draw into an interval.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "cme_unused",
+      "kind": "note",
+      "raised_in": ["R/plot_grid.R:133", "R/plot_grid.R:156", "R/terms_effects.R:497"],
+      "analyses": "shared",
+      "messages": ["The margins plot needs a covariate of the model on the horizontal axis, and in Lines by a factor or another covariate of the model, or nothing.", "The effect plot needs a focal variable and a moderator from the model, different from each other: choose them under Marginal Effects.", "Conditional marginal effects need a focal variable and a moderator from the model, different from each other."],
+      "message_in": ["R/diag_layer.R", "R/terms_layer.R"]
+    },
+    {
+      "code": "collinear_omitted",
+      "kind": "note",
+      "raised_in": ["R/binreg_fit.R:114", "R/countreg_fit.R:179", "R/countreg_zi.R:713", "R/countreg_ziscore.R:403", "R/fracreg_fit.R:113", "R/limreg_fit.R:248", "R/mnreg_fit.R:150", "R/ols_fit.R:97", "R/ordreg_fit.R:165", "R/panelreg_fit.R:277", "R/panelreg_fit.R:306", "R/panelreg_fit.R:358"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg", "shared"],
+      "messages": ["Omitted because of perfect collinearity with earlier terms: {}.", "{} (inflation equation)", "{} (count equation)"],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "combine_test_unavailable",
+      "kind": "note",
+      "raised_in": "R/mnreg_tests.R:175",
+      "analyses": "mnreg",
+      "messages": "The likelihood-ratio test is not available: the model with the slopes of {} and {} constrained to be equal did not converge.",
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "constraint_test_rank",
+      "kind": "note",
+      "raised_in": "R/ordreg_tests.R:170",
+      "analyses": "ordreg",
+      "messages": ["The test of the constraints is not available: with {} clusters the clustered variance matrix of the constraints has rank {}, less than the {} constraints.", "The test of the constraints is not available because the robust variance matrix of the constraints is not of full rank."],
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "constraint_test_unavailable",
+      "kind": "note",
+      "raised_in": "R/ordreg_fit.R:480",
+      "analyses": "ordreg",
+      "messages": "The test of the constraints is not available: the model without coefficients for each threshold did not converge.",
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "constraint_test_wald_weights",
+      "kind": "note",
+      "raised_in": "R/ordreg_fit.R:481",
+      "analyses": "ordreg",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "dep_binary",
+      "kind": "note",
+      "raised_in": "R/fracreg_fit.R:90",
+      "analyses": "fracreg",
+      "messages": ["'{}' takes only the values 0 and 1 in the rows used, so the estimates equal those of a binary logit with the same standard errors. Binary Regression (Logit/Probit) also offers likelihood-ratio tests and a classification table for a 0/1 outcome.", "'{}' takes only the values 0 and 1 in the rows used, so the estimates equal those of a binary probit with the same standard errors. Binary Regression (Logit/Probit) also offers likelihood-ratio tests and a classification table for a 0/1 outcome."],
+      "message_in": "R/fracreg.b.R"
+    },
+    {
+      "code": "dep_constant",
+      "kind": "note",
+      "raised_in": "R/ols_fit.R:125",
+      "analyses": ["binreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg"],
+      "messages": ["The dependent variable '{}' takes only one value in the rows used, so the model cannot be estimated.", "The dependent variable '{}' takes only one value ({}) in the rows used, so the model cannot be estimated.", "The dependent variable is constant, so the slopes cannot be estimated. They are shown as omitted, and R-squared is undefined."],
+      "message_in": ["R/binreg.b.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "dep_many_categories",
+      "kind": "note",
+      "raised_in": ["R/mnreg_fit.R:129", "R/ordreg_fit.R:142"],
+      "analyses": ["mnreg", "ordreg"],
+      "messages": ["'{}' has {} categories, so the model has {} coefficients. If it is a continuous measure, Linear Regression may be more suitable.", "'{}' has {} categories. If it is a continuous measure, Linear Regression may be more suitable."],
+      "message_in": ["R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "dep_not_integer",
+      "kind": "note",
+      "raised_in": "R/countreg_checks.R:28",
+      "analyses": "countreg",
+      "messages": ["1 value of '{}' is not a whole number, so the model is fitted by Poisson pseudo-maximum likelihood. The coefficients are valid if the model for the mean is right, but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests assume counts. Use robust standard errors.", "{} values of '{}' are not whole numbers, so the model is fitted by Poisson pseudo-maximum likelihood. The coefficients are valid if the model for the mean is right, but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests assume counts. Use robust standard errors.", "The zero-inflated model needs a count, but 1 value of '{}' is not a whole number ({}). Untick Zero-inflated model to fit Poisson regression, which allows it.", "The zero-inflated model needs a count, but {} values of '{}' are not whole numbers (for example {}). Untick Zero-inflated model to fit Poisson regression, which allows them.", "Negative binomial regression needs a count, but 1 value of '{}' is not a whole number ({}). Poisson Regression can fit an outcome that is not a count.", "Negative binomial regression needs a count, but {} values of '{}' are not whole numbers (for example {}). Poisson Regression can fit an outcome that is not a count."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "diag_cluster",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:93",
+      "analyses": ["ols", "shared"],
+      "messages": "Not shown with clustered standard errors: the test assumes the observations are independent.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "diag_exact_fit",
+      "kind": "note",
+      "raised_in": ["R/ols_diag.R:94", "R/panelreg_diag.R:93"],
+      "analyses": ["ols", "panelreg", "shared"],
+      "messages": "Not computed: the model fits the data exactly, so the residuals are all zero.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "diag_no_regressors",
+      "kind": "note",
+      "raised_in": ["R/diag_link.R:111", "R/diag_link.R:145", "R/diag_link.R:189", "R/diag_link.R:234", "R/diag_link.R:248", "R/limreg_diag.R:144", "R/ols_diag.R:95", "R/ols_diag.R:127", "R/ols_diag.R:151", "R/ols_diag.R:201"],
+      "analyses": ["limreg", "ols", "shared"],
+      "messages": "Not computed: the test needs at least one predictor.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "diag_transformed_outcome",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:100",
+      "analyses": ["ols", "shared"],
+      "messages": "Computed from the residuals of {}({}), the model fitted.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "diag_weights",
+      "kind": "note",
+      "raised_in": ["R/binreg_diag.R:23", "R/binreg_diag.R:73", "R/limreg_diag.R:275", "R/ols_diag.R:92", "R/panelreg_diag.R:75"],
+      "analyses": ["binreg", "limreg", "ols", "panelreg", "shared"],
+      "messages": ["Not shown with probability weights: {} is defined for unweighted data.", "the test"],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "effect_band_pointwise",
+      "kind": "note",
+      "raised_in": "R/plot_render.R:52",
+      "analyses": "shared",
+      "messages": "The band is pointwise: where it excludes zero, a test at that value of {} rejects a zero effect at the band's level. It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "effect_not_identified",
+      "kind": "note",
+      "raised_in": ["R/countreg_zi.R:924", "R/elasticities.R:371", "R/mnreg_fit.R:253", "R/ordreg_margins.R:223", "R/plot_grid.R:146", "R/plot_grid.R:183", "R/terms_effects.R:571", "R/terms_effects.R:808", "R/terms_outcome.R:227"],
+      "analyses": ["countreg", "mnreg", "ordreg", "shared"],
+      "messages": ["Some points set rows into a combination of levels with no observations, or move a variable that does not vary within units. They are not identified and are left out.", "{} does not vary within units, so {} cannot estimate its own effect, and its average and conditional effects are not identified. They are left blank; the effect of {} at each value of {} is still estimated.", "fixed effects", "first differences", "the variables it interacts with", "No rows used have {} = {} and {} = {}, so the margins that set rows into that combination are not identified. They are left blank.", "{} is 0 in every row used with {} = {}, so the margins that set rows into that level are not identified. They are left blank.", "Some margins set rows into a combination of levels that is not identified. They are left blank."],
+      "message_in": ["R/diag_layer.R", "R/terms_layer.R"]
+    },
+    {
+      "code": "elas_domain",
+      "kind": "note",
+      "raised_in": "R/elasticities.R:365",
+      "analyses": "shared",
+      "messages": "Elasticities that divide by the prediction (ey/ex, ey/dx) are not shown: {} predictions are at or below 0. dy/ex is shown.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "elas_factors",
+      "kind": "note",
+      "raised_in": "R/elasticities.R:294",
+      "analyses": "shared",
+      "messages": ["Factors have no elasticity and are not listed.", "Elasticities need a covariate in the model; factors have none."],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "elas_no_levels",
+      "kind": "note",
+      "raised_in": "R/elasticities.R:369",
+      "analyses": "shared",
+      "messages": "Under first differences there is no predicted level, so ey/ex and ey/dx are not shown; dy/ex is.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "elas_transformed_outcome",
+      "kind": "note",
+      "raised_in": "R/elasticities.R:292",
+      "analyses": "shared",
+      "messages": ["With {}({}) as the outcome, elasticities are in the {} table; general elasticities of the transformed outcome are not shown.", "Percentage Effects", "Elasticities"],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "empty_category",
+      "kind": "note",
+      "raised_in": ["R/mnreg_fit.R:127", "R/ordreg_fit.R:139"],
+      "analyses": ["mnreg", "ordreg"],
+      "messages": ["Category '{}' of '{}' has no observations in the estimation sample, so it was left out.", "Categories {} of '{}' have no observations in the estimation sample, so they were left out.", "{} and {}", "Category '{}' of '{}' has no observations in the estimation sample, so it was left out. The thresholds are {}.", "Categories {} of '{}' have no observations in the estimation sample, so they were left out. The thresholds are {}."],
+      "message_in": ["R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "exact_fit",
+      "kind": "note",
+      "raised_in": ["R/ols_fit.R:155", "R/panelreg_fit.R:496"],
+      "analyses": ["ols", "panelreg", "shared"],
+      "messages": "The outcome is an exact linear function of the predictors: the residuals are zero up to rounding, so standard errors and tests are not defined.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "f_unavailable_rank",
+      "kind": "note",
+      "raised_in": "R/ols_vcov.R:73",
+      "analyses": "ols",
+      "messages": ["The F test is not available: with {} clusters the clustered variance matrix has rank {}, less than the {} coefficients, so the slopes cannot be tested jointly.", "The F test is not available because the robust variance matrix is not of full rank."],
+      "message_in": "R/ols.b.R"
+    },
+    {
+      "code": "factor_single_level",
+      "kind": "note",
+      "raised_in": ["R/ols_design.R:264", "R/terms_engine.R:343"],
+      "analyses": ["ols", "shared"],
+      "messages": "{} has only one level in the estimation sample, so it adds no coefficients.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "fd_rows_without_previous",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:329",
+      "analyses": "panelreg",
+      "messages": ["Observations with no previous observation give no first difference: {} follow a gap in their unit's times, and {} are the only observation of their unit.", "1 observation follows a gap in its unit's times, so it has no previous observation and gives no first difference.", "{} observations follow a gap in their unit's times, so they have no previous observation and give no first difference.", "1 unit has a single observation, so it has no previous observation and gives no first difference.", "{} units have a single observation, so they have no previous observation and give no first difference."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "few_clusters",
+      "kind": "note",
+      "raised_in": ["R/binreg_fit.R:122", "R/countreg_fit.R:187", "R/countreg_zi.R:723", "R/fracreg_fit.R:121", "R/limreg_fit.R:256", "R/mnreg_fit.R:165", "R/ols_fit.R:105", "R/ordreg_fit.R:179", "R/panelreg_fit.R:500"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg"],
+      "messages": ["There are only {} clusters. With fewer than 30 clusters, clustered standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution.", "There are only {} clusters. With fewer than 30 clusters, CR1 standard errors can understate uncertainty, so treat the p-values and confidence intervals with caution."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "grid_extrapolates",
+      "kind": "note",
+      "raised_in": "R/plot_grid.R:62",
+      "analyses": "shared",
+      "messages": "The range {} to {} extends beyond the observed values of {} ({} to {}). The curve there extrapolates beyond the data.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "grid_log_domain",
+      "kind": "note",
+      "raised_in": "R/plot_grid.R:66",
+      "analyses": "shared",
+      "messages": "Points of the range at or below 0 are left out: ln({}) is not defined there.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "hausman_none",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:454",
+      "analyses": "panelreg",
+      "messages": "Fixed and random effects share no time-varying coefficient, so the Hausman test cannot be computed.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "hc3_leverage_one",
+      "kind": "note",
+      "raised_in": "R/ols_fit.R:138",
+      "analyses": "ols",
+      "messages": "The HC3 standard errors are blank because {} observation(s) have leverage 1 (for example, the only observation in a factor level). HC3 divides each squared residual by (1 - leverage)^2, which is zero for those observations. Choose Robust (HC1) instead.",
+      "message_in": "R/ols.b.R"
+    },
+    {
+      "code": "heavy_truncation",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:400",
+      "analyses": "limreg",
+      "messages": "The fitted model puts on average only {}% of the population within the truncation limits. With so little of the distribution observed, the estimates are imprecise and depend heavily on the normal model.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "het_fit_failed",
+      "kind": "note",
+      "raised_in": "R/limreg_diag.R:162",
+      "analyses": ["limreg", "shared"],
+      "messages": "The test is not available: the model with σ varying with the predictors could not be estimated. The results above are unaffected.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "het_rank",
+      "kind": "note",
+      "raised_in": "R/limreg_diag.R:184",
+      "analyses": ["limreg", "shared"],
+      "messages": "The test is not available: the robust variance of the {} coefficients that let σ vary has rank {}, so their Wald test cannot be formed. The results above are unaffected.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "hierarchy",
+      "kind": "note",
+      "raised_in": "R/terms_engine.R:125",
+      "analyses": "shared",
+      "messages": ["{} is in the inflation equation without the main effect of {} there. This is usually a mistake: the term's coefficient then also carries {}'s own effect on the excess zeros. Add {} to the inflation model unless you mean to leave it out.", "{} is in the model without the main effect of {}. This is usually a mistake: the term's coefficient then also carries {}'s own effect. Add {} unless you mean to leave it out."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "hl_few_groups",
+      "kind": "note",
+      "raised_in": "R/binreg_diag.R:93",
+      "analyses": ["binreg", "shared"],
+      "messages": "Not computed: the predicted probabilities form fewer than three groups.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "ihs_mean_not_positive",
+      "kind": "note",
+      "raised_in": "R/terms_outcome.R:236",
+      "analyses": "shared",
+      "messages": "The elasticities are not computed: the mean of {} is not above 0, and an elasticity at the mean divides by it. The coefficients are shown.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "ihs_outcome_poisson",
+      "kind": "note",
+      "raised_in": ["R/terms_outcome.R:237", "R/terms_outcome.R:258"],
+      "analyses": "shared",
+      "messages": "The inverse hyperbolic sine's results depend on the units of {}. For an outcome with zeros, Poisson Regression with robust standard errors gives effects that do not.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "ihs_units",
+      "kind": "note",
+      "raised_in": "R/terms_outcome.R:253",
+      "analyses": "shared",
+      "messages": "The elasticities change by up to {}% when {} is measured in hundreds (Units Check table). Inverse hyperbolic sine results depend on the outcome's units; consider Poisson Regression with robust standard errors.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "infinite_as_missing",
+      "kind": "note",
+      "raised_in": ["R/limreg_checks.R:567", "R/ols_design.R:121", "R/panelreg_fit.R:165"],
+      "analyses": ["limreg", "ols", "panelreg", "shared"],
+      "messages": ["1 row has an infinite value in '{}' (for example ln(0) is −∞). It is treated as missing.", "{} rows have an infinite value in '{}' (for example ln(0) is −∞). They are treated as missing."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "inflate_level_all_zero",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:332",
+      "analyses": "countreg",
+      "messages": ["Inflation equation: {} = {}: its only row has '{}' = 0, so its probability of an excess zero would be 1. The level and its row were left out.", "Inflation equation: {} = {}: all {} of its rows have '{}' = 0, so its probability of an excess zero would be 1. The level and its {} rows were left out."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "inflation_boundary",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:643",
+      "analyses": "countreg",
+      "messages": "The estimated probability of an excess zero is 0: the data show no zero inflation beyond the count model's, so the model without zero inflation is reported.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "inflation_ignored",
+      "kind": "note",
+      "raised_in": "R/countreg_fit.R:387",
+      "analyses": "countreg",
+      "messages": ["The inflation covariates and factors ({}) are used only when Zero-inflated model or Score test for zero inflation is checked, so they were ignored.", "The inflation covariates and factors ({}) are used only when Zero-inflated model is checked, so they were ignored."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "level_at_limit",
+      "kind": "note",
+      "raised_in": "R/limreg_checks.R:101",
+      "analyses": "limreg",
+      "messages": ["the lower limit {}", "the upper limit {}", "{} = {}: its only row has '{}' at {}, so its coefficient would be minus infinity. The level and its row were left out.", "{} = {}: its only row has '{}' at {}, so its coefficient would be plus infinity. The level and its row were left out.", "{} = {}: all {} of its rows have '{}' at {}, so its coefficient would be minus infinity. The level and its {} rows were left out.", "{} = {}: all {} of its rows have '{}' at {}, so its coefficient would be plus infinity. The level and its {} rows were left out."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "level_open",
+      "kind": "note",
+      "raised_in": "R/limreg_checks.R:341",
+      "analyses": "limreg",
+      "messages": ["{} = {}: its only row has no lower bound, so its coefficient would be minus infinity. The level and its row were left out.", "{} = {}: its only row has no upper bound, so its coefficient would be plus infinity. The level and its row were left out.", "{} = {}: all {} of its rows have no lower bound, so its coefficient would be minus infinity. The level and its {} rows were left out.", "{} = {}: all {} of its rows have no upper bound, so its coefficient would be plus infinity. The level and its {} rows were left out.", "The first level of {} was left out because none of its rows has a lower bound, so {} is the reference level.", "The first level of {} was left out because none of its rows has an upper bound, so {} is the reference level."],
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "level_predicts_extreme",
+      "kind": "note",
+      "raised_in": "R/ordreg_outcome.R:79",
+      "analyses": "ordreg",
+      "messages": ["{} = {} predicts the outcome perfectly: its only row is in the lowest category, '{}'. The level and its row were left out.", "{} = {} predicts the outcome perfectly: all {} of its rows are in the lowest category, '{}'. The level and its rows were left out.", "{} = {} predicts the outcome perfectly: its only row is in the highest category, '{}'. The level and its row were left out.", "{} = {} predicts the outcome perfectly: all {} of its rows are in the highest category, '{}'. The level and its rows were left out."],
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "level_predicts_outcome",
+      "kind": "note",
+      "raised_in": "R/mnreg_outcome.R:97",
+      "analyses": "mnreg",
+      "messages": ["{} = {} predicts the outcome perfectly: its only row is in category '{}'. The level and its row were left out.", "{} = {} predicts the outcome perfectly: all {} of its rows are in category '{}'. The level and its rows were left out."],
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "level_predicts_perfectly",
+      "kind": "note",
+      "raised_in": ["R/binreg_separation.R:75", "R/countreg_checks.R:62", "R/fracreg_outcome.R:55"],
+      "analyses": ["binreg", "countreg", "fracreg"],
+      "messages": ["{} = {} predicts the outcome perfectly: its only row has the event. The level and its row were left out.", "{} = {} predicts the outcome perfectly: all {} of its rows have the event. The level and its rows were left out.", "{} = {} predicts the outcome perfectly: its only row does not have the event. The level and its row were left out.", "{} = {} predicts the outcome perfectly: none of its {} rows has the event. The level and its rows were left out.", "Count equation: {}", "{} = {}: its only row has '{}' = 0, so its coefficient would be minus infinity. The level and its row were left out.", "{} = {}: all {} of its rows have '{}' = 0, so its coefficient would be minus infinity. The level and its {} rows were left out.", "{} = {} predicts the outcome perfectly: its only row has '{}' = {}. The level and its row were left out.", "{} = {} predicts the outcome perfectly: all {} of its rows have '{}' = {}. The level and its rows were left out."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R"]
+    },
+    {
+      "code": "levels_absent",
+      "kind": "note",
+      "raised_in": ["R/ols_design.R:267", "R/terms_engine.R:346"],
+      "analyses": ["ols", "shared"],
+      "messages": "Levels of {} with no observations in the estimation sample are shown as omitted: {}.",
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "link_fit_failed",
+      "kind": "note",
+      "raised_in": ["R/diag_link.R:50", "R/diag_link.R:53"],
+      "analyses": "shared",
+      "messages": "The link test is not available: the model on the linear predictor and its square could not be estimated.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "ll0_no_maximum",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:434",
+      "analyses": "limreg",
+      "messages": "The model with the intercept only has no maximum here, so the likelihood-ratio test cannot be computed.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "ll0_not_converged",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:432",
+      "analyses": "limreg",
+      "messages": "The model with the intercept only could not be fitted precisely enough (its maximum lies very close to σ → ∞), so the likelihood-ratio test cannot be computed.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "ll0_unavailable",
+      "kind": "note",
+      "raised_in": ["R/countreg_fit.R:349", "R/countreg_zi.R:1029"],
+      "analyses": "countreg",
+      "messages": "The likelihood-ratio test and the pseudo R² are not available: the model with the intercept only did not converge.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "log_outcome_mean",
+      "kind": "note",
+      "raised_in": "R/terms_outcome.R:233",
+      "analyses": "shared",
+      "messages": "Effects on the mean of {} in its own units are not estimated from a model of ln({}). Poisson Regression with robust standard errors estimates them directly.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "lr_alpha_unavailable",
+      "kind": "note",
+      "raised_in": "R/countreg_fit.R:213",
+      "analyses": "countreg",
+      "messages": "The likelihood-ratio test of α = 0 is not available: the Poisson fit did not converge, so the negative binomial fit was started from the method of moments.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "me_limits_none",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:173",
+      "analyses": "limreg",
+      "messages": "Tick Lower limit, Upper limit or both under Marginal Effects to see the effects on E(y), E(y | a < y < b) and Pr(a < y < b).",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "me_limits_order",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:173",
+      "analyses": "limreg",
+      "messages": "Under Marginal Effects, the lower limit ({}) must be below the upper limit ({}), so the effects on E(y), E(y | a < y < b) and Pr(a < y < b) are not shown.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "moderator_extrapolates",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:466",
+      "analyses": "shared",
+      "messages": ["The value {} lies outside the observed range of {} ({} to {}). Effects there extrapolate beyond the data.", "The values {} lie outside the observed range of {} ({} to {}). Effects there extrapolate beyond the data."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "moderator_value_dropped",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:481",
+      "analyses": "shared",
+      "messages": ["The value {} of {} is not above 0, so ln({}) is not defined there. It is left out.", "The default value {} of {} (its mean minus one standard deviation) is not above 0, so ln({}) is not defined there. It is left out."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "moderator_values_ignored",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:456",
+      "analyses": "shared",
+      "messages": "{} is a factor, so its conditional effects are shown at each of its levels; the values in Moderator values are not used.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "mundlak_none",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:389",
+      "analyses": "panelreg",
+      "messages": "No covariate varies within units, so the Mundlak correction adds no means and its test is not computed.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "negative_probabilities",
+      "kind": "note",
+      "raised_in": "R/ordreg_fit.R:500",
+      "analyses": "ordreg",
+      "messages": ["1 row has a negative predicted probability for at least one category (between -0.0001 and 0). The estimates are reported; letting fewer predictors vary across thresholds can avoid this.", "1 row has a negative predicted probability for at least one category ({}). The estimates are reported; letting fewer predictors vary across thresholds can avoid this.", "{} rows have a negative predicted probability for at least one category (the most negative is between -0.0001 and 0). The estimates are reported; letting fewer predictors vary across thresholds can avoid this.", "{} rows have a negative predicted probability for at least one category (the most negative is {}). The estimates are reported; letting fewer predictors vary across thresholds can avoid this."],
+      "message_in": "R/ordreg.b.R"
+    },
+    {
+      "code": "negative_weights_dropped",
+      "kind": "note",
+      "raised_in": "R/ols_design.R:190",
+      "analyses": ["ols", "shared"],
+      "messages": ["1 row was excluded because its probability weight is negative.", "{} rows were excluded because their probability weights are negative."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "no_censored",
+      "kind": "note",
+      "raised_in": "R/limreg_fit.R:441",
+      "analyses": "limreg",
+      "messages": "No observation of '{}' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of σ, so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor √((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "no_slopes",
+      "kind": "note",
+      "raised_in": ["R/binreg_stats.R:20", "R/mnreg_tests.R:45", "R/ols_vcov.R:77", "R/ordreg_tests.R:24"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg"],
+      "messages": "With no predictors there is no slope coefficient to test.",
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "no_time_varying",
+      "kind": "note",
+      "raised_in": ["R/panelreg_fit.R:312", "R/panelreg_fit.R:362"],
+      "analyses": "panelreg",
+      "messages": ["No covariate varies within units, so first differences estimates no slopes; only the intercept is shown.", "No covariate varies within units, so first differences estimates no slopes.", "No covariate varies within units, so fixed effects estimates no slopes; only the intercept is shown.", "No covariate varies within units, so fixed effects estimates no slopes."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "panel_no_levels",
+      "kind": "note",
+      "raised_in": ["R/panelreg_fit.R:548", "R/plot_grid.R:131"],
+      "analyses": ["panelreg", "shared"],
+      "messages": ["Taking first differences removes the levels, so there is no predicted level and the margins plot is not drawn. The effect plot does not depend on the level and is drawn.", "Taking first differences removes the levels: the intercept of the differenced model is the average change per time step, a trend, so there is no predicted level and Predictive Margins are not shown. Average marginal effects, marginal effects at the means, conditional effects and turning points do not depend on the level and are shown."],
+      "message_in": ["R/diag_layer.R", "R/terms_layer.R"]
+    },
+    {
+      "code": "pred_test_unavailable",
+      "kind": "note",
+      "raised_in": "R/mnreg_tests.R:102",
+      "analyses": "mnreg",
+      "messages": ["The likelihood-ratio test is not available: the model without {} could not be estimated.", "The likelihood-ratio test is not available: the model without {} did not converge."],
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "ratio_product",
+      "kind": "note",
+      "raised_in": ["R/countreg_zi.R:994", "R/mnreg_fit.R:265", "R/ordreg_fit.R:294", "R/ordreg_fit.R:517", "R/terms_effects.R:815"],
+      "analyses": ["countreg", "mnreg", "ordreg", "shared"],
+      "messages": "For a product or squared term the ratio is a ratio of ratios, how one variable's ratio changes with the other; it is not an effect on its own.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "reference_changed",
+      "kind": "note",
+      "raised_in": ["R/ols_design.R:269", "R/terms_engine.R:348"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ols", "ordreg", "panelreg", "shared"],
+      "messages": ["The first level of {} was left out because it predicts the outcome perfectly, so {} is the reference level.", "The first level of {} has no observations in the estimation sample, so {} is the reference level.", "The first level of {} was left out because all of its rows have '{}' = 0, so {} is the reference level.", "The first level of {} was left out because none of its rows has a lower bound, so {} is the reference level.", "The first level of {} was left out because none of its rows has an upper bound, so {} is the reference level.", "The first level of {} was left out because all of its rows have '{}' at the same limit, so {} is the reference level."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ols.b.R", "R/ordreg.b.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "reset_powers_collinear",
+      "kind": "note",
+      "raised_in": ["R/ols_diag.R:208", "R/ols_diag.R:213"],
+      "analyses": ["ols", "shared"],
+      "messages": "RESET not computed: the powers of the fitted values are collinear with the model's predictors.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "rows_dropped",
+      "kind": "note",
+      "raised_in": "R/ols_design.R:189",
+      "analyses": ["ols", "shared"],
+      "messages": ["1 row was excluded because it has a missing value.", "{} rows were excluded because they have missing values."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "serial_few_units",
+      "kind": "note",
+      "raised_in": ["R/panelreg_diag.R:98", "R/panelreg_diag.R:109"],
+      "analyses": ["panelreg", "shared"],
+      "messages": ["Not computed: {} units have three consecutive times; the test needs at least two.", "{} units without three consecutive times were left out."],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "sigma_u_zero",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:401",
+      "analyses": "panelreg",
+      "messages": ["The estimated variance of the unit effects is negative ({}), so it is set to 0: θ is 0 and random effects equals pooled OLS here.", "The estimate of σu² was negative and is set to 0."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "singleton_units",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:313",
+      "analyses": "panelreg",
+      "messages": ["1 unit has a single observation. It counts among the units but does not contribute to the fixed-effects estimates.", "{} units have a single observation. They count among the units but do not contribute to the fixed-effects estimates."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "sk_range",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:352",
+      "analyses": ["ols", "shared"],
+      "messages": "The skewness and kurtosis test needs at least 8 observations; this model has {}.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "starts_differ",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:1038",
+      "analyses": "countreg",
+      "messages": "Two starting values reached different maxima; the higher one is reported.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "sw_range",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:355",
+      "analyses": ["ols", "shared"],
+      "messages": "The normal approximation behind the Shapiro–Wilk p-value is most reliable for 4 to 2,000 observations and is stated for up to 5,000; this model has {}.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "sw_too_few",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:354",
+      "analyses": ["ols", "shared"],
+      "messages": "Shapiro–Wilk needs at least 3 residuals.",
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "term_test_unavailable",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:689",
+      "analyses": "shared",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "term_variable_missing",
+      "kind": "note",
+      "raised_in": "R/terms_engine.R:104",
+      "analyses": "shared",
+      "messages": ["{} was left out of the inflation equation: {} is not among the inflation covariates or factors.", "{} was left out: {} is not among the covariates or factors."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "time_invariant_omitted",
+      "kind": "note",
+      "raised_in": ["R/panelreg_fit.R:298", "R/panelreg_fit.R:337"],
+      "analyses": "panelreg",
+      "messages": ["{} (inflation equation)", "{} (count equation)", "{} does not vary within any unit, so first differences cannot estimate its coefficient. Omitted.", "{} do not vary within any unit, so first differences cannot estimate their coefficients. Omitted.", "{} does not vary within any unit, so fixed effects cannot estimate its coefficient. Omitted.", "{} do not vary within any unit, so fixed effects cannot estimate their coefficients. Omitted."],
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "turning_point_depends",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:600",
+      "analyses": "shared",
+      "messages": "The turning point of {} depends on {}, because {} also enters {}; it is not shown.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "turning_point_inflation",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:952",
+      "analyses": ["countreg", "shared"],
+      "messages": "Turning points are shown for squares in the count equation only; the square of {} in the inflation equation has none.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "turning_point_none",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:632",
+      "analyses": "shared",
+      "messages": "Turning points need a covariate together with its square in the model.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "turning_point_not_monotone",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:853",
+      "analyses": "shared",
+      "messages": ["Turning points are not shown in Ordered Regression: every category's probability is level where the linear predictor turns, but a middle category's probability can turn at other values too, and the value is a maximum for some categories and a minimum for others.", "Turning points are not shown in Multinomial Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability."],
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "turning_point_outside",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:624",
+      "analyses": "shared",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "turning_point_units_blank",
+      "kind": "note",
+      "raised_in": "R/terms_effects.R:618",
+      "analyses": "shared",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "units_check_unavailable",
+      "kind": "note",
+      "raised_in": "R/terms_outcome.R:247",
+      "analyses": "shared",
+      "messages": "The units check is not available: the model with {} in hundreds could not be estimated.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "var_tests_both_equations",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:1003",
+      "analyses": ["countreg", "shared"],
+      "messages": "Each row tests the variable's coefficients in both the count and the inflation equations, jointly.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "var_tests_inflation_only",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:1005",
+      "analyses": "countreg",
+      "messages": [],
+      "message_in": []
+    },
+    {
+      "code": "vary_component_parallel",
+      "kind": "note",
+      "raised_in": "R/ordreg_fit.R:587",
+      "analyses": ["ordreg", "shared"],
+      "messages": "{} varies across thresholds but {} does not. The effect of {} then differs across thresholds only through {}. Add {} to Vary across thresholds if its own effect should vary.",
+      "message_in": "R/terms_layer.R"
+    },
+    {
+      "code": "vif_terms",
+      "kind": "note",
+      "raised_in": "R/ols_diag.R:183",
+      "analyses": ["ols", "shared"],
+      "messages": ["Products, squares and factor-by-covariate terms are correlated with their own main effects, so their VIFs are large by construction. This reflects the terms, not a data problem; centering a covariate lowers them without changing the fit.", "Computed from the residuals of {}({}), the model fitted.", "Not computed: the model fits the data exactly, so the residuals are all zero.", "Not computed: the test needs at least one predictor.", "The normal approximation behind the Shapiro–Wilk p-value is most reliable for 4 to 2,000 observations and is stated for up to 5,000; this model has {}.", "The skewness and kurtosis test needs at least 8 observations; this model has {}.", "Shapiro–Wilk needs at least 3 residuals.", "RESET not computed: the powers of the fitted values are collinear with the model's predictors.", "Not shown with clustered standard errors: the test assumes the observations are independent.", "Not shown with probability weights: {} is defined for unweighted data.", "the test", "The test is not available: the model with σ varying with the predictors could not be estimated. The results above are unaffected.", "The test is not available: the robust variance of the {} coefficients that let σ vary has rank {}, so their Wald test cannot be formed. The results above are unaffected.", "The p-value is not shown: {} of {} bootstrap replicates could not be estimated.", "{} of {} bootstrap replicates could not be estimated and were left out.", "Not shown with clustered standard errors: the bootstrap draws each row independently.", "Not computed: with two bound variables, the rows' intervals do not form one grid of cut points, so the bootstrap cannot turn each draw into an interval.", "Not computed: the predicted probabilities form fewer than three groups.", "Not computed: {} units have three consecutive times; the test needs at least two.", "{} units without three consecutive times were left out.", "The link test is not available: the model on the linear predictor and its square could not be estimated.", "The test is not available: with {} clusters the clustered variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested."],
+      "message_in": "R/diag_layer.R"
+    },
+    {
+      "code": "wald_rank",
+      "kind": "note",
+      "raised_in": ["R/limreg_diag.R:184", "R/panelreg_fit.R:420", "R/panelreg_fit.R:428", "R/panelreg_fit.R:479", "R/terms_effects.R:699"],
+      "analyses": ["limreg", "panelreg", "shared"],
+      "messages": ["The test is not available: with {} clusters the clustered variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested.", "The model test is not available: with {} clusters the cluster-robust variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested.", "The Mundlak test is not available: with {} clusters the cluster-robust variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested.", "The robust Hausman test is not available: with {} clusters the cluster-robust variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested."],
+      "message_in": ["R/diag_layer.R", "R/panelreg_layer.R"]
+    },
+    {
+      "code": "wald_unavailable_rank",
+      "kind": "note",
+      "raised_in": ["R/binreg_stats.R:29", "R/mnreg_tests.R:54", "R/ordreg_tests.R:33"],
+      "analyses": ["binreg", "countreg", "fracreg", "limreg", "mnreg", "ordreg"],
+      "messages": ["The Wald test is not available: with {} clusters the clustered variance matrix has rank {}, less than the {} coefficients, so the slopes cannot be tested jointly.", "The Wald test is not available because the robust variance matrix is not of full rank."],
+      "message_in": ["R/binreg.b.R", "R/countreg_layer.R", "R/fracreg.b.R", "R/limreg_layer.R", "R/mnreg.b.R", "R/ordreg.b.R"]
+    },
+    {
+      "code": "weights_hausman_not_available",
+      "kind": "note",
+      "raised_in": "R/panelreg_fit.R:146",
+      "analyses": "panelreg",
+      "messages": "The Hausman test needs random effects, which has no weighted form here, so it is not shown with probability weights.",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "zero_weights_dropped",
+      "kind": "note",
+      "raised_in": "R/ols_design.R:191",
+      "analyses": ["ols", "shared"],
+      "messages": ["1 row was excluded because its probability weight is zero.", "{} rows were excluded because their probability weights are zero."],
+      "message_in": "R/layer_common.R"
+    },
+    {
+      "code": "zi_lr_unavailable",
+      "kind": "note",
+      "raised_in": "R/countreg_zi.R:1044",
+      "analyses": "countreg",
+      "messages": "The likelihood-ratio test of zero inflation is not available: the model without zero inflation did not converge.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_baseline",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:311",
+      "analyses": "countreg",
+      "messages": ["The test uses the negative binomial model with variance proportional to the mean (log likelihood {}), which fits these rows better than this analysis's model ({}); its estimates are not shown.", "The test uses this analysis's model, which fits these rows better (log likelihood {}) than the negative binomial model with variance proportional to the mean ({})."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_boundary",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:301",
+      "analyses": "countreg",
+      "messages": "The score test for zero inflation is not shown: the data show no overdispersion, so the negative binomial model reduces to the Poisson model, where the test is not reliable.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_guard",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:316",
+      "analyses": "countreg",
+      "messages": ["No p-values: no row has {} = 0, so the χ² approximation cannot hold.", "No p-values: only 1 row has {} = 0, too few for the χ² approximation to hold.", "No p-values: only {} rows have {} = 0, too few for the χ² approximation to hold."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_level_degenerate",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:413",
+      "analyses": "countreg",
+      "messages": ["{} = {}: every row used has {} = 0. The score test flags this level, but the zero-inflated model would leave the level and its rows out.", "{} = {}: no row used has {} = 0. The score test flags this level, but the zero-inflated model cannot estimate it and would stop."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_multiple",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:312",
+      "analyses": "countreg",
+      "messages": "With several predictors, some may be flagged by chance: at the 5% level, about 1 in 20 predictors unrelated to the zeros is flagged.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_nb1_unavailable",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:296",
+      "analyses": "countreg",
+      "messages": "The negative binomial model with variance proportional to the mean could not be estimated on these rows, so the test uses this analysis's model.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_negative_intercept",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:313",
+      "analyses": "countreg",
+      "messages": "The intercept's statistic is negative: this model predicts more zeros than observed. A flagged predictor then more likely reflects the dispersion or the count equation than excess zeros.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_rows",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:319",
+      "analyses": "countreg",
+      "messages": "The test uses the {} rows where every inflation predictor is observed; the other tables use {}.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_se",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:330",
+      "analyses": "countreg",
+      "messages": "The score test for zero inflation is not shown with robust or clustered standard errors: it uses the model-based variance, which those options replace.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_test",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:311",
+      "analyses": "countreg",
+      "messages": "Score test of this model against a zero-inflated negative binomial model in which the probability of an excess zero depends on the inflation predictors; only this model is fitted. A small p-value means that the data are hard to reconcile with where this model puts the zeros along these predictors. It does not show that some rows are always 0: a group with low counts, a dispersion that changes with a predictor, or a wrong count equation gives the same result. Each predictor's z is conditional on the other inflation predictors.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_unavailable",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:266",
+      "analyses": "countreg",
+      "messages": "The score test for zero inflation is not available: the fits it needs could not be computed on these rows. The other results are unaffected.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "ziscore_weights",
+      "kind": "note",
+      "raised_in": "R/countreg_ziscore.R:328",
+      "analyses": "countreg",
+      "messages": "The score test for zero inflation is not shown with probability weights: it relies on the model's likelihood, which weighted estimation does not use.",
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "aux_error",
+      "kind": "layer",
+      "raised_in": [],
+      "analyses": "panelreg",
+      "messages": "Its computation failed: {}",
+      "message_in": "R/panelreg_layer.R"
+    },
+    {
+      "code": "combine_test_rank",
+      "kind": "layer",
+      "raised_in": [],
+      "analyses": "mnreg",
+      "messages": ["The test is not available: with {} clusters the clustered variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested.", "The test is not available because the robust variance matrix of the tested coefficients is not of full rank."],
+      "message_in": "R/mnreg.b.R"
+    },
+    {
+      "code": "inflate_separation_split",
+      "kind": "layer",
+      "raised_in": [],
+      "analyses": "countreg",
+      "messages": ["Inflation equation: {} separates the zeros of '{}' from the other counts: every row with '{}' = 0 has {} at or above {}, and every row with '{}' above 0 has it at or below {}. Its inflation coefficient would be infinite. Remove {} from the inflation model terms.", "Inflation equation: {} separates the zeros of '{}' from the other counts: every row with '{}' = 0 has {} at or below {}, and every row with '{}' above 0 has it at or above {}. Its inflation coefficient would be infinite. Remove {} from the inflation model terms.", "Inflation equation: {} separates the zeros of '{}' from the other counts: every row with '{}' = 0 has {} at or above {}, and every row with '{}' above 0 has it at or below {}. Its inflation coefficient would be infinite. Remove {} from the inflation covariates.", "Inflation equation: {} separates the zeros of '{}' from the other counts: every row with '{}' = 0 has {} at or below {}, and every row with '{}' above 0 has it at or above {}. Its inflation coefficient would be infinite. Remove {} from the inflation covariates."],
+      "message_in": "R/countreg_layer.R"
+    },
+    {
+      "code": "interval_fit",
+      "kind": "layer",
+      "raised_in": [],
+      "analyses": "limreg",
+      "messages": "A linear function of the predictors lies within every row's bounds, so the likelihood rises as σ shrinks toward 0 and has no maximum. The bounds are too wide for this sample to estimate the model: more rows, or narrower bounds, are needed.",
+      "message_in": "R/limreg_layer.R"
+    },
+    {
+      "code": "pred_test_rank",
+      "kind": "layer",
+      "raised_in": [],
+      "analyses": "mnreg",
+      "messages": ["The test is not available: with {} clusters the clustered variance matrix of the tested coefficients has rank {}, less than the {} coefficients tested.", "The test is not available because the robust variance matrix of the tested coefficients is not of full rank."],
+      "message_in": "R/mnreg.b.R"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Each analysis then shows its R call above its tables. The call cannot be selected like other text in the results; it is copied through jamovi: click it and press Ctrl+C, or right-click it and copy it from the menu, whose copy items include the syntax. It changes as options change, so it always reproduces the tables below it.

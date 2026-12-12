@@ -1,0 +1,29 @@
+{
+ "id": "poissonreg-marginal-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:01:09Z",
+ "boxes": {
+  "table:ame": {
+   "x": 37.4,
+   "y": 178.6,
+   "width": 513.1,
+   "height": 305.2
+  },
+  "note:ame": {
+   "x": 37.4,
+   "y": 359,
+   "width": 513.1,
+   "height": 72.8
+  }
+ }
+}

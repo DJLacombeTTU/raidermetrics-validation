@@ -1,0 +1,10 @@
+```{r}
+#| label: setup-first
+source("R/setup.R")
+source("examples/ols.R")
+d_ols <- bundled("sim_ols")
+ex_first <- example_ols(d_ols)$hc1
+fit_first <- ex_first$results$modelFit$asDF
+co_first <- ex_first$results$coefs$asDF
+row_of <- function(df, term) which(df$term == term)
+```

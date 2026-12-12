@@ -519,7 +519,10 @@ ordregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Ordered Regression (Logit/Probit)")
+                title="Ordered Regression (Logit/Probit)",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelFit",
@@ -1562,7 +1565,7 @@ ordregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "ordreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = ordregResults$new(options=options),
                 data = data,

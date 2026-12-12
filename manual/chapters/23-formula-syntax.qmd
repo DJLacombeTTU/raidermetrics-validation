@@ -1,0 +1,152 @@
+# jamovi's formula syntax {#sec-formula-syntax}
+
+```{r}
+#| label: setup-formula
+source("R/setup.R")
+source("examples/formula.R")
+d_fp <- bundled("sim_panel"); d_fo <- bundled("sim_ols")
+fr <- formula_recipes(d_fp, d_fo)
+```
+
+Many analyses need a variable that the data set does not hold as it stands: the log of income, an indicator of one category, years since a starting year, a household's average income, or a subset of the rows. jamovi makes them with its own formula language, in computed variables, transformed variables and filters. This chapter is a student's guide to that language, written from jamovi's documentation (the sources are listed at the end of the chapter), with recipes for the data sets bundled with raidermetrics. It describes jamovi, not raidermetrics: the formulas work the same way whatever analysis uses the result.
+
+One rule comes first. **Do not build products, squares or logs of predictors as new variables for raidermetrics's analyses:** use the Model section, so that the marginal effects, margins and tests account for them (@sec-terms-meaning). Computed variables are for everything else: outcomes, indicators, codes, group means, filters.
+
+The recipes use the bundled Simulated household panel, `r count(nrow(d_fp))` rows of `r length(unique(d_fp$household))` households observed each year from `r min(d_fp$year)` to `r max(d_fp$year)`, and the Simulated OLS data.
+
+## Computed variables {#sec-formula-computed}
+
+A **computed variable** is a column whose values come from a formula of other columns. To add one, open the **Data** tab, choose **Add**, and under **Computed variable** choose to append it at the end of the data set or insert it beside the selected column. The variable's editor opens above the spreadsheet (double-clicking a column's header, or **Setup** in the Data tab, opens it again): a name at the top, a description, and the formula. The **fx** button beside the formula lists the functions and the variables, and double-clicking an item puts it in the formula.
+
+```{r}
+#| label: formula-shot-compute
+#| results: asis
+rm_shot("formula-compute")
+```
+
+**How a formula is put together.** The indicator `IF(employment == 'Full-time' and year >= 2021, 1, 0)`, on the bundled household panel, shows every part, read from the outside in:
+
+- `IF(…, 1, 0)` is a **function**: its name in capitals, then its arguments in parentheses, separated by commas. `LN(income_k)` is another.
+- `employment == 'Full-time'` tests a categorical variable against one of its values. The value goes between single quotes and must match the data exactly, capitals and hyphen included. The test of equality is `==`; `>`, `>=`, `<` and `<=` compare sizes.
+- `and` requires both conditions to hold; `or` requires either one.
+- `year >= 2021` compares a variable with a **number**, written plainly. Numbers and numeric variables also take arithmetic, `+`, `-`, `*` and `/`: `income_k * 1000` is income in dollars.
+- `employment`, `year` and `income_k` are **variables**, each written by its name. A name containing a space is written between backticks, as in `` `savings rate` `` for a column so named.
+
+**Recipe: the log of income.** `LN(income_k)` gives the natural log of income in thousands, here from `r num(min(fr$ln_income), 2)` to `r num(max(fr$ln_income), 2)`, since every value of `income_k` is above 0. The log of zero is $-\infty$, and of a negative number not a number at all, so check the minimum first. An outcome with zeros or negative values is the subject of @sec-terms-outcomes, and a log covariate is better set in the transformations list of the analysis's Model section.
+
+**Recipe: an indicator.** `IF(employment == 'Unemployed', 1, 0)` is 1 for the rows whose employment is Unemployed and 0 otherwise, `r num(100 * mean(fr$unemployed), 1)`% of the rows here. `IF` takes a condition, the value when it holds, and the value when it does not. A categorical variable usually needs no indicator for raidermetrics: in the Factors box it enters as one indicator for each level other than the reference level already.
+
+**Recipe: years since a start.** `year - 2019` counts the years since 2019, from `r min(fr$since_2019)` to `r max(fr$since_2019)`, which gives a time trend a meaningful zero.
+
+## Transformed variables {#sec-formula-transformed}
+
+A **transformed variable** applies a reusable rule, a **transform**, to a source variable. The difference from a computed variable is that one transform can be applied to many columns: a rule written once, such as turning a percentage into a share, serves every column it applies to. To add one, choose **Add** in the Data tab and, under **Transformed variable**, append or insert it, or select several columns and click **Transform** in the Data tab, which makes one transformed variable for each, with its source already set.
+
+```{r}
+#| label: formula-shot-transform
+#| results: asis
+rm_shot("formula-transform")
+```
+
+In the editor, **Source variable** names the column transformed, and **using transform** names the rule, an existing one or a new one made with **Create New Transform…**. Inside a transform, `$source` stands for the source column, so the rule does not name any particular variable: `$source / 100` turns a rate recorded in percent, such as `contrib_pct` or `savings_pct`, into a share, whatever column it is applied to.
+
+**Recoding.** A transform can also recode: it holds a list of conditions, each paired with the value it gives. For each row, jamovi works down the list and gives the row the value of the first condition the row meets; the conditions further down are never consulted for that row. The order of the list therefore does part of the work. Interval Regression's contribution-rate bands (@sec-intreg-example) show it: listed from the highest band down, `$source >= 15` giving 6, `$source > 10` giving 5, `$source > 6` giving 4, `$source > 3` giving 3, `$source > 0` giving 2 and `$source <= 0` giving 1, each condition needs only its band's lower edge. A rate of 12 percent fails the first condition, meets the second and takes 5, whatever the conditions below say.
+
+**Recipe: bracket codes.** Interval Regression's chapter computes six bands of a contribution rate as a computed variable with nested `IF`s (@sec-intreg-example). The same bands can be a transform with six recode conditions on `$source`, reusable for any variable coded in the same bands.
+
+## Filters {#sec-formula-filters}
+
+A **filter** keeps some rows out of every analysis and plot without deleting them. **Filters** in the Data tab opens the filter editor, where the formula is a condition: rows for which it holds are kept, the others are excluded. The spreadsheet's first column then marks each row with a tick or a cross, and the excluded rows are grayed out.
+
+```{r}
+#| label: formula-shot-filter
+#| results: asis
+rm_shot("formula-filter")
+```
+
+**Recipe: a filter on years.** `year >= 2021` keeps the rows from 2021 on, `r count(sum(fr$keep_2021))` of the `r count(nrow(d_fp))`, and excludes `r count(sum(!fr$keep_2021))`, as the status bar counts them: **Row count** `r count(nrow(d_fp))`, **Filtered** `r count(sum(!fr$keep_2021))`. Conditions combine with `and` and `or`: `year >= 2021 and employment == 'Full-time'` keeps the `r count(sum(fr$keep_2021_ft))` rows of employed full-time households in those years.
+
+- **Several filters** can be set side by side with the editor's plus sign. A row is kept only if it passes all the active ones. Each filter has a switch that turns it off without deleting it, and a cross that deletes it.
+- **A column function can be used inside a filter:** `income_k > VMEAN(income_k)` keeps the rows above the mean income. With several filters, it is computed over the rows that pass the filters before it, so the order of the filters matters. A filter cannot refer to a computed variable that uses a column function: jamovi refuses it with the message "Filters may not reference columns using 'V' or column functions".
+- **raidermetrics's analyses never see excluded rows.** They are not counted as missing, and Save leaves their rows empty (@sec-saving-empty). A row that a change of the filter brings back is used, and filled, when the analysis runs again.
+
+## Row functions and column functions {#sec-formula-row-v}
+
+The statistical functions come in two kinds, which differ in the direction they work. A **column function**, named with a leading V, works down a whole column and puts its result in every row: on the household panel, `VMEAN(income_k)` is the average income over every household and year, the same number in each row. With a `group_by` argument, which several column functions take, the statistic is computed within each group instead: `VMEAN(income_k, group_by = household)` gives each household its own average over its years. A **row function** works along one row, across the columns it is given: with several columns of amounts, such as incomes from different sources, `SUM()` of them gives each row's total and `MEAN()` their average. The two kinds can be combined in one formula, as the recipes below do.
+
+**Recipe: centering.** `income_k - VMEAN(income_k)` subtracts the mean income, `r num(mean(d_fp$income_k), 2)`, from every row, so that the new variable averages zero. Centering a covariate before its product with another changes what the other variable's main effect means, its slope at the covariate's mean rather than at zero, and the intercept, and leaves the fit, the product's coefficient and every marginal effect and margin as they were (@sec-terms-meaning).
+
+**Recipe: standardizing.** `Z(income_k)` gives each row's z-score, the same as `(income_k - VMEAN(income_k)) / VSTDEV(income_k)`: zero on average, with a standard deviation of one.
+
+**Recipe: a group mean.** `VMEAN(income_k, group_by = household)` gives each household's average income over its years in every one of its rows. For the first household it is `r num(fr$hh_mean[1], 2)`. The household mean is a variable that does not change within households, and `income_k - VMEAN(income_k, group_by = household)` is the deviation from it, which does. Panel Regression's Mundlak option adds such means itself (@sec-panelreg-model-options).
+
+**Recipe: a percentile rank.** `RANK(y) / VN(y)` divides each row's rank by the number of values, which gives its position in the distribution between 0 and 1, here from `r num(min(fr$pct_rank), 4)` to `r num(max(fr$pct_rank), 4)`. Modeled with Linear Regression, the percentile rank of an outcome with negative values, such as net worth, gives coefficients and marginal effects on the scale of a row's position in the distribution, between 0 and 1, free of the outcome's units; the ranks keep only the order of the values, not how far apart they are (@sec-terms-outcomes).
+
+## The functions {#sec-formula-functions}
+
+The **fx** button lists every function by group. jamovi's documentation describes each (its "List of Functions"), and the groups and their most useful members for regression work are:
+
+```{r}
+#| label: formula-shot-functions
+#| results: asis
+rm_shot("formula-functions")
+```
+
+```{r}
+#| label: formula-tbl-functions
+#| results: asis
+rm_table(data.frame(
+  Group = c("Math", "Statistical", "Logical", "Text", "Date / Time", "Reference", "Misc", "Simulation"),
+  Functions = c("ABS, EXP, LN, LOG10, SQRT",
+                "MEAN, SUM, MIN, MAX, STDEV, VAR (across a row); Z, SCALE, RANK, ROUND, FLOOR, CEILING, BOXCOX, ABSZ, IQR; and the column functions VMEAN, VSUM, VMIN, VMAX, VSTDEV, VVAR, VMED, VMODE, VN, VSE, VMAD, VMADR",
+                "IF, IFMISS, NOT", "CONTAINS, SPLIT, TEXT, VALUE", "DATEVALUE, DATE", "HLOOKUP, MATCH",
+                "COUNT, FILTER, INT, OFFSET, ROW, SAMPLE, VROWS", "NORM, UNIF, BETA, GAMMA"),
+  `Useful for` = c("logs and other transformations of an outcome", "standardizing, ranks, rounding, row totals, centering, group means and other column statistics", "indicators, recodes, missing values",
+                   "converting between text and numbers", "dates as day counts",
+                   "looking values up by position", "lags (OFFSET), row numbers", "simulated variables"),
+  check.names = FALSE), "Groups of jamovi's formula functions", left = 3)
+```
+
+Two functions help with missing values and panels:
+
+- `IFMISS(income_k, 0, income_k)` replaces a missing value by 0 and keeps the others, a choice that should be justified, since it treats an unknown value as known.
+- `OFFSET(income_k, n)` shifts a column by `n` rows, which gives a lag or a lead of the variable. In a panel the shift crosses from one unit to the next at each unit's edge, so a lag built this way needs the data sorted by unit and time and each unit's first row set to missing. Panel Regression's first differences do this themselves.
+
+## Common mistakes {#sec-formula-mistakes}
+
+- **Products, squares and logs of predictors as computed variables.** The coefficients are right, but the effects, margins and tests of raidermetrics treat the new variable as unrelated to its source (@sec-terms-meaning).
+- **A text value without quotes, or with other spelling or capitals than in the data.** `employment == Unemployed` reads `Unemployed` as a variable's name, and `'unemployed'` does not match `Unemployed`.
+- **A single `=` for a comparison.** Equality is `==`.
+- **The log of a value at or below 0.** Check the minimum first. For a covariate, use the IHS in the analysis's transformations list; for an outcome, see @sec-terms-outcomes (Linear and Panel Regression offer the IHS as an Outcome transformation).
+- **A filter on a computed variable that uses a column function.** jamovi refuses it. Write the column function in the filter itself.
+- **A filter left on.** A filter applies to every analysis of the data set, earlier ones included, until it is turned off. The status bar counts the rows it excludes.
+- **A lag across units.** `OFFSET` does not know where a unit ends.
+- **A recode in the wrong order.** In a transform, the first condition that holds wins, so a broad condition placed first hides the narrower ones after it.
+
+## Sources {#sec-formula-sources}
+
+This chapter was written from jamovi's documentation, in the Reference Manual's own words, and nothing is copied from it. The pages, by the documentation's section author Laiton Hedley, are part of the jamovi documentation, © 2016–2026 the section authors, the jamovi project and Sebastian Jentschke, licensed under the Creative Commons Attribution-ShareAlike 4.0 International License:
+
+- "Computed Variables", <https://docs.jamovi.org/data/data_2_computed_variables.html>;
+- "Transformed Variables", <https://docs.jamovi.org/data/data_3_transformed_variables.html>;
+- "Filtering Data", <https://docs.jamovi.org/data/data_6_filtering_data.html>;
+- "Row and V Functions", <https://docs.jamovi.org/data/data_4_row_v_functions.html>;
+- "List of Functions", <https://docs.jamovi.org/data/data_5_list_of_functions.html>.
+
+The pages were read on 2026-12-07. Every function this chapter names is checked against jamovi 2.7.41 in the screenshot run.
+
+```{r}
+#| label: formula-check
+# The recipes' statements against the bundled data: the R computation of
+# each formula (examples/formula.R) and what the text says of it
+stopifnot(
+  all(d_fp$income_k > 0), nlevels(d_fp$household) == length(unique(d_fp$household)),
+  sum(fr$keep_2021) + sum(!fr$keep_2021) == nrow(d_fp), sum(!fr$keep_2021) == sum(d_fp$year < 2021),
+  "Unemployed" %in% levels(d_fp$employment), "Full-time" %in% levels(d_fp$employment),
+  abs(mean(fr$centered)) < 1e-9, abs(mean(fr$z)) < 1e-9, abs(stats::sd(fr$z) - 1) < 1e-12,
+  all(tapply(fr$hh_mean, d_fp$household, function(v) length(unique(v))) == 1),
+  all(abs(tapply(fr$within, d_fp$household, mean)) < 1e-9),
+  min(fr$pct_rank) > 0, max(fr$pct_rank) == 1, anyDuplicated(d_fo$y) == 0,
+  min(fr$since_2019) == 0
+)
+```

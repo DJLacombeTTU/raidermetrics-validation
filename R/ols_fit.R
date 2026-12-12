@@ -298,6 +298,8 @@ ols_delta_table <- function(est, J, V, crit, df) {
   Vm <- J %*% V %*% t(J)
   se <- sqrt(pmax(diag(Vm), 0))
   tstat <- est / se
+  # a standard error zero to numerical precision: no test (R/terms_effects.R)
+  tstat[se_zero_numerical(J, V, diag(Vm))] <- NA_real_
   dimnames(Vm) <- list(names(est), names(est))
   list(table = data.frame(key = names(est), estimate = unname(est), se = unname(se), t = unname(tstat),
                           df = rep(df, length(est)), p = unname(2 * stats::pt(-abs(tstat), df)),

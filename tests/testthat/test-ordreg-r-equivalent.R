@@ -2,7 +2,7 @@
 #
 # The "R equivalent" blocks of Ordered Regression (CONVENTIONS 6.4;
 # ORDINAL_SPEC.md, exception 2; RELEASE_1_0_PLAN.md, R2c) reproduce the
-# analysis's tables. The code is read from README.md, "Ordered regression in
+# analysis's tables. The code is read from R_EQUIVALENTS.md, "Ordered regression in
 # R", between its markers, exactly as a student would copy it: the setup
 # block, then the proportional odds block or the block with x2 in Vary across
 # thresholds; only the setup's four settings (the link, the standard errors,
@@ -20,7 +20,7 @@
 
 # The README's blocks between the markers: a list of code chunks, in order
 ordreg_readme_chunks <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-ordreg:begin -->")

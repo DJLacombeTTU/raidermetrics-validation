@@ -2,7 +2,7 @@
 #
 # The "R equivalent" block of Linear Regression (CONVENTIONS 6.4; PILOT_SPEC.md,
 # Section 9; RELEASE_1_0_PLAN.md, R2a) reproduces the analysis's tables. The
-# code is read from README.md, "Linear regression in R", between its markers,
+# code is read from R_EQUIVALENTS.md, "Linear regression in R", between its markers,
 # exactly as a student would copy it; only its three settings (the standard
 # errors, the weights, the confidence level) are set for each case. Each case
 # runs the block and the headless analysis on the same data, and Coefficients
@@ -14,7 +14,7 @@
 
 # The README's block between the markers, as lines of code
 ols_readme_block <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-ols:begin -->")

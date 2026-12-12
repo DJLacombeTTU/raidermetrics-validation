@@ -1,0 +1,10 @@
+A jamovi module is distributed as a single file with the extension `.jmo`. Installing a module from such a file is called side-loading.
+
+1. **Download the file** from the module's Releases page, <https://github.com/DJLacombeTTU/raidermetrics/releases>. Each release offers one file per jamovi series, for Windows:
+   - ``r rm_jmo("2.7.41")`` for jamovi 2.7 (the solid series);
+   - ``r rm_jmo("28.14")`` for jamovi 28.14 (the current series).
+
+   Take the file for the series you have installed: a file works only in the series it was built for. The module has been built and tested on Windows only; files for macOS and Linux are not offered.
+2. **Open jamovi,** and on the **Analyses** tab click **Modules** (the plus sign at the right of the toolbar), then **jamovi library**.
+3. **Open the Sideload tab,** click the large arrow, and choose the downloaded `.jmo` file.
+4. **Close the library.** An **Econometrics** menu now appears on the **Analyses** tab (@sec-install-menu).

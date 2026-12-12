@@ -235,9 +235,10 @@ test_that("the base outcome: None, chosen, stale, absent, and ignored for a nume
   expect_identical(num$coefs$asDF$est, run(d, "mode_code", NULL)$coefs$asDF$est)
   expect_identical(table_notes(num$coefs)[2], paste(
     "Base outcome: 1 (the default; to choose another, set mode_code to Nominal and choose it in Base outcome).",
-    "Each coefficient compares an outcome with 1: a positive coefficient means that a one-unit increase makes the outcome",
-    "more likely relative to 1. Choosing another base outcome changes the coefficients but not the predicted probabilities,",
-    "the marginal effects or the tests."))
+    "Each coefficient compares an outcome with 1: a positive coefficient means that the predictor, or the factor level against",
+    "its reference, is associated with a higher probability of the outcome relative to 1. Choosing another base outcome",
+    "changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests",
+    "across outcomes."))
 })
 
 test_that("reordering the outcome's levels changes only the base and the labels", {
@@ -261,8 +262,9 @@ test_that("the footnotes, word for word", {
     paste0("McFadden's pseudo ", r_sq, ", 1 - ll/ll0, where ll0 is the log likelihood of the model with intercepts only.")))
   base_logit <- paste(
     "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive",
-    "coefficient means that a one-unit increase makes the outcome more likely relative to Car. Choosing another base outcome",
-    "changes the coefficients but not the predicted probabilities, the marginal effects or the tests.")
+    "coefficient means that the predictor, or the factor level against its reference, is associated with a higher probability",
+    "of the outcome relative to Car. Choosing another base outcome changes the coefficients and their z tests but not the",
+    "predicted probabilities, the marginal effects or the tests across outcomes.")
   expect_identical(table_notes(oim$coefs), c(oim_se, base_logit, "Reference level of f1: Low income."))
   expect_identical(table_notes(oim$rrr), c(oim_se,
     "Relative risk ratios, exp(coefficient): the factor by which a one-unit increase multiplies the ratio of the outcome's probability to Car's.",
@@ -289,7 +291,8 @@ test_that("the footnotes, word for word", {
     independence))
   combine <- paste(
     "Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one",
-    "category. When one of the two is the base outcome, Car, the test is that the other outcome's coefficients are all zero.")
+    "category. When one of the two is the base outcome, Car, the test is that the other outcome's slopes are all zero, its",
+    "intercept left free.")
   expect_identical(table_notes(oim$combineTests), c(
     paste0("LR test against the model with the two outcomes' slopes constrained to be equal, ", chi_sq, " on the number of slopes."),
     "The test does not depend on the base outcome.", independence, combine))
@@ -331,8 +334,8 @@ test_that("the footnotes, word for word", {
     "Probit: the outcomes' errors are independent standard normal variables, each with variance 1.",
     paste("Base outcome: Train. Each coefficient compares an outcome with Train: a positive coefficient favors the outcome over",
           "Train. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take",
-          "into account. Choosing another base outcome changes the coefficients but not the predicted probabilities, the",
-          "marginal effects or the tests."),
+          "into account. Choosing another base outcome changes the coefficients and their z tests but not the predicted",
+          "probabilities, the marginal effects or the tests across outcomes."),
     "Reference level of f1: Low income."))
   expect_match(table_notes(cl$combineTests)[4], "When one of the two is the base outcome, Train, the test", fixed = TRUE)
 

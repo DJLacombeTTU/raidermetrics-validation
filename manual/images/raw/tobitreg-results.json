@@ -1,0 +1,29 @@
+{
+ "id": "tobitreg-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:08:24Z",
+ "boxes": {
+  "table:censSummary": {
+   "x": 636.4,
+   "y": 388,
+   "width": 313.5,
+   "height": 172.4
+  },
+  "table:coefs": {
+   "x": 636.4,
+   "y": 584.3,
+   "width": 512.4,
+   "height": 349.2
+  }
+ }
+}

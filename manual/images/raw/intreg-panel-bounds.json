@@ -1,0 +1,35 @@
+{
+ "id": "intreg-panel-bounds",
+ "size": {
+  "width": 1280,
+  "height": 860
+ },
+ "png": {
+  "width": 1600,
+  "height": 1075
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:37:36Z",
+ "boxes": {
+  "field:Outcome entered as": {
+   "x": 155.8,
+   "y": 234.2,
+   "width": 196,
+   "height": 23.4
+  },
+  "box:Lower Bound (Bounds in two variables)": {
+   "x": 326.8,
+   "y": 294.7,
+   "width": 242,
+   "height": 27
+  },
+  "box:Upper Bound (Bounds in two variables)": {
+   "x": 326.8,
+   "y": 348.8,
+   "width": 242,
+   "height": 27
+  }
+ }
+}

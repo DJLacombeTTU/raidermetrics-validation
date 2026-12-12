@@ -2,6 +2,9 @@
 name:  panelreg
 title: Panel Regression
 jrs:   '1.1'
+refs:
+    - rmguide
+    - rmmanual
 
 # PANEL_SPEC.md, Section 3, "Results". The columns and tables that depend on
 # the estimator are shown or hidden in .init() (R/panelreg_layer.R); the

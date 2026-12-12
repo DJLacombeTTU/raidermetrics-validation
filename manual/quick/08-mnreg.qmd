@@ -1,0 +1,12 @@
+# Multinomial Regression (Logit/Probit) {#sec-qs-mnreg}
+
+```{r}
+#| label: setup-qs-mnreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-mnreg
+#| results: asis
+rm_guide_analysis("mnreg")
+```

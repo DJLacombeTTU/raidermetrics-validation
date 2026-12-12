@@ -2,7 +2,7 @@
 name:  binreg
 title: Binary Regression (Logit/Probit)
 menuGroup: Econometrics
-version: '1.4.0'
+version: '1.5.0'
 jas: '1.2'
 weightsSupport: none
 
@@ -13,7 +13,7 @@ description:
     R:
         dontrun: true
         usage: |
-            binreg(data, dep = "ybin", covs = c("x1", "x2"), factors = "f1")
+            binreg(data, dep = "ybin", eventLevel = NULL, covs = c("x1", "x2"), factors = "f1")
             binreg(data, dep = "ybin_f", eventLevel = "Yes", covs = c("x1", "x2"), factors = "f1", link = "probit", seType = "cluster", cluster = "cluster_id", weights = "w")
 
 options:

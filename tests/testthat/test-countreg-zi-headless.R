@@ -449,7 +449,7 @@ test_that("the rejections with inflation, word for word", {
   for (model in c("poisson", "nb2")) {
     msg <- function(...) reject_message(model, de, exposure = "months_observed", zeroInflated = TRUE, ...)
     expect_identical(msg(dep = "y_nozero", covs = "x1", inflCovs = "x2"),
-      "'y_nozero' is never 0 in the rows used, so there are no zeros to model. Uncheck Zero-inflated model.")
+      "'y_nozero' is never 0 in the rows used, so there are no zeros to model. Untick Zero-inflated model.")
     expect_identical(msg(dep = "y", covs = "x1", inflFactors = "f4p"), paste(
       "Inflation equation: every one of the 103 rows with f4p = 4 has 'y' above 0, so its probability of an excess zero",
       "would be 0 and its coefficient minus infinity. Remove f4p from the inflation factors."))
@@ -491,7 +491,7 @@ test_that("the rejections with inflation, word for word", {
   expect_identical(reject_message("poisson", de, dep = "y_half", covs = "x1", exposure = "months_observed",
                                   zeroInflated = TRUE), paste0(
     "The zero-inflated model needs a count, but ", length(half), " values of 'y_half' are not whole numbers (for example ",
-    format(half[1], digits = 7), "). Uncheck Zero-inflated model to fit Poisson regression, which allows them."))
+    format(half[1], digits = 7), "). Untick Zero-inflated model to fit Poisson regression, which allows them."))
   # Messages the data above do not reach
   rej <- function(model, ...) {
     args <- list(...)
@@ -499,7 +499,7 @@ test_that("the rejections with inflation, word for word", {
     reject_message(model, d, dep = "late_payments_zi", covs = "x1", zeroInflated = TRUE)
   }
   expect_identical(rej("poisson", "dep_not_integer", variable = "late_payments_zi", n = 1L, example = 1.5), paste(
-    "The zero-inflated model needs a count, but 1 value of 'late_payments_zi' is not a whole number (1.5). Uncheck",
+    "The zero-inflated model needs a count, but 1 value of 'late_payments_zi' is not a whole number (1.5). Untick",
     "Zero-inflated model to fit Poisson regression, which allows it."))
   expect_identical(rej("nb2", "inflate_level_all_positive", factor = "g", level = "b", n = 1L, variable = "late_payments_zi"),
     paste("Inflation equation: the only row with g = b has 'late_payments_zi' above 0, so its probability of an excess",

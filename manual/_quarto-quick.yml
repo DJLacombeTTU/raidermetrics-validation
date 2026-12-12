@@ -1,0 +1,47 @@
+# _quarto-quick.yml: the raidermetrics Quick Start Guide's web book (MD-23,
+# the owner's decision of 2026-12-08; D5d), the profile `quick` of
+# _quarto.yml. The guide is the main document for users and the site's front
+# door (MD-24, D5c): render.ps1 renders it into _book, the site's root, after
+# the Reference Manual's web book (_reference), and then copies the manual
+# into _book/reference.
+#
+# Its home page is index.qmd, written as index.html at the site's root. The
+# old address /quick/ is a redirect to the root, which render.ps1 writes as
+# _book/quick/index.html (the guide's chapters stay in quick/).
+#
+# The guide's references to sections of the Reference Manual become links to
+# the manual's pages under /reference/ (filters/manual-links.lua, from
+# R/guide.R's list); its references to its own sections stay
+# cross-references.
+project:
+  output-dir: _book
+
+book:
+  title: "raidermetrics Quick Start Guide"
+  chapters:
+    - index.qmd
+    - quick/01-installing.qmd
+    - quick/02-first-analysis.qmd
+    - quick/03-how-analyses-work.qmd
+    - quick/04-which.qmd
+    - quick/05-ols.qmd
+    - quick/06-binreg.qmd
+    - quick/07-ordreg.qmd
+    - quick/08-mnreg.qmd
+    - quick/09-fracreg.qmd
+    - quick/10-poissonreg.qmd
+    - quick/11-nbreg.qmd
+    - quick/12-tobitreg.qmd
+    - quick/13-truncatedreg.qmd
+    - quick/14-intreg.qmd
+    - quick/15-panelreg.qmd
+    - quick/16-tasks.qmd
+    - quick/17-formula-syntax.qmd
+    - quick/18-problems.qmd
+    - quick/19-limits.qmd
+    - quick/20-cite.qmd
+
+format:
+  html:
+    filters:
+      - filters/manual-links.lua

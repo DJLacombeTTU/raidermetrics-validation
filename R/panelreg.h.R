@@ -579,7 +579,10 @@ panelregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Panel Regression")
+                title="Panel Regression",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="panelSummary",
@@ -1849,7 +1852,7 @@ panelregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "panelreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = panelregResults$new(options=options),
                 data = data,

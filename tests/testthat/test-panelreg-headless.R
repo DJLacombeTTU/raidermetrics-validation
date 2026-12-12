@@ -136,7 +136,12 @@ test_that(".init() on zero rows builds the rows and keys panelreg_fit() produces
     expect_identical(r$unitMeans$visible, FALSE, info = label)
     expect_identical(r$timeTable$visible, te && est != "be", info = label)
     expect_identical(r$coefs$getColumn("lower")$superTitle, "95% Confidence Interval")
-    expect_identical(table_notes(r$modelFit), unname(c(r2_note[[est]], if (est == "re") chi_test_note else f_test_note)), info = label)
+    # with time effects the model test's footnote says they are included (D3f-S3-45)
+    test_note <- if (est == "re" && te) paste0("Wald ", chi_sq, " test of the slopes, the time effects included, using the selected standard errors.")
+      else if (est == "re") chi_test_note
+      else if (te && est != "be") "F test of the slopes, the time effects included, using the selected standard errors."
+      else f_test_note
+    expect_identical(table_notes(r$modelFit), unname(c(r2_note[[est]], test_note)), info = label)
     expect_identical(table_notes(r$coefs), unname(if (est == "fd") character(0) else model_note[[est]]), info = label)
   }
 })
@@ -265,7 +270,7 @@ test_that("Unit Means and the Mundlak row: footnotes, the owner's addition, and 
       "The correction does not protect the coefficients of time-invariant covariates: if they are correlated with the unit effect, their estimates remain biased.",
       se_note("re", se, fit$fit$n_clusters),
       "educ_yrs, region: Midwest, region: South, region: West do not vary within units, so they have no mean term."))
-    expect_identical(table_notes(res$modelFit)[2], paste0("Wald ", chi_sq, " test of the covariates' slopes, the unit means excluded (they have the Mundlak test)."))
+    expect_identical(table_notes(res$modelFit)[2], paste0("Wald ", chi_sq, " test of the slopes, the unit means excluded (they have the Mundlak test)."))
     st <- res$specTests
     row <- if (se == "model") "mundlak" else "robust"
     expect_identical(keys(st), c("lm", row))

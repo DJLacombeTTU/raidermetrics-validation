@@ -1,0 +1,1 @@
+To add the square of a covariate, select it in Predictors, raise its power box to 2, and move it to Model Terms with the upper button, or with **Main Effects** in the lower button's menu. The term appears as the variable with a raised 2, in Model Terms and in the results.

@@ -1,0 +1,518 @@
+# Tobit Regression {#sec-tobitreg}
+
+```{r}
+#| label: setup-tobitreg
+source("R/setup.R")
+source("examples/tobitreg.R")
+d_tb <- bundled("sim_tobit")
+ex_tb <- example_tobitreg(d_tb)
+tb <- ex_tb$tobit$results
+fit_t <- tb$modelFit$asDF
+cs_t <- tb$censSummary$asDF
+co_t <- tb$coefs$asDF
+sc_t <- tb$scale$asDF
+mxb_t <- tb$meXb$asDF
+mys_t <- tb$meYstar$asDF
+me_t <- tb$meE$asDF
+mpr_t <- tb$mePr$asDF
+cmp_t <- tb$meCompare$asDF
+het_t <- tb$hetTest$asDF
+cm_t <- tb$cmTest$asDF
+lk_t <- tb$linkTest$asDF
+r_ <- function(df, term) which(df$term == term)
+# The average probability between the limits: the observed mean's effect of
+# x1 over its coefficient (checked against the reference below)
+pbar_t <- mys_t$est[r_(mys_t, "x1")] / co_t$est[r_(co_t, "x1")]
+# The margins plot of x1 on the observed mean: 50 points of x1's range, and
+# the slope of the curve over its first, middle and last steps
+mp_t <- ex_tb$margins$results$mpTable$asDF
+mp_n <- nrow(mp_t)
+mp_slope <- function(i) (mp_t$est[i + 1] - mp_t$est[i]) / (mp_t$x[i + 1] - mp_t$x[i])
+mp_lo <- mp_slope(1)
+mp_hi <- mp_slope(mp_n - 1)
+mp_mid <- max(vapply(seq_len(mp_n - 1), mp_slope, 0))
+# The slots of the shared text (options/shared.yaml) for Tobit Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  model_note = "with the dependent variable's name and the censoring limits",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Tobit Regression",
+  outcome = "the statistic chosen under **Statistic**",
+  prediction = "the statistic",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Tobit Regression the coefficient of a product describes how one variable's coefficient on the latent outcome changes with the other. How a statistic of the outcome itself changes with one variable at different values of another is read from the conditional marginal effects.",
+  test_kind = "In Tobit Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors without weights, which compares the model with the model refitted without the tested coefficients, and otherwise a Wald $\\chi^2$ test with the standard errors chosen, as the footnote says. Its **df** is the number of coefficients tested.",
+  turning_note = "In Tobit Regression the linear predictor is the latent mean, so this is the value at which the latent mean peaks or bottoms out, the other predictors held fixed. The observed mean and the mean between the limits rise with the latent mean, so they turn at the same value.",
+  save_example = "**Linear prediction (contrib_pct)**",
+  cme_note = "",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$",
+  link_refit = ", and with the same limits",
+  link_unavailable = "",
+  lim_ab = "the censoring limits",
+  lim_latent = "The latent outcome is the outcome the limits hide, such as the contribution an employee would choose with no floor at 0 and no cap at 15. It is seen only between the limits, so these effects describe a quantity that the data never show at the limits.",
+  lim_tests_note = "The heteroskedasticity and normality tests of the Diagnostics section check these two assumptions (@sec-tobitreg-diagnostics).",
+  me_list = "four statistics, **Latent mean, E(y\\*)**, **Observed mean, E(y)**, **Mean between the limits, E(y | a < y < b)** and **Probability between the limits, Pr(a < y < b)**",
+  e_label = "**Mean between the limits, E(y | a < y < b)**",
+  e_reading = "In Tobit Regression these are the uncensored rows, as the table's footnote says, so the effect answers the question: among rows whose outcome is seen between the limits, how does its mean differ between rows one unit apart in the covariate?",
+  pr_label = "**Probability between the limits, Pr(a < y < b)**",
+  pr_reading = "In Tobit Regression this is the probability of being uncensored, as the table's footnote says: of a value strictly between the limits rather than at one of them.",
+  ystar_reading = "This is the mean of the outcome as the data record it, with every row at a limit counted at that limit.",
+  me_title_example = "**Marginal Effects on the Observed Mean, E(contrib_pct)**",
+  compare_cols = "**Latent mean**, **E(y)**, **E(y | a < y < b)** and **Pr(a < y < b)**",
+  compare_where = "between the limits",
+  coef_reading = "A coefficient is a difference in the latent mean, $E(y_i^*)$: a covariate's estimate is the difference in the latent outcome's mean between rows one unit apart in that covariate, and a factor level's the difference from the reference level, holding the other predictors fixed, as the model footnote says. It is not a difference in the outcome as recorded, which the limits hold in, and the Marginal Effects section gives the effects on that outcome.",
+  fit_extra = "Its footnotes define AIC and BIC, name the test, and with probability weights say that the log likelihood is a pseudolikelihood.",
+  stat_choices = "**Latent mean**, **Observed mean**, **Mean between the limits** or **Probability between the limits**",
+  cm_draws = "and censors each draw at the limits as the data were censored: a draw at or below the lower limit becomes a value at that limit, and a draw at or above the upper limit a value at that limit."
+))
+```
+
+Tobit Regression models an outcome that piles up at a limit, such as the share of pay an employee puts into a retirement plan, which cannot fall below 0 and is capped by the plan, or the hours a person works, which cannot be negative. The value at a limit is recorded, but it stands for any value at or beyond the limit. The analysis fits the censored normal regression model by maximum likelihood, with a lower limit, an upper limit or both, model-based standard errors by default, robust or cluster-robust ones, and optional probability weights. It reports the coefficients of the latent outcome, the scale of its error, a summary of how many rows lie at each limit, marginal effects on four statistics of the outcome, and tests of the normal, constant-variance model the estimates rely on.
+
+*This chapter explains every option, table and plot of Tobit Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-tobitreg
+#| results: asis
+rm_quickstart("tobitreg")
+```
+
+## The model {#sec-tobitreg-model}
+
+The model writes the outcome as a **latent outcome** $y_i^*$, a linear function of the predictors plus a normal error, which is seen only between the limits $a$ and $b$:
+
+[$$
+y_i^* = x_i^{\top}\beta + \varepsilon_i, \quad \varepsilon_i \sim N(0, \sigma^2), \qquad
+y_i = \begin{cases} a & \text{if } y_i^* \le a, \\ y_i^* & \text{if } a < y_i^* < b, \\ b & \text{if } y_i^* \ge b, \end{cases}
+$$]{alt="y star sub i equals x sub i transpose beta plus epsilon sub i, with epsilon sub i normal with mean 0 and variance sigma squared; y sub i equals a if y star sub i is at most a, equals y star sub i if y star sub i lies strictly between a and b, and equals b if y star sub i is at least b."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, and $\sigma$ is the standard deviation of the latent error. With a lower limit only, the third line drops out, and with an upper limit only, the first. A row at a limit is **censored**: its outcome is known to lie at or beyond the limit, not where. A row between the limits is **uncensored**, and its value is the latent outcome itself.
+
+The estimates of $\beta$ and $\sigma$ maximize the log likelihood. An uncensored row contributes the normal density of its value, and a censored row the probability of a latent value at or beyond its limit, $\Phi((a - x_i^{\top}\beta)/\sigma)$ at the lower limit and $1 - \Phi((b - x_i^{\top}\beta)/\sigma)$ at the upper one, with $\Phi$ the standard normal distribution function. Before fitting, the analysis checks that the maximum exists: that some row lies between the limits, and that no predictor, or combination of predictors, separates the censored rows from the others or fits the uncensored rows exactly (@sec-tobitreg-messages).
+
+A coefficient is a difference in the latent mean, $E(y_i^*) = x_i^{\top}\beta$, between rows one unit apart in its predictor. The outcome as recorded responds less, since the limits hold part of it in, and how much less depends on how many rows lie near the limits. So the analysis offers four statistics of the outcome, each answering a different question: the latent mean; the **observed mean**, $E(y_i)$, with the values at the limits counted at the limits; the **mean between the limits**, the mean among uncensored values; and the **probability between the limits**, the probability of being uncensored (@sec-tobitreg-marginal).
+
+**When to use it.** Tobit Regression suits a continuous outcome that is recorded at a limit whenever its value would lie beyond it, so that the rows at the limit belong to the sample and carry information: zero spending, a contribution at the plan's cap, a test score at the maximum. Other analyses in the Econometrics menu suit neighboring outcomes: Truncated Regression an outcome whose rows beyond the limit are missing from the data altogether, Interval Regression an outcome known only to lie between bounds that differ from row to row, Linear Regression a continuous outcome with no limit, and Poisson Regression an outcome that is zero or positive when only its mean is of interest.
+
+## Its assumptions {#sec-tobitreg-assumptions}
+
+- **The latent mean is linear in the terms:** $E(y_i^* \mid x_i) = x_i^{\top}\beta$. Products, squares and transformed covariates (@sec-tobitreg-model-section) relax the straight-line form. The link test (@sec-tobitreg-diagnostics) checks the form in a general way.
+- **The latent error is normal:** the estimates of $\beta$ and $\sigma$ use the normal distribution to account for the censored rows, so unlike in Linear Regression they are inconsistent when the error is not normal. The normality test checks this.
+- **The latent error has a constant variance:** for the same reason, the estimates are inconsistent when $\sigma$ changes with the predictors. The heteroskedasticity test checks this. Robust standard errors do not repair either failure (@sec-tobitreg-se).
+- **The limits are known and the same for every row,** and a value at a limit stands for any value at or beyond it. When rows beyond the limit are absent from the data rather than recorded at it, the data are truncated, not censored.
+- **Independent rows, or independent clusters:** the model-based and robust standard errors assume independent rows, and clustered standard errors assume only that the clusters are independent.
+- **The maximum exists:** some row lies between the limits, and no predictor or combination of predictors separates the censored rows from the others. When one does, its coefficient would be infinite, and the analysis stops with a message that names it.
+
+As in every regression, the coefficients and marginal effects describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-tobitreg-panel}
+
+```{r}
+#| label: shot-tobitreg-panel
+#| results: asis
+rm_shot("tobitreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, followed by the **Limits**, the standard errors, the confidence interval, the censoring summary and the scale, then the sections **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-tobitreg-variables}
+
+<!-- cover: tobitreg/option/dep tobitreg/option/covs tobitreg/option/factors tobitreg/option/cluster tobitreg/option/weights -->
+**Dependent Variable** holds the outcome, a numeric variable with the values at the limits recorded at the limits, and the analysis waits until one is given. A value beyond a limit, such as $-2$ with a lower limit of 0, stops the analysis with a message that gives how many values lie beyond it and the most extreme one, since in censored data such a value would have been recorded at the limit: either the limit is wrong or the data are not censored there. A Nominal or Ordinal variable with numeric values is accepted, and a Notice says that its numeric codes were used as the outcome.
+
+```{r}
+#| label: tobitreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Tobit Regression a factor level whose rows are all at the same limit would have a coefficient of minus or plus infinity. Such a level is left out with its rows, with a Notice that names the level, the limit and the number of rows, and the model is estimated on the other rows. The check is repeated until no such level is left. When it is the first level, the next level present becomes the reference level, with its own Notice.
+
+```{r}
+#| label: tobitreg-sh-covs2
+#| results: asis
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-tobitreg-model-section}
+
+<!-- cover: tobitreg/option/modelTerms tobitreg/option/transforms -->
+```{r}
+#| label: tobitreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### The limits {#sec-tobitreg-limits}
+
+<!-- cover: tobitreg/option/lowerOn tobitreg/option/lower tobitreg/option/upperOn tobitreg/option/upper -->
+Under **Limits**, **Lower limit**, ticked when the analysis opens, censors the outcome at the value in its **Lower value** box, 0 by default, and **Upper limit**, unticked when the analysis opens, censors it at the value in **Upper value**, 1 until changed. Each number box is used only while its checkbox is ticked, and either limit, or both, may be set. A row whose outcome equals a limit is treated as censored there, as the Censoring Summary's footnote says, so a limit must be the value at which the outcome was recorded when it lay beyond, such as 0 for no contribution and 15 for a contribution at a cap of 15 percent of pay. With neither limit ticked nothing is censored, and the analysis stops with a message: the model is then Linear Regression. A lower limit at or above the upper limit stops it too.
+
+When no row lies at a limit, the coefficients equal those of ordinary least squares, and a Notice says so: the standard errors use the maximum likelihood estimate of $\sigma$, which divides by $n$ rather than $n - k$, so they are slightly smaller than Linear Regression's. The Notice adds that if units beyond the limit are missing from the data, rather than recorded at it, the right model is Truncated Regression.
+
+### Standard errors {#sec-tobitreg-se}
+
+<!-- cover: tobitreg/option/seType -->
+```{r}
+#| label: tobitreg-sh-se
+#| results: asis
+sh("se-common")
+sh("lim-se")
+```
+
+@sec-se-weights compares the choices across the analyses.
+
+### Confidence interval, censoring summary and scale {#sec-tobitreg-ci}
+
+<!-- cover: tobitreg/option/ci tobitreg/option/ciWidth tobitreg/option/censSummary tobitreg/option/scale -->
+```{r}
+#| label: tobitreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Censoring summary**, ticked when the analysis opens, adds the **Censoring Summary** table: how many rows lie at each limit and between them (@sec-tobitreg-results-main). Unticking it hides the table without changing anything else.
+
+```{r}
+#| label: tobitreg-sh-scale
+#| results: asis
+sh("lim-scale")
+```
+
+### Marginal Effects {#sec-tobitreg-marginal}
+
+<!-- cover: tobitreg/option/meXb tobitreg/option/meYstar tobitreg/option/meE tobitreg/option/mePr tobitreg/option/meType tobitreg/option/predMargins tobitreg/option/cme tobitreg/option/cmeFocal tobitreg/option/cmeModerator tobitreg/option/cmeValues tobitreg/option/cmeDiff tobitreg/option/turningPoints tobitreg/option/eyex tobitreg/option/dyex tobitreg/option/eydx tobitreg/option/elasAt -->
+```{r}
+#| label: tobitreg-sh-marginal
+#| results: asis
+sh("lim-me-section")
+rm_shot("tobitreg-marginal")
+rm_shot("tobitreg-marginal-results")
+sh("lim-me-xb")
+sh("lim-me-ystar")
+sh("lim-me-e")
+sh("lim-me-pr")
+```
+
+The four statistics are linked. The observed mean combines the other three: it is the lower limit times the probability of a value at or below it, plus the upper limit times the probability of a value at or above it, plus the probability between the limits times the mean between them. Its effect therefore has a part through the mean among the uncensored, a part through the probability of being uncensored, and, for each limit other than 0, a part through the probability of being at that limit, the limit times the change in that probability. Only with a single lower limit at 0 do the first two parts make up the whole effect, McDonald and Moffitt's decomposition; with an upper limit, as in the example below, the third part is not small. The comparison table shows the effect on each statistic, not this split.
+
+```{r}
+#| label: shot-tobitreg-me-compare
+#| results: asis
+rm_shot("tobitreg-me-compare")
+```
+
+```{r}
+#| label: tobitreg-sh-marginal2
+#| results: asis
+sh("lim-pm")
+sh("cme")
+sh("lim-cme-scale")
+sh("turning")
+sh("lim-elasticities")
+```
+
+### Diagnostics {#sec-tobitreg-diagnostics}
+
+<!-- cover: tobitreg/option/hetTest tobitreg/option/cmTest tobitreg/option/cmReps tobitreg/option/cmSeed tobitreg/option/linkTest -->
+The **Diagnostics** section, closed when the analysis opens, has three tests, each off by default. The first two check the assumptions that the estimates rely on for their consistency, not only for their standard errors.
+
+```{r}
+#| label: tobitreg-sh-diag
+#| results: asis
+sh("lim-het")
+sh("lim-cm")
+sh("link-test")
+```
+
+::: {.callout-warning}
+## Warning
+In Linear Regression a changing variance affects only the standard errors, and robust standard errors take care of it. In Tobit Regression it biases the coefficients themselves, and so does an error that is not normal, because the model uses the normal distribution to work out where the censored values lie. A rejection by either test is a reason to question the estimates, and choosing robust standard errors does not answer it.
+:::
+
+### Tests {#sec-tobitreg-tests}
+
+<!-- cover: tobitreg/option/termTests tobitreg/option/varTests -->
+```{r}
+#| label: tobitreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-tobitreg-plots}
+
+<!-- cover: tobitreg/option/marginsPlot tobitreg/option/mpVar tobitreg/option/mpLines tobitreg/option/mpLineValues tobitreg/option/mpAt tobitreg/option/mpStat tobitreg/option/mpRange tobitreg/option/mpMin tobitreg/option/mpMax tobitreg/option/mpBand tobitreg/option/mpRug tobitreg/option/mpTable tobitreg/option/mpOpen tobitreg/option/effectPlot tobitreg/option/epStat tobitreg/option/epRange tobitreg/option/epMin tobitreg/option/epMax tobitreg/option/epBand tobitreg/option/epTable tobitreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: tobitreg-sh-plots
+#| results: asis
+sh("margins-plot")
+sh("lim-plot-stat")
+rm_shot("tobitreg-margins-plot")
+```
+
+On the latent mean, the margins plot is a straight line in a model of main effects only, since the latent mean is linear in each covariate. On the other statistics it bends, because the share of the distribution between the limits changes along the axis. For the worked example's model (@sec-tobitreg-example), the margins plot of `x1` on the observed mean rises from `r jmv(mp_t$est[1], digits = 2)` percent of pay at the smallest `x1`, `r jmv(mp_t$x[1], digits = 2)`, to `r jmv(mp_t$est[mp_n], digits = 2)` at the largest, `r jmv(mp_t$x[mp_n], digits = 2)`. Its slope is about `r jmv(mp_lo, digits = 2)` at the left end, where many contributions are held at 0, rises to `r jmv(mp_mid, digits = 2)` in the middle, and falls to `r jmv(mp_hi, digits = 2)` at the right end, where more are held at 15. Each slope is smaller than the coefficient of `x1`, `r jmv(co_t$est, r_(co_t, "x1"))`.
+
+```{r}
+#| label: tobitreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+### Save {#sec-tobitreg-save}
+
+<!-- cover: tobitreg/option/xbOV -->
+```{r}
+#| label: tobitreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Tobit Regression has one such option. **Linear prediction** writes each row's latent mean, $x_i^{\top}\hat\beta$, as the column's description says. It is a prediction of the latent outcome, so it can lie below the lower limit or above the upper one, and it is not a prediction of the outcome as recorded.
+
+## The results {#sec-tobitreg-results}
+
+```{r}
+#| label: shot-tobitreg-results
+#| results: asis
+rm_shot("tobitreg-results")
+```
+
+### Model Fit, Censoring Summary, Coefficients and Scale {#sec-tobitreg-results-main}
+
+<!-- cover: tobitreg/table/modelFit tobitreg/table/censSummary tobitreg/table/coefs tobitreg/table/scale -->
+```{r}
+#| label: tobitreg-sh-tbl-fit
+#| results: asis
+sh("tbl-lim-fit")
+```
+
+**Censoring Summary** has a row for each limit set and one for the rows between them: **At or below** the lower limit **(left-censored)**, **Between the limits (uncensored)** and **At or above** the upper limit **(right-censored)**, each with its **N** and **%** of the rows used, and with probability weights a **Weighted %**. Its footnote says that a value at a limit is treated as censored there, since the latent value could be anywhere at or beyond the limit, and with weights it names the weight. The table describes the data, not the model: a large share at a limit says that the coefficients and the marginal effects on the outcome as recorded will differ more, and that the normal model's account of the censored rows carries more of the estimates.
+
+```{r}
+#| label: tobitreg-sh-tbl-coefs
+#| results: asis
+sh("tbl-lim-coefs")
+sh("tbl-lim-scale")
+```
+
+### Marginal effects and elasticities {#sec-tobitreg-results-me}
+
+<!-- cover: tobitreg/table/meXb tobitreg/table/meYstar tobitreg/table/meE tobitreg/table/mePr tobitreg/table/meCompare tobitreg/table/predMargins tobitreg/table/cme tobitreg/table/cmeDiff tobitreg/table/turningPoints tobitreg/table/elXb tobitreg/table/elYstar tobitreg/table/elE tobitreg/table/elPr -->
+Each table appears when its option is ticked, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: tobitreg-sh-tbl-me
+#| results: asis
+sh("tbl-lim-me")
+sh("tbl-lim-compare")
+sh("tbl-lim-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-lim-elasticities")
+```
+
+### Tests {#sec-tobitreg-results-tests}
+
+<!-- cover: tobitreg/table/termTests tobitreg/table/varTests -->
+```{r}
+#| label: tobitreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-tobitreg-results-diag}
+
+<!-- cover: tobitreg/table/hetTest tobitreg/table/cmTest tobitreg/table/linkTest -->
+```{r}
+#| label: tobitreg-sh-tbl-diag
+#| results: asis
+sh("tbl-lim-het")
+sh("tbl-lim-cm")
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-tobitreg-results-plots}
+
+<!-- cover: tobitreg/plot/marginsPlot tobitreg/table/mpTable tobitreg/plot/effectPlot tobitreg/table/epTable -->
+```{r}
+#| label: tobitreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-tobitreg-example}
+
+The bundled **Simulated 401(k) contributions** hold, for `r count(fit_t$n)` employees, the percent of pay each contributes to a retirement plan, `contrib_pct`, which is 0 for those who contribute nothing and 15 for those at the plan's cap, the predictors `x1`, `x2` and the income factor `f1`, a cluster identifier and a weight. The data were simulated from the Tobit model, with a normal latent error of constant variance, censored at 0 and 15. The example fits `contrib_pct` on `x1`, `x2` and `f1` with the lower limit at 0 and the upper limit at 15, the default model-based standard errors, the four marginal effects averaged over the rows, and the three diagnostic tests at their defaults. The censoring summary and the scale are on by default. As jamovi's syntax mode writes it:
+
+```{r}
+#| label: tobitreg-call
+#| results: asis
+rm_code(ex_tb$tobit$source)
+```
+
+```{r}
+#| label: tobitreg-tables
+#| results: asis
+rm_table(data.frame(N = as.character(fit_t$n), `Log likelihood` = jmv(fit_t$ll), AIC = jmv(fit_t$aic), BIC = jmv(fit_t$bic),
+                    `LR χ²` = jmv(fit_t$chi2), df = as.character(fit_t$df), p = pval(fit_t$p), check.names = FALSE), "Model Fit")
+rm_table(data.frame(Observations = cs_t$group, N = as.character(cs_t$n), `%` = jmv_col(cs_t$pct),
+                    check.names = FALSE), "Censoring Summary")
+rm_table(rm_coef_cells(co_t, stat = "z"), "Coefficients")
+rm_table(data.frame(Parameter = sc_t$param, Estimate = jmv_col(sc_t$est), SE = jmv_col(sc_t$se), Lower = jmv_col(sc_t$lower),
+                    Upper = jmv_col(sc_t$upper), check.names = FALSE), "Scale")
+```
+
+Of the `r count(fit_t$n)` employees, `r jmv(cs_t$pct, 1)` percent contribute nothing and `r jmv(cs_t$pct, 3)` percent are at the cap, so more than a third of the outcomes are censored. The likelihood-ratio test of the four slopes, $\chi^2 =$ `r jmv(fit_t$chi2)` on `r fit_t$df` degrees of freedom with p `r peq(fit_t$p)`, shows that the predictors are jointly associated with the latent contribution.
+
+The coefficient of `x1`, `r jmv(co_t$est, r_(co_t, "x1"))`, says that among employees with the same `x2` and income group, a one-unit higher `x1` is associated with a latent contribution higher by about `r jmv(co_t$est, r_(co_t, "x1"), digits = 2)` percentage points of pay. That latent contribution is the one an employee would choose without the floor and the cap. The high income group's coefficient, `r jmv(co_t$est, r_(co_t, "f1: High income"))`, compares its latent mean with the low income group's. The scale, $\sigma =$ `r jmv(sc_t$est, 2)`, is the standard deviation of the latent contribution among employees with the same predictors, in percentage points.
+
+**The four marginal effects.** Each statistic's table gives the effects with their standard errors, and the comparison table puts them side by side:
+
+```{r}
+#| label: tobitreg-tables-me
+#| results: asis
+rm_table(rm_coef_cells(mys_t, stat = "z", est = "Effect"), "Marginal Effects on the Observed Mean, E(contrib_pct)")
+rm_table(data.frame(Term = cmp_t$term, `Latent mean` = jmv_col(cmp_t$xb), `E(y)` = jmv_col(cmp_t$ystar),
+                    `E(y | a < y < b)` = jmv_col(cmp_t$e), `Pr(a < y < b)` = jmv_col(cmp_t$pr), check.names = FALSE),
+         "Comparison of Marginal Effects")
+```
+
+The four columns answer four questions about the same model. On the latent mean the effect of `x1` is its coefficient, `r jmv(cmp_t$xb, r_(cmp_t, "x1"))`. On the observed mean it is `r jmv(cmp_t$ystar, r_(cmp_t, "x1"))`: averaged over the employees, those one unit apart in `x1` differ by about `r jmv(cmp_t$ystar, r_(cmp_t, "x1"), digits = 2)` percentage points in the contribution as recorded, with the zeros and the capped contributions counted as 0 and 15. That effect is the coefficient times the average probability of a contribution between the limits, `r jmv(pbar_t, digits = 3)`, close to the share of uncensored employees in the data, `r jmv(cs_t$pct[2] / 100, digits = 3)`. Among employees whose contribution lies between 0 and 15, the mean differs by `r jmv(cmp_t$e, r_(cmp_t, "x1"))` points per unit of `x1`, and the probability of a contribution between the limits by `r jmv(cmp_t$pr, r_(cmp_t, "x1"))`, about `r jmv(100 * cmp_t$pr[r_(cmp_t, "x1")], digits = 1)` percentage points. Which of them to report depends on the question: the latent mean for the contribution employees would choose, the observed mean for the contributions the plan receives, the other two for how the contribution among employees between the limits, and the chance of being between them, differ with the predictors. All of them are associations in these data.
+
+**The diagnostics.**
+
+```{r}
+#| label: tobitreg-tables-diag
+#| results: asis
+rm_table(data.frame(Test = het_t$test, `χ²` = jmv(het_t$chi2), df = as.character(het_t$df), p = pval(het_t$p),
+                    check.names = FALSE), "Heteroskedasticity Test")
+rm_table(data.frame(Test = cm_t$test, CM = jmv(cm_t$cm), B = as.character(cm_t$reps), `p (bootstrap)` = pval(cm_t$p),
+                    check.names = FALSE), "Normality Test")
+rm_table(rm_coef_cells(lk_t, stat = "z", ci = FALSE), "Link Test")
+```
+
+The heteroskedasticity test gives $\chi^2 =$ `r jmv(het_t$chi2)` on `r het_t$df` degrees of freedom, p `r peq(het_t$p)`: a variation of $\sigma$ with the predictors this large would be unusual if $\sigma$ were constant and the rows independent. The data were simulated with a constant $\sigma$, but with rows correlated within 40 clusters, which the likelihood-ratio test does not allow for, and a test at the 5% level also rejects a true hypothesis in one sample in twenty. The normality test's CM, `r jmv(cm_t$cm)`, with a bootstrap p of `r pval(cm_t$p)` from `r cm_t$reps` replicates, shows no departure from normality that the test can detect. In the link test, the square of the linear predictor has a coefficient of `r jmv(lk_t$est, 2)` with p `r peq(lk_t$p[2])`, so the test finds no sign of a missing term or a wrong form, which does not show that the form is right.
+
+```{r}
+#| label: check-tobitreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for this model (two
+# limits, 0 and 15, model-based SEs), its marginal effects averaged over the
+# rows, its diagnostics and its link test. Terms _cons, x1, x2, 2.f1, 3.f1
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+ref <- rm_reference("r_limreg_tobit_two_oim.rds")
+f <- ref$fit
+mg <- function(s) ref$margins[[paste0(s, "_ame")]]$est
+stopifnot(ref$model == "tobit", ref$case == "two_oim", all(ref$limits == c(0, 15)),
+          rm_same(co_t$est, by(ref$coef, key[co_t$term], "b")), rm_same(co_t$se, by(ref$coef, key[co_t$term], "se")),
+          fit_t$n == f[["N"]], rm_same(fit_t$ll, f[["ll"]]), rm_same(fit_t$chi2, f[["test_chi2"]]), fit_t$df == f[["test_df"]],
+          rm_same(fit_t$aic, f[["aic"]]), rm_same(fit_t$bic, f[["bic"]]),
+          all(cs_t$n == ref$summary[c("left_n", "uncensored_n", "right_n")]),
+          rm_same(sc_t$est[2], ref$scale[["b"]]), rm_same(sc_t$se[2], ref$scale[["se"]]),
+          rm_same(mxb_t$est, by(mg("xb"), key[mxb_t$term], "b")), rm_same(mys_t$est, by(mg("ystar"), key[mys_t$term], "b")),
+          rm_same(mys_t$se, by(mg("ystar"), key[mys_t$term], "se")), rm_same(me_t$est, by(mg("e"), key[me_t$term], "b")),
+          rm_same(me_t$se, by(mg("e"), key[me_t$term], "se")), rm_same(mpr_t$est, by(mg("pr"), key[mpr_t$term], "b")),
+          rm_same(mpr_t$se, by(mg("pr"), key[mpr_t$term], "se")))
+dg <- rm_reference("r_diag_limreg.rds")
+dq <- function(block, q) dg$value[dg$model == "tobit" & dg$case == "oim" & dg$spec == "tobit" & dg$block == block & dg$quantity == q]
+lk <- rm_reference("r_diag_linktest.rds")
+lq <- function(term, q) lk$value[lk$model == "tobit" & lk$case == "oim" & lk$term == term & lk$quantity == q]
+stopifnot(rm_same(het_t$chi2, dq("het", "lr")), het_t$df == dq("het", "df"), rm_same(het_t$p, dq("het", "p")),
+          rm_same(cm_t$cm, dq("cm", "cm")),
+          rm_same(lk_t$est, c(lq("_hat", "b"), lq("_hatsq", "b"))), rm_same(lk_t$se, c(lq("_hat", "se"), lq("_hatsq", "se"))))
+# The readings' claims: the observed mean's effect of x1 is its coefficient
+# times the average probability between the limits (the reference's average
+# prediction of pr); the effects shrink from the latent mean to the mean
+# between the limits; the margins plot is this model's, 50 points over x1's
+# range, rising, steepest inside the range and flatter at both ends
+stopifnot(rm_same(pbar_t, ref$margins$pr_avg$est$b),
+          all(abs(cmp_t$xb) > abs(cmp_t$ystar)), all(abs(cmp_t$ystar) > abs(cmp_t$e)),
+          identical(ex_tb$margins$results$coefs$asDF$est, co_t$est), mp_n == 50, rm_same(range(mp_t$x), range(d_tb$x1)),
+          all(diff(mp_t$est) > 0), mp_mid > mp_lo, mp_mid > mp_hi, mp_mid < co_t$est[r_(co_t, "x1")],
+          sum(cs_t$pct[c(1, 3)]) > 100 / 3, abs(pbar_t - cs_t$pct[2] / 100) < 0.01, het_t$test == "Likelihood ratio", cm_t$reps == 499)
+```
+
+## Limitations {#sec-tobitreg-limitations}
+
+```{r}
+#| label: tobitreg-limits
+#| results: asis
+rm_limits("tobitreg")
+```
+
+## Messages {#sec-tobitreg-messages}
+
+Tobit Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: tobitreg-messages-reject
+#| results: asis
+rm_messages(c("rejection limits_none", "rejection limits_order", "rejection dep_not_numeric", "rejection dep_beyond_limit",
+              "rejection no_uncensored", "rejection separation_split", "rejection separation_combination",
+              "rejection perfect_fit", "rejection information_singular", "rejection not_converged",
+              "rejection cluster_missing", "rejection too_few_clusters", "rejection weights_se_not_allowed",
+              "rejection no_rows", "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "tobitreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: tobitreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note level_at_limit", "note factor_single_level", "note levels_absent",
+              "note reference_changed", "note collinear_omitted", "note hierarchy", "note term_variable_missing",
+              "note cell_empty", "note no_censored", "note ll0_not_converged", "note few_clusters", "note no_slopes",
+              "note wald_unavailable_rank"), "tobitreg")
+```
+
+**Notices and footnotes of the marginal effects, tests and elasticities:**
+
+```{r}
+#| label: tobitreg-messages-me
+#| results: asis
+rm_messages(c("note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note term_test_unavailable",
+              "note wald_rank", "note elas_factors", "note elas_domain"), "tobitreg")
+```
+
+**Footnotes of the diagnostics:**
+
+```{r}
+#| label: tobitreg-messages-diag
+#| results: asis
+rm_messages(c("note het_fit_failed", "note het_rank", "note cm_cluster", "note diag_weights", "note cm_failures", "note link_fit_failed",
+              "note diag_no_regressors"), "tobitreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: tobitreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "tobitreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a dependent variable set to Nominal or Ordinal was read through its numeric codes; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that predictive margins need a statistic ticked under Marginal Effects; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

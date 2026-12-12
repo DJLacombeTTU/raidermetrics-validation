@@ -1,0 +1,29 @@
+{
+ "id": "terms-interaction",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:22:49Z",
+ "boxes": {
+  "box:Predictors": {
+   "x": 30.8,
+   "y": 281.5,
+   "width": 242,
+   "height": 200
+  },
+  "box:Model Terms": {
+   "x": 326.8,
+   "y": 281.5,
+   "width": 242,
+   "height": 200
+  }
+ }
+}

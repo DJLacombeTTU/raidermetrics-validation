@@ -83,6 +83,29 @@
 #   tests        F_f (fe, model-based, unweighted), lm (re), mundlak (re with
 #                the correction), hausman: each stat, df (df1, df2), p, status
 #   notes        codes with their data
+# Predictive margins of a factor the model omits (MANUAL_SPEC.md Section
+# 10.7): when every level present but the reference is omitted for a reason
+# of the model (time_invariant under fixed effects, or collinear), with no
+# other reason than absence from the sample, the factor has no effect, and
+# its reference level's margin is the average prediction, a quantity the
+# model fixes (its computed SE was about 1e-8). That row is omitted too,
+# with the levels' reason
+panelreg_pm_omitted_factors <- function(tab) {
+  if (is.null(tab) || nrow(tab) == 0) return(tab)
+  model_reasons <- c("time_invariant", "collinear")
+  for (v in unique(tab$variable)) {
+    i <- which(tab$variable == v)
+    kept <- i[!tab$omitted[i]]
+    if (length(kept) != 1 || length(i) < 2) next
+    why <- tab$omit_reason[setdiff(i, kept)]
+    if (!any(why %in% model_reasons) || !all(why %in% c(model_reasons, "absent"))) next
+    for (col in intersect(c("estimate", "se", "t", "z", "df", "p", "lower", "upper"), names(tab))) tab[[col]][kept] <- NA
+    tab$omitted[kept] <- TRUE
+    tab$omit_reason[kept] <- why[why %in% model_reasons][1]
+  }
+  tab
+}
+
 panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = character(0),
                          estimator = c("fe", "pooled", "re", "be", "fd"), timeEffects = FALSE, mundlak = FALSE,
                          hausman = FALSE, seType = c("cluster", "model"), weights = NULL, ciWidth = 95,
@@ -390,6 +413,7 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
                     theta_constant = panel$equal_T)
     pooled_e <- panelreg_pooled(s$y, Xp, u)$e
     tests$lm <- c(panelreg_lm_test(pooled_e, u, Ti, f$sigma_u), list(status = "ok"))
+    if (f$sigma_u > 0 && isTRUE(panelreg_lm_score_sign(pooled_e, u) > 0)) notes[[length(notes) + 1]] <- rm_note("bp_wrong_sign")
     if (mundlak && length(means_keys) > 0) {
       mw <- panelreg_wald(f$b, V, means_keys)
       tests$mundlak <- list(stat = mw$stat, df = mw$df, p = mw$p, se_type = seType, status = "ok")
@@ -416,8 +440,10 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
     if (n <= ch$Kb) rm_reject("re_too_few_units", n = n, K = ch$Kb)
     panelreg_re(s$y, Xa, u, Ti, ch)
   })
-  failed_test <- function(form, a) list(form = form, stat = NA_real_, df = NA_integer_, p = NA_real_, status = "re_failed",
-                                       reason = a$code, reason_data = a$data)
+  # step: the fit or computation that failed (D3f-S1-41): "re", the
+  # random-effects fit; "fe", the within fit; "test", the statistic
+  failed_test <- function(form, a, step = "re") list(form = form, stat = NA_real_, df = NA_integer_, p = NA_real_,
+                                                     status = "re_failed", reason = a$code, reason_data = a$data, step = step)
   if (hausman) {
     Xh <- cbind(X, TD)
     cch <- collinear_columns(Xh, colnames(Xh))
@@ -431,12 +457,12 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
       feh <- if (estimator == "fe") fe_fit else aux(panelreg_within(s$y, Xh[, tvk, drop = FALSE], u, Ti))
       reh <- if (estimator == "re" && !mundlak) re_fit else aux_re(Xh)
       if (isTRUE(feh$failed)) {
-        tests$hausman <- failed_test("classic", feh)
+        tests$hausman <- failed_test("classic", feh, "fe")
       } else if (isTRUE(reh$failed)) {
         tests$hausman <- failed_test("classic", reh)
       } else {
         h <- aux(panelreg_hausman(feh, reh))
-        tests$hausman <- if (isTRUE(h$failed)) failed_test("classic", h) else c(list(form = "classic"), h)
+        tests$hausman <- if (isTRUE(h$failed)) failed_test("classic", h, "test") else c(list(form = "classic"), h)
       }
     } else {
       M <- panelreg_unit_means(Xh[, tvk, drop = FALSE], u, Ti)[u, , drop = FALSE]
@@ -537,7 +563,7 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
       extra$mem_at <- eff$mem_at
     }
     if (pm_on) {
-      extra$pred_margins <- te_mark_blank(fill(eff$pm_rows, eff$pm_t$table), eff$pm$blank)
+      extra$pred_margins <- panelreg_pm_omitted_factors(te_mark_blank(fill(eff$pm_rows, eff$pm_t$table), eff$pm$blank))
       extra$pm_vcov <- eff$pm_t$vcov
     }
     ex <- eff$extra

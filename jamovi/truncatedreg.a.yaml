@@ -2,7 +2,7 @@
 name:  truncatedreg
 title: Truncated Regression
 menuGroup: Econometrics
-version: '1.4.0'
+version: '1.5.0'
 jas: '1.2'
 weightsSupport: none
 

@@ -289,6 +289,8 @@ The multipliers were confirmed by recomputing Stata's `e(V)` in Mata (O0 b), wit
 
 $\exp(\hat\beta_v)$, with SE $\exp(\hat\beta_v)\,\text{se}_v$ and the CI transformed from $\hat\beta_v$'s. It is the odds ratio for a higher category against a lower or equal one, the same at every threshold. In the generalized model, each $\gamma_{vj}$ gives its own odds ratio, for threshold $j$. **Thresholds are never exponentiated, in either model** (owner decision, 2026-10-29), as in Stata's `ologit, or`, which notes "Estimates are transformed only in the first equation to odds ratios." (O0 f). gologit2's `or` also exponentiates its constants (`_cons` 7.51313 = $e^{2.0167}$, O0 j), so for the generalized model the module's odds ratios match gologit2's slopes only (Section 2, "Stata equivalents").
 
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W15.
+
 ### Marginal effects
 
 $P_{ij}(x) = F(\lambda_{ij}) - F(\lambda_{i,j-1})$ is the probability of category $j$. With $b_{vj}$ the coefficient of covariate $v$ at threshold $j$ ($\beta_v$, or $\gamma_{vj}$ if $v$ varies) and $b_{v0} = b_{vJ} = 0$:
@@ -584,6 +586,8 @@ The text as the headless runs produce it is checked word for word in `tests/test
 | Brant, no slopes | Footnote | "With no predictors there is no slope coefficient to test." |
 | Brant, an omitted term | Footnote | "The test uses the terms that are not omitted." |
 | As in `binreg` | | `rows_dropped`, `negative_weights_dropped`, `zero_weights_dropped`, `collinear_omitted`, `levels_absent`, `reference_changed` (its "left out" form keyed on `level_predicts_extreme`), `factor_single_level`, `few_clusters`, the unused cluster variable, `data_weights_ignored`, `no_slopes`, `wald_unavailable_rank`, `cov_not_numeric`, `no_rows`, `too_few_observations`, `cluster_missing`, `too_few_clusters`, `variable_repeated`, `bad_argument` |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W16.
 
 In the O3g messages, {thresholds} lists threshold labels in R's style, "1|2" or "1|2, 2|3 and 3|4"; {level} is the level's label; {predictors} names covariates by name and factor levels as "{f} (level {level})". The wording follows the binary analysis's separation messages (`R/binreg.b.R`). The estimator returns the (predictor, threshold) pairs as data (`pairs`: variable, level, label, threshold, threshold_label, and complete for the pre-fit check); the text is set in the jamovi layer at O4 (CLAUDE.md, hard rule 6).
 

@@ -1,0 +1,1 @@
+The power box keeps its value after the square is added. Set it back to 1 before building an interaction of the same variable.

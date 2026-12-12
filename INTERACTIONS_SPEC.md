@@ -351,6 +351,8 @@ When the engine builds the product columns into $X$, every estimator transforms 
 - Poisson allows a non-negative non-integer outcome with the INFO `dep_not_integer`: "{k} values of '{dep}' are not whole numbers. The estimates are still valid if the model for the mean is right; the model-based standard errors and the goodness-of-fit tests assume counts.";
 - NB2 rejects it: "Negative binomial regression needs a count, but {k} values of '{dep}' are not whole numbers (for example {v}). Poisson Regression can fit an outcome that is not a count.";
 - ZIP and ZINB reject it (`R/countreg_zi.R:638` calls the check with `"nb2"`), ZIP with "The zero-inflated model needs a count, but … Uncheck Zero-inflated model to fit Poisson regression, which allows them.";
+
+  *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W24.
 - the Observed and Predicted Frequencies table is not computed for a non-integer outcome (`R/countreg_fit.R:285`; `fit_ni$freq` NULL in the headless check). AIC, BIC, LR tests and the goodness-of-fit tests are shown.
 
 **1.1.0** keeps every output, as the plan asks ("outputs are kept for parity"). It changes only the Poisson Notice's wording to the plan's content (Plan S6, item 2): "{k} values of '{dep}' are not whole numbers, so the model is fitted by Poisson pseudo-maximum likelihood. The coefficients are valid if the model for the mean is right, but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests assume counts. Use robust standard errors." That changes a message, so every copy is updated in the same change (standing rule 3): `R/countreg_layer.R:704-708`, `COUNT_SPEC.md:431`, the headless tests and the UI items that quote it (OD-3, approved at Stop 1). NB2, ZIP and ZINB: unchanged.
@@ -478,6 +480,8 @@ The wording follows CONVENTIONS 5: plain American English, saying what happened 
 | the prediction in the Differences footnote | footnote words (X6) | Section 6.3's "{the predicted probability / the predicted count / …}": "the predicted probability" (Binary), "the predicted mean" (Fractional), "the predicted count" (Poisson, Negative Binomial), "each category's probability" (Ordered, Multinomial), "the statistic of each row" (Tobit, Truncated, Interval, whose rows name the statistic in a Scale column; the owner, X6 decision 2 (b)) |
 | predictive margins with no statistic ticked | INFO (Tobit, Truncated, Interval; X6) | "Predictive margins are computed for the statistics ticked under Marginal Effects. Tick at least one to see them." |
 | `dep_not_integer` (Poisson) | INFO, reworded | Section 5.2 |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W1, W4, W14.
 
 ---
 
@@ -1043,6 +1047,8 @@ The new test files add about 9 minutes, the multinomial file 220 s and zero infl
 - **Row footnotes:**
   - "Not identified: computing it would set rows into a combination of levels with no observations, or would move a variable that does not vary within units. Left blank." (`effect_not_identified`, per row);
   - "Omitted: no rows used have this combination of levels." (`cell_empty`, per row);
+
+    *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W2, W3.
   - "Omitted." (the fallback for an omission reason without a text of its own).
 - **Tests that cannot be computed:**
   - "Not available."
@@ -1058,6 +1064,8 @@ The new test files add about 9 minutes, the multinomial file 220 s and zero infl
   - "Each level." for a factor;
   - otherwise Section 6.3's default-values sentence.
 - **`effect_not_identified`:** "the variables it interacts with" in the panel's sentence (Section 7.3) when no product names the other variable; the single-factor empty-cell form, "No rows used have {f} = {l}, so the margins that set rows into that level are not identified. They are left blank."; and the fallback, "Some margins set rows into a combination of levels that is not identified. They are left blank."
+
+  *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W1.
 - **Units check:** "The elasticity is close to 0, so the change is the difference itself, not a percentage."
 - **Titles:**
   - tables: Conditional Marginal Effects, Differences Between Conditional Effects, Turning Points, Tests of Model Terms, Tests of Each Variable, Predictive Margins, Percentage Effects, Elasticities, Units Check;
@@ -1612,6 +1620,8 @@ None (Section 5.3) **[verified: source]**.
 | NB2, non-integer | `reject: dep_not_integer` | "Negative binomial regression needs a count, but 1 value of 'ynonint' is not a whole number (0.5). Poisson Regression can fit an outcome that is not a count." |
 | ZIP, non-integer | `reject: dep_not_integer` | "The zero-inflated model needs a count, but 3 values of 'ynonint3' are not whole numbers (for example 0.25). Uncheck Zero-inflated model to fit Poisson regression, which allows them." |
 | ZINB, non-integer | `reject: dep_not_integer` | the NB2 message |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W24.
 
 The first run's truncated-regression rows were invalid: the script dropped row 7 with the $y > 0$ subset. `b15_truncated.R` reran them with the infinite value in a kept row, and they agree with the table.
 

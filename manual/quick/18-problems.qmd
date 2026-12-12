@@ -1,0 +1,16 @@
+# When something goes wrong {#sec-qs-problems}
+
+```{r}
+#| label: setup-qs-problems
+source("R/setup.R")
+```
+
+These are the messages users most often meet. Each is quoted as jamovi shows it, with words in italics where the message gives a name or a number, then whether it stops the analysis, what to do, and a link to its full entry in the Reference Manual. A message that stops the analysis appears in place of the tables; the others appear above them, as a Notice, with the results.
+
+```{r}
+#| label: qs-problems
+#| results: asis
+rm_guide_problems()
+```
+
+*Every message of the module is in @sec-messages, and each analysis's chapter in the Reference Manual lists the messages that analysis can give.*

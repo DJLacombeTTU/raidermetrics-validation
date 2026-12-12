@@ -117,10 +117,12 @@ const CHECK_KEYS = ['number', 'text', 'table_title', 'note', 'notice', 'no_notic
   'hidden', 'column_visible', 'column_hidden', 'radio_checked', 'enabled', 'disabled', 'radio_enabled', 'radio_disabled', 'supplier', 'box',
   'selected', 'select_options', 'collapsed', 'expanded', 'timing', 'syntax', 'syntax_run', 'title_contains', 'library',
   'library_description', 'columns', 'levels', 'measure', 'no_blank', 'blanked', 'image_drawn', 'image_changed', 'image_absent', 'empty',
-  'column', 'row_count', 'image_size'];
+  'column', 'row_count', 'image_size', 'references'];
 // The members of a check that are not its kind (expected.R fills expected,
-// expected_text and expected_rows)
-const CHECK_MEMBERS = ['source', 'expected', 'equals', 'contains', 'type', 'kept', 'text_source', 'expected_text', 'expected_rows'];
+// expected_text and expected_rows; link, follow and before belong to the
+// references check, 1.5.0)
+const CHECK_MEMBERS = ['source', 'expected', 'equals', 'contains', 'type', 'kept', 'text_source', 'expected_text', 'expected_rows',
+  'link', 'follow', 'before'];
 const checkKind = chk => Object.keys(chk).find(k => !CHECK_MEMBERS.includes(k));
 
 // ---- --dry: the item files parsed and counted, without jamovi --------------
@@ -316,6 +318,23 @@ async function runCheck(j, chk, ctx) {
     case 'no_error': {
       const es = await j.errors(ctx.analysis);
       return res(es.length === 0, 'no error', es.join(' || '));
+    }
+    case 'references': {
+      // {references: <text a line contains>, link: <href>, follow: true}
+      // (1.5.0; MANUAL_SPEC.md Sections 7 and 26.2): the References section
+      // lists an entry containing the text, with a link whose href is
+      // `link`; with follow, clicking it asks jamovi to open exactly that URL
+      // in the system's browser (recorded, not opened)
+      const r = await j.references(chk.follow ? chk.link : null);
+      const line = r.lines.find(s => s.includes(v));
+      const link = r.links.find(a => a.href === chk.link);
+      const opened = !chk.follow || (r.opened.length === 1 && r.opened[0] === chk.link);
+      // before: <text> (D5c, MD-24): the entry's line comes before the line
+      // holding <text>, so that the guide is listed first
+      const order = !chk.before || (r.lines.findIndex(s => s.includes(v)) >= 0 &&
+        r.lines.findIndex(s => s.includes(v)) < r.lines.findIndex(s => s.includes(chk.before)));
+      return res(r.found && !!line && !!link && opened && order, `${v} | ${chk.link}${chk.follow ? ' (opened)' : ''}${chk.before ? ` | before "${chk.before}"` : ''}`,
+        r.found ? `${r.lines.join(' || ')} | links: ${r.links.map(a => a.href).join(', ')}${chk.follow ? ` | opened: ${r.opened.join(', ')}` : ''}` : 'no References section');
     }
     case 'visible': case 'hidden': {
       const t = await j.table(v, ctx.analysis);

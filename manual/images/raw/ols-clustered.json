@@ -1,0 +1,23 @@
+{
+ "id": "ols-clustered",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:40:01Z",
+ "boxes": {
+  "radio:seType_cluster": {
+   "x": 45.8,
+   "y": 472.9,
+   "width": 110.1,
+   "height": 16.8
+  }
+ }
+}

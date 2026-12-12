@@ -52,7 +52,8 @@
 #
 # Messages are codes and data (R/conditions.R); the layer writes the text
 # (hard rule 6). Rejections: bad_argument (model_terms, transforms),
-# term_repeated, log_domain. Notes: term_variable_missing (INFO), hierarchy
+# term_too_many (1.5.0), factor_square (1.5.0), term_repeated, log_domain.
+# Notes: term_variable_missing (INFO), hierarchy
 # (WARNING), cell_empty (WARNING), and 1.0.0's factor notes. Their wordings
 # are drafts in INTERACTIONS_SPEC.md, Section 7, settled at Stop 2.
 
@@ -87,9 +88,13 @@ terms_spec <- function(covs, factors, model_terms = NULL, transforms = NULL) {
     tr[names(tv)] <- tv
   }
   if (is.null(model_terms)) model_terms <- as.list(c(covs, factors))
-  if (!is.list(model_terms) || !all(vapply(model_terms, function(t) is.character(t) && length(t) %in% 1:2 && !anyNA(t), TRUE))) {
+  if (!is.list(model_terms) || !all(vapply(model_terms, function(t) is.character(t) && length(t) >= 1 && !anyNA(t), TRUE))) {
     rm_reject("bad_argument", argument = "model_terms")
   }
+  # A term holds at most two variables: a product of three or more, or a
+  # power of 3 or more, which jamovi's Model Builder can make, stops with its
+  # own message (D5e-F-05), before any other check of the terms
+  for (t in model_terms) terms_check_size(t, covs, tr)
   notes <- list()
   known <- c(covs, factors)
   kept <- list()
@@ -100,7 +105,7 @@ terms_spec <- function(covs, factors, model_terms = NULL, transforms = NULL) {
       next
     }
     # A variable twice is a square, which only a covariate has
-    if (length(t) == 2 && t[1] == t[2] && !(t[1] %in% covs)) rm_reject("bad_argument", argument = "model_terms")
+    if (length(t) == 2 && t[1] == t[2] && !(t[1] %in% covs)) rm_reject("factor_square", variable = t[1])
     kept[[length(kept) + 1]] <- t
   }
   # A term is the same term whatever the order of its variables
@@ -136,6 +141,26 @@ terms_term_key <- function(t, covs, tr) {
 terms_term_label <- function(t, covs, tr) {
   l <- vapply(t, terms_var_label, "", covs = covs, tr = tr, USE.NAMES = FALSE)
   if (length(t) == 2 && t[1] == t[2]) paste0(l[1], terms_squared) else paste(l, collapse = terms_times)
+}
+
+# Superscript digits 0 to 9 (U+2070, U+00B9, U+00B2, U+00B3, U+2074 to U+2079)
+terms_superscripts <- intToUtf8(c(0x2070, 0xB9, 0xB2, 0xB3, 0x2074:0x2079), multiple = TRUE)
+
+# The label of a term of more than two variables, as the Model Builder makes
+# it: each variable once, in the order it first appears, with its power as a
+# superscript when it appears more than once ("x1\u00b3", "x1\u00b2 \u00d7 x2")
+terms_long_label <- function(t, covs, tr) {
+  v <- unique(t)
+  k <- vapply(v, function(x) sum(t == x), 0L, USE.NAMES = FALSE)
+  l <- vapply(v, terms_var_label, "", covs = covs, tr = tr, USE.NAMES = FALSE)
+  sup <- vapply(k, function(n) if (n == 1) "" else paste(terms_superscripts[as.integer(strsplit(as.character(n), "")[[1]]) + 1], collapse = ""), "")
+  paste(paste0(l, sup), collapse = terms_times)
+}
+
+# A term of more than two variables is rejected (term_too_many), naming it
+terms_check_size <- function(t, covs, tr) {
+  if (length(t) > 2) rm_reject("term_too_many", variables = t, label = terms_long_label(t, covs, tr))
+  invisible(TRUE)
 }
 
 # The coefficient-table rows and the record's skeleton, from names and

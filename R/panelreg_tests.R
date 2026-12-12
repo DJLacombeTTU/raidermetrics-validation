@@ -47,6 +47,14 @@ panelreg_hausman <- function(fe, re) {
 # residuals e, LM = N^2 / 2 A^2 / (sum T_i^2 - N), A = 1 - sum_i (sum_t
 # e_it)^2 / sum e_it^2, with the one-sided (chi-bar-squared) p-value, half
 # the chi-squared(1) tail. When sigma_u is estimated at 0, LM is 0 and p 1.
+# The sign of the one-sided score of the LM test (Honda's form), A = 1 -
+# sum_i (sum_t e_it)^2 / sum e_it^2: above 0 when the pooled residuals are
+# negatively correlated within units, where the statistic's evidence does not
+# point toward unit effects and its one-sided p-value does not apply. The
+# statistic itself keeps xttest0's form (PANEL_SPEC.md PD7); the layer gives
+# a Notice (D3f-S1-43; MANUAL_SPEC.md Section 10.11, item 5)
+panelreg_lm_score_sign <- function(e, u) 1 - sum(rowsum(e, u, reorder = FALSE)^2) / sum(e^2)
+
 panelreg_lm_test <- function(e, u, Ti, sigma_u) {
   if (sigma_u <= 0) return(list(stat = 0, df = 1L, p = 1))
   N <- length(e)

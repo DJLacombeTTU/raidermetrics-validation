@@ -123,7 +123,7 @@ items:
           - {column_visible: {table: coefs, col: Outcome}}
           - {text: {table: coefs, row: 1, col: Outcome}, equals: Bus}
           - numbers: {table: coefs, fit: oim, from: coefs, outcome_first: true, rows: [[Bus, Intercept], [Bus, x1], [Bus, "f1: High income"], [Train, x2], [Walk, "f1: Middle income"]], cols: {Estimate: estimate, SE: se, z: z}}
-          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient means that a one-unit increase makes the outcome more likely relative to Car. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient means that the predictor, or the factor level against its reference, is associated with a higher probability of the outcome relative to Car. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."}
           - {note: coefs, equals: "Reference level of f1: Low income."}
           - {column_visible: {table: ame, col: Outcome}}
           - numbers: {table: ame, fit: oim, from: ame, rows: [[x1, Car], [x1, Walk], [x2, Bus], ["f1: High income", Train]], cols: {Effect: estimate, SE: se}}
@@ -176,7 +176,7 @@ items:
           - {disabled: Relative risk ratios (logit only)}
           - {hidden: rrr}
           - {note: coefs, equals: "Probit: the outcomes' errors are independent standard normal variables, each with variance 1."}
-          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient favors the outcome over Car. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take into account. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {note: coefs, equals: "Base outcome: Car (the default; choose another in Base outcome). Each coefficient compares an outcome with Car: a positive coefficient favors the outcome over Car. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take into account. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."}
 
   - id: "4"
     title: Robust, then Clustered on cluster_id (LR to Wald)
@@ -241,7 +241,7 @@ items:
           - {text: {table: coefs, row: 1, col: Outcome}, equals: Car}
           - numbers: {table: coefs, fit: train, from: coefs, outcome_first: true, rows: [[Car, x1], [Bus, x1], [Walk, x2], [Walk, "f1: High income"]], cols: {Estimate: estimate, SE: se}}
           - {number: {table: coefs, row: [Bus, x1], col: Estimate}, source: 'rb3$coef$b[rb3$coef$term == "Bus:x1"]'}
-          - {note: coefs, equals: "Base outcome: Train. Each coefficient compares an outcome with Train: a positive coefficient means that a one-unit increase makes the outcome more likely relative to Train. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {note: coefs, equals: "Base outcome: Train. Each coefficient compares an outcome with Train: a positive coefficient means that the predictor, or the factor level against its reference, is associated with a higher probability of the outcome relative to Train. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."}
           - {number: {table: modelFit, col: Log likelihood}, source: oim$fit$ll, kept: true}
           - numbers: {table: ame, fit: oim, from: ame, kept: true, rows: [[x1, Car], [x2, Train], ["f1: High income", Walk]], cols: {Effect: estimate, SE: se}}
           - numbers: {table: predMargins, fit: oim, from: pred_probs, kept: true, rows: [[Low income, Car], [High income, Walk]], cols: {Predicted probability: estimate, SE: se}}
@@ -320,7 +320,7 @@ items:
         check:
           - {disabled: Base outcome}
           - {notice_count: 0}
-          - {note: coefs, equals: "Base outcome: 1 (the default; to choose another, set mode_code to Nominal and choose it in Base outcome). Each coefficient compares an outcome with 1: a positive coefficient means that a one-unit increase makes the outcome more likely relative to 1. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."}
+          - {note: coefs, equals: "Base outcome: 1 (the default; to choose another, set mode_code to Nominal and choose it in Base outcome). Each coefficient compares an outcome with 1: a positive coefficient means that the predictor, or the factor level against its reference, is associated with a higher probability of the outcome relative to 1. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."}
           - numbers: {table: coefs, fit: mc_cont, from: coefs, outcome_first: true, rows: [["2", x1], ["4", "f1: High income"]], cols: {Estimate: estimate, SE: se}}
       - name: mode_code set back to Nominal
         do: [{measure: {mode_code: nominal}}]
@@ -391,7 +391,7 @@ items:
           - {number: {table: combineTests, row: Bus and Train, col: "LR χ²"}, source: 'ct(oim, "Bus", "Train", "chi2")'}
           - {number: {table: combineTests, row: Train and Walk, col: df}, source: 'ct(oim, "Train", "Walk", "df")'}
           - {note: combineTests, equals: "LR test against the model with the two outcomes' slopes constrained to be equal, χ² on the number of slopes."}
-          - {note: combineTests, equals: "Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. When one of the two is the base outcome, Car, the test is that the other outcome's coefficients are all zero."}
+          - {note: combineTests, equals: "Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. When one of the two is the base outcome, Car, the test is that the other outcome's slopes are all zero, its intercept left free."}
       - name: clustered, Wald
         do:
           - assign: {Cluster Variable (Clustered SEs only): [cluster_id]}
@@ -407,14 +407,14 @@ items:
         check:
           - {number: {table: combineTests, row: Car and Bus, col: "Wald χ²"}, source: 'ct(cluster, "Car", "Bus", "chi2")', kept: true}
           - {number: {table: combineTests, row: Bus and Walk, col: "Wald χ²"}, source: 'ct(cluster, "Bus", "Walk", "chi2")', kept: true}
-          - {note: combineTests, contains: "When one of the two is the base outcome, Train, the test is that the other outcome's coefficients are all zero."}
+          - {note: combineTests, contains: "When one of the two is the base outcome, Train, the test is that the other outcome's slopes are all zero, its intercept left free."}
           - {no_blank: [combineTests]}
 
   - id: "13"
     title: Probability weights under Model-based (OIM)
     steps:
       - name: weights with OIM
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
 
@@ -426,7 +426,7 @@ items:
           - *model
           - expand: Tests
           - checkbox: {Tests for combining outcomes: true}
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
         check:
           - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
@@ -617,7 +617,7 @@ items:
           - select: {Base outcome: Train}
           - expand: Tests
           - checkbox: {Tests for combining outcomes: true}
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
         check:
           - {syntax: "raidermetrics::mnreg(", contains: 'baseLevel = "Train"'}
@@ -797,7 +797,7 @@ items:
           - {column_visible: {table: modelFit, col: Clusters}}
           - {column_visible: {table: modelFit, col: AIC}}
       - name: weighted
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {column_hidden: {table: modelFit, col: AIC}}
           - {column_hidden: {table: modelFit, col: BIC}}
@@ -1139,3 +1139,18 @@ items:
         check:
           - {image_changed: marginsPlot}
           - image_size: {image: marginsPlot, m: [500, 880], b: [0, 0]}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

@@ -1,0 +1,66 @@
+# _quarto-manual.yml: the raidermetrics Reference Manual's web book, the
+# default profile of _quarto.yml, which holds the settings it shares with the
+# Quick Start Guide (MANUAL_SPEC.md; the split, D5d; the names and the site's
+# layout, MD-24, D5c). The chapter list is read by R/quickstart.R (the
+# chapters' numbers and ids) and by render.ps1 (the PDF's single document,
+# _pdf.qmd).
+#
+# The site's front door is the guide (MD-24): the guide's web book is the
+# site's root, and the Reference Manual's is served at /reference/. The
+# manual renders into _reference, which render.ps1 copies to
+# _book/reference after the guide's render, since a full render of the
+# guide's book into _book empties that folder first. The guide's links to the
+# manual's sections are read from _reference (R/guide.R).
+#
+# A book's home page must be a root file whose name starts with "index."
+# (Quarto 1.11.9, isBookIndexPage); index.qmd is the guide's, so the
+# manual's Preface is index.reference.qmd. Quarto writes it as
+# index.reference.html and adds index.html, a redirect to it, so that
+# /reference/ opens the Preface.
+project:
+  output-dir: _reference
+
+book:
+  title: "raidermetrics Reference Manual"
+  chapters:
+    - index.reference.qmd
+    - part: "Getting started"
+      chapters:
+        - chapters/01-installing.qmd
+        - chapters/02-first-analysis.qmd
+        - chapters/03-how-analyses-work.qmd
+    - part: "The analyses"
+      chapters:
+        - chapters/04-ols.qmd
+        - chapters/05-binreg.qmd
+        - chapters/06-ordreg.qmd
+        - chapters/07-mnreg.qmd
+        - chapters/08-fracreg.qmd
+        - chapters/09-poissonreg.qmd
+        - chapters/10-nbreg.qmd
+        - chapters/11-tobitreg.qmd
+        - chapters/12-truncatedreg.qmd
+        - chapters/13-intreg.qmd
+        - chapters/14-panelreg.qmd
+    - part: "Features every analysis shares"
+      chapters:
+        - chapters/15-terms.qmd
+        - chapters/16-margins.qmd
+        - chapters/17-se-weights.qmd
+        - chapters/18-diagnostics.qmd
+        - chapters/19-plots.qmd
+        - chapters/20-saving.qmd
+        - chapters/21-plotted-values.qmd
+        - chapters/22-syntax-r.qmd
+    - part: "Reference"
+      chapters:
+        - chapters/23-formula-syntax.qmd
+        - chapters/24-messages.qmd
+        - chapters/25-quickref.qmd
+  appendices:
+    - chapters/a-cite.qmd
+    - chapters/b-checking.qmd
+    - chapters/c-stata.qmd
+    - chapters/d-changes.qmd
+    - chapters/e-datasets.qmd
+    - chapters/license.qmd

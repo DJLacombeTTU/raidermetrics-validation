@@ -2,7 +2,7 @@
 #
 # Test 9 (TOBIT_SPEC.md, Section 5; T1-D6): the "R equivalent" blocks
 # (CONVENTIONS 6.4) reproduce the Tobit and truncated regression analyses'
-# tables. The code is read from README.md, "Tobit and truncated regression in
+# tables. The code is read from R_EQUIVALENTS.md, "Tobit and truncated regression in
 # R", between its markers, exactly as a student would copy it; only its two
 # settings (the standard errors, the weights) are set for each case. Each
 # block is run on its bundled data for the five SE and weight cases, and
@@ -13,7 +13,7 @@
 # requireNamespace() and is not in DESCRIPTION.
 
 readme_block <- function(marker) {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == sprintf("<!-- r-equivalent-%s:begin -->", marker))

@@ -1,0 +1,476 @@
+# Truncated Regression {#sec-truncatedreg}
+
+```{r}
+#| label: setup-truncatedreg
+source("R/setup.R")
+source("examples/truncatedreg.R")
+d_tr <- bundled("sim_truncated")
+ex_tr <- example_truncatedreg(d_tr)
+tr <- ex_tr$truncated$results
+fit_r <- tr$modelFit$asDF
+os_r <- tr$outcomeSummary$asDF
+co_r <- tr$coefs$asDF
+sc_r <- tr$scale$asDF
+mxb_r <- tr$meXb$asDF
+me_r <- tr$meE$asDF
+mpr_r <- tr$mePr$asDF
+cmp_r <- tr$meCompare$asDF
+pm_r <- tr$predMargins$asDF
+lk_r <- tr$linkTest$asDF
+r_ <- function(df, term) which(df$term == term)
+# The predictive margins of f1's levels on the probability of being in the
+# sample, in the order of f1's levels
+pm_pr <- pm_r[startsWith(pm_r$eq, "Pr("), ]
+# The margins plot of x1 on the mean in the truncated population: 50 points
+# of x1's range, and the slope of the curve over its first and last steps
+mp_r <- ex_tr$margins$results$mpTable$asDF
+mp_n <- nrow(mp_r)
+mp_slope <- function(i) (mp_r$est[i + 1] - mp_r$est[i]) / (mp_r$x[i + 1] - mp_r$x[i])
+mp_lo <- mp_slope(1)
+mp_hi <- mp_slope(mp_n - 1)
+# The slots of the shared text (options/shared.yaml) for Truncated Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  model_note = "with the dependent variable's name and the truncation limits",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Truncated Regression",
+  outcome = "the statistic chosen under **Statistic**",
+  prediction = "the statistic",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Truncated Regression the coefficient of a product describes how one variable's coefficient on the latent outcome changes with the other. How a statistic of the truncated population changes with one variable at different values of another is read from the conditional marginal effects.",
+  test_kind = "In Truncated Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors without weights, which compares the model with the model refitted without the tested coefficients, and otherwise a Wald $\\chi^2$ test with the standard errors chosen, as the footnote says. Its **df** is the number of coefficients tested.",
+  turning_note = "In Truncated Regression the linear predictor is the latent mean, so this is the value at which the latent mean peaks or bottoms out, the other predictors held fixed. The mean in the truncated population rises with the latent mean, so it turns at the same value.",
+  save_example = "**Linear prediction (assets_k)**",
+  cme_note = "",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$",
+  link_refit = ", and with the same truncation limits",
+  link_unavailable = "",
+  lim_ab = "the truncation limits",
+  lim_latent = "In Truncated Regression the latent outcome is the outcome in the whole population, below the truncation point as well as above it, although the units outside the limits are never sampled. These effects describe that whole population.",
+  lim_tests_note = "Truncated Regression has no test of these two assumptions: its Diagnostics section holds the link test only.",
+  me_list = "three statistics, **Latent mean, E(y\\*)**, **Mean in the truncated population, E(y | a < y < b)** and **Probability of being in the sample, Pr(a < y\\* < b)**",
+  e_label = "**Mean in the truncated population, E(y | a < y < b)**",
+  e_reading = "In Truncated Regression this is the mean among units like those sampled, as the table's footnote says, the population that the data describe. The effect answers the question: among units inside the truncation limits, how does the mean outcome differ between units one unit apart in the covariate?",
+  pr_label = "**Probability of being in the sample, Pr(a < y\\* < b)**",
+  pr_reading = "In Truncated Regression this is the probability that a unit of the whole population falls inside the truncation limits and so could be in the sample, as the table's footnote says.",
+  me_title_example = "**Marginal Effects on the Mean in the Truncated Population, E(assets_k | assets_k > 250)**",
+  compare_cols = "**Latent mean**, **E(y | a < y < b)** and **Pr(a < y\\* < b)**",
+  compare_where = "in the sample",
+  coef_reading = "A coefficient is a difference in the latent mean, $E(y_i^*)$, in the whole population, the units below the truncation point included: a covariate's estimate is the difference in the population's mean outcome between units one unit apart in that covariate, and a factor level's the difference from the reference level, holding the other predictors fixed, as the model footnote says. It is not a difference among the units the data hold, which the Marginal Effects section gives as the mean in the truncated population.",
+  fit_extra = "In Truncated Regression the model with the intercept only is itself a truncated model, and it can have no maximum, or one too close to $\\sigma \\to \\infty$ to fit precisely, even when the full model has one; the likelihood-ratio test's cells are then blank, with a footnote that says why. Its footnotes define AIC and BIC and name the test.",
+  stat_choices = "**Latent mean**, **Mean in the truncated population** or **Probability of being in the sample**"
+))
+```
+
+Truncated Regression models an outcome observed only inside limits, when the units beyond them are missing from the data altogether: the assets of a firm's clients when the firm accepts no client below a minimum, the earnings of people sampled only if they earn above a threshold, or the scores of applicants admitted on that score. Unlike censored data, no row records the limit: the data simply stop there. The analysis fits the truncated normal regression model by maximum likelihood, with a lower truncation limit, an upper one or both, model-based standard errors by default, robust or cluster-robust ones, and optional probability weights. It reports the coefficients of the outcome in the whole population, the scale of its error, a summary of the outcome, and marginal effects on three statistics.
+
+*This chapter explains every option, table and plot of Truncated Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-truncatedreg
+#| results: asis
+rm_quickstart("truncatedreg")
+```
+
+## The model {#sec-truncatedreg-model}
+
+The model writes the outcome in the whole population as a **latent outcome** $y_i^*$, a linear function of the predictors plus a normal error, and a unit is in the sample only if its latent outcome lies between the truncation limits $a$ and $b$:
+
+[$$
+y_i^* = x_i^{\top}\beta + \varepsilon_i, \quad \varepsilon_i \sim N(0, \sigma^2), \qquad
+\text{unit } i \text{ is in the sample only if } a < y_i^* < b, \text{ and then } y_i = y_i^*,
+$$]{alt="y star sub i equals x sub i transpose beta plus epsilon sub i, with epsilon sub i normal with mean 0 and variance sigma squared; unit i is in the sample only if y star sub i lies strictly between a and b, and then y sub i equals y star sub i."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, and $\sigma$ is the standard deviation of the latent error. With a lower limit only, $b$ is infinite, and with an upper limit only, $a$ is minus infinity. Every row's value is seen, but the sample holds only the units inside the limits, so among them the outcome follows a normal distribution cut off at the limits.
+
+The estimates of $\beta$ and $\sigma$ maximize the log likelihood of that cut-off distribution: each row contributes the normal density of its value, divided by $P_i = \Phi((b - x_i^{\top}\beta)/\sigma) - \Phi((a - x_i^{\top}\beta)/\sigma)$, the probability that a unit with its predictors is inside the limits. Dividing by $P_i$ accounts for the units that were never sampled. Before fitting, the analysis checks whether the maximum exists: when the values are more spread out than a truncated normal distribution allows, the likelihood keeps rising as $\sigma$ grows without bound, and the analysis stops with a message (@sec-truncatedreg-messages).
+
+A coefficient is a difference in the latent mean, $E(y_i^*) = x_i^{\top}\beta$, in the whole population. Among the units sampled, the mean responds less, because the truncation removes the lower values from the bottom of the distribution, or the higher ones from the top. So the analysis offers three statistics: the latent mean, in the whole population; the **mean in the truncated population**, among units like those sampled; and the **probability of being in the sample** (@sec-truncatedreg-marginal).
+
+**When to use it.** Truncated Regression suits a continuous outcome whose sample was selected on the outcome itself, at a known limit, so that the units beyond it are absent from the data. Other analyses in the Econometrics menu suit neighboring outcomes: Tobit Regression an outcome recorded at a limit when it lies beyond it, with those rows kept in the data; Interval Regression an outcome known only to lie between bounds; and Linear Regression a continuous outcome sampled without regard to its value.
+
+## Its assumptions {#sec-truncatedreg-assumptions}
+
+- **The latent mean is linear in the terms:** $E(y_i^* \mid x_i) = x_i^{\top}\beta$. Products, squares and transformed covariates (@sec-truncatedreg-model-section) relax the straight-line form. The link test (@sec-truncatedreg-diagnostics) checks the form in a general way.
+- **The latent error is normal, with a constant variance:** the estimates use the normal distribution to account for the units never sampled, so unlike in Linear Regression they are inconsistent when the error is not normal or its variance changes with the predictors. Robust standard errors do not repair either failure (@sec-truncatedreg-se), and Truncated Regression offers no test of them.
+- **The truncation limits are known and the same for every unit,** and the sample was selected on the outcome at those limits alone. When the units beyond the limit are recorded at the limit instead, the data are censored, not truncated.
+- **Independent units, or independent clusters:** the model-based and robust standard errors assume independent rows, and clustered standard errors assume only that the clusters are independent.
+- **Enough of the population lies inside the limits:** the less of the distribution the sample covers, the more the estimates rest on the normal model's shape beyond the limits, and the more imprecise they are. A Notice warns when the fitted model puts on average less than 10% of the population inside the limits.
+
+As in every regression, the coefficients and marginal effects describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-truncatedreg-panel}
+
+```{r}
+#| label: shot-truncatedreg-panel
+#| results: asis
+rm_shot("truncatedreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, followed by the **Truncation Limits**, the standard errors, the confidence interval, the outcome summary and the scale, then the sections **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-truncatedreg-variables}
+
+<!-- cover: truncatedreg/option/dep truncatedreg/option/covs truncatedreg/option/factors truncatedreg/option/cluster truncatedreg/option/weights -->
+**Dependent Variable** holds the outcome, a numeric variable whose every value lies strictly between the truncation limits, and the analysis waits until one is given. A value at or beyond a limit stops the analysis with a message that gives how many values lie there, since a truncated sample cannot contain them: if such values were recorded at the limit, the data are censored, and Tobit Regression is the model for them. An outcome that takes a single value stops the analysis too, since it has no truncated normal fit. A Nominal or Ordinal variable with numeric values is accepted, and a Notice says that its numeric codes were used as the outcome.
+
+```{r}
+#| label: truncatedreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-truncatedreg-model-section}
+
+<!-- cover: truncatedreg/option/modelTerms truncatedreg/option/transforms -->
+```{r}
+#| label: truncatedreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### The truncation limits {#sec-truncatedreg-limits}
+
+<!-- cover: truncatedreg/option/lowerOn truncatedreg/option/lower truncatedreg/option/upperOn truncatedreg/option/upper -->
+Under **Truncation Limits**, **Lower truncation limit**, ticked when the analysis opens, truncates the sample below the value in its **Lower value** box, 0 by default, and **Upper truncation limit**, unticked when the analysis opens, truncates it above the value in **Upper value**, 1 until changed. Each number box is used only while its checkbox is ticked, and either limit, or both, may be set. A limit must be the value at which units were selected into the sample, such as the firm's minimum of 250 thousand dollars of assets. With neither limit ticked, nothing is truncated, and the analysis stops with a message: the model is then Linear Regression. A lower limit at or above the upper limit stops it too. The Outcome Summary's footnote restates the limits as the condition that every unit in the sample meets.
+
+### Standard errors {#sec-truncatedreg-se}
+
+<!-- cover: truncatedreg/option/seType -->
+```{r}
+#| label: truncatedreg-sh-se
+#| results: asis
+sh("se-common")
+sh("lim-se")
+```
+
+@sec-se-weights compares the choices across the analyses.
+
+### Confidence interval, outcome summary and scale {#sec-truncatedreg-ci}
+
+<!-- cover: truncatedreg/option/ci truncatedreg/option/ciWidth truncatedreg/option/outcomeSummary truncatedreg/option/scale -->
+```{r}
+#| label: truncatedreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Outcome summary**, ticked when the analysis opens, adds the **Outcome Summary** table: the number of rows, the mean, the standard deviation, the minimum and the maximum of the outcome among the rows used (@sec-truncatedreg-results-main). Unticking it hides the table without changing anything else.
+
+```{r}
+#| label: truncatedreg-sh-scale
+#| results: asis
+sh("lim-scale")
+```
+
+### Marginal Effects {#sec-truncatedreg-marginal}
+
+<!-- cover: truncatedreg/option/meXb truncatedreg/option/meE truncatedreg/option/mePr truncatedreg/option/meType truncatedreg/option/predMargins truncatedreg/option/cme truncatedreg/option/cmeFocal truncatedreg/option/cmeModerator truncatedreg/option/cmeValues truncatedreg/option/cmeDiff truncatedreg/option/turningPoints truncatedreg/option/eyex truncatedreg/option/dyex truncatedreg/option/eydx truncatedreg/option/elasAt -->
+```{r}
+#| label: truncatedreg-sh-marginal
+#| results: asis
+sh("lim-me-section")
+rm_shot("truncatedreg-marginal")
+rm_shot("truncatedreg-marginal-results")
+sh("lim-me-xb")
+sh("lim-me-e")
+sh("lim-me-pr")
+```
+
+The three statistics answer different questions about one model. The latent mean describes the whole population, the units the firm never sees included. The mean in the truncated population describes the units like those in the data, and its effects are what a comparison among sampled units would find on average. The probability of being in the sample describes how the chance of passing the limit differs with the predictors. Truncated Regression has no observed mean, the outcome counted at a limit when it lies beyond it, since no unit is recorded at a limit.
+
+```{r}
+#| label: truncatedreg-sh-marginal2
+#| results: asis
+sh("lim-pm")
+sh("cme")
+sh("lim-cme-scale")
+sh("turning")
+sh("lim-elasticities")
+```
+
+### Diagnostics {#sec-truncatedreg-diagnostics}
+
+<!-- cover: truncatedreg/option/linkTest -->
+The **Diagnostics** section, closed when the analysis opens, holds one test, off by default. Truncated Regression has no heteroskedasticity or normality test, unlike Tobit and Interval Regression, although its estimates rely on the same two assumptions.
+
+```{r}
+#| label: truncatedreg-sh-diag
+#| results: asis
+sh("link-test")
+```
+
+### Tests {#sec-truncatedreg-tests}
+
+<!-- cover: truncatedreg/option/termTests truncatedreg/option/varTests -->
+```{r}
+#| label: truncatedreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-truncatedreg-plots}
+
+<!-- cover: truncatedreg/option/marginsPlot truncatedreg/option/mpVar truncatedreg/option/mpLines truncatedreg/option/mpLineValues truncatedreg/option/mpAt truncatedreg/option/mpStat truncatedreg/option/mpRange truncatedreg/option/mpMin truncatedreg/option/mpMax truncatedreg/option/mpBand truncatedreg/option/mpRug truncatedreg/option/mpTable truncatedreg/option/mpOpen truncatedreg/option/effectPlot truncatedreg/option/epStat truncatedreg/option/epRange truncatedreg/option/epMin truncatedreg/option/epMax truncatedreg/option/epBand truncatedreg/option/epTable truncatedreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: truncatedreg-sh-plots
+#| results: asis
+sh("margins-plot")
+sh("lim-plot-stat")
+rm_shot("truncatedreg-margins-plot")
+```
+
+On the latent mean, the margins plot is a straight line in a model of main effects only. On the mean in the truncated population it bends, since the truncation removes more of the distribution where the latent mean is close to the limit. For the worked example's model (@sec-truncatedreg-example), the margins plot of `x1` on the mean in the truncated population rises from `r jmv(mp_r$est[1], digits = 1)` thousand dollars at the smallest `x1`, `r jmv(mp_r$x[1], digits = 2)`, to `r jmv(mp_r$est[mp_n], digits = 1)` at the largest, `r jmv(mp_r$x[mp_n], digits = 2)`. Its slope grows from about `r jmv(mp_lo, digits = 1)` thousand dollars per unit of `x1` at the left end, where the latent mean lies near or below the limit and the clients sampled are those just above it, to `r jmv(mp_hi, digits = 1)` at the right end, still below the coefficient of `x1`, `r jmv(co_r$est, r_(co_r, "x1"), digits = 1)`.
+
+```{r}
+#| label: truncatedreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+### Save {#sec-truncatedreg-save}
+
+<!-- cover: truncatedreg/option/xbOV -->
+```{r}
+#| label: truncatedreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Truncated Regression has one such option. **Linear prediction** writes each row's latent mean, $x_i^{\top}\hat\beta$, the mean of the outcome in the whole population at the row's predictors, as the column's description says. It is not the mean among units like those sampled, and it can lie outside the truncation limits.
+
+## The results {#sec-truncatedreg-results}
+
+```{r}
+#| label: shot-truncatedreg-results
+#| results: asis
+rm_shot("truncatedreg-results")
+```
+
+### Model Fit, Outcome Summary, Coefficients and Scale {#sec-truncatedreg-results-main}
+
+<!-- cover: truncatedreg/table/modelFit truncatedreg/table/outcomeSummary truncatedreg/table/coefs truncatedreg/table/scale -->
+```{r}
+#| label: truncatedreg-sh-tbl-fit
+#| results: asis
+sh("tbl-lim-fit")
+```
+
+**Outcome Summary** has one row, for the rows used, with **N**, the **Mean**, the **SD**, the **Minimum** and the **Maximum** of the outcome; with probability weights it gains a second row, **Weighted**, and a first column that labels the two rows **Rows used** and **Weighted**. In the weighted row N, Minimum and Maximum are blank, since they are not weighted, as a footnote says. Its first footnote states the truncation as the condition every unit in the sample meets, such as "assets_k > 250 (no upper limit)", and that units outside the limits are not in the data. The table describes the sample, which is not the population the coefficients describe: its mean is higher than the population's when the truncation is below, and its standard deviation smaller than the population's, since the truncation removes one tail. That standard deviation is not comparable with $\sigma$, the spread among units with the same predictors: it also includes the spread of the predictors. A minimum just above a lower limit is what truncation at that limit looks like.
+
+```{r}
+#| label: truncatedreg-sh-tbl-coefs
+#| results: asis
+sh("tbl-lim-coefs")
+sh("tbl-lim-scale")
+```
+
+### Marginal effects and elasticities {#sec-truncatedreg-results-me}
+
+<!-- cover: truncatedreg/table/meXb truncatedreg/table/meE truncatedreg/table/mePr truncatedreg/table/meCompare truncatedreg/table/predMargins truncatedreg/table/cme truncatedreg/table/cmeDiff truncatedreg/table/turningPoints truncatedreg/table/elXb truncatedreg/table/elE truncatedreg/table/elPr -->
+Each table appears when its option is ticked, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: truncatedreg-sh-tbl-me
+#| results: asis
+sh("tbl-lim-me")
+sh("tbl-lim-compare")
+sh("tbl-lim-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-lim-elasticities")
+```
+
+### Tests {#sec-truncatedreg-results-tests}
+
+<!-- cover: truncatedreg/table/termTests truncatedreg/table/varTests -->
+```{r}
+#| label: truncatedreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-truncatedreg-results-diag}
+
+<!-- cover: truncatedreg/table/linkTest -->
+```{r}
+#| label: truncatedreg-sh-tbl-diag
+#| results: asis
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-truncatedreg-results-plots}
+
+<!-- cover: truncatedreg/plot/marginsPlot truncatedreg/table/mpTable truncatedreg/plot/effectPlot truncatedreg/table/epTable -->
+```{r}
+#| label: truncatedreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-truncatedreg-example}
+
+The bundled **Simulated advisory clients** hold, for `r count(fit_r$n)` clients of an advisory firm, their investable assets in thousands of dollars, `assets_k`, the predictors `x1`, `x2` and the income factor `f1`, a cluster identifier and a weight. The firm accepts no client with assets below 250 thousand dollars, so the data were simulated from a population in which about a third of households lie below that minimum and never appear. The example fits `assets_k` on `x1`, `x2` and `f1` with the lower truncation limit at 250, the default model-based standard errors, the three marginal effects averaged over the rows, the predictive margins and the link test. The outcome summary and the scale are on by default. As jamovi's syntax mode writes it:
+
+```{r}
+#| label: truncatedreg-call
+#| results: asis
+rm_code(ex_tr$truncated$source)
+```
+
+```{r}
+#| label: truncatedreg-tables
+#| results: asis
+rm_table(data.frame(N = as.character(fit_r$n), `Log likelihood` = jmv(fit_r$ll), AIC = jmv(fit_r$aic), BIC = jmv(fit_r$bic),
+                    `LR χ²` = jmv(fit_r$chi2), df = as.character(fit_r$df), p = pval(fit_r$p), check.names = FALSE), "Model Fit")
+rm_table(data.frame(N = as.character(os_r$n), Mean = jmv(os_r$mean), SD = jmv(os_r$sd),
+                    Minimum = jmv(os_r$min), Maximum = jmv(os_r$max), check.names = FALSE), "Outcome Summary")
+rm_table(rm_coef_cells(co_r, stat = "z"), "Coefficients")
+rm_table(data.frame(Parameter = sc_r$param, Estimate = jmv_col(sc_r$est), SE = jmv_col(sc_r$se), Lower = jmv_col(sc_r$lower),
+                    Upper = jmv_col(sc_r$upper), check.names = FALSE), "Scale")
+```
+
+The Outcome Summary shows a sample whose smallest value, `r jmv(os_r$min)`, sits just above the limit, with a mean of `r jmv(os_r$mean)` and a standard deviation of `r jmv(os_r$sd)` thousand dollars. The likelihood-ratio test of the four slopes, $\chi^2 =$ `r jmv(fit_r$chi2)` on `r fit_r$df` degrees of freedom with p `r peq(fit_r$p)`, shows that the predictors are jointly associated with the latent assets.
+
+The coefficient of `x1`, `r jmv(co_r$est, r_(co_r, "x1"))`, says that in the whole population of households, those one unit apart in `x1`, with the same `x2` and income group, differ by about `r jmv(co_r$est, r_(co_r, "x1"), digits = 1)` thousand dollars in mean assets, the households below the firm's minimum included. The scale, $\sigma =$ `r jmv(sc_r$est, 2)`, is the standard deviation of assets among households with the same predictors in that whole population, a different quantity from the sample's standard deviation of `r jmv(os_r$sd)`, which mixes the spread of the predictors with that of the error and is narrowed by the truncation.
+
+**The three marginal effects.**
+
+```{r}
+#| label: truncatedreg-tables-me
+#| results: asis
+rm_table(rm_coef_cells(me_r, stat = "z", est = "Effect"), "Marginal Effects on the Mean in the Truncated Population, E(assets_k | assets_k > 250)")
+rm_table(data.frame(Term = cmp_r$term, `Latent mean` = jmv_col(cmp_r$xb), `E(y | a < y < b)` = jmv_col(cmp_r$e),
+                    `Pr(a < y* < b)` = jmv_col(cmp_r$pr), check.names = FALSE), "Comparison of Marginal Effects")
+rm_table(cbind(data.frame(Term = pm_r$term, Scale = pm_r$eq, check.names = FALSE),
+               rm_coef_cells(transform(pm_r, z = stat), stat = "z", est = "Predicted value")[, -1]),
+         "Predictive Margins", left = 2)
+```
+
+Among clients like those in the data, with assets above 250, the mean differs by `r jmv(cmp_r$e, r_(cmp_r, "x1"))` thousand dollars per unit of `x1`, less than half the coefficient: within the sample, part of the population's difference is hidden, because the households that would fall below the minimum are missing from the data. The probability of being in the sample, of a household's assets lying above 250, differs by `r jmv(cmp_r$pr, r_(cmp_r, "x1"))` per unit of `x1`, about `r jmv(100 * cmp_r$pr[r_(cmp_r, "x1")], digits = 1)` percentage points. The predictive margins of that probability, at each income level with the other predictors as in the data, rise from `r jmv(pm_pr$est, 1, digits = 3)` for low income to `r jmv(pm_pr$est, 3, digits = 3)` for high income, and the difference between the middle and the low level, `r jmv(pm_pr$est[2] - pm_pr$est[1], digits = 3)`, is the middle level's marginal effect on that probability. The comparison table's three columns answer three questions: for the population of households, the latent mean; for the firm's clients, the mean in the truncated population; for which households have assets above the minimum, the probability. All of them are associations in these data, not the effects of changing `x1` or income.
+
+In the link test the square of the linear predictor has a coefficient of `r jmv(lk_r$est, 2)` with p `r peq(lk_r$p[2])`: the test finds no sign of a missing term or a wrong form, which does not show that the form is right.
+
+```{r}
+#| label: check-truncatedreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for this model (lower
+# truncation limit 250, model-based SEs), its marginal effects averaged over
+# the rows and its link test. Terms _cons, x1, x2, 2.f1, 3.f1
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+ref <- rm_reference("r_limreg_truncated_lower_oim.rds")
+f <- ref$fit
+mg <- function(s) ref$margins[[paste0(s, "_ame")]]$est
+stopifnot(ref$model == "truncated", ref$case == "lower_oim", ref$limits[["lower"]] == 250, is.na(ref$limits[["upper"]]),
+          rm_same(co_r$est, by(ref$coef, key[co_r$term], "b")), rm_same(co_r$se, by(ref$coef, key[co_r$term], "se")),
+          fit_r$n == f[["N"]], rm_same(fit_r$ll, f[["ll"]]), rm_same(fit_r$chi2, f[["test_chi2"]]), fit_r$df == f[["test_df"]],
+          rm_same(fit_r$aic, f[["aic"]]), rm_same(fit_r$bic, f[["bic"]]),
+          os_r$n == ref$summary[["N"]], rm_same(os_r$mean, ref$summary[["mean"]]), rm_same(os_r$sd, ref$summary[["sd"]]),
+          rm_same(os_r$min, ref$summary[["min"]]), rm_same(os_r$max, ref$summary[["max"]]),
+          rm_same(sc_r$est[2], ref$scale[["b"]]), rm_same(sc_r$se[2], ref$scale[["se"]]),
+          rm_same(mxb_r$est, by(mg("xb"), key[mxb_r$term], "b")),
+          rm_same(me_r$est, by(mg("e"), key[me_r$term], "b")), rm_same(me_r$se, by(mg("e"), key[me_r$term], "se")),
+          rm_same(mpr_r$est, by(mg("pr"), key[mpr_r$term], "b")), rm_same(mpr_r$se, by(mg("pr"), key[mpr_r$term], "se")))
+lk <- rm_reference("r_diag_linktest.rds")
+lq <- function(term, q) lk$value[lk$model == "truncated" & lk$case == "oim" & lk$term == term & lk$quantity == q]
+stopifnot(rm_same(lk_r$est, c(lq("_hat", "b"), lq("_hatsq", "b"))), rm_same(lk_r$se, c(lq("_hat", "se"), lq("_hatsq", "se"))))
+# The readings' claims: the effect on the truncated mean is less than half
+# the coefficient; sigma exceeds the sample's SD; the minimum lies just above
+# 250; the margins of the probability rise across f1's levels, and the
+# difference between two of them is the level's marginal effect (no
+# reference holds the margins by level: they are checked by this identity
+# and by the references of the marginal effects); the margins plot is this
+# model's, 50 points over x1's range, rising, its slope growing and below
+# the coefficient
+stopifnot(abs(cmp_r$e[r_(cmp_r, "x1")]) < abs(cmp_r$xb[r_(cmp_r, "x1")]) / 2, sc_r$est[2] > os_r$sd,
+          os_r$min > 250, os_r$min < 251, nrow(pm_pr) == 3, all(diff(pm_pr$est) > 0),
+          rm_same(pm_pr$est[2] - pm_pr$est[1], mpr_r$est[r_(mpr_r, "f1: Middle income")]),
+          rm_same(pm_pr$est[3] - pm_pr$est[1], mpr_r$est[r_(mpr_r, "f1: High income")]),
+          identical(ex_tr$margins$results$coefs$asDF$est, co_r$est), mp_n == 50, rm_same(range(mp_r$x), range(d_tr$x1)),
+          all(diff(mp_r$est) > 0), mp_hi > mp_lo, mp_hi < co_r$est[r_(co_r, "x1")])
+```
+
+## Limitations {#sec-truncatedreg-limitations}
+
+```{r}
+#| label: truncatedreg-limits
+#| results: asis
+rm_limits("truncatedreg")
+```
+
+## Messages {#sec-truncatedreg-messages}
+
+Truncated Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: truncatedreg-messages-reject
+#| results: asis
+rm_messages(c("rejection limits_none", "rejection limits_order", "rejection dep_not_numeric", "rejection dep_constant",
+              "rejection dep_beyond_truncation", "rejection perfect_fit", "rejection truncated_no_maximum",
+              "rejection maximum_near_boundary", "rejection information_singular", "rejection not_converged",
+              "rejection cluster_missing", "rejection too_few_clusters", "rejection weights_se_not_allowed",
+              "rejection no_rows", "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "truncatedreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: truncatedreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note factor_single_level", "note levels_absent", "note reference_changed",
+              "note collinear_omitted", "note hierarchy", "note term_variable_missing", "note cell_empty",
+              "note heavy_truncation", "note ll0_no_maximum", "note ll0_not_converged", "note few_clusters",
+              "note no_slopes", "note wald_unavailable_rank"), "truncatedreg")
+```
+
+**Notices and footnotes of the marginal effects, tests and elasticities:**
+
+```{r}
+#| label: truncatedreg-messages-me
+#| results: asis
+rm_messages(c("note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note term_test_unavailable",
+              "note wald_rank", "note elas_factors", "note elas_domain"), "truncatedreg")
+```
+
+**Footnotes of the link test:**
+
+```{r}
+#| label: truncatedreg-messages-diag
+#| results: asis
+rm_messages(c("note link_fit_failed", "note diag_no_regressors"), "truncatedreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: truncatedreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "truncatedreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a dependent variable set to Nominal or Ordinal was read through its numeric codes; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that predictive margins need a statistic ticked under Marginal Effects; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

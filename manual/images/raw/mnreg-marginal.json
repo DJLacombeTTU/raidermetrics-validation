@@ -1,0 +1,47 @@
+{
+ "id": "mnreg-marginal",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:53:02Z",
+ "boxes": {
+  "section:Marginal Effects": {
+   "x": 30.8,
+   "y": 229.8,
+   "width": 538,
+   "height": 26
+  },
+  "control:Average marginal effects": {
+   "x": 30.8,
+   "y": 265.8,
+   "width": 162.6,
+   "height": 18
+  },
+  "box:Focal variable": {
+   "x": 326.8,
+   "y": 382.9,
+   "width": 242,
+   "height": 27
+  },
+  "box:Moderator": {
+   "x": 326.8,
+   "y": 437,
+   "width": 242,
+   "height": 27
+  },
+  "control:Elasticity (ey/ex)": {
+   "x": 45.8,
+   "y": 698.2,
+   "width": 113.2,
+   "height": 18
+  }
+ }
+}

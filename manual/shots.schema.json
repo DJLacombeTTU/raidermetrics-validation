@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shots.schema.json",
+  "title": "The raidermetrics manual's screenshot list (shots.yaml)",
+  "description": "MANUAL_SPEC.md, Section 3.4 (MD-11). The boxes file each shot's driver run writes, images/raw/<id>.json, is described under $defs.boxesFile.",
+  "type": "object",
+  "required": ["version", "jamovi", "shots"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "jamovi": { "type": "string", "const": "2.7.41" },
+    "clean": { "type": "boolean" },
+    "shots": { "type": "array", "items": { "$ref": "#/$defs/shot" } }
+  },
+  "$defs": {
+    "shot": {
+      "type": "object",
+      "required": ["id", "chapter", "analysis", "steps", "caption", "alt", "markers"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "chapter": { "type": "string", "pattern": "^(chapters|quick)/.+\\.qmd$" },
+        "data": { "type": "string", "pattern": "^sim_[a-z_]+$" },
+        "analysis": {
+          "enum": ["ols", "binreg", "ordreg", "mnreg", "fracreg", "poissonreg", "nbreg",
+                   "tobitreg", "truncatedreg", "intreg", "panelreg", "none"]
+        },
+        "steps": { "type": "array", "items": { "type": "object", "minProperties": 1, "maxProperties": 1 } },
+        "sections": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "scroll": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pane"],
+            "additionalProperties": false,
+            "properties": {
+              "pane": { "enum": ["results", "options", "data"] },
+              "to": { "type": "string", "minLength": 1 },
+              "offset": { "type": "number" }
+            }
+          }
+        },
+        "keep_hover": { "type": "boolean" },
+        "keep_focus": { "type": "boolean" },
+        "keep_selection": { "type": "boolean" },
+        "window_height": { "enum": [800, 860] },
+        "error_expected": { "type": "boolean" },
+        "caption": { "type": "string", "minLength": 1 },
+        "alt": { "type": "string", "minLength": 20 },
+        "markers": { "type": "array", "items": { "$ref": "#/$defs/marker" } },
+        "crop": {
+          "type": "object",
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number", "minimum": 0 },
+            "y": { "type": "number", "minimum": 0 },
+            "width": { "type": "number", "exclusiveMinimum": 0 },
+            "height": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    },
+    "marker": {
+      "type": "object",
+      "required": ["label"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "selector": { "type": "string", "minLength": 1 },
+        "anchor": {
+          "enum": ["center", "left", "right", "top", "bottom",
+                   "top-left", "top-right", "bottom-left", "bottom-right"]
+        },
+        "dx": { "type": "number" },
+        "dy": { "type": "number" },
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "oneOf": [
+        { "required": ["selector"], "not": { "anyOf": [{ "required": ["x"] }, { "required": ["y"] }] } },
+        { "required": ["x", "y"], "not": { "required": ["selector"] } }
+      ]
+    },
+    "boxesFile": {
+      "description": "images/raw/<id>.json, written by the screenshot driver (uitest/manual_shots.mjs): the window's size in CSS pixels, the PNG's size in device pixels and the display scale, and, for each marker's selector, the element's bounding box read from the page, in CSS pixels.",
+      "type": "object",
+      "required": ["id", "size", "boxes"],
+      "properties": {
+        "id": { "type": "string" },
+        "size": {
+          "type": "object",
+          "required": ["width", "height"],
+          "properties": { "width": { "type": "integer" }, "height": { "type": "integer" } }
+        },
+        "boxes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["x", "y", "width", "height"],
+            "properties": {
+              "x": { "type": "number" }, "y": { "type": "number" },
+              "width": { "type": "number" }, "height": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

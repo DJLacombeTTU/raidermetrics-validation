@@ -1,0 +1,29 @@
+{
+ "id": "first-library",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:34:44Z",
+ "boxes": {
+  "main-text:Data Library": {
+   "x": 30,
+   "y": 252.4,
+   "width": 220,
+   "height": 34
+  },
+  "main:.silky-bs-fslist-item[data-name=\"Simulated OLS data\"]": {
+   "x": 270,
+   "y": 92,
+   "width": 460,
+   "height": 48
+  }
+ }
+}

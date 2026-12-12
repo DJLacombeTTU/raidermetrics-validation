@@ -1,0 +1,41 @@
+# How to cite {#sec-cite}
+
+{{< include /fragments/cite-setup.qmd >}}
+
+{{< include /fragments/cite-intro.qmd >}}
+
+## The module {#sec-cite-module}
+
+{{< include /fragments/cite-module.qmd >}}
+
+## The DOI {#sec-cite-doi}
+
+{{< include /fragments/cite-doi.qmd >}}
+
+## The Reference Manual {#sec-cite-manual}
+
+To cite this Reference Manual rather than the module, cite its edition, since each edition documents one version of the module and is rebuilt at each release:
+
+> `r rm_apa_authors(ct$authors)` (`r ct$year`). *raidermetrics Reference Manual* (Version `r rm_edition`). `r manual_url`
+
+```{r}
+#| label: cite-bibtex-manual
+#| results: asis
+rm_code(lang = "", c(sprintf("@manual{%s,", sub("raidermetrics$", "manual", bib_key)),
+          sprintf("  author  = {%s},", rm_bib_authors(ct$authors)),
+          "  title   = {raidermetrics Reference Manual},",
+          sprintf("  version = {%s},", rm_edition),
+          sprintf("  year    = {%s},", ct$year),
+          sprintf("  url     = {%s}", manual_url),
+          "}"))
+```
+
+The web book shows the current edition, and each edition's PDF is attached to the module's release of the same version on the Releases page, so an older edition stays available for citation.
+
+```{r}
+#| label: cite-check
+# The citation's fields come from the repository's files, and the edition is
+# the module's version (setup.R stops the render otherwise)
+stopifnot(identical(ct$version, rm_edition), length(ct$authors) >= 1, nzchar(ct$authors[[1]]$family),
+          grepl("^https://github.com/", ct$url), grepl("^\\d{4}$", ct$year))
+```

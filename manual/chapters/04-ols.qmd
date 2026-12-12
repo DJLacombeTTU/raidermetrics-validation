@@ -1,0 +1,497 @@
+# Linear Regression (Robust SE) {#sec-ols}
+
+```{r}
+#| label: setup-ols
+source("R/setup.R")
+source("examples/ols.R")
+d_ols <- bundled("sim_ols")
+ex_ols <- example_ols(d_ols)
+fit_h <- ex_ols$hc1$results$modelFit$asDF
+co_h <- ex_ols$hc1$results$coefs$asDF
+fit_c <- ex_ols$cluster$results$modelFit$asDF
+co_c <- ex_ols$cluster$results$coefs$asDF
+fit_w <- ex_ols$weights$results$modelFit$asDF
+co_w <- ex_ols$weights$results$coefs$asDF
+note_of <- function(table, name) table$notes[[name]]$note
+r_ <- function(df, term) which(df$term == term)
+# The slots of the shared text (options/shared.yaml) for Linear Regression
+sh_ols <- list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "Their footnotes name the standard errors and say what each effect is: an effect on the expected value of $y$ (of $\\ln(y)$ or $\\text{asinh}(y)$ under an outcome transformation), for a covariate its average derivative or its derivative at the means, for a factor level the change from the reference level, with delta-method standard errors; Marginal Effects at the Means adds that it is evaluated at the means of the covariates and the proportions of each factor level. In a model of main effects only each effect equals the coefficient. With products, squares or transformed covariates, a footnote of Average Marginal Effects says that a covariate's effect includes every term containing it, and one of Marginal Effects at the Means says how such terms are evaluated at the means.",
+  analysis = "Linear Regression",
+  outcome = "the expected value of the dependent variable (of $\\ln(y)$ or $\\text{asinh}(y)$ under an outcome transformation)",
+  prediction = "the prediction",
+  effect_units = "An effect is in the units of the dependent variable, or of its log or inverse hyperbolic sine under an outcome transformation: an effect of 0.5 is a prediction higher by 0.5 units of $y$ per unit of the covariate, or, for a factor level, than at the reference level.",
+  stat = "$t$",
+  test_stat = "$F$",
+  ci_basis = "from the $t$ distribution with the residual degrees of freedom, $n - k$, or $G - 1$ with clustered standard errors",
+  ame_default = "off by default",
+  pm_label = "Predictive margins",
+  cluster_choice = "**Clustered (CR1)**",
+  weights_label = "**Probability Weights (HC1 or CR1 only)**",
+  weights_allowed = "**Robust (HC1)** and **Clustered (CR1)**",
+  weights_refused = "**Classical** or **Robust (HC3)**",
+  terms_note = "In Linear Regression the coefficient of a product of two covariates is the change in one covariate's slope for a one-unit difference in the other.",
+  test_kind = "In Linear Regression each is a Wald $F$ test with the standard errors chosen, with **df**, the number of coefficients tested, and **df2**, the residual degrees of freedom ($n - k$, or $G - 1$ with clustered standard errors). With classical standard errors it equals the usual $F$ test that compares the model with the model without the tested terms.",
+  turning_note = "In Linear Regression the linear predictor is the prediction itself, so this is the value of the covariate at which the expected outcome peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Predicted values (y)**",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  pm_columns = "the **Predicted value**, its **SE**, $t$, **p** and the interval.",
+  cme_note = "When the focal covariate and the moderator are linked only by their product, untransformed, each difference equals the product's coefficient times the distance between the two moderator values. Without a product that contains both variables, the focal variable's effect is the same at every value of the moderator: each difference is exactly 0, with an SE of 0, and its test statistic and **p** are blank, with a footnote that says why."
+)
+sh <- rm_shared_for(sh_ols)
+```
+
+Linear Regression estimates a linear model of a continuous outcome by ordinary least squares, with classical, heteroskedasticity-robust or cluster-robust standard errors and optional probability weights. Its name in the menu, **Linear Regression (Robust SE)**, names what sets its defaults apart: its standard errors are robust ones unless another choice is made.
+
+*This chapter explains every option, table and plot of Linear Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-ols
+#| results: asis
+rm_quickstart("ols")
+```
+
+## The model {#sec-ols-model}
+
+The model writes the outcome of row $i$ as a linear function of its predictors plus an error:
+
+[$$
+y_i = x_i^{\top}\beta + u_i ,
+$$]{alt="y sub i equals x sub i transpose beta plus u sub i."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, and $\beta$ holds their coefficients. Ordinary least squares chooses the estimates $\hat\beta$ that make the sum of the squared residuals, $\sum_i (y_i - x_i^{\top}\hat\beta)^2$, as small as possible. With probability weights it minimizes the weighted sum instead.
+
+**When to use it.** Linear Regression suits an outcome measured on a continuous scale, such as income, a test score or a share of savings, when the aim is to describe how its mean differs with the predictors. Its coefficients are differences in the mean outcome: a covariate's coefficient is the difference in the mean of $y$ between rows one unit apart in that covariate, holding the other predictors fixed. Other analyses in the Econometrics menu suit other outcomes: Binary Regression an outcome with two categories, Poisson Regression a count or any outcome that is zero or positive, Tobit Regression an outcome piled up at a limit. With **Outcome transformation**, the model can also be fitted to $\ln(y)$ or to the inverse hyperbolic sine of $y$ (@sec-ols-transform).
+
+## Its assumptions {#sec-ols-assumptions}
+
+- **The mean is linear in the terms:** the errors have mean zero given the predictors, $E(u_i \mid x_i) = 0$. This is what makes the coefficients describe the conditional mean of $y$. Products, squares and transformed covariates (@sec-ols-model-section) relax the straight-line form. The RESET test (@sec-ols-diagnostics) checks it in a general way.
+- **No exact collinearity:** no term is an exact linear combination of the others. A term that is one is dropped, with a Notice.
+- **Independent rows, or independent clusters:** robust standard errors assume that the rows are independent of each other. Clustered standard errors assume only that the clusters are.
+- **Constant variance, for classical standard errors only:** the classical standard errors assume that the error variance is the same for every row. The robust and clustered ones do not, which is why robust standard errors are the default.
+- **Normal errors are not required** for the estimates or, in samples of ordinary size, for the tests and intervals. With classical standard errors and normal errors of constant variance, the $t$ and $F$ tests are exact in any sample size.
+
+None of these assumptions turns a coefficient into the effect of changing a predictor. A causal reading needs a design that justifies it, such as random assignment, which the regression itself cannot supply.
+
+## The options panel {#sec-ols-panel}
+
+```{r}
+#| label: shot-ols-panel
+#| results: asis
+rm_shot("ols-panel")
+rm_shot("ols-panel-se")
+```
+
+The panel opens with the variable boxes, the **Outcome transformation** menu and the **Model** section, followed by the standard errors, the confidence interval and the residual plot, and the sections **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-ols-variables}
+
+<!-- cover: ols/option/dep ols/option/covs ols/option/factors ols/option/cluster ols/option/weights -->
+**Dependent Variable** holds the outcome, a numeric variable, and the analysis waits until one is given. The box refuses a Text variable; called from R, an outcome that is not numeric stops the analysis with a message. A Nominal or Ordinal variable with numeric values is accepted, and a Notice says that its numeric codes were used as the outcome.
+
+```{r}
+#| label: ols-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### Outcome transformation {#sec-ols-transform}
+
+<!-- cover: ols/option/depTransform -->
+```{r}
+#| label: ols-sh-transform
+#| results: asis
+sh("outcome-transform", transform_sec = "sec-ols-results-transform")
+```
+
+::: {.callout-warning}
+## Warning
+For an outcome with zeros, the effects estimated from the inverse hyperbolic sine, or from $\ln(y + 1)$, can be made almost any size by changing the units in which $y$ is measured: the Units Check table shows how far they move when $y$ is divided by 100. Poisson Regression with robust standard errors estimates proportional effects on the mean of any outcome that is zero or positive, without that dependence. @sec-terms explains the problem in more depth.
+:::
+
+### The Model section {#sec-ols-model-section}
+
+<!-- cover: ols/option/modelTerms ols/option/transforms -->
+```{r}
+#| label: ols-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Standard errors {#sec-ols-se}
+
+<!-- cover: ols/option/seType -->
+```{r}
+#| label: ols-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Linear Regression offers four choices:
+
+- **Classical:** $s^2 (X^{\top}X)^{-1}$, with $s^2$ the residual variance. It assumes errors of constant variance.
+- **Robust (HC1)**, the default: the heteroskedasticity-robust (sandwich) estimator, with each row's squared residual standing in for its own error variance, and the small-sample adjustment $n/(n - k)$, where $k$ is the number of coefficients. It assumes independent rows but allows the error variance to differ between them.
+- **Robust (HC3):** the sandwich estimator without HC1's $n/(n - k)$ adjustment, with each squared residual divided by $(1 - h_i)^2$, where $h_i$ is the row's leverage, which gives more weight to rows far from the others in their predictors. It tends to be more reliable than HC1 in small samples. A row with leverage 1, such as the only row in a factor level, leaves the HC3 standard errors blank, with a strong warning.
+- **Clustered (CR1):** the cluster-robust estimator, with the adjustment $\frac{G}{G - 1} \cdot \frac{n - 1}{n - k}$, where $G$ is the number of clusters. It needs the **Cluster Variable**. Its $t$ tests and the $F$ test use $G - 1$ degrees of freedom in the denominator, and the Model Fit table gains a Clusters column.
+
+The $t$ tests use $n - k$ degrees of freedom under the first three choices. Probability weights are allowed with Robust (HC1) and Clustered (CR1) only. @sec-se-weights compares the choices across the analyses.
+
+```{r}
+#| label: shot-ols-clustered
+#| results: asis
+rm_shot("ols-clustered")
+```
+
+### Confidence interval and the residual plot {#sec-ols-ci}
+
+<!-- cover: ols/option/ci ols/option/ciWidth ols/option/residPlot -->
+```{r}
+#| label: ols-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Residuals vs fitted plot**, off by default, draws each row's residual against its fitted value, with a dashed line at zero (@sec-ols-results-main). Under an outcome transformation the residuals are those of the model fitted, of $\ln(y)$ or $\text{asinh}(y)$.
+
+### Marginal Effects {#sec-ols-marginal}
+
+<!-- cover: ols/option/ame ols/option/mem ols/option/predMargins ols/option/cme ols/option/cmeFocal ols/option/cmeModerator ols/option/cmeValues ols/option/cmeDiff ols/option/turningPoints ols/option/eyex ols/option/dyex ols/option/eydx ols/option/elasAt -->
+```{r}
+#| label: ols-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("ols-marginal")
+rm_shot("ols-marginal-results")
+sh("ame")
+```
+
+In a model of main effects only, a covariate's average marginal effect in Linear Regression equals its coefficient, and so does its marginal effect at the means, since the slope is the same in every row. The effects differ from the coefficients once a covariate enters with a product, a square or a transformation.
+
+```{r}
+#| label: ols-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+sh("turning")
+sh("elasticities")
+```
+
+With **Log** or **IHS** under Outcome transformation, the elasticities table is not shown: a Notice says that the elasticities of the transformed outcome are in the Percentage Effects or Elasticities table instead. When some predictions are at or below 0, the two kinds that divide by the prediction, ey/ex and ey/dx, are not shown, and a footnote gives the number of such rows.
+
+### Diagnostics {#sec-ols-diagnostics}
+
+<!-- cover: ols/option/bpTest ols/option/bpVars ols/option/whiteTest ols/option/vif ols/option/reset ols/option/normTests -->
+The diagnostic tests describe the fitted model. They do not depend on the standard errors chosen. Each is off by default.
+
+- **Breusch–Pagan test:** whether the error variance changes with the fitted values, or, with **Breusch–Pagan variables** set to **Predictors**, with the predictors. It is the $nR^2$ form of the regression of the squared residuals, which does not assume normal errors.
+- **White's test:** whether the error variance changes with the predictors, their squares and their products. It also responds to a misspecified mean, so a rejection can mean either.
+- **Variance inflation factors:** for each term, $1/(1 - R_j^2)$, where $R_j^2$ is from the regression of that term's column on the others: how much collinearity inflates the variance of its coefficient. They are not a test.
+- **Ramsey RESET (functional form):** whether the mean is linear in the model's terms, by adding the second to fourth powers of the fitted values and testing them jointly with an $F$ test.
+- **Normality of the residuals:** the skewness and kurtosis test and the Shapiro–Wilk test of the residuals.
+
+Under clustered standard errors, Breusch–Pagan and White are not shown, since they assume independent rows. With probability weights, only the variance inflation factors and RESET are shown. Under an outcome transformation, every test uses the residuals of the model fitted, as a footnote says. @sec-diagnostics compares the diagnostics across the analyses.
+
+```{r}
+#| label: shot-ols-diagnostics
+#| results: asis
+rm_shot("ols-diagnostics")
+```
+
+::: {.callout-note}
+## Note
+The robust standard errors are valid whether or not the Breusch–Pagan or White test rejects. Using a test to decide between classical and robust standard errors makes the later p-values depend on that first test, and the intervals then cover the true value less often than they claim.
+:::
+
+### Tests {#sec-ols-tests}
+
+<!-- cover: ols/option/termTests ols/option/varTests -->
+```{r}
+#| label: ols-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-ols-plots}
+
+<!-- cover: ols/option/qqPlot ols/option/marginsPlot ols/option/mpVar ols/option/mpLines ols/option/mpLineValues ols/option/mpAt ols/option/mpRange ols/option/mpMin ols/option/mpMax ols/option/mpBand ols/option/mpRug ols/option/mpTable ols/option/mpOpen ols/option/effectPlot ols/option/epRange ols/option/epMin ols/option/epMax ols/option/epBand ols/option/epTable ols/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has three plots, each off by default.
+
+```{r}
+#| label: ols-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("ols-margins-plot")
+```
+
+In a model of main effects only, the margins plot of Linear Regression is a straight line whose slope is the covariate's coefficient. It bends when the covariate enters with a square or a transformation, and its lines spread apart or come together when **Lines by** names a variable that enters a product with it.
+
+```{r}
+#| label: ols-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+**Normal Q-Q plot** draws the sorted residuals against the quantiles of a normal distribution (@sec-ols-results-diag).
+
+### Save {#sec-ols-save}
+
+<!-- cover: ols/option/predictOV ols/option/residsOV -->
+```{r}
+#| label: ols-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Linear Regression has two such options. **Predicted values** writes each row's fitted value, $x_i^{\top}\hat\beta$, and **Residuals** writes its residual, $y_i - x_i^{\top}\hat\beta$, both on the scale fitted: of $\ln(y)$ or $\text{asinh}(y)$ under an outcome transformation, and then named, for example, **Predicted values (ln(y))**.
+
+## The results {#sec-ols-results}
+
+```{r}
+#| label: shot-ols-results
+#| results: asis
+rm_shot("ols-results")
+```
+
+### Model Fit, Coefficients and the residual plot {#sec-ols-results-main}
+
+<!-- cover: ols/table/modelFit ols/table/coefs ols/plot/residPlot -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **R²**, the share of the sample variance of $y$ that the fitted values account for, weighted under weights, and **Adjusted R²**, which subtracts a penalty for the number of coefficients;
+- **Root MSE**, $\sqrt{\sum_i \hat u_i^2 / (n - k)}$, the typical size of a residual in the units of the outcome (under weights, computed with the weights rescaled to sum to $n$);
+- **F**, **df1**, **df2** and **p**: a Wald test that all the slopes are zero, with the standard errors chosen. With classical standard errors it is the usual $F$ test; df1 is the number of slopes and df2 is $n - k$, or $G - 1$ with clustered standard errors;
+- **Clusters**, with clustered standard errors only.
+
+Its footnotes say that $F$ uses the selected standard errors and, under weights, give the sum of the weights. The $F$ test asks whether the slopes are all zero. Neither it nor $R^2$ measures whether the model is correctly specified. A low $R^2$ is common with individual data and does not by itself make the coefficients unreliable.
+
+```{r}
+#| label: shot-ols-clustered-results
+#| results: asis
+rm_shot("ols-clustered-results")
+```
+
+**Coefficients** has one row per term, with its **Estimate**, **SE**, $t$ statistic, **p** and confidence interval (**Lower** and **Upper**). A term dropped as collinear, or a factor level with no rows, reads "omitted". Its footnotes name the standard errors and the degrees of freedom of the $t$ tests, the weights if any, and each factor's reference level.
+
+- The **Estimate** of a covariate is the difference in the mean of $y$ between rows one unit apart in that covariate, holding the other predictors fixed; that of a factor level is the difference from the reference level. The **Intercept** is the mean of $y$ when every covariate is 0 and every factor is at its reference level, which may lie outside the data.
+- **SE** is the estimate's standard error, its estimated standard deviation across repeated samples, from the standard errors chosen.
+- $t$ is the estimate divided by its SE, and **p** is the probability of a $t$ at least as far from zero as the one observed if the true coefficient were zero. A small p-value says that the data are hard to reconcile with a zero coefficient. It does not say that the association is large or important, which the estimate and its interval show.
+
+**Residuals vs Fitted** plots each row's residual against its fitted value, with a dashed line at zero. A cloud of even height around the line is what constant variance looks like. A fan that widens or narrows suggests that the variance changes with the fitted values, and a curve suggests that the mean is not linear in the terms. The plot is a guide to where to look, not a test of either.
+
+### The transformed outcome's tables {#sec-ols-results-transform}
+
+<!-- cover: ols/table/pctEffects ols/table/elasticities ols/table/unitsCheck -->
+```{r}
+#| label: ols-sh-tbl-transform
+#| results: asis
+sh("tbl-transform")
+```
+
+### Marginal effects and elasticities {#sec-ols-results-me}
+
+<!-- cover: ols/table/ame ols/table/mem ols/table/predMargins ols/table/cme ols/table/cmeDiff ols/table/turningPoints ols/table/genElas -->
+Each table appears when its option is ticked, with delta-method standard errors and $t$ tests that use the standard errors chosen, on $G - 1$ degrees of freedom with clustered standard errors.
+
+```{r}
+#| label: ols-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-elasticities")
+```
+
+### Tests {#sec-ols-results-tests}
+
+<!-- cover: ols/table/termTests ols/table/varTests -->
+```{r}
+#| label: ols-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostic tables and the Q-Q plot {#sec-ols-results-diag}
+
+<!-- cover: ols/table/hetTests ols/table/vifTable ols/table/resetTable ols/table/normTable ols/plot/qqPlot -->
+```{r}
+#| label: shot-ols-diagnostics-results
+#| results: asis
+rm_shot("ols-diagnostics-results")
+```
+
+- **Heteroskedasticity Tests:** Breusch–Pagan and White, each with its $\chi^2$ statistic, degrees of freedom and p. The null hypothesis is that the error variance is constant. A small p-value is evidence that the variance changes with the variables tested: the fitted values or the predictors for Breusch–Pagan, the predictors, their squares and their products for White's test, which also responds to a misspecified mean. A large p-value does not show that the variance is constant. It does not make the coefficients biased, and robust or clustered standard errors are valid either way.
+- **Variance Inflation Factors:** one row per term, with its **VIF** and **1/VIF**, and a last row, **Mean VIF**, the mean of the VIFs. No cutoff turns a VIF into a test, as a footnote says, and products, squares and factor-by-covariate terms have large VIFs by construction, as another footnote says when the model has them.
+- **RESET:** the $F$ statistic, its degrees of freedom and p. A rejection suggests a missing term or nonlinearity, without saying which.
+- **Normality of the Residuals:** the skewness and kurtosis test ($\chi^2$, df and the p-values of skewness and kurtosis) and Shapiro–Wilk ($W$, $z$), each with its p. In large samples both reject departures from normality too small to matter for inference on the coefficients, and in small samples they have little power.
+- **Normal Q-Q Plot:** the sorted residuals against normal quantiles. Points close to a straight line are what normal residuals look like. Curving tails show skewness or heavy tails.
+
+### Plots and their values {#sec-ols-results-plots}
+
+<!-- cover: ols/plot/marginsPlot ols/table/mpTable ols/plot/effectPlot ols/table/epTable -->
+```{r}
+#| label: ols-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-ols-example}
+
+The bundled **Simulated OLS data** were simulated with errors whose variance changes across rows, in 40 clusters of unequal size, with a probability weight `w`. The example fits `y` on `x1`, `x2` and the income factor `f1` three times: with the default robust (HC1) standard errors, with clustered standard errors by `cluster_id`, and with probability weights.
+
+**Robust (HC1) standard errors.** Every option at its default. As jamovi's syntax mode writes it:
+
+```{r}
+#| label: ols-call-hc1
+#| results: asis
+rm_code(ex_ols$hc1$source)
+```
+
+```{r}
+#| label: ols-fit-hc1
+#| results: asis
+rm_table(data.frame(N = as.character(fit_h$n), `R²` = jmv(fit_h$r2), `Adjusted R²` = jmv(fit_h$r2adj),
+                    `Root MSE` = jmv(fit_h$rmse), F = jmv(fit_h$f), df1 = as.character(fit_h$df1),
+                    df2 = as.character(fit_h$df2), p = pval(fit_h$p), check.names = FALSE),
+         "Model Fit, robust (HC1) standard errors")
+rm_table(rm_coef_cells(co_h), "Coefficients, robust (HC1) standard errors")
+```
+
+All `r count(fit_h$n)` rows are used. Among rows with the same `x2` and income group, a one-unit higher `x1` is associated with a mean of `y` higher by `r jmv(co_h$est, r_(co_h, "x1"))`, with a 95% interval from `r jmv(co_h$lower, r_(co_h, "x1"))` to `r jmv(co_h$upper, r_(co_h, "x1"))`. The high income group's mean of `y` is `r jmv(co_h$est, r_(co_h, "f1: High income"))` higher than the low income group's, the reference level, with the same `x1` and `x2`. $R^2$ is `r jmv(fit_h$r2)`: the fitted values account for about `r round(100 * fit_h$r2)` percent of the sample variance of `y`. The $F$ test of the `r fit_h$df1` slopes, `r jmv(fit_h$f)` on `r fit_h$df1` and `r count(fit_h$df2)` degrees of freedom with p `r pval(fit_h$p)`, says that the data are hard to reconcile with slopes that are all zero. It does not say which of them are, or by how much.
+
+**Clustered standard errors.** Put `cluster_id` in **Cluster Variable** and choose **Clustered (CR1)**:
+
+```{r}
+#| label: ols-call-cluster
+#| results: asis
+rm_code(ex_ols$cluster$source)
+```
+
+```{r}
+#| label: ols-fit-cluster
+#| results: asis
+rm_table(data.frame(N = as.character(fit_c$n), `R²` = jmv(fit_c$r2), F = jmv(fit_c$f), df1 = as.character(fit_c$df1),
+                    df2 = as.character(fit_c$df2), p = pval(fit_c$p), Clusters = as.character(fit_c$nclust),
+                    check.names = FALSE),
+         "Model Fit, clustered (CR1) standard errors (selected columns)")
+rm_table(rm_coef_cells(co_c), "Coefficients, clustered (CR1) standard errors")
+```
+
+The estimates, $R^2$ and N are those of the first model: the standard errors change, the estimates do not. Every standard error is larger under clustering, the intercept's most: `r jmv(co_c$se, r_(co_c, "Intercept"))` against `r jmv(co_h$se, r_(co_h, "Intercept"))`, and `x2`'s from `r jmv(co_h$se, r_(co_h, "x2"))` to `r jmv(co_c$se, r_(co_c, "x2"))`. That is the pattern that positive correlation of the errors within clusters produces, most for the intercept and for predictors whose values are themselves alike within clusters, least for those that vary as much within clusters as between them. The $F$ test now has `r fit_c$df2` denominator degrees of freedom, one fewer than the `r fit_c$nclust` clusters, and its statistic is `r jmv(fit_c$f)` rather than `r jmv(fit_h$f)`. With `r fit_c$nclust` clusters, no Notice about few clusters appears. Whether to cluster is decided by how the data were collected, not by which standard errors are larger.
+
+**Probability weights.** Back to **Robust (HC1)**, with `w` in **Probability Weights**:
+
+```{r}
+#| label: ols-call-weights
+#| results: asis
+rm_code(ex_ols$weights$source)
+```
+
+```{r}
+#| label: ols-fit-weights
+#| results: asis
+rm_table(rm_coef_cells(co_w), "Coefficients, robust (HC1) standard errors, weighted by w")
+```
+
+The estimates now describe the population that the weights represent, and they differ from the unweighted ones: `x1`'s coefficient is `r jmv(co_w$est, r_(co_w, "x1"))` against `r jmv(co_h$est, r_(co_h, "x1"))`, and the middle income group's `r jmv(co_w$est, r_(co_w, "f1: Middle income"))` against `r jmv(co_h$est, r_(co_h, "f1: Middle income"))`. The standard errors are larger, as weighting usually makes them. A footnote of the Model Fit table reads "`r note_of(ex_ols$weights$results$modelFit, "sumWeights")`" The Coefficients footnote adds that the estimates are weighted by `w`. $R^2$ is `r jmv(fit_w$r2)`, computed with the weights.
+
+```{r}
+#| label: check-ols
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for these models
+ref_h <- rm_reference("r_ols_hc1.rds"); ref_c <- rm_reference("r_ols_cluster.rds")
+ref_w <- rm_reference("r_ols_pw_hc1.rds")
+stopifnot(rm_same(co_h$est, ref_h$b), rm_same(co_h$se, sqrt(diag(ref_h$V))),
+          rm_same(fit_h$f, ref_h$scalars[["F"]]), rm_same(fit_h$r2, ref_h$scalars[["r2"]]),
+          rm_same(co_c$se, sqrt(diag(ref_c$V))), rm_same(fit_c$f, ref_c$scalars[["F"]]),
+          fit_c$nclust == ref_c$scalars[["N_clust"]], fit_c$df2 == ref_c$scalars[["df_r"]],
+          rm_same(co_w$est, ref_w$b), rm_same(co_w$se, sqrt(diag(ref_w$V))),
+          rm_same(fit_w$r2, ref_w$scalars[["r2"]]), rm_same(fit_w$rmse, ref_w$scalars[["rmse"]]))
+```
+
+## Limitations {#sec-ols-limitations}
+
+```{r}
+#| label: ols-limits
+#| results: asis
+rm_limits("ols")
+```
+
+## Messages {#sec-ols-messages}
+
+Linear Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: ols-messages-reject
+#| results: asis
+rm_messages(c("rejection cluster_missing", "rejection too_few_clusters", "rejection weights_se_not_allowed",
+              "rejection no_rows", "rejection too_few_observations", "rejection log_domain_outcome",
+              "rejection log_domain", "rejection term_repeated", "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable",
+              "rejection mp_value_unreadable", "rejection dep_not_numeric", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "ols")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: ols-messages-sample
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note factor_single_level", "note levels_absent",
+              "note reference_changed", "note collinear_omitted", "note hierarchy", "note term_variable_missing",
+              "note cell_empty", "note dep_constant", "note exact_fit", "note few_clusters",
+              "note hc3_leverage_one", "note f_unavailable_rank", "note no_slopes"), "ols")
+```
+
+**Notices and footnotes of the outcome transformation:**
+
+```{r}
+#| label: ols-messages-transform
+#| results: asis
+rm_messages(c("note log_outcome_mean", "note ihs_outcome_poisson", "note ihs_units", "note ihs_mean_not_positive",
+              "note units_check_unavailable", "note elas_transformed_outcome"), "ols")
+```
+
+**Notices and footnotes of the marginal effects, tests and elasticities:**
+
+```{r}
+#| label: ols-messages-me
+#| results: asis
+rm_messages(c("note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note wald_rank",
+              "note elas_domain", "note elas_factors"), "ols")
+```
+
+**Footnotes of the diagnostic tests:**
+
+```{r}
+#| label: ols-messages-diag
+#| results: asis
+rm_messages(c("note diag_cluster", "note diag_weights", "note diag_exact_fit", "note diag_no_regressors",
+              "note diag_transformed_outcome", "note reset_powers_collinear", "note sk_range", "note sw_range",
+              "note sw_too_few", "note vif_terms"), "ols")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: ols-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "ols")
+```
+
+Some Notices have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a Nominal or Ordinal outcome's numeric codes were used as the dependent variable; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; that the normal Q-Q plot is not drawn with probability weights, or when the model fits the data exactly; that the effect plot needs a focal variable and a moderator from the model, different from each other; and, in R only, that plotted values open as a new data set only in jamovi.

@@ -323,7 +323,7 @@ test_that("the Notices and run-time footnotes, word for word", {
   n <- raidermetrics::tobitreg(dt, dep = "contrib_pct", covs = c("x1", "x2"), factors = "f1", lower = -10, upperOn = TRUE, upper = 100)
   expect_identical(notice_contents(n), paste0(
     "No observation of 'contrib_pct' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of ",
-    sig, ", so they are smaller than OLS's by the factor \u221a((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression."))
+    sig, ", so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor \u221a((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression."))
   # heavy truncation: click-through item 11's data (TOBIT_SPEC.md, Section 0, "Settled at the T3 approval")
   set.seed(50961027)
   x <- stats::rnorm(40000)

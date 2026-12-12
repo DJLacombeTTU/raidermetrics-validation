@@ -1,0 +1,8 @@
+The data open in jamovi's spreadsheet. Each column's header carries an icon that gives the variable's **measure type**, jamovi's description of what kind of values it holds:
+
+- **Continuous** (a ruler): numbers whose differences have meaning, such as income or a test score;
+- **Nominal** (three circles): categories with no order, such as a region or an income group stored as text;
+- **Ordinal** (three bars): categories with an order, such as the answers to a five-point agreement scale;
+- **ID**: an identifier, such as a person's or a household's number.
+
+Each variable also has a **data type**: Integer, Decimal or Text. A Nominal or Ordinal variable can hold numbers or text. A Continuous variable holds numbers. jamovi guesses both types when it opens a file, and they can be changed on the **Data** tab with **Setup**, or by double-clicking a column's header.

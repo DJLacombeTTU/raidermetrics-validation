@@ -1,0 +1,84 @@
+# _quarto.yml: the settings that the raidermetrics Reference Manual and the
+# raidermetrics Quick Start Guide share (MANUAL_SPEC.md; the guide, MD-23;
+# the names and the site's layout, MD-24).
+#
+# Rendered only with Quarto 1.11.9 (MD-2): quarto-required stops the render
+# of every file under any other version. Render with manual/render.ps1, which
+# sets the pinned R library (RM_MANUAL_LIB), puts Java on the path for
+# veraPDF, and calls the pinned Quarto by its path.
+#
+# Two documents, one project, through Quarto's profiles (D5d). A profile's
+# file is merged into this one, and a list in both is joined, never
+# replaced, so each document's own chapter list lives in its own profile
+# and none here:
+#   manual     the Reference Manual's web book (_quarto-manual.yml), the
+#              default profile, into _reference, served at the site's
+#              /reference/ (render.ps1 copies it into _book/reference)
+#   pdf        the manual's PDF (_quarto-pdf.yml): one Typst document holding
+#              the same chapters (MD-3, settled by D1's probe), with the typst
+#              options below, checked against PDF/UA-1 by veraPDF
+#   quick      the guide's web book (_quarto-quick.yml), in _book, the site's
+#              root: the guide is the site's front door (MD-24)
+#   quickpdf   the guide's PDF (_quarto-quickpdf.yml), the same single-document
+#              form as the manual's
+# The R helpers tell the documents apart by the active profile (R/guide.R,
+# rm_doc()).
+#
+# rm-edition is the module version this edition documents, the manual's and
+# the guide's alike. The setup helper (R/setup.R) stops the render unless the
+# package loaded from this checkout has exactly this version and jmvcore is
+# 2.7.35. Release step 1 changes it with DESCRIPTION's version.
+quarto-required: "1.11.9"
+rm-edition: "1.5.0"
+
+profile:
+  default: manual
+
+project:
+  type: book
+  output-dir: _book
+  execute-dir: project
+
+lang: en-US
+
+book:
+  author: "Donald Lacombe"
+  date: last-modified
+  page-navigation: true
+  search: true
+
+# The manual's chapter list is in _quarto-manual.yml, the guide's in
+# _quarto-quick.yml.
+
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+
+format:
+  html:
+    theme:
+      light: [cosmo, brand, styles/manual.scss]
+    respect-user-color-scheme: false
+    # Equations as MathML, drawn by the browser in Noto Sans Math (MD-18):
+    # no script and no request to a CDN
+    html-math-method: mathml
+    toc: true
+    number-sections: true
+    fig-cap-location: bottom
+    tbl-cap-location: top
+    code-copy: true
+    anchor-sections: true
+  typst:
+    papersize: us-letter
+    fontsize: 10.5pt
+    mathfont: "Noto Sans Math"
+    section-numbering: "1.1"
+    toc: true
+    pdf-standard: ua-1
+    include-in-header: styles/rm-header.typ
+    include-before-body: styles/rm-body.typ
+    filters:
+      - filters/math-alt.lua
+      - filters/markers.lua

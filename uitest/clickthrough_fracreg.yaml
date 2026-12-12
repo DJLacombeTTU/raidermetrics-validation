@@ -273,7 +273,7 @@ items:
     title: Probability weights under Model-based (OIM)
     steps:
       - name: weights with OIM
-        do: [*model, {radio: {seType: oim}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {radio: {seType: oim}}, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
 
@@ -281,7 +281,7 @@ items:
     title: Robust with w
     steps:
       - name: weighted robust
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
           - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
@@ -433,7 +433,7 @@ items:
         do:
           - *model
           - syntax_mode: true
-          - assign: {Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Probability Weights (Robust/Clustered only): [w]}
         check:
           - {syntax: "raidermetrics::fracreg(", contains: 'seType = "robust"'}
           - {syntax: "raidermetrics::fracreg(", contains: "weights = w"}
@@ -570,7 +570,7 @@ items:
           - {visible: oddsRatios}
           - {column_visible: {table: modelFit, col: Clusters}}
       - name: weighted
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {column_visible: {table: outcomeSummary, col: Weighted %}}
       - name: tables off
@@ -936,3 +936,18 @@ items:
         do: [{close_data: true}]
         check:
           - title_contains: Simulated stock shares
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

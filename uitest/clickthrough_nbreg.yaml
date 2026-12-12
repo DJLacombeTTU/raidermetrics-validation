@@ -285,7 +285,7 @@ items:
     title: Probability weights
     steps:
       - name: weights with model-based, the default
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
       - name: weighted robust
@@ -406,7 +406,7 @@ items:
           - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(oim$freq$table$predicted, 1)'}
           - {column_hidden: {table: freqTable, col: Weighted %}}
       - name: weighted, robust
-        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {column_visible: {table: freqTable, col: Weighted %}}
           - {number: {table: freqTable, row: 1, col: Weighted %}, source: '100 * pw_robust$freq$table$observed[1]'}
@@ -778,7 +778,7 @@ items:
           - {number: {table: modelFit, col: "Wald χ²"}, source: zi_robust$fit$chi2}
           - {note: odTest, text_source: 'fnote(rz_robust$odTest, "Not shown")'}
       - name: robust with weights
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - numbers: {table: coefs, fit: zi_pw, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
           - {number: {table: zeroInflation, row: 2, col: Log pseudolikelihood}, source: zi_pw$fit$ll}
@@ -1477,7 +1477,7 @@ items:
           - {notice: from_source, text_source: 'notice1(y5r_zsrob, "The score test for zero inflation is not shown")', type: info}
           - numbers: {table: coefs, fit: y5_rob, from: coefs, rows: [x1, x2], cols: {Estimate: estimate, SE: se}}
       - name: probability weights w
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {hidden: ziScore}
           - {notice: from_source, text_source: 'notice1(y5r_zspw, "The score test for zero inflation is not shown")', type: info}
@@ -1614,3 +1614,18 @@ items:
           - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[1]'}
           - {number: {table: freqTable, row: 2, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[2]'}
           - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(u_f4$freq$table$predicted, 1)'}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

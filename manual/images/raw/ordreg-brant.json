@@ -1,0 +1,29 @@
+{
+ "id": "ordreg-brant",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:51:00Z",
+ "boxes": {
+  "control:Brant test (logit, model-based SEs only)": {
+   "x": 30.8,
+   "y": 618.8,
+   "width": 244.7,
+   "height": 18
+  },
+  "table:brantTest": {
+   "x": 636.4,
+   "y": 179.9,
+   "width": 303.3,
+   "height": 300.4
+  }
+ }
+}

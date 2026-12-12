@@ -1,0 +1,29 @@
+{
+ "id": "formula-transform",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:35:30Z",
+ "boxes": {
+  "main-text:Source variable": {
+   "x": 340,
+   "y": 251.9,
+   "width": 86.1,
+   "height": 14.1
+  },
+  "main-text:using transform": {
+   "x": 340,
+   "y": 276.9,
+   "width": 89,
+   "height": 14.1
+  }
+ }
+}

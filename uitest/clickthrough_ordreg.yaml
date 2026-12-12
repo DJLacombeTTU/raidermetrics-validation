@@ -329,7 +329,7 @@ items:
     title: Probability weights under Model-based (OIM)
     steps:
       - name: weights with OIM
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
 
@@ -345,7 +345,7 @@ items:
           # the weighted clustered fit, with its footnote
           - expand: Proportional Odds
           - checkbox: {"Brant test (logit, model-based SEs only)": true}
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
         check:
           - {column_visible: {table: modelFit, col: Log pseudolikelihood}}
@@ -438,7 +438,7 @@ items:
           - *model
           - syntax_mode: true
           - *vary_x2
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
         check:
           - {syntax: "raidermetrics::ordreg(", contains: "vary = x2"}
@@ -701,7 +701,7 @@ items:
           - {column_visible: {table: modelFit, col: Clusters}}
           - {column_visible: {table: modelFit, col: AIC}}
       - name: weighted
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {column_hidden: {table: modelFit, col: AIC}}
           - {column_hidden: {table: modelFit, col: BIC}}
@@ -872,7 +872,7 @@ items:
       - name: the turning point of x1
         do: [*model, {square: x1}, {expand: "Marginal Effects"}, {checkbox: {Turning points: true}}]
         check:
-          - {notice: "Turning points are not shown in Ordered Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability."}
+          - {notice: "Turning points are not shown in Ordered Regression: every category's probability is level where the linear predictor turns, but a middle category's probability can turn at other values too, and the value is a maximum for some categories and a minimum for others."}
           - {hidden: turningPoints}
   - id: "X7"
     title: 1.1.0, the tests of each term and of each variable
@@ -1153,3 +1153,18 @@ items:
         check:
           - {image_changed: marginsPlot}
           - image_size: {image: marginsPlot, m: [500, 1100], b: [0, 0]}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

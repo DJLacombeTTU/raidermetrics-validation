@@ -2,7 +2,7 @@
 #
 # Test Z8 (COUNT_SPEC.md, Section 9, Z1, "Tests"; "R equivalent"): the "R
 # equivalent" block for the zero-inflated models (CONVENTIONS 6.4), base R
-# only, reproduces the analyses' tables. The code is read from README.md,
+# only, reproduces the analyses' tables. The code is read from R_EQUIVALENTS.md,
 # "Zero-inflated count regression in base R", between its markers, exactly as
 # a student would copy it; only its three settings (the model, the standard
 # errors, the weights) are set for each case. It is run on the bundled data
@@ -12,7 +12,7 @@
 # decision rule (expect_parity(), CONVENTIONS 7).
 
 countzi_block <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-countzi:begin -->")
@@ -161,7 +161,7 @@ test_that("the zero-inflated R equivalent's interaction and transformation examp
 # pipeline 97's data where NB1 fits better, its settings set for that case;
 # every row under the decision rule (expect_parity())
 test_that("the score test's R equivalent block reproduces the analysis's table, both baselines", {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-countzi-score:begin -->")
   end <- which(lines == "<!-- r-equivalent-countzi-score:end -->")

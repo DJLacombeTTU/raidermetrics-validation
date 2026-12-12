@@ -1,0 +1,18 @@
+**APA style:**
+
+> `r rm_apa_authors(ct$authors)` (`r ct$year`). *`r ct$title`* (Version `r ct$version`) [Computer software]. `r ct$url``r doi_text`
+
+**BibLaTeX:**
+
+```{r}
+#| label: cite-bibtex
+#| results: asis
+rm_code(lang = "", c(sprintf("@software{%s,", bib_key),
+          sprintf("  author  = {%s},", rm_bib_authors(ct$authors)),
+          sprintf("  title   = {%s},", ct$title),
+          sprintf("  version = {%s},", ct$version),
+          sprintf("  year    = {%s},", ct$year),
+          sprintf("  url     = {%s},", ct$url),
+          if (is.null(ct$doi)) "  note    = {DOI not yet assigned}" else sprintf("  doi     = {%s}", ct$doi),
+          "}"))
+```

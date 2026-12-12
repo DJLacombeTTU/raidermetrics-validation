@@ -1,0 +1,29 @@
+{
+ "id": "intreg-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:16:18Z",
+ "boxes": {
+  "table:boundSummary": {
+   "x": 636.4,
+   "y": 180.8,
+   "width": 288.1,
+   "height": 228.4
+  },
+  "table:coefs": {
+   "x": 636.4,
+   "y": 433.1,
+   "width": 512.4,
+   "height": 333.2
+  }
+ }
+}

@@ -48,9 +48,11 @@ test_that("a log moderator's default value at or below 0 is left out, with an IN
   expect_identical(mv$notes[[1]]$code, "moderator_value_dropped")
   expect_true(mv$notes[[1]]$data$values <= 0)
   expect_false(mv$notes[[1]]$data$user)
-  # a factor moderator takes no values
+  # a factor moderator takes no values: they are ignored, with a note (D3f-S1-04; 1.4.1 rejected them)
   f <- factor(rep(c("a", "b"), 3))
-  expect_reject(te_moderator_values(te_test_ctx(1:6, f), "g", c(1, 2), list(g = list(present = c("a", "b")))), "bad_argument")
+  mf <- te_moderator_values(te_test_ctx(1:6, f), "g", c(1, 2), list(g = list(present = c("a", "b"))))
+  expect_identical(mf$values, c("a", "b"))
+  expect_identical(vapply(mf$notes, function(n) n$code, ""), "moderator_values_ignored")
 })
 
 te_tp_record <- function(transform = "none", product = FALSE) {

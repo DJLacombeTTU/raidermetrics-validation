@@ -75,6 +75,11 @@ tl_cme <- function(self) {
         return(NULL)
     txt <- tl_get(self, "cmeValues")
     values <- numeric(0)
+    # a factor moderator: the box's text is passed on unparsed, and the
+    # estimator ignores it with a Notice (D3f-S1-04)
+    mod <- tl_get(self, "cmeModerator")
+    if (!is.null(txt) && nzchar(trimws(txt)) && !is.null(mod) && mod %in% unlist(tl_get(self, "factors")))
+        return(list(focal = tl_get(self, "cmeFocal"), moderator = mod, values = trimws(txt)))
     if (!is.null(txt) && nzchar(trimws(txt))) {
         tok <- strsplit(trimws(txt), "[,;[:space:]]+")[[1]]
         tok <- tok[nzchar(tok)]
@@ -234,10 +239,17 @@ tl_set_row <- function(table, key, values) {
 # --------------------------------------------------------------- reasons
 
 # A footnote for a row omitted for one of 1.1.0's reasons, or NULL
+# A covariate as its column enters a product: ln(x) or asinh(x) under a
+# transformation (the cell_empty texts, D3f-S1-06)
+tl_cov_label <- function(self, v) {
+    tr <- tryCatch(tl_transforms(self)[[v]], error = function(e) NULL)
+    if (identical(tr, "log")) paste0("ln(", v, ")") else if (identical(tr, "ihs")) paste0("asinh(", v, ")") else v
+}
+
 tl_omit_text <- function(self, reason) {
     switch(reason,
         effect_not_identified = .("Not identified: computing it would set rows into a combination of levels with no observations, or would move a variable that does not vary within units. Left blank."),
-        cell_empty = .("Omitted: no rows used have this combination of levels."),
+        cell_empty = .("Omitted: this term is 0 in every row used."),
         NULL)
 }
 
@@ -260,6 +272,7 @@ tl_fill_effects <- function(self, table, tab, stat, omitText) {
             tl_set_row(table, key, list(term = tab$label[i], est = tab$estimate[i], se = blank_cell(tab$se[i]),
                                         stat = blank_cell(tab[[stat]][i]), p = blank_cell(tab$p[i]),
                                         lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+            layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab[[stat]][i])
         }
     }
 }
@@ -326,6 +339,7 @@ tl_fill_cme <- function(self, fit, table, diffTable, eqLabel = NULL, scaleWord =
         } else {
             table$addRow(rowKey = key, values = c(values, list(est = r$estimate, se = blank_cell(r$se), stat = blank_cell(r$stat),
                                                                p = blank_cell(r$p), lower = blank_cell(r$lower), upper = blank_cell(r$upper))))
+            layer_se_zero_note(self, table, key, r$estimate, r$se, r$stat)
         }
     }
     f <- cme$focal[1]
@@ -356,6 +370,13 @@ tl_fill_cme <- function(self, fit, table, diffTable, eqLabel = NULL, scaleWord =
         } else {
             diffTable$addRow(rowKey = key, values = c(values, list(est = r$estimate, se = blank_cell(r$se), stat = blank_cell(r$stat),
                                                                    p = blank_cell(r$p), lower = blank_cell(r$lower), upper = blank_cell(r$upper))))
+            layer_se_zero_note(self, diffTable, key, r$estimate, r$se, r$stat)
+            # no product of the two: the effect does not change with the
+            # moderator, and the difference is exactly 0 (D3f-S1-32)
+            if (is.finite(r$se) && r$se == 0 && is.finite(r$estimate) && r$estimate == 0)
+                diffTable$addFootnote(rowKey = key, col = "stat", jmvcore::format(
+                    .("The effect of {} does not depend on {} in this model, which has no product of the two, so the difference is exactly 0 and is not tested."),
+                    f, u))
         }
     }
     note <- .("Each row is the difference between two conditional effects, with a delta-method standard error.")
@@ -598,12 +619,14 @@ tl_notice <- function(self, code, d, fit = NULL, dep = NULL) {
                 jmvcore::format(.("Inflation equation: no rows used have {} = {} and {} = {}, so {} cannot be estimated. Omitted."),
                                 d$factors[1], d$levels[1], d$factors[2], d$levels[2], d$label)
             else if (identical(d$equation, "inflate"))
-                jmvcore::format(.("Inflation equation: no rows used have {} = {}, so {} cannot be estimated. Omitted."), d$factors[1], d$levels[1], d$label)
+                jmvcore::format(.("Inflation equation: {} is 0 in every row used with {} = {}, so {} cannot be estimated. Omitted."),
+                                tl_cov_label(self, d$covariate[1]), d$factors[1], d$levels[1], d$label)
             else if (length(d$factors) == 2)
                 jmvcore::format(.("No rows used have {} = {} and {} = {}, so {} cannot be estimated. Omitted."),
                                 d$factors[1], d$levels[1], d$factors[2], d$levels[2], d$label)
             else
-                jmvcore::format(.("No rows used have {} = {}, so {} cannot be estimated. Omitted."), d$factors[1], d$levels[1], d$label)),
+                jmvcore::format(.("{} is 0 in every row used with {} = {}, so {} cannot be estimated. Omitted."),
+                                tl_cov_label(self, d$covariate[1]), d$factors[1], d$levels[1], d$label)),
         term_variable_missing = list(jmvcore::NoticeType$INFO,
             if (identical(d$equation, "inflate"))
                 jmvcore::format(.("{} was left out of the inflation equation: {} is not among the inflation covariates or factors."),
@@ -627,7 +650,7 @@ tl_notice <- function(self, code, d, fit = NULL, dep = NULL) {
                                 paste(vapply(d$values, tl_num, ""), collapse = ", "), d$variable, tl_num(d$min), tl_num(d$max))),
         turning_point_not_monotone = list(jmvcore::NoticeType$INFO,
             if (identical(d$analysis, "ordered"))
-                .("Turning points are not shown in Ordered Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability.")
+                .("Turning points are not shown in Ordered Regression: every category's probability is level where the linear predictor turns, but a middle category's probability can turn at other values too, and the value is a maximum for some categories and a minimum for others.")
             else
                 .("Turning points are not shown in Multinomial Regression: the category probabilities do not rise or fall steadily with the linear predictor, so a turning point of the predictor is not a turning point of any probability.")),
         turning_point_none = list(jmvcore::NoticeType$INFO, .("Turning points need a covariate together with its square in the model.")),
@@ -645,6 +668,9 @@ tl_notice <- function(self, code, d, fit = NULL, dep = NULL) {
         panel_no_levels = list(jmvcore::NoticeType$INFO,
             .("Taking first differences removes the levels: the intercept of the differenced model is the average change per time step, a trend, so there is no predicted level and Predictive Margins are not shown. Average marginal effects, marginal effects at the means, conditional effects and turning points do not depend on the level and are shown.")),
         effect_not_identified = list(jmvcore::NoticeType$WARNING, tl_not_identified_text(self, d, fit)),
+        moderator_values_ignored = list(jmvcore::NoticeType$INFO, jmvcore::format(
+            .("{} is a factor, so its conditional effects are shown at each of its levels; the values in Moderator values are not used."),
+            d$variable)),
         cme_unused = list(jmvcore::NoticeType$INFO,
             .("Conditional marginal effects need a focal variable and a moderator from the model, different from each other.")),
         log_outcome_mean = list(jmvcore::NoticeType$INFO, jmvcore::format(
@@ -684,8 +710,8 @@ tl_not_identified_text <- function(self, d, fit) {
         if (length(c1$factors) == 2)
             return(jmvcore::format(.("No rows used have {} = {} and {} = {}, so the margins that set rows into that combination are not identified. They are left blank."),
                                    c1$factors[1], c1$levels[1], c1$factors[2], c1$levels[2]))
-        return(jmvcore::format(.("No rows used have {} = {}, so the margins that set rows into that level are not identified. They are left blank."),
-                               c1$factors[1], c1$levels[1]))
+        return(jmvcore::format(.("{} is 0 in every row used with {} = {}, so the margins that set rows into that level are not identified. They are left blank."),
+                               tl_cov_label(self, c1$covariate[1]), c1$factors[1], c1$levels[1]))
     }
     .("Some margins set rows into a combination of levels that is not identified. They are left blank.")
 }
@@ -695,6 +721,14 @@ tl_not_identified_text <- function(self, d, fit) {
 # The message of a 1.1.0 rejection code, or NULL
 tl_reject_message <- function(self, code, d) {
     switch(code,
+        # a factor with a power above 1 in the Model Builder (D3f-S4-20)
+        factor_square = jmvcore::format(
+            .("{} is a factor, so it has no square or higher power: a power above 1 applies to covariates only. Set its power to 1."),
+            d$variable),
+        # a term of more than two variables in the Model Builder (D5e-F-05)
+        term_too_many = jmvcore::format(
+            .("{} is a product of more than two variables, but a term holds at most two: a product of two variables, or a covariate's square. Remove the term from the model."),
+            d$label),
         log_domain = if (d$n == 1)
                 jmvcore::format(.("ln({}) needs values above 0, but 1 row used has {} at or below 0. Use the inverse hyperbolic sine (IHS), which accepts any value, or choose rows with {} above 0."),
                                 d$variable, d$variable, d$variable)

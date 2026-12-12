@@ -288,8 +288,13 @@ test_that("a repeated term is rejected, in either order of its variables", {
 
 test_that("malformed terms and transformations are rejected, and a term's missing variable is left out with a note", {
   d <- te_data()
-  expect_reject(te_design(d, "x1", "f1", list(c("x1", "x2", "f1"))), "bad_argument")
-  expect_reject(te_design(d, "x1", "f1", list("x1", c("f1", "f1"))), "bad_argument")
+  # a term of more than two variables, before a missing variable is left out (D5e-F-05)
+  e3 <- expect_reject(te_design(d, "x1", "f1", list(c("x1", "x2", "f1"))), "term_too_many")
+  expect_identical(e3$data$variables, c("x1", "x2", "f1"))
+  expect_identical(e3$data$label, paste0("x1", times, "x2", times, "f1"))
+  expect_reject(te_design(d, "x1", "f1", list("x1", c("x1", "x1", "x1", "x1"))), "term_too_many")
+  expect_reject(te_design(d, "x1", "f1", list(character(0))), "bad_argument")
+  expect_reject(te_design(d, "x1", "f1", list("x1", c("f1", "f1"))), "factor_square")
   expect_reject(te_design(d, "x1", "f1", "x1"), "bad_argument")
   expect_reject(te_design(d, "x1", "f1", transforms = c(x1 = "sqrt")), "bad_argument")
   expect_reject(te_design(d, "x1", "f1", transforms = c(f1 = "log")), "bad_argument")

@@ -10,8 +10,12 @@ The module serves two groups: students moving from Stata to R, and R users who h
 
 1. Where Stata and common R practice agree, follow both.
 2. Where R has no single default but Stata has one, match Stata. Name the method by its name in the literature or in R (HC1, HC3, CR1, observed information), and give the Stata command alongside in the documentation.
-3. Where a default in either tool would mislead a student, depart from both. Examples: treating probability weights as frequency weights, merging outcome codes without notice, and reporting estimates that the data do not identify (perfect prediction). Each departure is recorded in the analysis spec, in the README under known behaviors, and in the message the user sees.
+3. Where a default in either tool would mislead a student, depart from both. Examples: treating probability weights as frequency weights, merging outcome codes without notice, and reporting estimates that the data do not identify (perfect prediction). Each departure is recorded in the analysis spec and in the message the user sees. From 1.5.0, the raidermetrics Reference Manual gives the departures from Stata's conventions in its Appendix C ("Correspondence with Stata"); each analysis's limitations in the Limitations section of its chapter, and those every analysis shares, with what is out of scope, in Chapter 3; and each analysis's known behaviors in its chapter's Messages section and in Chapter 24 ("Messages"). The specific comparisons with Stata's and R's behavior that 1.4.1's list gave, which Appendix C states only in general, remain in the README at `release-1.4.1` ("Known behaviors and limitations").
 4. A convention changes only by the owner's decision, recorded in Section 9 with its date. Existing analyses are then updated, or the exception is noted in their specs.
+
+*Note (D5b, 2026-12-08):* item 3's list of places changed when the README became a short front page in 1.5.0. It is updated again after the manual phase that adds the README facts the manual lacks (MANUAL_SPEC.md Section 26.11).
+
+*Note (D5c, 2026-12-08):* item 3 now names the Reference Manual's Limitations sections and Chapter 3, which D5c added from one source (`manual/limits.yaml`). The pointer to the README at `release-1.4.1` stays, narrowed to what the manual does not hold: the specific comparisons with Stata's and R's behavior (MANUAL_SPEC.md Section 28).
 
 ## 3. Inference
 
@@ -49,10 +53,10 @@ The module serves two groups: students moving from Stata to R, and R users who h
 
 Every analysis provides:
 
-1. a Stata equivalence table (README and spec);
-2. a "Relation to R defaults" table (README and spec), with every R entry verified by running R, not recalled;
+1. a Stata equivalence table (spec, and the README until 1.4.1; from 1.5.0 the raidermetrics Reference Manual's Appendix C, "Correspondence with Stata", gives the commands behind each analysis);
+2. a "Relation to R defaults" table (spec, and the README until 1.4.1; `R_EQUIVALENTS.md` from 1.5.0), with every R entry verified by running R, not recalled;
 3. a syntax-mode call that reproduces the results when run in R with the package installed;
-4. where practical, an "R equivalent" output block: code that reproduces the results using standard R packages, plus short base-R code where those packages do not match (for example, the observed-information bread for probit). The tests run that code and check that it reproduces the tables. An analysis without the block records why in its spec.
+4. where practical, an "R equivalent" output block: code that reproduces the results using standard R packages, plus short base-R code where those packages do not match (for example, the observed-information bread for probit). The blocks are in `R_EQUIVALENTS.md` from 1.5.0 (the README until 1.4.1), and the tests run that code there and check that it reproduces the tables. An analysis without the block records why in its spec.
 
 ## 7. Validation
 

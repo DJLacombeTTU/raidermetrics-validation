@@ -1,0 +1,29 @@
+{
+ "id": "panelreg-results-wide",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:19:40Z",
+ "boxes": {
+  "table:coefs": {
+   "x": 37.4,
+   "y": 181.4,
+   "width": 545.4,
+   "height": 453.2
+  },
+  "note:coefs": {
+   "x": 37.4,
+   "y": 481.8,
+   "width": 545.4,
+   "height": 40.8
+  }
+ }
+}

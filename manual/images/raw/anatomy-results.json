@@ -1,0 +1,41 @@
+{
+ "id": "anatomy-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:36:34Z",
+ "boxes": {
+  "results-text:Linear Regression (Robust SE)": {
+   "x": 636.4,
+   "y": 234.4,
+   "width": 580,
+   "height": 25.6
+  },
+  "results-text:Model Fit": {
+   "x": 636.4,
+   "y": 289,
+   "width": 50.2,
+   "height": 16
+  },
+  "note:modelFit": {
+   "x": 636.4,
+   "y": 367.4,
+   "width": 529.3,
+   "height": 40.8
+  },
+  "results-text:Coefficients": {
+   "x": 636.4,
+   "y": 437.2,
+   "width": 61.8,
+   "height": 16
+  }
+ }
+}

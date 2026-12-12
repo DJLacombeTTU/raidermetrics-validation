@@ -14,7 +14,7 @@ The suite runs on a portable copy of Node.js. It is not installed on the system 
 To set it up on another machine:
 1. Download the zip and check its SHA-256 against `SHASUMS256.txt`.
 2. Unpack it, and rename the folder to `jamovi_dev\tools\node\`.
-3. In `uitest/`, run `npm ci`, using that runtime's npm. This installs `playwright-core` 1.64.1 (pinned in `package-lock.json`) into `uitest/node_modules/`, which git ignores.
+3. In `uitest/`, run `npm ci --no-update-notifier`, using that runtime's npm (`npm.cmd`, which is not on PATH). The flag keeps npm's notice of a newer version off stderr, where it appeared in the 1.4.0 gate. This installs `playwright-core` 1.64.1 (pinned in `package-lock.json`) into `uitest/node_modules/`, which git ignores.
 
 `playwright-core` downloads no browser: the suite drives jamovi's own Electron through `_electron.launch()`.
 
@@ -83,3 +83,4 @@ Close jamovi first, run one series at a time, and do not use the computer while 
 | `lib/unrequested.mjs` | The check of unrequested option changes from the panel (C): which panel messages are user changes, and the rule that fails a step with more of them than the runner made |
 | `probe.mjs` | A development aid: runs one step file against a test jamovi and saves a screenshot |
 | `race_probe.mjs` | A development aid: the option race of the 0.11.0 gate. It ticks two checkboxes in Interval Regression at set gaps, paced or not, and counts the reverts; `%APPDATA%\jamovi` is to be snapshotted and restored around it (PANEL_SPEC.md Section 6, "The fix") |
+| `manual_shots.mjs` | The screenshot driver of the raidermetrics Quick Start Guide and Reference Manual (MANUAL_SPEC.md, Sections 3.4 and 14): reads `manual/shots.yaml`, takes each shot in jamovi 2.7.41 from a fresh launch with the suite's pacing, option guard and session checks, and writes the raw PNG and its marked elements' boxes to `manual/images/raw/`; it changes nothing that `run.mjs` uses, and `%APPDATA%\jamovi` is to be snapshotted and restored around it |

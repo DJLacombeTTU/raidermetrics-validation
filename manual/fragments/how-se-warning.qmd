@@ -1,0 +1,4 @@
+::: {.callout-warning}
+## Warning
+Do not choose the standard errors by looking at the results, or by a test of heteroskedasticity. Choose them from what you know about how the data were collected: robust when the rows are independent, clustered when rows are grouped and may be correlated within groups. A choice made after seeing the p-values makes them invalid.
+:::

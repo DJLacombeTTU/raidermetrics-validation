@@ -1,0 +1,876 @@
+"analysis","kind","name","label","panel_section","shown","excluded","chapter","section","own_chapter","in_own_chapter"
+"ols","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/04-ols.qmd",FALSE
+"ols","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/04-ols.qmd","The variables","chapters/04-ols.qmd",TRUE
+"ols","option","covs","Covariates","Top of the panel",TRUE,"","chapters/04-ols.qmd","The variables","chapters/04-ols.qmd",TRUE
+"ols","option","factors","Factors","Top of the panel",TRUE,"","chapters/04-ols.qmd","The variables","chapters/04-ols.qmd",TRUE
+"ols","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/04-ols.qmd","Standard errors","chapters/04-ols.qmd",TRUE
+"ols","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/04-ols.qmd","The variables","chapters/04-ols.qmd",TRUE
+"ols","option","weights","Probability Weights (HC1 or CR1 only)","Top of the panel",TRUE,"","chapters/04-ols.qmd","The variables","chapters/04-ols.qmd",TRUE
+"ols","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/04-ols.qmd","Confidence interval and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/04-ols.qmd","Confidence interval and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","option","residPlot","Residuals vs fitted plot","Top of the panel",TRUE,"","chapters/04-ols.qmd","Confidence interval and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","option","depTransform","Outcome transformation","Top of the panel",TRUE,"","chapters/04-ols.qmd","Outcome transformation","chapters/04-ols.qmd",TRUE
+"ols","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","predMargins","Predictive margins","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","modelTerms","Model Terms","Model",TRUE,"","chapters/04-ols.qmd","The Model section","chapters/04-ols.qmd",TRUE
+"ols","option","transforms","Transformations","Model",TRUE,"","chapters/04-ols.qmd","The Model section","chapters/04-ols.qmd",TRUE
+"ols","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","termTests","Tests of each term","Tests",TRUE,"","chapters/04-ols.qmd","Tests","chapters/04-ols.qmd",TRUE
+"ols","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/04-ols.qmd","Tests","chapters/04-ols.qmd",TRUE
+"ols","option","bpTest","Breusch–Pagan test","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","bpVars","Breusch–Pagan variables","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","whiteTest","White's test","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","vif","Variance inflation factors","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","reset","Ramsey RESET (functional form)","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","normTests","Normality of the residuals","Diagnostics",TRUE,"","chapters/04-ols.qmd","Diagnostics","chapters/04-ols.qmd",TRUE
+"ols","option","qqPlot","Normal Q-Q plot","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpLines","Lines by","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpLineValues","Line values","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpAt","Other variables","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpRange","Range","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpMin","From","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpMax","To","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpBand","Confidence band","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epRange","Range","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epMin","From","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epMax","To","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epBand","Confidence band","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/04-ols.qmd","Marginal Effects","chapters/04-ols.qmd",TRUE
+"ols","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/04-ols.qmd","Plots","chapters/04-ols.qmd",TRUE
+"ols","option","predictOV","Predicted values","Save",TRUE,"","chapters/04-ols.qmd","Save","chapters/04-ols.qmd",TRUE
+"ols","option","residsOV","Residuals","Save",TRUE,"","chapters/04-ols.qmd","Save","chapters/04-ols.qmd",TRUE
+"ols","table","modelFit","Model Fit","",TRUE,"","chapters/02-first-analysis.qmd; chapters/04-ols.qmd","Reading the results; Model Fit, Coefficients and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","table","coefs","Coefficients","",TRUE,"","chapters/02-first-analysis.qmd; chapters/04-ols.qmd","Reading the results; Model Fit, Coefficients and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","plot","residPlot","Residuals vs Fitted","",TRUE,"","chapters/04-ols.qmd","Model Fit, Coefficients and the residual plot","chapters/04-ols.qmd",TRUE
+"ols","table","ame","Average Marginal Effects","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","predMargins","Predictive Margins","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","turningPoints","Turning Points","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","termTests","Tests of Model Terms","",TRUE,"","chapters/04-ols.qmd","Tests","chapters/04-ols.qmd",TRUE
+"ols","table","varTests","Tests of Each Variable","",TRUE,"","chapters/04-ols.qmd","Tests","chapters/04-ols.qmd",TRUE
+"ols","table","pctEffects","Percentage Effects","",TRUE,"","chapters/04-ols.qmd","The transformed outcome's tables","chapters/04-ols.qmd",TRUE
+"ols","table","elasticities","Elasticities","",TRUE,"","chapters/04-ols.qmd","The transformed outcome's tables","chapters/04-ols.qmd",TRUE
+"ols","table","unitsCheck","Units Check","",TRUE,"","chapters/04-ols.qmd","The transformed outcome's tables","chapters/04-ols.qmd",TRUE
+"ols","table","genElas","Average Elasticities","",TRUE,"","chapters/04-ols.qmd","Marginal effects and elasticities","chapters/04-ols.qmd",TRUE
+"ols","table","hetTests","Heteroskedasticity Tests","",TRUE,"","chapters/04-ols.qmd","Diagnostic tables and the Q-Q plot","chapters/04-ols.qmd",TRUE
+"ols","table","vifTable","Variance Inflation Factors","",TRUE,"","chapters/04-ols.qmd","Diagnostic tables and the Q-Q plot","chapters/04-ols.qmd",TRUE
+"ols","table","resetTable","RESET","",TRUE,"","chapters/04-ols.qmd","Diagnostic tables and the Q-Q plot","chapters/04-ols.qmd",TRUE
+"ols","table","normTable","Normality of the Residuals","",TRUE,"","chapters/04-ols.qmd","Diagnostic tables and the Q-Q plot","chapters/04-ols.qmd",TRUE
+"ols","plot","qqPlot","Normal Q-Q Plot","",TRUE,"","chapters/04-ols.qmd","Diagnostic tables and the Q-Q plot","chapters/04-ols.qmd",TRUE
+"ols","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/04-ols.qmd","Plots and their values","chapters/04-ols.qmd",TRUE
+"ols","table","mpTable","Plotted Values","",TRUE,"","chapters/04-ols.qmd","Plots and their values","chapters/04-ols.qmd",TRUE
+"ols","plot","effectPlot","Effect Plot","",TRUE,"","chapters/04-ols.qmd","Plots and their values","chapters/04-ols.qmd",TRUE
+"ols","table","epTable","Plotted Values","",TRUE,"","chapters/04-ols.qmd","Plots and their values","chapters/04-ols.qmd",TRUE
+"binreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/05-binreg.qmd",FALSE
+"binreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/05-binreg.qmd","The variables","chapters/05-binreg.qmd",TRUE
+"binreg","option","eventLevel","Event level","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Event level and link","chapters/05-binreg.qmd",TRUE
+"binreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/05-binreg.qmd","The variables","chapters/05-binreg.qmd",TRUE
+"binreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/05-binreg.qmd","The variables","chapters/05-binreg.qmd",TRUE
+"binreg","option","link","Link","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Event level and link","chapters/05-binreg.qmd",TRUE
+"binreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Standard errors","chapters/05-binreg.qmd",TRUE
+"binreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/05-binreg.qmd","The variables","chapters/05-binreg.qmd",TRUE
+"binreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/05-binreg.qmd","The variables","chapters/05-binreg.qmd",TRUE
+"binreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Confidence interval and odds ratios","chapters/05-binreg.qmd",TRUE
+"binreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Confidence interval and odds ratios","chapters/05-binreg.qmd",TRUE
+"binreg","option","oddsRatios","Odds ratios (logit only)","Top of the panel",TRUE,"","chapters/05-binreg.qmd","Confidence interval and odds ratios","chapters/05-binreg.qmd",TRUE
+"binreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","classTable","Classification table","Classification",TRUE,"","chapters/05-binreg.qmd","Classification","chapters/05-binreg.qmd",TRUE
+"binreg","option","cutoff","Cutoff","Classification",TRUE,"","chapters/05-binreg.qmd","Classification","chapters/05-binreg.qmd",TRUE
+"binreg","option","auc","Area under the ROC curve (AUC)","Classification",TRUE,"","chapters/05-binreg.qmd","Classification","chapters/05-binreg.qmd",TRUE
+"binreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/05-binreg.qmd","The Model section","chapters/05-binreg.qmd",TRUE
+"binreg","option","transforms","Transformations","Model",TRUE,"","chapters/05-binreg.qmd","The Model section","chapters/05-binreg.qmd",TRUE
+"binreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/05-binreg.qmd","Tests","chapters/05-binreg.qmd",TRUE
+"binreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/05-binreg.qmd","Tests","chapters/05-binreg.qmd",TRUE
+"binreg","option","rocArea","Area under the ROC curve, with SE","Diagnostics",TRUE,"","chapters/05-binreg.qmd","Diagnostics","chapters/05-binreg.qmd",TRUE
+"binreg","option","hlTest","Hosmer–Lemeshow test","Diagnostics",TRUE,"","chapters/05-binreg.qmd","Diagnostics","chapters/05-binreg.qmd",TRUE
+"binreg","option","hlGroups","Groups","Diagnostics",TRUE,"","chapters/05-binreg.qmd","Diagnostics","chapters/05-binreg.qmd",TRUE
+"binreg","option","hlTable","Groups table","Diagnostics",TRUE,"","chapters/05-binreg.qmd","Diagnostics","chapters/05-binreg.qmd",TRUE
+"binreg","option","rocPlot","ROC curve","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/05-binreg.qmd","Diagnostics","chapters/05-binreg.qmd",TRUE
+"binreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpRange","Range","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpMin","From","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpMax","To","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epRange","Range","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epMin","From","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epMax","To","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/05-binreg.qmd","Marginal Effects","chapters/05-binreg.qmd",TRUE
+"binreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/05-binreg.qmd","Plots","chapters/05-binreg.qmd",TRUE
+"binreg","option","probOV","Predicted probability","Save",TRUE,"","chapters/05-binreg.qmd","Save","chapters/05-binreg.qmd",TRUE
+"binreg","table","modelFit","Model Fit","",TRUE,"","chapters/05-binreg.qmd","Model Fit, Coefficients and Odds Ratios","chapters/05-binreg.qmd",TRUE
+"binreg","table","coefs","Coefficients","",TRUE,"","chapters/05-binreg.qmd","Model Fit, Coefficients and Odds Ratios","chapters/05-binreg.qmd",TRUE
+"binreg","table","oddsRatios","Odds Ratios","",TRUE,"","chapters/05-binreg.qmd","Model Fit, Coefficients and Odds Ratios","chapters/05-binreg.qmd",TRUE
+"binreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","classification/classCounts","Classification Table","",TRUE,"","chapters/05-binreg.qmd","Classification","chapters/05-binreg.qmd",TRUE
+"binreg","table","classification/classStats","Classification Statistics","",TRUE,"","chapters/05-binreg.qmd","Classification","chapters/05-binreg.qmd",TRUE
+"binreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","turningPoints","Turning Points","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/05-binreg.qmd","Tests","chapters/05-binreg.qmd",TRUE
+"binreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/05-binreg.qmd","Tests","chapters/05-binreg.qmd",TRUE
+"binreg","table","genElas","Average Elasticities","",TRUE,"","chapters/05-binreg.qmd","Marginal effects and elasticities","chapters/05-binreg.qmd",TRUE
+"binreg","table","rocArea","Area Under the ROC Curve","",TRUE,"","chapters/05-binreg.qmd","Diagnostics and the ROC curve","chapters/05-binreg.qmd",TRUE
+"binreg","table","hlTest","Hosmer–Lemeshow Test","",TRUE,"","chapters/05-binreg.qmd","Diagnostics and the ROC curve","chapters/05-binreg.qmd",TRUE
+"binreg","table","hlGroupsTable","Hosmer–Lemeshow Groups","",TRUE,"","chapters/05-binreg.qmd","Diagnostics and the ROC curve","chapters/05-binreg.qmd",TRUE
+"binreg","table","linkTest","Link Test","",TRUE,"","chapters/05-binreg.qmd","Diagnostics and the ROC curve","chapters/05-binreg.qmd",TRUE
+"binreg","plot","rocPlot","ROC Curve","",TRUE,"","chapters/05-binreg.qmd","Diagnostics and the ROC curve","chapters/05-binreg.qmd",TRUE
+"binreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/05-binreg.qmd","Plots and their values","chapters/05-binreg.qmd",TRUE
+"binreg","table","mpTable","Plotted Values","",TRUE,"","chapters/05-binreg.qmd","Plots and their values","chapters/05-binreg.qmd",TRUE
+"binreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/05-binreg.qmd","Plots and their values","chapters/05-binreg.qmd",TRUE
+"binreg","table","epTable","Plotted Values","",TRUE,"","chapters/05-binreg.qmd","Plots and their values","chapters/05-binreg.qmd",TRUE
+"ordreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/06-ordreg.qmd",FALSE
+"ordreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","The variables","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","The variables","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","The variables","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","vary","Vary across thresholds","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Vary across thresholds","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","varyTerms","Vary across thresholds (terms)","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Vary across thresholds","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","link","Link","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Link","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Standard errors","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","The variables","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","The variables","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Confidence interval and odds ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Confidence interval and odds ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","oddsRatios","Odds ratios (logit only)","Top of the panel",TRUE,"","chapters/06-ordreg.qmd","Confidence interval and odds ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","brant","Brant test (logit, model-based SEs only)","Proportional Odds",TRUE,"","chapters/06-ordreg.qmd","Proportional Odds","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/06-ordreg.qmd","The Model section","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","transforms","Transformations","Model",TRUE,"","chapters/06-ordreg.qmd","The Model section","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/06-ordreg.qmd","Tests","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/06-ordreg.qmd","Tests","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/06-ordreg.qmd","Diagnostics","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpRange","Range","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpMin","From","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpMax","To","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpPanels","One panel per category","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epRange","Range","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epMin","From","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epMax","To","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/06-ordreg.qmd","Marginal Effects","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/06-ordreg.qmd","Plots","chapters/06-ordreg.qmd",TRUE
+"ordreg","option","probsOV","Predicted probabilities","Save",TRUE,"","chapters/06-ordreg.qmd","Save","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","modelFit","Model Fit","",TRUE,"","chapters/06-ordreg.qmd","Model Fit, Coefficients, Thresholds and Odds Ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","coefs","Coefficients","",TRUE,"","chapters/06-ordreg.qmd","Model Fit, Coefficients, Thresholds and Odds Ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","thresholds","Thresholds","",TRUE,"","chapters/06-ordreg.qmd","Model Fit, Coefficients, Thresholds and Odds Ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","oddsRatios","Odds Ratios","",TRUE,"","chapters/06-ordreg.qmd","Model Fit, Coefficients, Thresholds and Odds Ratios","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","brantTest","Brant Test","",TRUE,"","chapters/06-ordreg.qmd","Proportional odds","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","constraints","Test of the Proportional Odds Constraints","",TRUE,"","chapters/06-ordreg.qmd","Proportional odds","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","turningPoints","Turning Points","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/06-ordreg.qmd","Tests","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/06-ordreg.qmd","Tests","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","genElas","Average Elasticities","",TRUE,"","chapters/06-ordreg.qmd","Marginal effects and elasticities","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","linkTest","Link Test","",TRUE,"","chapters/06-ordreg.qmd","Diagnostics","chapters/06-ordreg.qmd",TRUE
+"ordreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/06-ordreg.qmd","Plots and their values","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","mpTable","Plotted Values","",TRUE,"","chapters/06-ordreg.qmd","Plots and their values","chapters/06-ordreg.qmd",TRUE
+"ordreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/06-ordreg.qmd","Plots and their values","chapters/06-ordreg.qmd",TRUE
+"ordreg","table","epTable","Plotted Values","",TRUE,"","chapters/06-ordreg.qmd","Plots and their values","chapters/06-ordreg.qmd",TRUE
+"mnreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/07-mnreg.qmd",FALSE
+"mnreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","The variables","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","baseLevel","Base outcome","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Base outcome and link","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","The variables","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","The variables","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","link","Link","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Base outcome and link","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Standard errors","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","The variables","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","The variables","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Confidence interval and relative risk ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Confidence interval and relative risk ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","rrr","Relative risk ratios (logit only)","Top of the panel",TRUE,"","chapters/07-mnreg.qmd","Confidence interval and relative risk ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","predTests","Tests of each predictor across outcomes","Tests",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","combineTests","Tests for combining outcomes","Tests",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/07-mnreg.qmd","The Model section","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","transforms","Transformations","Model",TRUE,"","chapters/07-mnreg.qmd","The Model section","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpRange","Range","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpMin","From","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpMax","To","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpPanels","One panel per category","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epRange","Range","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epMin","From","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epMax","To","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/07-mnreg.qmd","Marginal Effects","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/07-mnreg.qmd","Plots","chapters/07-mnreg.qmd",TRUE
+"mnreg","option","probsOV","Predicted probabilities","Save",TRUE,"","chapters/07-mnreg.qmd","Save","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","modelFit","Model Fit","",TRUE,"","chapters/07-mnreg.qmd","Model Fit, Coefficients and Relative Risk Ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","coefs","Coefficients","",TRUE,"","chapters/07-mnreg.qmd","Model Fit, Coefficients and Relative Risk Ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","rrr","Relative Risk Ratios","",TRUE,"","chapters/07-mnreg.qmd","Model Fit, Coefficients and Relative Risk Ratios","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","predTests","Tests of Each Predictor Across Outcomes","",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","combineTests","Tests for Combining Outcomes","",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","turningPoints","Turning Points","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/07-mnreg.qmd","Tests","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","genElas","Average Elasticities","",TRUE,"","chapters/07-mnreg.qmd","Marginal effects and elasticities","chapters/07-mnreg.qmd",TRUE
+"mnreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/07-mnreg.qmd","Plots and their values","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","mpTable","Plotted Values","",TRUE,"","chapters/07-mnreg.qmd","Plots and their values","chapters/07-mnreg.qmd",TRUE
+"mnreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/07-mnreg.qmd","Plots and their values","chapters/07-mnreg.qmd",TRUE
+"mnreg","table","epTable","Plotted Values","",TRUE,"","chapters/07-mnreg.qmd","Plots and their values","chapters/07-mnreg.qmd",TRUE
+"fracreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/08-fracreg.qmd",FALSE
+"fracreg","option","dep","Dependent Variable (between 0 and 1)","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","The variables","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","The variables","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","The variables","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","link","Link","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Link","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Standard errors","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","The variables","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","The variables","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Confidence interval, odds ratios and the outcome summary","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Confidence interval, odds ratios and the outcome summary","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","oddsRatios","Odds ratios (logit only)","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Confidence interval, odds ratios and the outcome summary","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","outcomeSummary","Outcome summary","Top of the panel",TRUE,"","chapters/08-fracreg.qmd","Confidence interval, odds ratios and the outcome summary","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/08-fracreg.qmd","The Model section","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","transforms","Transformations","Model",TRUE,"","chapters/08-fracreg.qmd","The Model section","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/08-fracreg.qmd","Tests","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/08-fracreg.qmd","Tests","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/08-fracreg.qmd","Diagnostics","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpRange","Range","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpMin","From","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpMax","To","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epRange","Range","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epMin","From","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epMax","To","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/08-fracreg.qmd","Marginal Effects","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/08-fracreg.qmd","Plots","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","predictOV","Predicted values","Save",TRUE,"","chapters/08-fracreg.qmd","Save","chapters/08-fracreg.qmd",TRUE
+"fracreg","option","residsOV","Residuals","Save",TRUE,"","chapters/08-fracreg.qmd","Save","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","modelFit","Model Fit","",TRUE,"","chapters/08-fracreg.qmd","Model Fit, Outcome Summary, Coefficients and Odds Ratios","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","outcomeSummary","Outcome Summary","",TRUE,"","chapters/08-fracreg.qmd","Model Fit, Outcome Summary, Coefficients and Odds Ratios","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","coefs","Coefficients","",TRUE,"","chapters/08-fracreg.qmd","Model Fit, Outcome Summary, Coefficients and Odds Ratios","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","oddsRatios","Odds Ratios","",TRUE,"","chapters/08-fracreg.qmd","Model Fit, Outcome Summary, Coefficients and Odds Ratios","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","turningPoints","Turning Points","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/08-fracreg.qmd","Tests","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/08-fracreg.qmd","Tests","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","genElas","Average Elasticities","",TRUE,"","chapters/08-fracreg.qmd","Marginal effects and elasticities","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","linkTest","Link Test","",TRUE,"","chapters/08-fracreg.qmd","Diagnostics","chapters/08-fracreg.qmd",TRUE
+"fracreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/08-fracreg.qmd","Plots and their values","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","mpTable","Plotted Values","",TRUE,"","chapters/08-fracreg.qmd","Plots and their values","chapters/08-fracreg.qmd",TRUE
+"fracreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/08-fracreg.qmd","Plots and their values","chapters/08-fracreg.qmd",TRUE
+"fracreg","table","epTable","Plotted Values","",TRUE,"","chapters/08-fracreg.qmd","Plots and their values","chapters/08-fracreg.qmd",TRUE
+"poissonreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/09-poissonreg.qmd",FALSE
+"poissonreg","option","dep","Dependent Variable (a count)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","exposure","Exposure (or Offset, not both)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","offset","Offset (or Exposure, not both)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Standard errors","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","The variables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","zeroInflated","Zero-inflated model","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","inflCovs","Inflation covariates","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","inflFactors","Inflation factors","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","inflModelTerms","Inflation Model Terms","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","inflLink","Inflation link","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","ziTable","Zero inflation comparison","Zero Inflation",TRUE,"","chapters/09-poissonreg.qmd","Zero Inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","irr","Incidence-rate ratios","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","outcomeSummary","Outcome summary","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","gof","Goodness of fit (deviance and Pearson)","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","freqTable","Observed and predicted frequencies","Top of the panel",TRUE,"","chapters/09-poissonreg.qmd","Confidence interval and the other tables","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/09-poissonreg.qmd","The Model section","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","transforms","Transformations","Model",TRUE,"","chapters/09-poissonreg.qmd","The Model section","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/09-poissonreg.qmd","Tests","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/09-poissonreg.qmd","Tests","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/09-poissonreg.qmd","Diagnostics","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","countsPlot","Observed and predicted counts","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpRange","Range","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpMin","From","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpMax","To","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epRange","Range","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epMin","From","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epMax","To","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/09-poissonreg.qmd","Marginal Effects","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/09-poissonreg.qmd","Plots","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","option","meanOV","Predicted mean","Save",TRUE,"","chapters/09-poissonreg.qmd","Save","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","modelFit","Model Fit","",TRUE,"","chapters/09-poissonreg.qmd","Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","outcomeSummary","Outcome Summary","",TRUE,"","chapters/09-poissonreg.qmd","Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","coefs","Coefficients","",TRUE,"","chapters/09-poissonreg.qmd","Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","gof","Goodness of Fit","",TRUE,"","chapters/09-poissonreg.qmd","Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","zeroInflation","Zero Inflation","",TRUE,"","chapters/09-poissonreg.qmd","Zero inflation","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","irr","Incidence-Rate Ratios","",TRUE,"","chapters/09-poissonreg.qmd","Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","freqTable","Observed and Predicted Frequencies","",TRUE,"","chapters/09-poissonreg.qmd","Observed and predicted frequencies","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","turningPoints","Turning Points","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/09-poissonreg.qmd","Tests","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/09-poissonreg.qmd","Tests","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","genElas","Average Elasticities","",TRUE,"","chapters/09-poissonreg.qmd","Marginal effects and elasticities","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","linkTest","Link Test","",TRUE,"","chapters/09-poissonreg.qmd","Diagnostics","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","plot","countsPlot","Observed and Predicted Counts","",TRUE,"","chapters/09-poissonreg.qmd","Plots and their values","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/09-poissonreg.qmd","Plots and their values","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","mpTable","Plotted Values","",TRUE,"","chapters/09-poissonreg.qmd","Plots and their values","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/09-poissonreg.qmd","Plots and their values","chapters/09-poissonreg.qmd",TRUE
+"poissonreg","table","epTable","Plotted Values","",TRUE,"","chapters/09-poissonreg.qmd","Plots and their values","chapters/09-poissonreg.qmd",TRUE
+"nbreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/10-nbreg.qmd",FALSE
+"nbreg","option","dep","Dependent Variable (a count)","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","exposure","Exposure (or Offset, not both)","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","offset","Offset (or Exposure, not both)","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Standard errors","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","The variables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","zeroInflated","Zero-inflated model","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","inflCovs","Inflation covariates","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","inflFactors","Inflation factors","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","inflModelTerms","Inflation Model Terms","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","inflLink","Inflation link","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","ziTable","Zero inflation comparison","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","ziScore","Score test for zero inflation","Zero Inflation",TRUE,"","chapters/10-nbreg.qmd","Zero Inflation","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Confidence interval and the other tables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Confidence interval and the other tables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","irr","Incidence-rate ratios","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Confidence interval and the other tables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","outcomeSummary","Outcome summary","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Confidence interval and the other tables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","freqTable","Observed and predicted frequencies","Top of the panel",TRUE,"","chapters/10-nbreg.qmd","Confidence interval and the other tables","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","predMargins","Predictive margins by factor level","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/10-nbreg.qmd","The Model section","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","transforms","Transformations","Model",TRUE,"","chapters/10-nbreg.qmd","The Model section","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/10-nbreg.qmd","Tests","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/10-nbreg.qmd","Tests","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/10-nbreg.qmd","Diagnostics","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","countsPlot","Observed and predicted counts","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpRange","Range","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpMin","From","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpMax","To","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epRange","Range","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epMin","From","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epMax","To","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/10-nbreg.qmd","Marginal Effects","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/10-nbreg.qmd","Plots","chapters/10-nbreg.qmd",TRUE
+"nbreg","option","meanOV","Predicted mean","Save",TRUE,"","chapters/10-nbreg.qmd","Save","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","modelFit","Model Fit","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","outcomeSummary","Outcome Summary","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","coefs","Coefficients","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","dispersion","Dispersion","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","odTest","Overdispersion Test","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","zeroInflation","Zero Inflation","",TRUE,"","chapters/10-nbreg.qmd","Zero inflation and the score test","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","ziScore","Score Test for Zero Inflation","",TRUE,"","chapters/10-nbreg.qmd","Zero inflation and the score test","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","irr","Incidence-Rate Ratios","",TRUE,"","chapters/10-nbreg.qmd","Model Fit, Outcome Summary, Coefficients, Dispersion and Incidence-Rate Ratios","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","freqTable","Observed and Predicted Frequencies","",TRUE,"","chapters/10-nbreg.qmd","Observed and predicted frequencies","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","turningPoints","Turning Points","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/10-nbreg.qmd","Tests","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/10-nbreg.qmd","Tests","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","genElas","Average Elasticities","",TRUE,"","chapters/10-nbreg.qmd","Marginal effects and elasticities","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","linkTest","Link Test","",TRUE,"","chapters/10-nbreg.qmd","Diagnostics","chapters/10-nbreg.qmd",TRUE
+"nbreg","plot","countsPlot","Observed and Predicted Counts","",TRUE,"","chapters/10-nbreg.qmd","Plots and their values","chapters/10-nbreg.qmd",TRUE
+"nbreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/10-nbreg.qmd","Plots and their values","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","mpTable","Plotted Values","",TRUE,"","chapters/10-nbreg.qmd","Plots and their values","chapters/10-nbreg.qmd",TRUE
+"nbreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/10-nbreg.qmd","Plots and their values","chapters/10-nbreg.qmd",TRUE
+"nbreg","table","epTable","Plotted Values","",TRUE,"","chapters/10-nbreg.qmd","Plots and their values","chapters/10-nbreg.qmd",TRUE
+"tobitreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/11-tobitreg.qmd",FALSE
+"tobitreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The variables","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The variables","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The variables","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","lowerOn","Lower limit","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The limits","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","lower","Lower value","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The limits","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","upperOn","Upper limit","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The limits","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","upper","Upper value","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The limits","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","Standard errors","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The variables","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","The variables","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","Confidence interval, censoring summary and scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","Confidence interval, censoring summary and scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","censSummary","Censoring summary","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","Confidence interval, censoring summary and scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","scale","Scale (σ)","Top of the panel",TRUE,"","chapters/11-tobitreg.qmd","Confidence interval, censoring summary and scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","meXb","Latent mean, E(y*)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","meYstar","Observed mean, E(y)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","meE","Mean between the limits, E(y | a < y < b)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mePr","Probability between the limits, Pr(a < y < b)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","meType","Evaluated","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","predMargins","Predictive margins","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/11-tobitreg.qmd","The Model section","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","transforms","Transformations","Model",TRUE,"","chapters/11-tobitreg.qmd","The Model section","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/11-tobitreg.qmd","Tests","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/11-tobitreg.qmd","Tests","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","hetTest","Heteroskedasticity test","Diagnostics",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmTest","Normality test (conditional moment)","Diagnostics",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmReps","Bootstrap replicates","Diagnostics",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","cmSeed","Seed","Diagnostics",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpStat","Statistic","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpRange","Range","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpMin","From","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpMax","To","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epStat","Statistic","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epRange","Range","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epMin","From","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epMax","To","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/11-tobitreg.qmd","Marginal Effects","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/11-tobitreg.qmd","Plots","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","option","xbOV","Linear prediction","Save",TRUE,"","chapters/11-tobitreg.qmd","Save","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","modelFit","Model Fit","",TRUE,"","chapters/11-tobitreg.qmd","Model Fit, Censoring Summary, Coefficients and Scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","censSummary","Censoring Summary","",TRUE,"","chapters/11-tobitreg.qmd","Model Fit, Censoring Summary, Coefficients and Scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","coefs","Coefficients","",TRUE,"","chapters/11-tobitreg.qmd","Model Fit, Censoring Summary, Coefficients and Scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","scale","Scale","",TRUE,"","chapters/11-tobitreg.qmd","Model Fit, Censoring Summary, Coefficients and Scale","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","meXb","Marginal Effects on the Latent Mean","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","meYstar","Marginal Effects on the Observed Mean","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","meE","Marginal Effects on the Mean Between the Limits","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","mePr","Marginal Effects on the Probability Between the Limits","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","meCompare","Comparison of Marginal Effects","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","turningPoints","Turning Points","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/11-tobitreg.qmd","Tests","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/11-tobitreg.qmd","Tests","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","elXb","Average Elasticities of the Latent Mean","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","elYstar","Average Elasticities of the Observed Mean","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","elE","Average Elasticities of the Mean Between the Limits","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","elPr","Average Elasticities of the Probability Between the Limits","",TRUE,"","chapters/11-tobitreg.qmd","Marginal effects and elasticities","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","hetTest","Heteroskedasticity Test","",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","cmTest","Normality Test","",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","linkTest","Link Test","",TRUE,"","chapters/11-tobitreg.qmd","Diagnostics","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/11-tobitreg.qmd","Plots and their values","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","mpTable","Plotted Values","",TRUE,"","chapters/11-tobitreg.qmd","Plots and their values","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/11-tobitreg.qmd","Plots and their values","chapters/11-tobitreg.qmd",TRUE
+"tobitreg","table","epTable","Plotted Values","",TRUE,"","chapters/11-tobitreg.qmd","Plots and their values","chapters/11-tobitreg.qmd",TRUE
+"truncatedreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/12-truncatedreg.qmd",FALSE
+"truncatedreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The variables","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The variables","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The variables","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","lowerOn","Lower truncation limit","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The truncation limits","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","lower","Lower value","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The truncation limits","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","upperOn","Upper truncation limit","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The truncation limits","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","upper","Upper value","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The truncation limits","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","Standard errors","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The variables","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","The variables","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","Confidence interval, outcome summary and scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","Confidence interval, outcome summary and scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","outcomeSummary","Outcome summary","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","Confidence interval, outcome summary and scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","scale","Scale (σ)","Top of the panel",TRUE,"","chapters/12-truncatedreg.qmd","Confidence interval, outcome summary and scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","meXb","Latent mean, E(y*)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","meE","Mean in the truncated population, E(y | a < y < b)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mePr","Probability of being in the sample, Pr(a < y* < b)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","meType","Evaluated","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","predMargins","Predictive margins","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/12-truncatedreg.qmd","The Model section","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","transforms","Transformations","Model",TRUE,"","chapters/12-truncatedreg.qmd","The Model section","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/12-truncatedreg.qmd","Tests","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/12-truncatedreg.qmd","Tests","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/12-truncatedreg.qmd","Diagnostics","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpStat","Statistic","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpRange","Range","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpMin","From","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpMax","To","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epStat","Statistic","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epRange","Range","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epMin","From","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epMax","To","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/12-truncatedreg.qmd","Marginal Effects","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/12-truncatedreg.qmd","Plots","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","option","xbOV","Linear prediction","Save",TRUE,"","chapters/12-truncatedreg.qmd","Save","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","modelFit","Model Fit","",TRUE,"","chapters/12-truncatedreg.qmd","Model Fit, Outcome Summary, Coefficients and Scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","outcomeSummary","Outcome Summary","",TRUE,"","chapters/12-truncatedreg.qmd","Model Fit, Outcome Summary, Coefficients and Scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","coefs","Coefficients","",TRUE,"","chapters/12-truncatedreg.qmd","Model Fit, Outcome Summary, Coefficients and Scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","scale","Scale","",TRUE,"","chapters/12-truncatedreg.qmd","Model Fit, Outcome Summary, Coefficients and Scale","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","meXb","Marginal Effects on the Latent Mean","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","meE","Marginal Effects on the Mean in the Truncated Population","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","mePr","Marginal Effects on the Probability of Being in the Sample","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","meCompare","Comparison of Marginal Effects","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","turningPoints","Turning Points","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/12-truncatedreg.qmd","Tests","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/12-truncatedreg.qmd","Tests","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","elXb","Average Elasticities of the Latent Mean","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","elE","Average Elasticities of the Mean in the Truncated Population","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","elPr","Average Elasticities of the Probability of Being in the Sample","",TRUE,"","chapters/12-truncatedreg.qmd","Marginal effects and elasticities","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","linkTest","Link Test","",TRUE,"","chapters/12-truncatedreg.qmd","Diagnostics","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/12-truncatedreg.qmd","Plots and their values","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","mpTable","Plotted Values","",TRUE,"","chapters/12-truncatedreg.qmd","Plots and their values","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/12-truncatedreg.qmd","Plots and their values","chapters/12-truncatedreg.qmd",TRUE
+"truncatedreg","table","epTable","Plotted Values","",TRUE,"","chapters/12-truncatedreg.qmd","Plots and their values","chapters/12-truncatedreg.qmd",TRUE
+"intreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/13-intreg.qmd",FALSE
+"intreg","option","boundsMode","Outcome entered as","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","lowerBound","Lower Bound (Bounds in two variables)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","upperBound","Upper Bound (Bounds in two variables)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","bracketCode","Bracket Code (Bracket codes with cut points)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","cutPoints","Cut points","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","bracketLowOpen","Lowest bracket has no lower bound","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","bracketHighOpen","Highest bracket has no upper bound","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The outcome: bounds or bracket codes","chapters/13-intreg.qmd",TRUE
+"intreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The predictors","chapters/13-intreg.qmd",TRUE
+"intreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The predictors","chapters/13-intreg.qmd",TRUE
+"intreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/13-intreg.qmd","Standard errors","chapters/13-intreg.qmd",TRUE
+"intreg","option","cluster","Cluster Variable (Clustered SEs only)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The predictors","chapters/13-intreg.qmd",TRUE
+"intreg","option","weights","Probability Weights (Robust/Clustered only)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","The predictors","chapters/13-intreg.qmd",TRUE
+"intreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/13-intreg.qmd","Confidence interval, bound summary and scale","chapters/13-intreg.qmd",TRUE
+"intreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/13-intreg.qmd","Confidence interval, bound summary and scale","chapters/13-intreg.qmd",TRUE
+"intreg","option","boundSummary","Bound summary","Top of the panel",TRUE,"","chapters/13-intreg.qmd","Confidence interval, bound summary and scale","chapters/13-intreg.qmd",TRUE
+"intreg","option","scale","Scale (σ)","Top of the panel",TRUE,"","chapters/13-intreg.qmd","Confidence interval, bound summary and scale","chapters/13-intreg.qmd",TRUE
+"intreg","option","meXb","Latent mean, E(y*)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meYstar","Observed mean, E(y)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meE","Mean between the limits, E(y | a < y < b)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","mePr","Probability between the limits, Pr(a < y < b)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meLowerOn","Lower limit","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Limits for the other effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meLower","Lower value","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Limits for the other effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meUpperOn","Upper limit","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Limits for the other effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meUpper","Upper value","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Limits for the other effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","meType","Evaluated","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","predMargins","Predictive margins","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/13-intreg.qmd","The Model section","chapters/13-intreg.qmd",TRUE
+"intreg","option","transforms","Transformations","Model",TRUE,"","chapters/13-intreg.qmd","The Model section","chapters/13-intreg.qmd",TRUE
+"intreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/13-intreg.qmd","Tests","chapters/13-intreg.qmd",TRUE
+"intreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/13-intreg.qmd","Tests","chapters/13-intreg.qmd",TRUE
+"intreg","option","hetTest","Heteroskedasticity test","Diagnostics",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmTest","Normality test (conditional moment)","Diagnostics",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmReps","Bootstrap replicates","Diagnostics",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","option","cmSeed","Seed","Diagnostics",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","option","linkTest","Link test","Diagnostics",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpStat","Statistic","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpRange","Range","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpMin","From","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpMax","To","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epStat","Statistic","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epRange","Range","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epMin","From","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epMax","To","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/13-intreg.qmd","Marginal Effects","chapters/13-intreg.qmd",TRUE
+"intreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/13-intreg.qmd","Plots","chapters/13-intreg.qmd",TRUE
+"intreg","option","xbOV","Linear prediction","Save",TRUE,"","chapters/13-intreg.qmd","Save","chapters/13-intreg.qmd",TRUE
+"intreg","table","modelFit","Model Fit","",TRUE,"","chapters/13-intreg.qmd","Model Fit, Brackets, Bound Summary, Coefficients and Scale","chapters/13-intreg.qmd",TRUE
+"intreg","table","brackets","Brackets","",TRUE,"","chapters/13-intreg.qmd","Model Fit, Brackets, Bound Summary, Coefficients and Scale","chapters/13-intreg.qmd",TRUE
+"intreg","table","boundSummary","Bound Summary","",TRUE,"","chapters/13-intreg.qmd","Model Fit, Brackets, Bound Summary, Coefficients and Scale","chapters/13-intreg.qmd",TRUE
+"intreg","table","coefs","Coefficients","",TRUE,"","chapters/13-intreg.qmd","Model Fit, Brackets, Bound Summary, Coefficients and Scale","chapters/13-intreg.qmd",TRUE
+"intreg","table","scale","Scale","",TRUE,"","chapters/13-intreg.qmd","Model Fit, Brackets, Bound Summary, Coefficients and Scale","chapters/13-intreg.qmd",TRUE
+"intreg","table","meXb","Marginal Effects on the Latent Mean","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","meYstar","Marginal Effects on the Observed Mean","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","meE","Marginal Effects on the Mean Between the Limits","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","mePr","Marginal Effects on the Probability Between the Limits","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","meCompare","Comparison of Marginal Effects","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","turningPoints","Turning Points","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/13-intreg.qmd","Tests","chapters/13-intreg.qmd",TRUE
+"intreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/13-intreg.qmd","Tests","chapters/13-intreg.qmd",TRUE
+"intreg","table","elXb","Average Elasticities of the Latent Mean","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","elYstar","Average Elasticities of the Observed Mean","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","elE","Average Elasticities of the Mean Between the Limits","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","elPr","Average Elasticities of the Probability Between the Limits","",TRUE,"","chapters/13-intreg.qmd","Marginal effects and elasticities","chapters/13-intreg.qmd",TRUE
+"intreg","table","hetTest","Heteroskedasticity Test","",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","table","cmTest","Normality Test","",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","table","linkTest","Link Test","",TRUE,"","chapters/13-intreg.qmd","Diagnostics","chapters/13-intreg.qmd",TRUE
+"intreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/13-intreg.qmd","Plots and their values","chapters/13-intreg.qmd",TRUE
+"intreg","table","mpTable","Plotted Values","",TRUE,"","chapters/13-intreg.qmd","Plots and their values","chapters/13-intreg.qmd",TRUE
+"intreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/13-intreg.qmd","Plots and their values","chapters/13-intreg.qmd",TRUE
+"intreg","table","epTable","Plotted Values","",TRUE,"","chapters/13-intreg.qmd","Plots and their values","chapters/13-intreg.qmd",TRUE
+"panelreg","option","data","data","",FALSE,"The data set itself, which jamovi passes to every analysis; not a control in the panel.","","","chapters/14-panelreg.qmd",FALSE
+"panelreg","option","dep","Dependent Variable","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","unit","Unit","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","time","Time","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","covs","Covariates","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","factors","Factors","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","estimator","Estimator","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The estimator and its tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","timeEffects","Time effects (two-way)","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The estimator and its tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mundlak","Mundlak correction (correlated random effects)","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The estimator and its tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","hausman","Hausman test (fixed vs random effects)","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The estimator and its tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","seType","Standard Errors","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Standard errors","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","weights","Probability Weights (Pooled, FE or FD only)","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The variables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","ci","Confidence interval","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Confidence interval and the other tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","ciWidth","Confidence level","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Confidence interval and the other tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","panelSummary","Panel summary","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Confidence interval and the other tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","varComp","Variance components","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Confidence interval and the other tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","specTests","Specification tests","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Confidence interval and the other tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","depTransform","Outcome transformation","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","Outcome transformation","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","ame","Average marginal effects","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mem","Marginal effects at the means","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","predMargins","Predictive margins","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","modelTerms","Model Terms","Model",TRUE,"","chapters/14-panelreg.qmd","The Model section","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","transforms","Transformations","Model",TRUE,"","chapters/14-panelreg.qmd","The Model section","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","cme","Conditional marginal effects","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","cmeFocal","Focal variable","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","cmeModerator","Moderator","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","cmeValues","Moderator values","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","cmeDiff","Differences between them","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","turningPoints","Turning points","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","termTests","Tests of each term","Tests",TRUE,"","chapters/14-panelreg.qmd","Tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","varTests","Tests of each variable with all its terms","Tests",TRUE,"","chapters/14-panelreg.qmd","Tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","serialTest","Wooldridge test for serial correlation","Top of the panel",TRUE,"","chapters/14-panelreg.qmd","The estimator and its tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","marginsPlot","Margins plot","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpVar","Horizontal axis","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpLines","Lines by","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpLineValues","Line values","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpAt","Other variables","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpRange","Range","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpMin","From","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpMax","To","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpBand","Confidence band","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpRug","Rug of observed values","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpTable","Table of plotted values","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","effectPlot","Effect plot","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epRange","Range","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epMin","From","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epMax","To","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epBand","Confidence band","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epTable","Table of plotted values","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","eyex","Elasticity (ey/ex)","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","dyex","Semi-elasticity (dy/ex)","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","eydx","Semi-elasticity (ey/dx)","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","elasAt","Other variables","Marginal Effects",TRUE,"","chapters/14-panelreg.qmd","Marginal Effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","mpOpen","Open plotted values as data","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","epOpen","Open plotted values as data","Plots",TRUE,"","chapters/14-panelreg.qmd","Plots","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","xbOV","Linear prediction","Save",TRUE,"","chapters/14-panelreg.qmd","Save","chapters/14-panelreg.qmd",TRUE
+"panelreg","option","residsOV","Residuals","Save",TRUE,"","chapters/14-panelreg.qmd","Save","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","panelSummary","Panel Summary","",TRUE,"","chapters/14-panelreg.qmd","Panel Summary, Model Fit, Variance Components and Coefficients","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","modelFit","Model Fit","",TRUE,"","chapters/14-panelreg.qmd","Panel Summary, Model Fit, Variance Components and Coefficients","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","varComp","Variance Components","",TRUE,"","chapters/14-panelreg.qmd","Panel Summary, Model Fit, Variance Components and Coefficients","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","coefs","Coefficients","",TRUE,"","chapters/14-panelreg.qmd","Panel Summary, Model Fit, Variance Components and Coefficients","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","unitMeans","Unit Means (Mundlak)","",TRUE,"","chapters/14-panelreg.qmd","The Mundlak means and the time effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","timeTable","Time Effects","",TRUE,"","chapters/14-panelreg.qmd","The Mundlak means and the time effects","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","specTests","Specification Tests","",TRUE,"","chapters/14-panelreg.qmd","Specification Tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","ame","Average Marginal Effects","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","mem","Marginal Effects at the Means","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","predMargins","Predictive Margins","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","cme","Conditional Marginal Effects","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","cmeDiff","Differences Between Conditional Effects","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","turningPoints","Turning Points","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","termTests","Tests of Model Terms","",TRUE,"","chapters/14-panelreg.qmd","Tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","varTests","Tests of Each Variable","",TRUE,"","chapters/14-panelreg.qmd","Tests","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","pctEffects","Percentage Effects","",TRUE,"","chapters/14-panelreg.qmd","The transformed outcome's tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","elasticities","Elasticities","",TRUE,"","chapters/14-panelreg.qmd","The transformed outcome's tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","unitsCheck","Units Check","",TRUE,"","chapters/14-panelreg.qmd","The transformed outcome's tables","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","genElas","Average Elasticities","",TRUE,"","chapters/14-panelreg.qmd","Marginal effects and elasticities","chapters/14-panelreg.qmd",TRUE
+"panelreg","plot","marginsPlot","Margins Plot","",TRUE,"","chapters/14-panelreg.qmd","Plots and their values","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","mpTable","Plotted Values","",TRUE,"","chapters/14-panelreg.qmd","Plots and their values","chapters/14-panelreg.qmd",TRUE
+"panelreg","plot","effectPlot","Effect Plot","",TRUE,"","chapters/14-panelreg.qmd","Plots and their values","chapters/14-panelreg.qmd",TRUE
+"panelreg","table","epTable","Plotted Values","",TRUE,"","chapters/14-panelreg.qmd","Plots and their values","chapters/14-panelreg.qmd",TRUE

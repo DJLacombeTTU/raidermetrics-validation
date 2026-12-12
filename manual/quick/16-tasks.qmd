@@ -1,0 +1,149 @@
+# Common tasks {#sec-qs-tasks}
+
+```{r}
+#| label: setup-qs-tasks
+source("R/setup.R")
+source("examples/binreg.R")
+# The panel's places and labels, read from the module's YAML (R/quickstart.R)
+o <- function(a, n) rm_qs_where(a, n)
+# (an asterisk in a label, as in E(y*), escaped so that the bold holds)
+l <- function(a, n) paste0("**", gsub("*", "\\*", rm_qs_label(a, n), fixed = TRUE), "**")
+# The logit of the manual's Chapter 5 on the bundled binary data: the
+# average marginal effects that the first task reads
+ame_b <- example_binreg(bundled("sim_binary"))$logit$results$ame$asDF
+r_x1 <- which(ame_b$term == "x1")
+# The Tobit family has no Average marginal effects checkbox: a checkbox per
+# quantity, and Evaluated for averaged or at the means (D5e-F-01)
+lim <- rm_qs_without("ame")
+stopifnot(length(lim) == 3, all(vapply(c("tobitreg", "truncatedreg", "intreg"), function(a) rm_qs_title(a) %in% lim, TRUE)))
+# The Transformations list's column headers, from the module's YAML
+tr_cols <- vapply(rm_qs_control("ols", "transforms")$node$columns, function(x) paste0("**", x$label, "**"), "")
+```
+
+Seven tasks that go beyond a quick start's minimum steps. Each names the options by their labels in the panel, shows the result, and points to the chapter of the Reference Manual that explains it in depth.
+
+## Marginal effects, and how to read them {#sec-qs-task-margins}
+
+In a model with a nonlinear link, such as the logit of Binary Regression, a coefficient is on the scale of the link, not of the outcome. The marginal effects describe the same associations on the outcome's own scale: a probability, an expected count, a share.
+
+1. Open the **`r rm_qs_section("binreg", "ame")`** section. `r l("binreg", "ame")` starts ticked in `r rm_qs_and(rm_qs_ticked_in("ame"))`; tick it in `r rm_qs_and(rm_qs_unticked_in("ame"))`. `r rm_qs_and(lim)` have no such checkbox: tick the quantity whose effects you want, such as `r l("tobitreg", "meXb")`, and its effects are averaged over the rows, since `r l("tobitreg", "meType")` starts at `r rm_qs_choice("tobitreg", "meType", "ame")`.
+2. For the effect at one row of average values, tick `r l("binreg", "mem")`, or, in `r rm_qs_and(lim)`, choose `r rm_qs_choice("tobitreg", "meType", "mem")` under `r l("tobitreg", "meType")`; for the predicted outcome at each level of a factor, `r l("binreg", "predMargins")`.
+3. For the effect of one variable at chosen values of another, tick `r l("binreg", "cme")` and fill in `r l("binreg", "cmeFocal")` and `r l("binreg", "cmeModerator")`.
+
+```{r}
+#| label: qs-task-shot-margins
+#| results: asis
+rm_shot("binreg-marginal", max_height = 2.6)
+```
+
+**Reading it.** In the logit of `ybin_f` on `x1`, `x2` and `f1` on the bundled binary data, the average marginal effect of `x1` is `r jmv(ame_b$est, r_x1)`: averaged over the rows, the probability of Yes is about `r round(100 * ame_b$est[r_x1], 1)` percentage points higher per unit of `x1`, the other predictors kept at each row's values. It is an association averaged over these data, and at a given row the effect can be larger or smaller than the average.
+
+*For more, see @sec-margins.*
+
+## An interaction or a squared term {#sec-qs-task-terms}
+
+Terms beyond the main effects are built in the **Model** section: `r l("ols", "modelTerms")` holds the model's terms, and the list beside it the variables of the boxes.
+
+{{< include /fragments/terms-interaction-howto.qmd >}}
+
+```{r}
+#| label: qs-task-shot-terms
+#| results: asis
+rm_shot("terms-interaction", max_height = 2.6)
+```
+
+{{< include /fragments/terms-square-howto.qmd >}}
+
+{{< include /fragments/terms-power-box.qmd >}}
+
+@sec-terms-defect describes a defect of jamovi's Model Builder with a square added after a product, and how to avoid it. Below the two lists, the Transformations list, whose columns are headed `r rm_qs_and(tr_cols)`, gives a covariate its log or inverse hyperbolic sine.
+
+**Reading it.** With such terms, no single coefficient describes a variable's association with the outcome. The marginal effects (@sec-qs-task-margins) combine a variable's terms, and `r o("ols", "varTests")` tests them together.
+
+*For more, see @sec-terms.*
+
+## Robust or clustered standard errors {#sec-qs-task-se}
+
+1. Under `r o("ols", "seType")`, choose the kind that fits how the data were collected (@sec-how-se). In Linear Regression, **`r rm_qs_default("ols", "seType")`** is the default, and `r rm_qs_choice("ols", "seType", "cluster")` clusters them; each quick start names its analysis's choices.
+2. For clustered standard errors, move the variable that identifies the clusters into `r o("ols", "cluster")`.
+
+```{r}
+#| label: qs-task-shot-se
+#| results: asis
+rm_shot("ols-clustered", max_height = 2.6)
+```
+
+{{< include /fragments/how-se-change.qmd >}}
+
+*For more, see @sec-se-weights.*
+
+## Probability weights {#sec-how-weights}
+
+Move the weight into `r o("ols", "weights")`, and choose robust or clustered standard errors.
+
+{{< include /fragments/how-weights.qmd >}}
+
+```{r}
+#| label: qs-task-shot-weights
+#| results: asis
+rm_shot("ols-weights", max_height = 2.6)
+```
+
+{{< include /fragments/how-weights-jamovi.qmd >}}
+
+*For more, see @sec-se-weights-pw.*
+
+## The margins plot {#sec-qs-task-plot}
+
+In the **`r rm_qs_section("binreg", "marginsPlot")`** section, tick `r l("binreg", "marginsPlot")` and move a covariate into `r l("binreg", "mpVar")`.
+
+{{< include /fragments/plots-margins-intro.qmd >}}
+
+```{r}
+#| label: qs-task-shot-plot
+#| results: asis
+rm_shot("plots-margins", max_height = 2.6)
+```
+
+{{< include /fragments/plots-margins-reading.qmd >}}
+
+*For more, see @sec-plots.*
+
+## Saving predictions to the spreadsheet {#sec-qs-task-save}
+
+In the **`r rm_qs_section("ols", "predictOV")`** section, tick `r l("ols", "predictOV")` or `r l("ols", "residsOV")`.
+
+{{< include /fragments/saving-intro.qmd >}}
+
+```{r}
+#| label: qs-task-shot-save
+#| results: asis
+rm_shot("save-section", max_height = 2.6)
+rm_shot("save-columns", max_height = 2.6)
+```
+
+{{< include /fragments/saving-columns.qmd >}}
+
+*For more, see @sec-saving.*
+
+## Copying the R call from syntax mode {#sec-qs-task-syntax}
+
+{{< include /fragments/syntax-mode-on.qmd >}}
+
+```{r}
+#| label: qs-task-shot-syntax-menu
+#| results: asis
+rm_shot("syntax-menu", max_height = 2.6)
+```
+
+{{< include /fragments/syntax-mode-copy.qmd >}}
+
+```{r}
+#| label: qs-task-shot-syntax-call
+#| results: asis
+rm_shot("syntax-call", max_height = 2.6)
+```
+
+The call runs in R once the raidermetrics package is installed (@sec-syntax-install), on a data frame that holds the same variables with the same factor levels (@sec-syntax-data).
+
+*For more, see @sec-syntax-r.*

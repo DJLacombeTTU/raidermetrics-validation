@@ -42,11 +42,18 @@ test_that("Linear Regression: the new tables equal the estimator's values, with 
   expect_equal(th_values(res$turningPoints, "est"), fit$turning_points$estimate, tolerance = 1e-12)
   expect_equal(th_values(res$termTests, "stat"), fit$term_tests$stat, tolerance = 1e-12)
   expect_equal(th_values(res$varTests, "stat"), fit$var_tests$stat, tolerance = 1e-12)
-  expect_identical(th_table_notes(res$ame), "A covariate's effect includes every term containing it, per unit of x for a log or IHS covariate.")
-  expect_identical(th_table_notes(res$mem), "Products are evaluated at the product of the means, and a log or IHS covariate at the log or IHS of its mean.")
-  expect_identical(th_table_notes(res$cme), paste(
+  # 1.5.0: the standard errors, the effects and the means (D3f-S1-02), before 1.1.0's footnotes
+  hc1 <- "Heteroskedasticity-robust standard errors (HC1), with the small-sample adjustment n/(n - k). t tests use n - k degrees of freedom."
+  expect_identical(th_table_notes(res$ame), c(hc1,
+    "Effects on the expected value of y. For a covariate, the average derivative; for a factor level, the average change from the reference level. Delta-method standard errors.",
+    "A covariate's effect includes every term containing it, per unit of x for a log or IHS covariate."))
+  expect_identical(th_table_notes(res$mem), c(hc1,
+    "Effects on the expected value of y. For a covariate, the derivative at the means; for a factor level, the change from the reference level at the means. Delta-method standard errors.",
+    "Evaluated at the means of the covariates and at the proportions of each factor level in the sample.",
+    "Products are evaluated at the product of the means, and a log or IHS covariate at the log or IHS of its mean."))
+  expect_identical(th_table_notes(res$cme), c(hc1, paste(
     "The effect of x1 at each value of x2, averaged over the sample with x2 set to that value.",
-    "Default values: the mean of x2 and one standard deviation either side. Delta-method standard errors."))
+    "Default values: the mean of x2 and one standard deviation either side. Delta-method standard errors.")))
   expect_identical(th_table_notes(res$cmeDiff), "Each row is the difference between two conditional effects, with a delta-method standard error.")
   expect_identical(th_table_notes(res$turningPoints),
                    "\u2212b\u2081 / (2 b\u2082), with a delta-method standard error. The interval is unreliable when the coefficient of the squared term is close to zero.")
@@ -56,9 +63,11 @@ test_that("Linear Regression: the new tables equal the estimator's values, with 
   expect_identical(res$cme$getCell(rowKey = res$cme$rowKeys[[1]], "moderator")$value,
                    paste0("x2 = ", format(signif(fit$cme$at_value[1], 4), trim = TRUE, drop0trailing = TRUE)))
   expect_identical(res$turningPoints$getCell(rowKey = "x3", "kind")$value, "Maximum")
-  # a main-effects model: no 1.1.0 footnotes on the AME table, 1.0.0's rows
+  # a main-effects model: no 1.1.0 footnotes on the AME table, 1.0.0's rows; from 1.5.0 the
+  # standard errors and the effects are named (D3f-S1-02)
   me <- raidermetrics::ols(th_ols, dep = "y", covs = c("x1", "x2"), factors = "f1", ame = TRUE)
-  expect_identical(th_table_notes(me$ame), character(0))
+  expect_identical(th_table_notes(me$ame), c(hc1,
+    "Effects on the expected value of y. For a covariate, the average derivative; for a factor level, the average change from the reference level. Delta-method standard errors."))
   expect_identical(unlist(me$ame$rowKeys), c("cov:x1", "cov:x2", unname(vapply(levels(th_ols$f1)[-1], function(l) term_key_fac("f1", l), ""))))
 })
 
@@ -244,7 +253,9 @@ test_that("Panel Regression: fixed effects' absorbed moderator, first difference
               th_notices(res))
   expect_identical(th_cell_notes(res$ame, "cov:z", "est"),
                    "Not identified: computing it would set rows into a combination of levels with no observations, or would move a variable that does not vary within units. Left blank.")
-  expect_identical(th_table_notes(res$predMargins), "Levels for the average unit: the intercept is the average of the unit intercepts over the rows.")
+  expect_identical(th_table_notes(res$predMargins), c(res$coefs$notes[["se"]]$note,
+    "The average predicted value of y with every row set to the given level.",
+    "Levels for the average unit: the intercept is the average of the unit intercepts over the rows."))
   expect_true(res$cme$visible)
   res <- raidermetrics::panelreg(th_panel, dep = "y", unit = "id", time = "t", covs = c("x1", "x2"), factors = "f1",
                                  estimator = "fd", predMargins = TRUE, ame = TRUE)
@@ -414,8 +425,9 @@ test_that("Ordered Regression: rows in the user's order, the new tables, the out
   expect_equal(th_values(res$varTests, "stat"), fit$var_tests$stat[match(unlist(res$varTests$rowKeys), fit$var_tests$key)],
                tolerance = 1e-12)
   expect_false(res$turningPoints$visible)
-  expect_true(paste("Turning points are not shown in Ordered Regression: the category probabilities do not rise or fall steadily",
-                    "with the linear predictor, so a turning point of the predictor is not a turning point of any probability.") %in%
+  expect_true(paste("Turning points are not shown in Ordered Regression: every category's probability is level where the linear",
+                    "predictor turns, but a middle category's probability can turn at other values too, and the value is a maximum",
+                    "for some categories and a minimum for others.") %in%
               th_notices(res))
   expect_identical(th_table_notes(res$cmeDiff), paste(
     "Each row is the difference between two conditional effects, with a delta-method standard error.",

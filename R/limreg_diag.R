@@ -181,7 +181,7 @@ limreg_diag_het <- function(dd, fit_het = NULL) {
     Vg <- V[gi, gi, drop = FALSE]
     rk <- vcov_rank(Vg)
     if (rk < q) {
-      return(blank(list(if (dd$clustered) rm_note("wald_rank", test = "het", G = G, rank = rk, q = q) else rm_note("het_fit_failed"))))
+      return(blank(list(if (dd$clustered) rm_note("wald_rank", test = "het", G = G, rank = rk, q = q) else rm_note("het_rank", rank = rk, q = q))))
     }
     stat <- wald_quad(gam, Vg)
   }

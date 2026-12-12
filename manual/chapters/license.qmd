@@ -1,0 +1,10 @@
+# License {#sec-license .unnumbered}
+
+```{r}
+#| label: setup-license
+source("R/setup.R")
+```
+
+{{< include /fragments/license-body.qmd >}}
+
+**Trademarks.** Appendix C gives the trademark notice of the statistical package used for the validation's comparisons (@sec-corr-trademark).

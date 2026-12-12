@@ -36,6 +36,8 @@ binreg_delta_table <- function(est, J, V, z_crit) {
   Vm <- J %*% V %*% t(J)
   se <- sqrt(pmax(diag(Vm), 0))
   z <- est / se
+  # a standard error zero to numerical precision: no test (R/terms_effects.R)
+  z[se_zero_numerical(J, V, diag(Vm))] <- NA_real_
   dimnames(Vm) <- list(names(est), names(est))
   list(table = data.frame(key = names(est), estimate = unname(est), se = unname(se), z = unname(z),
                           p = unname(2 * stats::pnorm(-abs(z))),

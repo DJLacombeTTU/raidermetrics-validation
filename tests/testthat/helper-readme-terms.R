@@ -11,7 +11,7 @@
 # The code of the block between <!-- <marker>:begin --> and its end marker,
 # one ```r chunk
 readme_terms_block <- function(marker) {
-  lines <- sub("\r$", "", readLines(testthat::test_path("..", "..", "README.md"), warn = FALSE, encoding = "UTF-8"))
+  lines <- sub("\r$", "", readLines(testthat::test_path("..", "..", "R_EQUIVALENTS.md"), warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == sprintf("<!-- %s:begin -->", marker))
   end <- which(lines == sprintf("<!-- %s:end -->", marker))
   testthat::expect_length(begin, 1)

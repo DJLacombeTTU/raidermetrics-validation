@@ -1,0 +1,54 @@
+# Installing raidermetrics {#sec-qs-installing}
+
+```{r}
+#| label: setup-qs-installing
+source("R/setup.R")
+```
+
+raidermetrics is installed into jamovi once, and then appears in jamovi's menus. *For more, see @sec-installing.*
+
+## Requirements {#sec-install-requirements}
+
+{{< include /fragments/install-requirements.qmd >}}
+
+## From the jamovi library {#sec-install-library}
+
+{{< include /fragments/install-library.qmd >}}
+
+```{r}
+#| label: qs-shot-install-library
+#| results: asis
+rm_shot("install-library")
+```
+
+## From a file (side-loading) {#sec-install-sideload}
+
+{{< include /fragments/install-sideload.qmd >}}
+
+```{r}
+#| label: qs-shot-install-sideload
+#| results: asis
+rm_shot("install-sideload")
+```
+
+## The Econometrics menu {#sec-install-menu}
+
+Once the module is installed, the **Analyses** tab has an **Econometrics** button, whose menu lists the eleven analyses in the order of the guide's front page. Choosing one opens its options panel beside the spreadsheet. The module also adds ten simulated data sets to jamovi's Data Library, which @sec-qs-first uses.
+
+```{r}
+#| label: qs-shot-install-menu
+#| results: asis
+rm_shot("install-menu")
+```
+
+## Updating and removing {#sec-install-update}
+
+{{< include /fragments/install-installed.qmd >}}
+
+```{r}
+#| label: qs-shot-install-installed
+#| results: asis
+rm_shot("install-installed")
+```
+
+{{< include /fragments/install-update.qmd >}}

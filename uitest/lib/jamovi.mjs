@@ -1281,6 +1281,44 @@ export class Jamovi {
     })));
   }
 
+  // The References section at the end of the results panel (main window,
+  // not an analysis frame): its lines of text and its links. follow: each
+  // link to `follow` is clicked with shell.openExternal replaced by a
+  // recorder (no browser opens), and the URLs it would have opened are
+  // returned. D1's probe (MANUAL_SPEC.md Section 13.8) read it the same way;
+  // D5b drafted this method, and D6 added it (the owner's decision 6 on D5b).
+  // The entries (D6b): jamovi's jmv-references element (2.7.41 and 28.14)
+  // builds its list in an open shadow root, one jmv-reference element per
+  // entry, each with a shadow root of its own whose span.ref holds the
+  // entry's text and its links. innerText of the host reads none of it, so
+  // each entry's line is read from its span.ref, and the links from the same
+  // span.ref elements, through Playwright's CSS locators, which pierce open
+  // shadow roots
+  async references(follow = null) {
+    const w = await this.mainWindow();
+    const r = w.locator('jmv-references').first();
+    if (!(await r.count())) return { found: false, lines: [], links: [], opened: [] };
+    await r.scrollIntoViewIfNeeded().catch(() => {});
+    const entries = w.locator('jmv-references jmv-reference span.ref');
+    const lines = await entries.evaluateAll(es => es.map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean));
+    const links = await w.locator('jmv-references jmv-reference span.ref a').evaluateAll(as => as.map(a => ({ href: a.getAttribute('href'), target: a.getAttribute('target'), text: a.textContent.trim() })));
+    let opened = [];
+    if (follow) {
+      await this.app.evaluate(({ shell }) => {
+        globalThis.__uitestOpened = [];
+        if (!globalThis.__uitestOpenExternal) globalThis.__uitestOpenExternal = shell.openExternal;
+        shell.openExternal = async u => { globalThis.__uitestOpened.push(String(u)); return true; };
+      });
+      const a = w.locator(`jmv-references jmv-reference span.ref a[href="${follow}"]`).first();
+      if (await a.count()) { await a.click({ timeout: 5000 }); await sleep(1500); }
+      opened = await this.app.evaluate(({ shell }) => {
+        shell.openExternal = globalThis.__uitestOpenExternal;
+        return globalThis.__uitestOpened;
+      });
+    }
+    return { found: true, lines, links, opened };
+  }
+
   async errors(analysis) {
     const f = await this.resultsFrame(analysis, 'jmv-results-group#results');
     if (!f) return [];

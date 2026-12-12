@@ -1,0 +1,5 @@
+A factor with $L$ levels enters the model as $L - 1$ indicator variables, one for each level except the first, called the **reference level**. Each indicator's coefficient compares its level with the reference level, holding the other predictors fixed. This coding is known as **treatment contrasts**. A footnote of the Coefficients table names each factor's reference level.
+
+- **The level order** is jamovi's, as the variable's setup lists it, not the alphabetical order. To compare the levels with another level, move that level to the top of the list in the variable's setup (the **Data** tab, **Setup**). The model is the same, and only the comparisons shown change.
+- **Ordinal factors** are treated like Nominal ones: their levels get treatment contrasts, not the polynomial contrasts that some programs give ordered factors.
+- **Levels with no rows** among the rows used are shown as omitted, with a Notice. When the first level has no rows, the next level present becomes the reference, with a Notice.

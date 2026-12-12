@@ -1,0 +1,47 @@
+{
+ "id": "first-analysis",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:32:24Z",
+ "boxes": {
+  "box:Dependent Variable": {
+   "x": 326.8,
+   "y": 250.3,
+   "width": 242,
+   "height": 27
+  },
+  "box:Covariates": {
+   "x": 326.8,
+   "y": 304.4,
+   "width": 242,
+   "height": 113
+  },
+  "box:Factors": {
+   "x": 326.8,
+   "y": 438.4,
+   "width": 242,
+   "height": 113
+  },
+  "table:modelFit": {
+   "x": 636.4,
+   "y": 283.8,
+   "width": 529.3,
+   "height": 124.4
+  },
+  "table:coefs": {
+   "x": 636.4,
+   "y": 432,
+   "width": 513.1,
+   "height": 265.2
+  }
+ }
+}

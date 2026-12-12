@@ -1,0 +1,12 @@
+# Linear Regression (Robust SE) {#sec-qs-ols}
+
+```{r}
+#| label: setup-qs-ols
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-ols
+#| results: asis
+rm_guide_analysis("ols")
+```

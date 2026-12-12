@@ -1,0 +1,9 @@
+{{< include /chapters/23-formula-syntax.qmd >}}
+
+```{r}
+#| label: qs-formula-manual
+#| results: asis
+# The same chapter in the manual, by its number there
+m <- rm_manual_targets()$sections[["sec-formula-syntax"]]
+cat("", paste0("*The same chapter is in the Reference Manual: [", m$text, "](", m$url, ").*"), "", sep = "\n")
+```

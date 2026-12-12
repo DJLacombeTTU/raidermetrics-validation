@@ -1,0 +1,507 @@
+# Binary Regression (Logit/Probit) {#sec-binreg}
+
+```{r}
+#| label: setup-binreg
+source("R/setup.R")
+source("examples/binreg.R")
+d_bin <- bundled("sim_binary")
+ex_bin <- example_binreg(d_bin)
+lg <- ex_bin$logit$results
+pb <- ex_bin$probit$results
+fit_l <- lg$modelFit$asDF
+co_l <- lg$coefs$asDF
+or_l <- lg$oddsRatios$asDF
+ame_l <- lg$ame$asDF
+cc_l <- lg$classification$classCounts$asDF
+cs_l <- lg$classification$classStats$asDF
+fit_p <- pb$modelFit$asDF
+co_p <- pb$coefs$asDF
+ame_p <- pb$ame$asDF
+r_ <- function(df, term) which(df$term == term)
+n_events <- cc_l$total[cc_l$observed == "Event"]
+n_non <- cc_l$total[cc_l$observed == "Non-event"]
+# The margins plot of x1 (the shot plots-margins): its 50 plotted values,
+# and the slope of the curve over its first and its last step
+mp_b <- ex_bin$margins$results$mpTable$asDF
+mp_n <- nrow(mp_b)
+mp_slope_lo <- (mp_b$est[2] - mp_b$est[1]) / (mp_b$x[2] - mp_b$x[1])
+mp_slope_hi <- (mp_b$est[mp_n] - mp_b$est[mp_n - 1]) / (mp_b$x[mp_n] - mp_b$x[mp_n - 1])
+# The slots of the shared text (options/shared.yaml) for Binary Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Binary Regression",
+  outcome = "the probability of the event",
+  prediction = "the predicted probability",
+  effect_units = "An effect is a difference in probability: an effect of 0.05 is 5 percentage points.",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  ame_default = "ticked by default",
+  pm_label = "Predictive margins by factor level",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Binary Regression the coefficient of a product describes how one variable's coefficient changes with the other on the scale of the linear predictor, the log odds under the logit link. A predictor's association with the probability also depends on where each row's probability lies, so the conditional marginal effects, not the product's coefficient, describe how one variable's association with the probability changes with another.",
+  test_kind = "In Binary Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors, which compares the model with the model refitted without the tested coefficients, and a Wald $\\chi^2$ test with the standard errors chosen under **Robust** or **Clustered**, as the footnote says. Its **df** is the number of coefficients tested.",
+  turning_note = "Under either link the probability rises and falls with the linear predictor, so this is also the value of the covariate at which the predicted probability peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Predicted probability of Yes (ybin_f)**",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  pm_columns = "**Factor** and **Level** naming it, the **Predicted probability**, its **SE** and the interval, and no test.",
+  cme_note = "In Binary Regression this difference, not the coefficient of a product term, describes whether one variable's association with the probability depends on the other's value, as the footnote says. It can differ from zero even with no product in the model, because the slope of the probability depends on where each row's probability lies."
+))
+```
+
+Binary Regression models the probability that an outcome with two categories takes one of them, the **event**, as a function of covariates and factors. It fits the logit or the probit model by maximum likelihood, with model-based, robust or cluster-robust standard errors and optional probability weights, and reports the coefficients, odds ratios, marginal effects on the probability, and how well the model classifies and separates the two outcomes.
+
+*This chapter explains every option, table and plot of Binary Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-binreg
+#| results: asis
+rm_quickstart("binreg")
+```
+
+## The model {#sec-binreg-model}
+
+With $y_i = 1$ for the event and $0$ otherwise, the model writes the probability of the event as a function of the linear predictor $x_i^{\top}\beta$:
+
+[$$
+\Pr(y_i = 1 \mid x_i) = F(x_i^{\top}\beta), \qquad F(z) = \frac{e^{z}}{1 + e^{z}} \ \text{(logit)} \quad\text{or}\quad F(z) = \Phi(z) \ \text{(probit)},
+$$]{alt="The probability that y sub i equals 1 given x sub i is F of x sub i transpose beta, where F of z is e to the z over one plus e to the z for the logit, or capital Phi of z, the standard normal distribution function, for the probit."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, and $\Phi$ is the standard normal distribution function. Both functions turn any value of the linear predictor into a probability between 0 and 1, and the estimates are those that make the observed outcomes most likely. In the logit model, $x_i^{\top}\beta$ is the log of the odds of the event, $\ln[p/(1 - p)]$, so a coefficient is a difference in log odds and its exponential is an **odds ratio**. In the probit model, a coefficient is a difference on the scale of a standard normal variable. The two links usually give similar probabilities and marginal effects, and their coefficients differ mainly in scale.
+
+**When to use it.** Binary Regression suits an outcome with exactly two values: whether a household holds stocks, whether a loan defaults, whether a student passes. A linear regression of a 0/1 outcome, the linear probability model, is the main alternative; Binary Regression keeps every predicted probability between 0 and 1. Other analyses in the Econometrics menu suit other outcomes: Ordered Regression an outcome with more than two ordered categories, Multinomial Regression one with unordered categories, Fractional Regression a proportion between 0 and 1.
+
+## Its assumptions {#sec-binreg-assumptions}
+
+- **The probability follows the model:** the probability of the event is $F(x_i^{\top}\beta)$ for the link chosen. The link test (@sec-binreg-diagnostics) checks this in a general way.
+- **Independent rows, or independent clusters:** the model-based and robust standard errors assume independent rows. Clustered standard errors assume only that the clusters are independent.
+- **No perfect prediction:** no predictor, or combination of predictors, predicts the outcome perfectly. When one does, its coefficient would be infinite. A single covariate that does so stops the analysis with a message that names it, and a combination of predictors stops it with a message that gives the number of rows predicted perfectly. A factor level whose rows all have the event, or none has, is left out with its rows, with a Notice that names it, and the rest of the model is estimated (@sec-binreg-messages).
+- **Enough events:** maximum likelihood relies on a large sample, and the number that matters is the smaller of the counts of events and non-events, not N alone.
+
+As in every regression, the coefficients describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-binreg-panel}
+
+```{r}
+#| label: shot-binreg-panel
+#| results: asis
+rm_shot("binreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, then **Event level**, **Link**, the standard errors, the confidence interval and the odds ratios, then the sections **Marginal Effects**, **Classification**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-binreg-variables}
+
+<!-- cover: binreg/option/dep binreg/option/covs binreg/option/factors binreg/option/cluster binreg/option/weights -->
+**Dependent Variable** holds the outcome, which must have exactly two values among the rows used: either numeric and coded 0 and 1, where 1 is the event, or a variable with two levels, whose event **Event level** sets (@sec-binreg-event). The analysis waits until one is given. Any other outcome stops the analysis with a message that lists its values, and an outcome that takes only one value among the rows used stops it too.
+
+```{r}
+#| label: binreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-binreg-model-section}
+
+<!-- cover: binreg/option/modelTerms binreg/option/transforms -->
+```{r}
+#| label: binreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Event level and link {#sec-binreg-event}
+
+<!-- cover: binreg/option/eventLevel binreg/option/link -->
+**Event level** chooses which of the outcome's two levels is the event, $y = 1$. Left at **- None -**, the default applies: the larger value when both levels are numbers, otherwise the second level as jamovi lists them. A footnote of the Coefficients table names the event and says whether it is the default. If a saved event level is no longer a level of the outcome, a Notice says so and the default is used. Choosing the other level as the event changes the sign of every coefficient and turns each odds ratio into its reciprocal. It does not change the fit.
+
+**Link** chooses the model: **Logit**, the default, or **Probit**. The odds ratios exist only under the logit link.
+
+### Standard errors {#sec-binreg-se}
+
+<!-- cover: binreg/option/seType -->
+```{r}
+#| label: binreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Binary Regression offers three choices:
+
+- **Model-based (OIM)**, the default: from the observed information matrix, the curvature of the log likelihood at its maximum. It assumes that the model is correct and the rows independent.
+- **Robust:** the sandwich estimator, with the small-sample adjustment $n/(n - 1)$. In a binary model the variance of each outcome is fixed by its probability, so when the model is correct the robust and model-based standard errors are close. They can differ when it is not.
+- **Clustered:** the cluster-robust estimator, with the adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the **Cluster Variable**. The Model Fit table then gains a Clusters column.
+
+Every test is a $z$ or $\chi^2$ test and every interval normal-based, as the footnotes say. Probability weights are allowed with Robust and Clustered only. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval and odds ratios {#sec-binreg-ci}
+
+<!-- cover: binreg/option/ci binreg/option/ciWidth binreg/option/oddsRatios -->
+```{r}
+#| label: binreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Odds ratios (logit only)**, off by default, adds the **Odds Ratios** table, the exponentials of the logit coefficients (@sec-binreg-results-main). With **Probit** the table is not shown, and the checkbox is grayed out.
+
+### Marginal Effects {#sec-binreg-marginal}
+
+<!-- cover: binreg/option/ame binreg/option/mem binreg/option/predMargins binreg/option/cme binreg/option/cmeFocal binreg/option/cmeModerator binreg/option/cmeValues binreg/option/cmeDiff binreg/option/turningPoints binreg/option/eyex binreg/option/dyex binreg/option/eydx binreg/option/elasAt -->
+```{r}
+#| label: binreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("binreg-marginal")
+rm_shot("binreg-marginal-results")
+sh("ame")
+```
+
+Unlike a coefficient, the effect of a covariate on the probability differs from row to row even in a model of main effects only, since the slope of $F$ is largest where the probability is near 0.5. The average marginal effect averages those slopes.
+
+```{r}
+#| label: binreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+sh("turning")
+sh("elasticities")
+```
+
+In Binary Regression the elasticities are of the probability, not of the odds: ey/ex, for example, is the percentage change in the probability of the event for a 1% change in the covariate.
+
+### Classification {#sec-binreg-classification}
+
+<!-- cover: binreg/option/classTable binreg/option/cutoff binreg/option/auc -->
+The **Classification** section, closed when the analysis opens, has two checkboxes, both off by default, and the **Cutoff**, 0.5 by default, which is grayed out until **Classification table** is ticked.
+
+- **Classification table:** each row is classified as the event when its predicted probability is at least the **Cutoff** (0.5 by default, any value from 0.001 to 0.999), and the Classification Table and Classification Statistics compare the classes with the observed outcomes (@sec-binreg-results-class).
+- **Area under the ROC curve (AUC):** adds an AUC column to the Model Fit table (@sec-binreg-results-main).
+
+Neither is shown with probability weights, because both describe the unweighted sample rather than the population the weights represent. A footnote says so.
+
+```{r}
+#| label: shot-binreg-classification
+#| results: asis
+rm_shot("binreg-classification")
+```
+
+### Diagnostics {#sec-binreg-diagnostics}
+
+<!-- cover: binreg/option/rocArea binreg/option/hlTest binreg/option/hlGroups binreg/option/hlTable binreg/option/linkTest -->
+The **Diagnostics** section, closed when the analysis opens, has these options, each off by default.
+
+- **Area under the ROC curve, with SE:** the area with DeLong's standard error and a confidence interval at the confidence level, clipped to [0, 1].
+- **Hosmer–Lemeshow test:** compares the observed numbers of events with the numbers the model predicts in groups of rows sorted by their predicted probability. **Groups** sets the number of groups (10 by default, from 3 to 100), and **Groups table** shows each group's observed and expected counts.
+- **Link test:** refits the model on its own linear predictor and that predictor's square, with the same standard errors and weights, and tests the square's coefficient.
+
+With probability weights, the ROC area and Hosmer–Lemeshow are not shown, with a footnote. @sec-diagnostics compares the diagnostics across the analyses.
+
+### Tests {#sec-binreg-tests}
+
+<!-- cover: binreg/option/termTests binreg/option/varTests -->
+```{r}
+#| label: binreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-binreg-plots}
+
+<!-- cover: binreg/option/rocPlot binreg/option/marginsPlot binreg/option/mpVar binreg/option/mpLines binreg/option/mpLineValues binreg/option/mpAt binreg/option/mpRange binreg/option/mpMin binreg/option/mpMax binreg/option/mpBand binreg/option/mpRug binreg/option/mpTable binreg/option/mpOpen binreg/option/effectPlot binreg/option/epRange binreg/option/epMin binreg/option/epMax binreg/option/epBand binreg/option/epTable binreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has three plots, each off by default.
+
+```{r}
+#| label: binreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("plots-margins")
+```
+
+The shot shows the margins plot of `x1` for the worked example's logit model (@sec-binreg-example). At each value of `x1` every row is given that value, keeping its own `x2` and income group, and the predicted probabilities of Yes are averaged. The curve rises from `r jmv(mp_b$est[1], digits = 3)` at the smallest `x1`, `r jmv(mp_b$x[1], digits = 2)`, to `r jmv(mp_b$est[mp_n], digits = 3)` at the largest, `r jmv(mp_b$x[mp_n], digits = 2)`, and it grows steeper along the way: about `r round(100 * mp_slope_lo, 1)` percentage points per unit of `x1` at the left end and `r round(100 * mp_slope_hi, 1)` at the right, since the probabilities move toward 0.5, where the logistic curve is steepest. The average marginal effect of `x1` averages the slope over the rows' own values of `x1`, rather than reading it at one point of the curve.
+
+```{r}
+#| label: binreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+**ROC curve** draws the curve of @sec-binreg-results-diag. It is not shown with probability weights.
+
+```{r}
+#| label: shot-binreg-roc
+#| results: asis
+rm_shot("binreg-roc")
+```
+
+### Save {#sec-binreg-save}
+
+<!-- cover: binreg/option/probOV -->
+```{r}
+#| label: binreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Binary Regression has one such option. **Predicted probability** writes each row's predicted probability of the event that **Event level** sets, $F(x_i^{\top}\hat\beta)$.
+
+## The results {#sec-binreg-results}
+
+```{r}
+#| label: shot-binreg-results-or
+#| results: asis
+rm_shot("binreg-results-or")
+```
+
+### Model Fit, Coefficients and Odds Ratios {#sec-binreg-results-main}
+
+<!-- cover: binreg/table/modelFit binreg/table/coefs binreg/table/oddsRatios -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **Log likelihood**, the maximized log likelihood (the log pseudolikelihood with probability weights);
+- **Pseudo R²**, McFadden's, $1 - \ell/\ell_0$, where $\ell_0$ is the log likelihood of the model with only an intercept;
+- **LR χ²**, **df** and **p**: the likelihood-ratio test that all the slopes are zero, under model-based standard errors. Under robust or clustered standard errors it is a Wald test with those standard errors, titled **Wald χ²**;
+- **AIC** and **BIC**, $-2\ell + 2k$ and $-2\ell + k\ln n$, which compare models fitted to the same rows (smaller is better). They are not shown with probability weights;
+- **AUC**, with **Area under the ROC curve (AUC)** ticked, and **Clusters**, with clustered standard errors.
+
+McFadden's pseudo R² is not a share of explained variance. It says how much smaller the model's deviance is than that of the intercept-only model, and values that look small are common for binary outcomes.
+
+**Coefficients** has, for each term, its **Estimate**, **SE**, $z$ statistic, **p** and confidence interval. Its footnotes name the standard errors, the event and each factor's reference level. Under the logit link, an estimate is the difference in the log odds of the event for a one-unit difference in a covariate, or between a factor level and its reference level, holding the other predictors fixed. Under the probit link, it is the difference in the linear predictor of a standard normal model, which has no simpler reading. $z$ is the estimate divided by its SE, and **p** the probability of a $z$ at least as far from zero if the true coefficient were zero. The marginal effects give either link's results as probabilities.
+
+**Odds Ratios** has the same rows on the odds scale: each estimate is $e^{b}$, with its delta-method standard error, the same $z$ and p as the coefficient, and the interval's endpoints exponentiated. A ratio above 1 means higher odds of the event, below 1 lower odds. The intercept's row is the odds of the event when every covariate is 0 and every factor is at its reference level, as its footnote says. For a product or a square, a footnote says that the ratio is a ratio of ratios, not an effect on its own. An odds ratio is not a ratio of probabilities: when the event is common, a given odds ratio corresponds to a ratio of probabilities much closer to 1: smaller than an odds ratio above 1, larger than one below 1.
+
+### Marginal effects and elasticities {#sec-binreg-results-me}
+
+<!-- cover: binreg/table/ame binreg/table/mem binreg/table/predMargins binreg/table/cme binreg/table/cmeDiff binreg/table/turningPoints binreg/table/genElas -->
+Each table appears when its option is ticked, the Average Marginal Effects by default, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: binreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-elasticities")
+```
+
+### Tests {#sec-binreg-results-tests}
+
+<!-- cover: binreg/table/termTests binreg/table/varTests -->
+```{r}
+#| label: binreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Classification {#sec-binreg-results-class}
+
+<!-- cover: binreg/table/classification/classCounts binreg/table/classification/classStats -->
+```{r}
+#| label: shot-binreg-classification-results
+#| results: asis
+rm_shot("binreg-classification-results")
+```
+
+The **Classification Table** counts the rows by observed outcome (Event, Non-event) and predicted class (Predicted event, Predicted non-event), with totals. Its footnote gives the cutoff. The **Classification Statistics** table gives, in percent:
+
+- **Sensitivity**, the share of events classified as events;
+- **Specificity**, the share of non-events classified as non-events;
+- **Positive predictive value**, the share of rows classified as events that are events;
+- **Negative predictive value**, the share of rows classified as non-events that are non-events;
+- **Correctly classified**, the share of all rows classified correctly.
+
+These depend on the cutoff, and the share correctly classified depends on how common the event is: a model that classified every row as a non-event would be correct for every non-event. Compare it with the share of the more common outcome.
+
+### Diagnostics and the ROC curve {#sec-binreg-results-diag}
+
+<!-- cover: binreg/table/rocArea binreg/table/hlTest binreg/table/hlGroupsTable binreg/table/linkTest binreg/plot/rocPlot -->
+- **Area Under the ROC Curve:** the **Area**, its **SE** and its interval (**Lower**, **Upper**). The area is the probability that a randomly chosen event gets a higher predicted probability than a randomly chosen non-event: 0.5 for a model that separates them no better than chance, 1 for perfect separation. It measures how well the model ranks the rows, not whether its probabilities are right.
+- **Hosmer–Lemeshow Test:** the $\chi^2$ statistic, its **df**, **p** and the number of **Groups**. The null hypothesis is that the predicted probabilities match the observed event rates in the groups. The result depends on the number of groups, and the test has little power, so a large p-value is weak evidence that the model fits.
+- **Hosmer–Lemeshow Groups:** for each group, its upper cutoff of the predicted probability, and the observed and expected numbers of events and of non-events, with the total.
+- **Link Test:** the refit's two coefficients, on the linear predictor and on its square, each with its SE, $z$ and p. The null hypothesis is that the square's coefficient is zero. A small p-value for the square, evidence that its coefficient is not zero, suggests a misspecified link or omitted terms, without saying which.
+- **ROC Curve:** sensitivity against 1 − specificity, as the cutoff moves from 1 to 0. The dashed diagonal is a classifier no better than chance, and the area under the curve is written above it.
+
+### Plots and their values {#sec-binreg-results-plots}
+
+<!-- cover: binreg/plot/marginsPlot binreg/table/mpTable binreg/plot/effectPlot binreg/table/epTable -->
+```{r}
+#| label: binreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-binreg-example}
+
+The bundled **Simulated binary data** hold an outcome observed as `ybin` (0 or 1) and as `ybin_f` (No or Yes), with `r count(n_events)` events among `r count(fit_l$n)` rows, and the predictors `x1`, `x2` and the income factor `f1`. The example fits the logit model of `ybin_f` on `x1`, `x2` and `f1`, with the default model-based standard errors and the odds ratios, the classification table and the AUC ticked, then the probit model for comparison.
+
+**The logit model.** As jamovi's syntax mode writes it:
+
+```{r}
+#| label: binreg-call-logit
+#| results: asis
+rm_code(ex_bin$logit$source)
+```
+
+```{r}
+#| label: binreg-fit-logit
+#| results: asis
+rm_table(data.frame(N = as.character(fit_l$n), `Log likelihood` = jmv(fit_l$ll), `Pseudo R²` = jmv(fit_l$r2p),
+                    `LR χ²` = jmv(fit_l$chi2), df = as.character(fit_l$df), p = pval(fit_l$p),
+                    AIC = jmv(fit_l$aic), BIC = jmv(fit_l$bic), AUC = jmv(fit_l$auc), check.names = FALSE),
+         "Model Fit, logit")
+rm_table(rm_coef_cells(co_l, stat = "z"), "Coefficients, logit")
+rm_table(rm_coef_cells(or_l, stat = "z", est = "Odds ratio"), "Odds Ratios")
+rm_table(rm_coef_cells(ame_l, stat = "z", est = "Effect"), "Average Marginal Effects, logit")
+```
+
+The event is `ybin_f` = Yes, the default, as the Coefficients footnote says. The likelihood-ratio test compares this model with one that has only an intercept: $\chi^2 =$ `r jmv(fit_l$chi2)` on `r fit_l$df` degrees of freedom, with p `r pval(fit_l$p)`, so the data are hard to reconcile with slopes that are all zero. The test does not measure how well the model accounts for the outcome. McFadden's pseudo $R^2$ of `r jmv(fit_l$r2p)` says that the model's deviance is about `r round(100 * fit_l$r2p)` percent smaller than that of the intercept-only model.
+
+The coefficient of `x1` is `r jmv(co_l$est, r_(co_l, "x1"))`: among rows with the same `x2` and income level, a one-unit higher `x1` is associated with log odds of Yes that are `r jmv(co_l$est, r_(co_l, "x1"))` higher, or odds `r jmv(or_l$est, r_(or_l, "x1"))` times as large, the odds ratio. On the probability scale, the average marginal effect of `x1` is `r jmv(ame_l$est, r_(ame_l, "x1"))`: averaged over the rows, the probability of Yes is about `r round(100 * ame_l$est[r_(ame_l, "x1")], 1)` percentage points higher per unit of `x1`. For the factor, the high income group's probability of Yes is on average `r round(100 * ame_l$est[r_(ame_l, "f1: High income")], 1)` percentage points higher than the low income group's, with the same `x1` and `x2`. These are associations in these data, not the effects of changing `x1` or income.
+
+```{r}
+#| label: binreg-class-logit
+#| results: asis
+rm_table(data.frame(Observed = cc_l$observed, `Predicted event` = jmv_col(cc_l$predEvent),
+                    `Predicted non-event` = jmv_col(cc_l$predNonEvent), Total = jmv_col(cc_l$total),
+                    check.names = FALSE), "Classification Table, cutoff 0.5")
+rm_table(data.frame(Statistic = cs_l$statistic, `%` = jmv_col(cs_l$pct), check.names = FALSE),
+         "Classification Statistics")
+```
+
+At the default cutoff of 0.5, the model classifies `r jmv(cs_l$pct, which(cs_l$statistic == "Correctly classified"))` percent of the rows correctly. That is close to the `r round(100 * n_non / fit_l$n, 1)` percent that classifying every row as No would achieve, because Yes is the less common outcome and few rows have a predicted probability of Yes above 0.5: the sensitivity is only `r jmv(cs_l$pct, which(cs_l$statistic == "Sensitivity"))` percent. The area under the ROC curve, `r jmv(fit_l$auc)`, does not depend on a cutoff: a randomly chosen row with Yes has a higher predicted probability than a randomly chosen row with No about `r round(100 * fit_l$auc)` percent of the time. The model ranks the rows better than chance, and a long way from perfectly.
+
+**The probit model.** Choose **Probit** under **Link**, with the other options at their defaults:
+
+```{r}
+#| label: binreg-call-probit
+#| results: asis
+rm_code(ex_bin$probit$source)
+```
+
+```{r}
+#| label: binreg-compare
+#| results: asis
+cmp <- data.frame(Term = co_l$term,
+                  `Logit coefficient` = jmv_col(co_l$est), `Probit coefficient` = jmv_col(co_p$est),
+                  check.names = FALSE)
+rm_table(cmp, "Coefficients, logit and probit")
+cmp2 <- data.frame(Term = ame_l$term, `Logit AME` = jmv_col(ame_l$est), `Probit AME` = jmv_col(ame_p$est),
+                   check.names = FALSE)
+rm_table(cmp2, "Average marginal effects, logit and probit")
+```
+
+The probit coefficients are smaller, `x1`'s `r jmv(co_p$est, r_(co_p, "x1"))` against `r jmv(co_l$est, r_(co_l, "x1"))`, because the two links measure the linear predictor on different scales: the logistic distribution has a standard deviation of about 1.8, the standard normal of 1. The average marginal effects, which are on the probability scale for both, differ by at most `r num(max(abs(ame_l$est - ame_p$est)), 4)`, and the two log likelihoods, `r jmv(fit_l$ll, digits = 3)` and `r jmv(fit_p$ll, digits = 3)`, are almost equal. On these data the choice of link makes little difference to what the model says about the probability of Yes.
+
+```{r}
+#| label: check-binreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for these models
+# The reference's rows by block, quantity and term (its terms are named
+# _cons, x1, x2, 2.f1 and 3.f1), and the classification at the cutoff used
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+rv <- function(ref, block, quantity, terms = NULL, col = NULL) {
+  r <- ref[ref$case == "main" & ref$block == block & ref$quantity == quantity, ]
+  if (!is.null(col)) r <- r[r$col == col, ]
+  if (is.null(terms)) return(r$value)
+  r$value[match(key[terms], r$term)]
+}
+ref_l <- rm_reference("r_binreg_logit_oim.rds"); ref_p <- rm_reference("r_binreg_probit_oim.rds")
+stopifnot(rm_same(co_l$est, rv(ref_l, "coef", "b", co_l$term)), rm_same(co_l$se, rv(ref_l, "coef", "se", co_l$term)),
+          rm_same(fit_l$ll, rv(ref_l, "fit", "ll")), rm_same(fit_l$chi2, rv(ref_l, "fit", "chi2")),
+          rm_same(fit_l$r2p, rv(ref_l, "fit", "r2_p")), rm_same(or_l$est, rv(ref_l, "or", "b", or_l$term)),
+          rm_same(ame_l$est, rv(ref_l, "ame", "b", ame_l$term)), rm_same(ame_l$se, rv(ref_l, "ame", "se", ame_l$term)),
+          rm_same(fit_l$aic, rv(ref_l, "ic", "AIC")), rm_same(fit_l$auc, rv(ref_l, "roc", "area")),
+          cc_l$predEvent[1] == rv(ref_l, "class", "count_tp", col = "0.5"),
+          cc_l$predNonEvent[1] == rv(ref_l, "class", "count_fn", col = "0.5"),
+          cc_l$predEvent[2] == rv(ref_l, "class", "count_fp", col = "0.5"),
+          cc_l$predNonEvent[2] == rv(ref_l, "class", "count_tn", col = "0.5"),
+          rm_same(co_p$est, rv(ref_p, "coef", "b", co_p$term)), rm_same(fit_p$ll, rv(ref_p, "fit", "ll")),
+          rm_same(ame_p$est, rv(ref_p, "ame", "b", ame_p$term)))
+# The margins plot's reading: its model is the logit model's (the same
+# average marginal effects), it has 50 points over the observed range of x1,
+# and the curve is steeper at the right end than at the left
+stopifnot(identical(ex_bin$margins$results$ame$asDF$est, ame_l$est), mp_n == 50,
+          rm_same(range(mp_b$x), range(d_bin$x1)), all(diff(mp_b$est) > 0), mp_slope_hi > mp_slope_lo)
+```
+
+## Limitations {#sec-binreg-limitations}
+
+```{r}
+#| label: binreg-limits
+#| results: asis
+rm_limits("binreg")
+```
+
+## Messages {#sec-binreg-messages}
+
+Binary Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: binreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_binary", "rejection dep_constant",
+              "rejection separation_complete", "rejection separation_quasi", "rejection separation_combination",
+              "rejection not_converged", "rejection cluster_missing", "rejection too_few_clusters",
+              "rejection weights_se_not_allowed", "rejection no_rows", "rejection too_few_observations",
+              "rejection log_domain", "rejection term_repeated", "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable",
+              "rejection mp_value_unreadable", "rejection cov_not_numeric", "rejection weights_not_numeric",
+              "rejection variable_not_found", "rejection variable_repeated", "rejection non_finite",
+              "rejection bad_argument"), "binreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: binreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note level_predicts_perfectly", "note factor_single_level",
+              "note levels_absent", "note reference_changed", "note collinear_omitted", "note hierarchy",
+              "note term_variable_missing", "note cell_empty", "note few_clusters", "note no_slopes",
+              "note wald_unavailable_rank"), "binreg")
+```
+
+**Notices and footnotes of the odds ratios, marginal effects, tests and elasticities:**
+
+```{r}
+#| label: binreg-messages-me
+#| results: asis
+rm_messages(c("note ratio_product", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note term_test_unavailable",
+              "note wald_rank", "note elas_factors"), "binreg")
+```
+
+**Footnotes of the classification and the diagnostic tests:**
+
+```{r}
+#| label: binreg-messages-diag
+#| results: asis
+rm_messages(c("note diag_weights", "note hl_few_groups", "note link_fit_failed", "note diag_no_regressors"), "binreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: binreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "binreg")
+```
+
+Some Notices have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a saved event level is not a level of the outcome, so the default event is used; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; that the ROC curve is not drawn with probability weights; that the effect plot needs a focal variable and a moderator from the model, different from each other; as warnings, that an odds ratio is too large, or too close to 0, to display, which rescaling the covariate fixes; and, in R only, that plotted values open as a new data set only in jamovi.

@@ -1,0 +1,6 @@
+A **probability weight** is the inverse of a row's probability of being sampled, as in survey data, where a row that stands for many people in the population has a large weight. With a variable in **Probability Weights**, each analysis weights its estimates by it, so that they describe the population the weights represent rather than the sample.
+
+- **Standard errors:** probability weights require robust or clustered standard errors, which account for the weighting. With model-based standard errors the analysis stops with a message (Panel Regression accepts weights with its pooled, fixed-effects and first-differences estimators).
+- **Rows:** rows with a weight of zero or a negative weight are left out, each kind with a Notice. A missing weight drops the row like any other missing value.
+- **What is not shown:** statistics that are defined only for unweighted data, such as information criteria (AIC and BIC), the classification table, and several diagnostic tests, are hidden with a footnote saying why. Each chapter lists them.
+- **The sum of the weights** is given in a footnote of the Model Fit table, in every analysis except Panel Regression.

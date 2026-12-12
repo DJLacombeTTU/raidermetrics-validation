@@ -1,0 +1,1 @@
+jamovi's main menu, opened with the button of three horizontal lines at the top left of the window, has an **Open** page, and on it a **Data Library** of example data sets. raidermetrics adds a folder of ten simulated data sets to it, each with a one-line description. In the main menu, choose **Open** > **Data Library** > **raidermetrics**, then **Simulated OLS data**.

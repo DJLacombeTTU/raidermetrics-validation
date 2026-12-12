@@ -1,0 +1,29 @@
+{
+ "id": "ols-diagnostics",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:38:59Z",
+ "boxes": {
+  "section:Diagnostics": {
+   "x": 15.6,
+   "y": 225.5,
+   "width": 538,
+   "height": 26
+  },
+  "control:Breusch–Pagan test": {
+   "x": 15.6,
+   "y": 261.5,
+   "width": 132.6,
+   "height": 18
+  }
+ }
+}

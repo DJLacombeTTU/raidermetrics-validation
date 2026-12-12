@@ -1,0 +1,12 @@
+# Truncated Regression {#sec-qs-truncatedreg}
+
+```{r}
+#| label: setup-qs-truncatedreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-truncatedreg
+#| results: asis
+rm_guide_analysis("truncatedreg")
+```

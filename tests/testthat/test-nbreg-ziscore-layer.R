@@ -39,8 +39,8 @@ zsl_97run <- function(y = "y_nb2", icovs = c("z1", "z2", "zb"), ifacs = "zf", ex
                         ziScore = TRUE), list(...)))
 }
 w2 <- paste("Score test of this model against a zero-inflated negative binomial model in which the probability of an excess zero",
-            "depends on the inflation predictors; only this model is fitted. A significant result means that the zeros are not where",
-            "this model puts them along these predictors. It does not show that some rows are always 0: a group with low counts, a",
+            "depends on the inflation predictors; only this model is fitted. A small p-value means that the data are hard to reconcile",
+            "with where this model puts the zeros along these predictors. It does not show that some rows are always 0: a group with low counts, a",
             "dispersion that changes with a predictor, or a wrong count equation gives the same result. Each predictor's z is",
             "conditional on the other inflation predictors.")
 w4 <- paste("With several predictors, some may be flagged by chance: at the 5% level, about 1 in 20 predictors unrelated to the zeros",

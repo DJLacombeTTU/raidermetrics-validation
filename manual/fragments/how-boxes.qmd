@@ -1,0 +1,9 @@
+Every analysis has these boxes, with the exceptions its chapter gives:
+
+- **Dependent Variable:** the outcome. What it may hold depends on the model: a continuous number in Linear Regression, two categories in Binary Regression, a count in Poisson Regression, and so on.
+- **Covariates:** numeric predictors, each of which enters the model as it is, with one coefficient.
+- **Factors:** categorical predictors (Nominal or Ordinal variables), each of which enters as a set of indicator variables (@sec-how-factors).
+- **Cluster Variable (Clustered SEs only):** the variable that identifies the clusters (Panel Regression clusters by its unit variable instead), used only when clustered standard errors are selected (@sec-how-se). With any other standard errors it is ignored, and a Notice says so.
+- **Probability Weights (Robust/Clustered only):** a numeric variable of sampling weights (@sec-how-weights). Linear Regression labels it **Probability Weights (HC1 or CR1 only)**, after its choices Robust (HC1) and Clustered (CR1), since there Robust (HC3) takes no weights.
+
+The icons at the bottom right of a box show which measure types it is meant for. A box refuses a variable of a data type it cannot use: the Covariates box, for example, does not take a Text variable.

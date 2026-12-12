@@ -1,0 +1,12 @@
+# Negative Binomial Regression {#sec-qs-nbreg}
+
+```{r}
+#| label: setup-qs-nbreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-nbreg
+#| results: asis
+rm_guide_analysis("nbreg")
+```

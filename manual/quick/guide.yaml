@@ -1,0 +1,48 @@
+# guide.yaml: the raidermetrics Quick Start Guide's own choices (MD-23; D5d),
+# read by R/guide.R. Nothing the module's YAML, quickstart.yaml, shots.yaml or
+# explanations.yaml holds is repeated here: this file only names which of
+# their entries the guide uses.
+#
+# analyses:  each analysis's second page: `panel`, a shot of the options
+#            panel filled in as the quick start's minimum steps leave it, and
+#            `results`, a shot of the results that marks the table or tables
+#            quickstart.yaml's read_first names (the render stops if it marks
+#            none of them). Both are taken with the worked example of the
+#            analysis's chapter in the manual.
+# pending:   the shots on MANUAL_SPEC.md Section 15's list for the D6 retake,
+#            with what each will show (Markdown); rm_shot_pending() prints it
+#            in a Note until the shot is in shots.yaml, and the render then
+#            stops until the id is removed from here.
+# problems:  "When something goes wrong": the messages, each `key` of the
+#            messages catalog with the `analysis` whose wording is shown; the
+#            one-line fix is explanations.yaml's `fix`.
+
+analyses:
+  ols:          {panel: ols-panel-filled, results: ols-results}
+  binreg:       {panel: binreg-panel-filled, results: binreg-marginal-results}
+  ordreg:       {panel: ordreg-panel-filled, results: ordreg-marginal-results-wide}
+  mnreg:        {panel: mnreg-panel-filled, results: mnreg-ame}
+  fracreg:      {panel: fracreg-panel-filled, results: fracreg-marginal-results}
+  poissonreg:   {panel: poissonreg-panel, results: poissonreg-results}
+  nbreg:        {panel: nbreg-panel, results: nbreg-results-wide}
+  tobitreg:     {panel: tobitreg-panel-filled, results: tobitreg-results-wide}
+  truncatedreg: {panel: truncatedreg-panel-filled, results: truncatedreg-results-wide}
+  intreg:       {panel: intreg-panel-bounds, results: intreg-results}
+  panelreg:     {panel: panelreg-panel, results: panelreg-results-wide}
+
+pending: {}
+
+problems:
+  - {key: note rows_dropped, analysis: ols}
+  - {key: note infinite_as_missing, analysis: ols}
+  - {key: rejection dep_constant, analysis: binreg}
+  - {key: rejection too_few_observations, analysis: ols}
+  - {key: note collinear_omitted, analysis: ols}
+  - {key: note factor_single_level, analysis: ols}
+  - {key: note levels_absent, analysis: ols}
+  - {key: rejection separation_complete, analysis: binreg}
+  - {key: note level_predicts_perfectly, analysis: binreg}
+  - {key: rejection not_converged, analysis: binreg}
+  - {key: rejection cluster_missing, analysis: ols}
+  - {key: note few_clusters, analysis: ols}
+  - {key: rejection weights_se_not_allowed, analysis: binreg}

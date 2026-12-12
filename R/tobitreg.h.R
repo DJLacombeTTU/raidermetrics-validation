@@ -623,7 +623,10 @@ tobitregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Tobit Regression")
+                title="Tobit Regression",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelFit",
@@ -2031,7 +2034,7 @@ tobitregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "tobitreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = tobitregResults$new(options=options),
                 data = data,

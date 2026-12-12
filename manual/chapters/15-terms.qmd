@@ -1,0 +1,367 @@
+# Interactions, squares, logs and IHS {#sec-terms}
+
+```{r}
+#| label: setup-terms
+source("R/setup.R")
+source("examples/terms.R")
+d_t <- bundled("sim_ols")
+ex_t <- example_terms(d_t)
+tr_i <- ex_t$interaction$results$coefs$asDF
+tr_s <- ex_t$square$results$coefs$asDF
+tr_sa <- ex_t$square$results$ame$asDF
+tr_tp <- ex_t$square$results$turningPoints$asDF
+tr_h <- ex_t$ihs$results$coefs$asDF
+tr_ha <- ex_t$ihs$results$ame$asDF
+tr_y <- ex_t$ihs_outcome$results$coefs$asDF
+tr_ye <- ex_t$ihs_outcome$results$elasticities$asDF
+tr_yu <- ex_t$ihs_outcome$results$unitsCheck$asDF
+tr_log <- terms_log_message(d_t)
+# A table's row by its key (the row names of asDF, which jmvcore writes in
+# quotation marks), so that no label is typed
+k_ <- function(df, key, col = "est") {
+  i <- which(gsub('"', "", rownames(df), fixed = TRUE) == key)
+  if (length(i) != 1) stop("No row '", key, "' in the table.")
+  df[[col]][i]
+}
+key_pm <- "prod:6:cov:x1:fac:2:f1:Middle income"
+key_ph <- "prod:6:cov:x1:fac:2:f1:High income"
+# The slopes of x1 at each level of f1 in the interaction model
+sl <- c(low = k_(tr_i, "cov:x1"), mid = k_(tr_i, "cov:x1") + k_(tr_i, key_pm), high = k_(tr_i, "cov:x1") + k_(tr_i, key_ph))
+# Coefficient-style cells whose statistic column is `stat`, titled t
+cells_t <- function(df, est) {
+  x <- rm_coef_cells(df, stat = "stat", est = est)
+  names(x)[names(x) == "stat"] <- "t"
+  x
+}
+x2_rng <- range(d_t$x2)
+ybar <- mean(d_t$y)
+x1bar <- mean(d_t$x1)
+```
+
+The **Model** section of every analysis builds the model's terms: products of two variables (interactions), squares of covariates, and the logarithm or the inverse hyperbolic sine (IHS) of a covariate. Each analysis chapter explains the section in full for its analysis. This chapter goes further: how the Model Builder works step by step, how the terms read in the tables, a defect of jamovi's Model Builder and its workaround, how to choose between a log and the IHS, what to do with an outcome that has zeros or negative values, and how terms enter each of the eleven analyses. Nothing in it is needed to run an analysis.
+
+The examples use the bundled Simulated OLS data and Linear Regression, `y` on `x1`, `x2` and `f1` with the default robust (HC1) standard errors, because in a linear model a term's coefficient can be read directly. @sec-terms-compared says what changes in the other analyses.
+
+## The Model Builder in depth {#sec-terms-builder}
+
+The Model section sits below the variable boxes and is open when an analysis starts. It has three parts:
+
+- **Predictors**, on the left, lists the variables in the Covariates and Factors boxes. A selected predictor shows a small number box, its power, which is 1 unless changed. Only a covariate's power can usefully be raised: a factor has no square.
+- **Model Terms**, on the right, lists the terms the model is fitted with. When a variable enters the Covariates or Factors box, its main effect is added here, so a model of main effects only needs nothing in this section.
+- The transformations list, below the two lists and headed **Covariate** and **Transformation**, has one row per covariate, with a menu set to **None**, **Log** or **IHS**.
+
+Between Predictors and Model Terms are two buttons. The upper one moves the selected variables as main effects. The lower one has a menu, with **Interaction** among its choices.
+
+### An interaction
+
+{{< include /fragments/terms-interaction-howto.qmd >}}
+
+```{r}
+#| label: terms-shot-interaction
+#| results: asis
+rm_shot("terms-interaction")
+rm_shot("terms-interaction-results")
+```
+
+How many coefficients a product adds depends on its variables:
+
+- two covariates give one column, $x_1 x_2$, and one coefficient;
+- a factor and a covariate give one column for each level of the factor other than its reference level, each the covariate times that level's indicator. With `f1`, whose reference level is Low income, the product `x1` × `f1` adds the two rows of the screenshot, **x1 × f1: Middle income** and **x1 × f1: High income**;
+- two factors give one column for each pair of levels that are not reference levels, with the first factor's levels varying slowest.
+
+### A square
+
+{{< include /fragments/terms-square-howto.qmd >}}
+
+```{r}
+#| label: terms-shot-square
+#| results: asis
+rm_shot("terms-square")
+rm_shot("terms-square-results")
+```
+
+{{< include /fragments/terms-power-box.qmd >}}
+
+### Removing a term, and the order of terms
+
+To remove a term, select it in Model Terms and move it out with the arrow button, which points back toward Predictors while a term is selected. Removing a variable from the Covariates or Factors box removes every term that contains it. A term whose variable is not in the Covariates or Factors box, which can happen in a call written in R, is left out with a Notice.
+
+The rows of the results follow a fixed order, whatever the order of Model Terms: the intercept, then the main effects, covariates before factors, each in the order of its box, then the products and squares in the order they were added. So the main effects always lead, in the same order as in a model without terms.
+
+### The square after a product: a defect of jamovi's Model Builder {#sec-terms-defect}
+
+In jamovi 2.7.41 and 28.14, the Model Builder refuses a square without any message once a product with the same variable in second place is in Model Terms. With `x1` ✻ `x2` in the list, moving `x2` with its power at 2 adds nothing, while the square of `x1` can still be added. The same happens in every analysis, and in the inflation equation's Model Builder of the zero-inflated count models. The defect is in jamovi's Model Builder, not in the module, and there are two ways around it:
+
+- add the square before the product; or
+- when building the product, select first the variable whose square is wanted, so that the product reads `x2` ✻ `x1`.
+
+The order of the two variables in a product changes nothing in the model or its results.
+
+## How the labels read {#sec-terms-labels}
+
+The tables label each column of the model from its variables, so that a product's label repeats the labels of its main effects:
+
+```{r}
+#| label: terms-tbl-labels
+#| results: asis
+rm_table(data.frame(
+  Column = c("a covariate", "a factor level", "covariate × covariate", "covariate × factor level",
+             "factor level × factor level", "a square", "a log or IHS covariate", "the square of a log covariate"),
+  `Label in the tables` = c("x1", "f1: High income", "x1 × x2", "x1 × f1: High income", "f1: High income × f2: B",
+                            "x2²", "ln(income), asinh(x1)", "ln(income)²"),
+  check.names = FALSE), "The labels of the model's columns", left = 2)
+```
+
+The tables of effects and margins and **Tests of Each Variable** do not use these column labels. They have one row per variable, or per factor level, because they answer questions about variables, not about columns (@sec-terms-meaning). **Tests of Model Terms** has one row per term and the **Turning Points** table one row per square, each labeled as above.
+
+## What terms do to the coefficients and the effects {#sec-terms-meaning}
+
+### A product of two covariates
+
+With a product of $x_1$ and $x_2$, the linear model of the outcome is
+
+[$$
+E(y_i \mid x_i) = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \beta_{12}\, x_{1i} x_{2i} + \dots ,
+$$]{alt="The expected value of y sub i given x sub i equals beta 0 plus beta 1 times x 1 i plus beta 2 times x 2 i plus beta 1 2 times x 1 i times x 2 i, plus the other terms."}
+
+so the slope of $x_1$, the difference in the expected outcome between rows one unit apart in $x_1$, is $\beta_1 + \beta_{12} x_2$. It depends on $x_2$. Three readings follow:
+
+- $\beta_{12}$ is the difference in the slope of $x_1$ between rows one unit apart in $x_2$, and, by symmetry, the difference in the slope of $x_2$ between rows one unit apart in $x_1$;
+- $\beta_1$ is the slope of $x_1$ at $x_2 = 0$, which may lie far from the data. It is not the average slope of $x_1$;
+- the average slope, over the rows, is $\beta_1 + \beta_{12}\bar x_2$, which is what the **Average marginal effects** table reports for $x_1$ (@sec-margins).
+
+**Centering.** Covariates are used as they are, and nothing is centered for you. Centering $x_2$ before the product, for example as `x2 - 30` computed in jamovi, changes what $\beta_1$ means, the slope of $x_1$ at $x_2 = 30$, and so changes the coefficient of $x_1$ and the intercept, with their standard errors, tests and intervals, and the row of $x_1$ in **Tests of Model Terms**. The elasticities of $x_2$, which multiply by its values, change too. It leaves the fit, the product's coefficient, every average and conditional marginal effect, every margin and every test of each variable as they were.
+
+### A factor and a covariate
+
+The product of a covariate and a factor lets the covariate's slope differ across the factor's levels. In the first example, `y` on `x1`, `x2`, `f1` and `x1` × `f1`:
+
+```{r}
+#| label: terms-code-interaction
+#| results: asis
+rm_code(ex_t$interaction$source)
+```
+
+```{r}
+#| label: terms-tbl-interaction
+#| results: asis
+rm_table(rm_coef_cells(tr_i), "Coefficients, with the product of x1 and f1")
+```
+
+The coefficient of `x1`, `r num(k_(tr_i, "cov:x1"))`, is its slope at the reference level, Low income. Each product's coefficient is the difference between that level's slope and the reference level's, so the slope of `x1` is `r num(sl[["low"]])` at Low income, `r num(sl[["mid"]])` at Middle income and `r num(sl[["high"]])` at High income. The two differences, `r num(k_(tr_i, key_pm))` (p `r peq(k_(tr_i, key_pm, "p"))`) and `r num(k_(tr_i, key_ph))` (p `r peq(k_(tr_i, key_ph, "p"))`), are each small next to their standard errors: the data are consistent with the same slope at every level, and they do not show that the slopes are equal. **Tests of each term**, in the Tests section, tests the two products together, and **Conditional marginal effects** gives the slope at each level with its own standard error (@sec-margins).
+
+The coefficients of the levels change meaning too. With the product in the model, **f1: High income** is the difference in the expected outcome between High and Low income at `x1` $= 0$, not on average.
+
+### A square
+
+A square lets a covariate's slope change with the covariate itself. With $x$ and $x^2$, the slope of $x$ is $\beta_1 + 2\beta_2 x$, which rises or falls along $x$, and the expected outcome has a turning point, a maximum or a minimum, at
+
+[$$
+x^{*} = -\frac{\beta_1}{2\beta_2} .
+$$]{alt="x star equals minus beta 1 over 2 beta 2."}
+
+In the second example, `y` on `x1`, `x2`, `f1` and the square of `x2`, with the average marginal effects and the turning points ticked:
+
+```{r}
+#| label: terms-code-square
+#| results: asis
+rm_code(ex_t$square$source)
+```
+
+```{r}
+#| label: terms-tbl-square
+#| results: asis
+rm_table(rm_coef_cells(tr_s), "Coefficients, with the square of x2")
+rm_table(cells_t(tr_sa, "Effect"), "Average Marginal Effects")
+tp_cells <- data.frame(Term = tr_tp$term, Kind = tr_tp$kind, `Turning point` = jmv_col(tr_tp$est), SE = jmv_col(tr_tp$se),
+                       t = jmv_col(tr_tp$stat), p = pval(tr_tp$p), Lower = jmv_col(tr_tp$lower), Upper = jmv_col(tr_tp$upper),
+                       check.names = FALSE)
+rm_table(tp_cells, "Turning Points")
+```
+
+The square's coefficient is `r num(k_(tr_s, "sq:cov:x2"), 4)`, with p `r peq(k_(tr_s, "sq:cov:x2", "p"))`, close to zero next to its standard error, so the slope of `x2` barely changes along `x2`. The average marginal effect of `x2`, `r num(k_(tr_sa, "cov:x2"))`, takes the square into account, and so differs from the coefficient of `x2`, `r num(k_(tr_s, "cov:x2"))`, which is the slope at `x2` $= 0$. The turning point is a `r tolower(tr_tp$kind[1])` at `x2` $=$ `r num(tr_tp$est[1], 2)`, far outside the observed values of `x2`, `r num(x2_rng[1], 2)` to `r num(x2_rng[2], 2)`, with an interval of `r num(tr_tp$lower[1], 1)` to `r num(tr_tp$upper[1], 1)`. Its footnotes say both things: that it lies outside the data, and that its interval is unreliable when the square's coefficient is close to zero, as here, because the ratio $-\beta_1/(2\beta_2)$ is unstable when its denominator can be near zero. A turning point outside the data says that the curve does not turn within the data, not where it would turn beyond them.
+
+Turning points are shown only for a covariate that enters with its square and in no other term. When it also enters a product, the turning point depends on the other variable, and a Notice says so instead.
+
+### A term without its main effect, and an empty cell
+
+A product or square whose variable is not also a main effect is estimated as declared, with a warning that this is usually a mistake: the term's coefficient then also carries the missing main effect. A factor in a product always keeps its reference level, even without its own main effect: the product has one column for each level other than the reference. Without the covariate's main effect, the reference level's slope is then fixed at zero.
+
+When no row used has a particular combination of two factors' levels, the product column for that cell is zero in every row and cannot be estimated. It is omitted, with a warning that names the combination, and any margin that would set rows into that cell is left blank, since the model says nothing about it.
+
+### Why the terms must be built here
+
+A product, square or log could be computed in jamovi as a new variable, such as `x1sq = x1^2` or `lninc = LN(income)`, and put in Covariates. The coefficients would be the same. But the analysis would not know that the new variable moves with `x1` or `income`, so the marginal effects, margins, turning points, tests of each variable and plots would treat it as a separate variable, and they would be wrong. Built in the Model section, the term is known for what it is, and every effect takes it into account.
+
+A computed column can hold infinite values: jamovi's `LN(0)` is $-\infty$. Every analysis treats an infinite value in any variable it uses as missing, drops the row, and says so in a Notice that names the variable and the number of rows.
+
+## Logs and the inverse hyperbolic sine {#sec-terms-log-ihs}
+
+The transformations list (headed **Covariate** and **Transformation**) replaces a covariate by its logarithm or by its inverse hyperbolic sine,
+
+[$$
+\text{asinh}(x) = \ln\left(x + \sqrt{x^2 + 1}\right),
+$$]{alt="The inverse hyperbolic sine of x equals the natural log of x plus the square root of x squared plus 1."}
+
+everywhere it appears: in its main effect, in its products and in its square, labeled `ln(x)` or `asinh(x)`.
+
+```{r}
+#| label: terms-shot-transformations
+#| results: asis
+rm_shot("terms-transformations")
+rm_shot("terms-transformations-results")
+```
+
+**The log needs every value above 0** among the rows used. In the bundled data `x1` has `r count(sum(d_t$x1 <= 0))` of its `r count(nrow(d_t))` values at or below 0, so choosing **Log** for it stops the analysis with the message
+
+> `r tr_log`
+
+**The IHS accepts any value.** Near zero it is close to $x$ itself, and for large $|x|$ it is close to $\ln(2|x|)$ with the sign of $x$, so for large positive values it behaves like a log shifted by $\ln 2$. In the third example `x1` enters as its IHS:
+
+```{r}
+#| label: terms-code-ihs
+#| results: asis
+rm_code(ex_t$ihs$source)
+```
+
+```{r}
+#| label: terms-tbl-ihs
+#| results: asis
+rm_table(rm_coef_cells(tr_h), "Coefficients, with x1 as its inverse hyperbolic sine")
+rm_table(cells_t(tr_ha, "Effect"), "Average Marginal Effects")
+```
+
+The coefficient of **asinh(x1)**, `r num(k_(tr_h, "ihs:x1"))`, is per unit of $\text{asinh}(x_1)$. The average marginal effect of `x1`, `r num(k_(tr_ha, "cov:x1"))`, is per unit of `x1` itself: the effects tables always report a transformed covariate's effect in the units of the covariate, by the chain rule, $b/x$ for a log and $b/\sqrt{x^2 + 1}$ for the IHS in a linear model, averaged over the rows. The average is smaller than the coefficient here because $1/\sqrt{x^2 + 1}$ is below 1 for every value except 0. At the means, a transformed covariate is set to the log or IHS of its mean, not to the mean of its logs.
+
+**Choosing between them.**
+
+- **When every value is above 0, the log** is the usual choice. Its coefficient has a reading of its own: in a linear model, $\beta/100$ is, approximately, the difference in the expected outcome for a 1% higher $x$, and in a model of $\ln(y)$ it is the elasticity.
+- **When the covariate has zeros or negative values, the IHS** keeps every row. Its coefficient has no simple reading of its own, so read the average marginal effects, in the units of $x$, and the elasticities (@sec-margins). The IHS is not the same curve in other units: $\text{asinh}(x/100)$ is not $\text{asinh}(x)$ shifted by a constant, so the fit, and the effects, can change when $x$ is rescaled. Near zero the IHS is close to linear, and for large values close to a log, so the units decide which of the two shapes the data are fitted with.
+- **Adding a constant before the log**, as $\ln(x + 1)$ computed in jamovi, has the same dependence on units, and the analysis cannot then report the effect in units of $x$. The IHS in the transformations list avoids that second problem.
+
+## Outcomes with zeros or negative values {#sec-terms-outcomes}
+
+Linear and Panel Regression also offer an **Outcome transformation**, which fits the model to $\ln(y)$ or to $\text{asinh}(y)$. Household-finance outcomes often have many zeros, such as debt, contributions and transfers, or negative values, such as net worth. The log cannot take them, and the two common fixes, $\ln(y + 1)$ and the IHS, give effects that depend on the units in which $y$ is measured. Chen and Roth (2024, *Quarterly Journal of Economics* 139(2), 891–936) show that when the outcome has zeros, effects estimated from $\ln(y + 1)$ or the IHS can be made almost any size by changing the units of $y$. Aihounton and Henningsen (2021, *Econometrics Journal* 24(2), 334–351) show how IHS estimates change with the units of measurement, and Mullahy and Norton (2024, *Oxford Bulletin of Economics and Statistics* 86(2), 417–447) set out the pitfalls of such transformed regressions when the outcome has a mass at zero. The module offers the IHS of the outcome because it appears in published work, and it checks the units for you.
+
+**The Units Check.** With **IHS** as the outcome transformation, Linear and Panel Regression add two tables: **Elasticities**, the elasticities of $y$ at the means of $y$ and $x$ following Bellemare and Wichman (2020, *Oxford Bulletin of Economics and Statistics* 82(1), 50–61), with a percentage change from the mean of $y$ for each factor level; and **Units Check**, the same elasticities after refitting the model with $y$ divided by 100. A change of more than 10%, or a change of sign, draws a warning: the elasticity then says more about the units of $y$ than about the data. In the bundled data `y` has `r count(sum(d_t$y <= 0))` of its `r count(nrow(d_t))` values at or below 0 and none exactly 0. The fourth example fits its IHS:
+
+```{r}
+#| label: terms-shot-units
+#| results: asis
+rm_shot("terms-units-check")
+```
+
+```{r}
+#| label: terms-code-ihs-outcome
+#| results: asis
+rm_code(ex_t$ihs_outcome$source)
+```
+
+```{r}
+#| label: terms-tbl-ihs-outcome
+#| results: asis
+el_cells <- data.frame(Term = tr_ye$term, Kind = tr_ye$kind, Effect = jmv_col(tr_ye$est), SE = jmv_col(tr_ye$se),
+                       t = jmv_col(tr_ye$stat), p = pval(tr_ye$p), Lower = jmv_col(tr_ye$lower), Upper = jmv_col(tr_ye$upper),
+                       check.names = FALSE)
+rm_table(el_cells, "Elasticities", left = 2)
+rm_table(data.frame(Term = tr_yu$term, `As given` = jmv_col(tr_yu$e1), `In hundreds` = jmv_col(tr_yu$e100),
+                    `Change (%)` = jmv_col(tr_yu$change), check.names = FALSE), "Units Check")
+```
+
+```{r}
+#| label: terms-units-values
+uc_big <- tr_yu$term[abs(tr_yu$change) > 10]
+```
+
+The coefficient of `x1` on $\text{asinh}(y)$ is `r num(k_(tr_y, "cov:x1"))`, yet its elasticity at the means is `r num(k_(tr_ye, "cov:x1"), 4)`, of the opposite sign. An elasticity at the means multiplies the slope by $\bar x / \bar y$ and a factor for the transformation, and the mean of `x1` is `r num(x1bar, 3)`, slightly below zero, so the elasticity is negative and close to zero: it describes the association at an average row whose `x1` is about zero, where a 1% change in `x1` is almost no change at all. In the Units Check, the elasticities of the covariates move by `r num(abs(k_(tr_yu, "cov:x1", "change")), 1)`% and `r num(abs(k_(tr_yu, "cov:x2", "change")), 1)`%, and the percentage change for `r paste(uc_big, collapse = " and ")` by `r num(abs(tr_yu$change[abs(tr_yu$change) > 10]), 1)`%, more than the 10% that draws the warning. The same data in other units would have given a different answer, which is the problem the papers above describe.
+
+**What to use instead.**
+
+- **An outcome that is zero or positive** (spending, debt, hours, a count): Poisson Regression with robust standard errors. It estimates $E(y \mid x) = \exp(x^{\top}\beta)$ consistently whenever that mean is right, for any outcome that is zero or positive, whole numbers or not. Its coefficients are proportional differences in the mean, read through the incidence-rate ratios (a ratio of 1.10 is a mean 10% higher), and its marginal effects are in the units of $y$. Its coefficients other than the intercept, and so the ratios, do not depend on the units of $y$, and its marginal effects change in exact proportion when $y$ is rescaled, which is not true of the IHS. For an outcome that is not a whole number, the analysis says that it was fitted by pseudo-maximum likelihood and asks for robust standard errors.
+- **An outcome with negative values, such as net worth.** No single model gives a proportional effect, so look at the outcome from several sides:
+  - its **percentile rank**, computed in jamovi (@sec-formula-syntax) and modeled with Linear Regression: the association with a household's position in the distribution, which no rescaling changes;
+  - its **components, each modeled with Poisson Regression**: net worth is assets minus debts, both zero or positive, so each has a proportional effect of its own;
+  - the **probability of a positive value**, with Binary Regression on a variable that is 1 when net worth is above 0;
+  - the **IHS, compared across several scales**: fit the IHS of net worth in dollars, in hundreds and in thousands, as computed variables, and report the elasticities only if they agree.
+- **A mean that is not above 0.** An elasticity at the mean divides by $\bar y$, so when the mean of the outcome is at or below 0, as net worth's can be, the Elasticities and Units Check tables are not shown, and a Notice says so. The coefficients are shown.
+
+Every IHS outcome also carries a Notice that its results depend on the units of $y$ and that Poisson Regression with robust standard errors gives effects that do not. A log outcome carries a Notice that effects on the mean of $y$ in its own units are not estimated from a model of $\ln(y)$: the predictions and margins stay on the log scale.
+
+## How terms enter each analysis {#sec-terms-compared}
+
+The Model section is the same in every analysis, and so is the way a term is built into columns. What differs is the scale on which a term's coefficient acts, and a few rules particular to one analysis.
+
+```{r}
+#| label: terms-tbl-compared
+#| results: asis
+rm_table(data.frame(
+  Analysis = c("Linear Regression", "Binary and Fractional Regression", "Ordered Regression", "Multinomial Regression",
+               "Poisson and Negative Binomial Regression", "Tobit, Truncated and Interval Regression", "Panel Regression"),
+  `A term's coefficient acts on` = c("the expected outcome, or ln(y) or asinh(y) under an outcome transformation",
+                                     "the linear index (the log odds for the logit)", "the latent index",
+                                     "each outcome's index against the base outcome", "the log of the expected count",
+                                     "the mean of the latent or untruncated outcome",
+                                     "the expected outcome, or ln(y) or asinh(y) under an outcome transformation"),
+  `Particular to the analysis` = c(
+    "a product's coefficient is the difference in a slope",
+    "the effect on the probability or the mean share also depends on the density at each row's index",
+    "products and squares can vary across thresholds in the generalized model; no turning points",
+    "a product has one coefficient per outcome; no turning points",
+    "terms can enter the inflation equation too, and a transformation applies in both equations",
+    "the effects on the other statistics follow through the model's formulas",
+    "fixed effects and first differences transform each product as a column"),
+  check.names = FALSE), "How terms enter each analysis", left = 3)
+```
+
+**In the models other than the linear ones, a product's coefficient is not the interaction on the scale of the prediction.** In a logit, the coefficient of $x_1 x_2$ is the difference in the slope of the log odds. The slope of the probability, $f(\eta_i)(\beta_1 + \beta_{12} x_{2i})$, also depends on $f(\eta_i)$, the density at the row's index, which itself changes with $x_2$. So the effect of $x_1$ on the probability can change with $x_2$ when $\beta_{12} = 0$, and stay the same when $\beta_{12} \ne 0$ (Ai and Norton 2003, *Economics Letters* 80(1), 123–129; Mize 2019, *Sociological Science* 6(4), 81–117). The question whether the effect on the probability differs with $x_2$ is answered by **Conditional marginal effects** and their **Differences between them**, which @sec-margins explains. The same holds for every analysis whose prediction is not linear in the index: Binary, Fractional, Ordered, Multinomial, the count models and the effects of the Tobit family on any statistic other than the latent mean.
+
+**Ordered and Multinomial Regression** give no turning points, and a Notice says why. In Ordered Regression every category's probability is level where the index turns, but a middle category's probability can turn at other values too, so one value does not describe the categories. In Multinomial Regression each outcome has its own index, and a turning point of one index is in general not a turning point of any probability. In the generalized ordered model, a main effect varies across thresholds through the **Vary across thresholds** box, and since version 1.3.0 a product or a square can vary too, in the box of varying terms below it (@sec-ordreg-vary).
+
+**The zero-inflated count models** have a second Model Builder, for the inflation equation, built in the same way from the inflation predictors. A covariate's transformation in the Transformations list applies in both equations, wherever the covariate appears, and a variable's marginal effect on the expected count runs through both equations (@sec-poissonreg-panel and @sec-nbreg-panel).
+
+**Panel Regression** builds each product from the data before the estimator's transformation, so fixed effects demean the product and first differences difference it, never multiplying demeaned or differenced columns. A product of two variables that do not change within units does not change either, and is omitted under fixed effects and first differences. When a moderator does not change within units, its own main effect is absorbed by the unit effects, so its average marginal effect, and the conditional effects with it as the focal variable, are left blank with a warning. The conditional effects of another variable at values of such a moderator are identified and shown.
+
+```{r}
+#| label: terms-check
+# The worked examples against independent computations in base R. No
+# committed reference covers these models on the bundled data (the terms
+# references use the simulated terms data), so the check refits each model
+# with lm.fit() and computes the HC1 variance and the effects by hand.
+hc1 <- function(X, e) {
+  n <- nrow(X); k <- ncol(X); B <- solve(crossprod(X))
+  n / (n - k) * B %*% crossprod(X * e) %*% B
+}
+lsq <- function(f, y) {
+  X <- model.matrix(f, d_t); z <- stats::lm.fit(X, y)
+  list(X = X, b = unname(z$coefficients), V = hc1(X, z$residuals))
+}
+# 1. the product x1 x f1
+f1 <- lsq(~ x1 + x2 + f1 + x1:f1, d_t$y)
+# 2. the square of x2: the AME of x2, and the turning point outside the data
+f2 <- lsq(~ x1 + x2 + f1 + I(x2^2), d_t$y)
+tp <- -f2$b[3] / (2 * f2$b[6])
+# 3. the IHS of x1: the AME per unit of x1
+f3 <- lsq(~ asinh(x1) + x2 + f1, d_t$y)
+# 4. the IHS outcome: the elasticities at the means (Bellemare and
+#    Wichman's formulas) as given and with y in hundreds
+el <- function(y) {
+  f <- lsq(~ x1 + x2 + f1, asinh(y)); yb <- mean(y)
+  c(f$b[2] * mean(d_t$x1) * sqrt(yb^2 + 1) / yb, f$b[3] * mean(d_t$x2) * sqrt(yb^2 + 1) / yb,
+    100 * (sinh(asinh(yb) + f$b[4:5]) / yb - 1))
+}
+e1 <- el(d_t$y); e100 <- el(d_t$y / 100)
+stopifnot(
+  rm_same(tr_i$est, f1$b), rm_same(tr_i$se, sqrt(diag(f1$V))),
+  sl[["mid"]] < sl[["low"]], abs(tr_i$t[6:7]) < 2,
+  rm_same(tr_s$est, f2$b), rm_same(tr_s$se, sqrt(diag(f2$V))),
+  rm_same(k_(tr_sa, "cov:x2"), f2$b[3] + 2 * f2$b[6] * mean(d_t$x2)),
+  rm_same(tr_tp$est[1], tp), tp > x2_rng[2], tr_tp$kind[1] == "Minimum", k_(tr_s, "sq:cov:x2", "p") > 0.1,
+  rm_same(tr_h$est, f3$b), rm_same(tr_h$se, sqrt(diag(f3$V))),
+  rm_same(k_(tr_ha, "cov:x1"), f3$b[2] * mean(1 / sqrt(1 + d_t$x1^2))), k_(tr_ha, "cov:x1") < k_(tr_h, "ihs:x1"),
+  grepl(as.character(sum(d_t$x1 <= 0)), tr_log, fixed = TRUE), grepl("ln(x1)", tr_log, fixed = TRUE),
+  rm_same(tr_ye$est, e1), rm_same(tr_yu$e1, e1), rm_same(tr_yu$e100, e100),
+  rm_same(tr_yu$change, 100 * (e100 - e1) / abs(e1)),
+  k_(tr_y, "cov:x1") > 0, k_(tr_ye, "cov:x1") < 0, x1bar < 0, ybar > 0, sum(d_t$y == 0) == 0,
+  length(uc_big) >= 1, all(abs(tr_yu$change[!(tr_yu$term %in% uc_big)]) <= 10)
+)
+```

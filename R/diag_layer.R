@@ -97,7 +97,7 @@ dl_code_text <- function(self, note, test = NULL) {
                                                if (identical(d$transform, "log")) "ln" else "asinh", d$dep),
     diag_exact_fit = .("Not computed: the model fits the data exactly, so the residuals are all zero."),
     diag_no_regressors = .("Not computed: the test needs at least one predictor."),
-    sw_range = jmvcore::format(.("The normal approximation behind the Shapiro\u2013Wilk p-value is reliable for 4 to 2,000 observations; this model has {}."),
+    sw_range = jmvcore::format(.("The normal approximation behind the Shapiro\u2013Wilk p-value is most reliable for 4 to 2,000 observations and is stated for up to 5,000; this model has {}."),
                                format(d$n, big.mark = ",")),
     sk_range = jmvcore::format(.("The skewness and kurtosis test needs at least 8 observations; this model has {}."), d$n),
     sw_too_few = .("Shapiro\u2013Wilk needs at least 3 residuals."),
@@ -107,6 +107,10 @@ dl_code_text <- function(self, note, test = NULL) {
                                    if (is.null(test)) .("the test") else test),
     vif_terms = .("Products, squares and factor-by-covariate terms are correlated with their own main effects, so their VIFs are large by construction. This reflects the terms, not a data problem; centering a covariate lowers them without changing the fit."),
     het_fit_failed = .("The test is not available: the model with \u03c3 varying with the predictors could not be estimated. The results above are unaffected."),
+    # the model converged, but its robust variance is not of full rank
+    # (D3f-S1-42)
+    het_rank = jmvcore::format(.("The test is not available: the robust variance of the {} coefficients that let \u03c3 vary has rank {}, so their Wald test cannot be formed. The results above are unaffected."),
+                               d$q, d$rank),
     cm_failures = if (isTRUE(d$blank))
         jmvcore::format(.("The p-value is not shown: {} of {} bootstrap replicates could not be estimated."), d$k, d$B)
       else
@@ -139,7 +143,7 @@ dl_plot_text <- function(self, note) {
     grid_extrapolates = jmvcore::format(.("The range {} to {} extends beyond the observed values of {} ({} to {}). The curve there extrapolates beyond the data."),
                                         tl_num(d$min), tl_num(d$max), d$variable, tl_num(d$a), tl_num(d$b)),
     grid_log_domain = jmvcore::format(.("Points of the range at or below 0 are left out: ln({}) is not defined there."), d$variable),
-    effect_band_pointwise = jmvcore::format(.("The band is pointwise: where it excludes zero, the effect at that value of {} differs from zero. It is not a band for the curve as a whole."),
+    effect_band_pointwise = jmvcore::format(.("The band is pointwise: where it excludes zero, a test at that value of {} rejects a zero effect at the band's level. It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence."),
                                             d$moderator),
     elas_factors = .("Factors have no elasticity and are not listed."),
     elas_domain = jmvcore::format(.("Elasticities that divide by the prediction (ey/ex, ey/dx) are not shown: {} predictions are at or below 0. dy/ex is shown."),
@@ -277,7 +281,7 @@ dl_init_notes <- function(self, kind) {
     r$hlTest$setNote("plan", .("The result depends on the number of groups, and the test has low power: a large p-value is weak evidence of fit."),
                      init = TRUE)
   if ("linkTest" %in% r$itemNames)
-    r$linkTest$setNote("plan", .("The model refitted on its linear predictor and its square. A nonzero coefficient on the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."),
+    r$linkTest$setNote("plan", .("The model refitted on its linear predictor and its square. A small p-value for the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."),
                        init = TRUE)
   if ("hetTest" %in% r$itemNames) {
     r$hetTest$setNote("plan", jmvcore::format(.("Against \u03c3 varying with the predictors, \u03c3\u1d62 = \u03c3 exp(z\u1d62\u2032\u03b3). Unlike linear regression, {} estimates are inconsistent when \u03c3 is not constant."),

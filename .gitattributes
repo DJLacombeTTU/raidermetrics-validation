@@ -17,6 +17,8 @@ jamovi/js/*.js text eol=lf
 # LF in every checkout, so a fresh clone with core.autocrlf=true does not list
 # them as modified after a build (R4 of 1.0.0, O3)
 R/*.h.R text eol=lf
+# R/00jmv.R, which prepare() writes from jamovi/00refs.yaml (D5b of 1.5.0)
+R/00jmv.R text eol=lf
 jamovi/*.yaml text eol=lf
 # The bundled data hash list: LF in every checkout, so sha256sum -c reads it as committed (1.1.0 gate, finding 7)
 validation/bundled_data_SHA256SUMS text eol=lf

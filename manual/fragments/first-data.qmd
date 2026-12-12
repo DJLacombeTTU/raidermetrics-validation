@@ -1,0 +1,1 @@
+Simulated OLS data has `r count(nrow(d_ols))` rows and `r ncol(d_ols)` variables: a continuous outcome `y`, two continuous predictors `x1` and `x2`, a factor `f1` with three income levels, a cluster identifier `cluster_id`, and a probability weight `w`. The data are simulated, so the numbers in this chapter describe these data only.

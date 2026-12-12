@@ -1,0 +1,41 @@
+{
+ "id": "ols-panel-se",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:37:44Z",
+ "boxes": {
+  "radio:seType_classical": {
+   "x": 45.8,
+   "y": 400.9,
+   "width": 70,
+   "height": 16.8
+  },
+  "control:Confidence interval": {
+   "x": 30.8,
+   "y": 518.3,
+   "width": 131.9,
+   "height": 18
+  },
+  "control:Residuals vs fitted plot": {
+   "x": 30.8,
+   "y": 573.5,
+   "width": 149.9,
+   "height": 18
+  },
+  "section:Marginal Effects": {
+   "x": 30.8,
+   "y": 610.5,
+   "width": 538,
+   "height": 26
+  }
+ }
+}

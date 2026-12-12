@@ -536,6 +536,8 @@ The Stage A report was approved with these decisions (owner, 2026-10-31); the as
 | Tests of Each Predictor | "LR test that all of the term's coefficients are zero in every equation (the model against the model without the term)." or "Wald test that all of the term's coefficients are zero in every equation, using the selected standard errors." with the independence note of the ordered analysis under LR |
 | Tests for Combining Outcomes | "Test that the two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. With the base outcome, the test is that the other outcome's coefficients are all zero." with the LR/Wald sentence |
 
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W20.
+
 ### Rejections and Notices
 
 Every Notice and rejection names the outcome as '{dep}' and is in plain American English with no software named (CONVENTIONS 5). Draft wording (*the as-built wording in `tests/testthat/test-mnreg-headless.R` supersedes it, Section 3, "M4 design decisions"*):

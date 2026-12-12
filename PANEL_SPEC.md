@@ -474,6 +474,8 @@ Panel Regression
        - RE and Between: "Each R² is the squared correlation of the fitted values with the outcome: within units, between unit means, and overall.";
        - Pooled and FD: "R² of the {pooled | first-difference} regression.";
      - **the model test:** "F test of the slopes, using the selected standard errors." or "Wald χ² test of the slopes, using the selected standard errors."; with the Mundlak correction, "Wald χ² test of the covariates' slopes, the unit means excluded (they have the Mundlak test)." (as `xtreg, cre`'s `e(chi2)`; P2 Stage A);
+
+       *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W23.
      - **with weights** (P1-D8 as settled), *run*: R² between and R² overall blank, and "R² between and R² overall are omitted with probability weights: they have no consistent weighted form. R² within is weighted." (Pooled and FD keep their one R², weighted, as the weighted regression's own);
      - **the few-clusters caution,** under cluster-robust SEs (CONVENTIONS 4).
 3. **Variance Components** (`varComp`; FE and RE). σu | σe | ρ | θ.
@@ -493,6 +495,8 @@ Panel Regression
        - **RE:** "Random effects: GLS, with the unit effects uncorrelated with the covariates.";
        - **Between:** "Between: OLS on the unit means, one row per unit.";
        - **FD:** "First differences of consecutive observations (time step {s}). The intercept is the average change per time step.";
+
+         *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W22.
      - the SE footnote (below);
      - *run*, the reference levels;
      - the omitted rows (collinear, time-invariant under FE and FD).

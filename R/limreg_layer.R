@@ -254,7 +254,7 @@ limreg_layer_notes <- function(self, model) {
     results$coefs$setNote("model", limreg_layer_model_note(self, model, dep, lim))
     seNote <- limreg_layer_se_note(self)
     stats <- limreg_layer_stats(model)
-    for (table in c(list(results$coefs, results$scale), lapply(unname(stats), function(o) results[[o]])))
+    for (table in c(list(results$coefs, results$scale), lapply(unname(stats), function(o) results[[o]]), list(results$cme)))
         table$setNote("seType", seNote)
     results$scale$setNote("scale", .("\u03c3 is the standard deviation of e in the latent model. Its standard error is by the delta method, and its interval is exp() of ln \u03c3's."))
 
@@ -262,7 +262,13 @@ limreg_layer_notes <- function(self, model) {
         .("The value at the means of the covariates and the proportions of each factor level of each covariate's derivative and each factor level's change from the reference level, with delta-method standard errors and z tests.")
     else
         .("The average over the rows of each covariate's derivative and each factor level's change from the reference level, with delta-method standard errors and z tests.")
-    statNote <- list(xb = jmvcore::format(.("E({}*) = xb, so these equal the coefficients."), dep))
+    # with products, squares or transformations an effect is not one
+    # coefficient (D3f-S1-31); a main-effects model keeps 1.0.0's footnote
+    terms <- tl_declares_terms(self)
+    statNote <- list(xb = if (terms)
+            jmvcore::format(.("E({}*) = xb, so each effect is the derivative of xb, which combines the coefficients of every term containing the covariate."), dep)
+        else
+            jmvcore::format(.("E({}*) = xb, so these equal the coefficients."), dep))
     if (interval) {
         # the three statistics at the limits set under Marginal Effects; their
         # tables are hidden while no valid limit is set
@@ -295,7 +301,13 @@ limreg_layer_notes <- function(self, model) {
             table$setNote("limits", .("The limits are those set under Marginal Effects, not the bounds of the data: each row's bounds describe what is known about that row, not a limit on y*."))
     }
     results$meCompare$setNote("differ",
-        if (interval)
+        if (terms && interval)
+            .("One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with xb; the other effects respond less, because only part of the distribution lies within the limits you set, and each is in its own units. The standard errors and tests are in each statistic's table.")
+        else if (terms && tobit)
+            .("One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with xb; the other effects respond less, because only part of the distribution lies between the limits, and each is in its own units. The standard errors and tests are in each statistic's table.")
+        else if (terms)
+            .("One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with xb; the other effects respond less, because the sample holds only part of the distribution, and each is in its own units. The standard errors and tests are in each statistic's table.")
+        else if (interval)
             .("One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies within the limits you set, and each is in its own units. The standard errors and tests are in each statistic's table.")
         else if (tobit)
             .("One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies between the limits, and each is in its own units. The standard errors and tests are in each statistic's table.")
@@ -613,6 +625,7 @@ limreg_layer_fill_terms <- function(self, table, tab, dep) {
             table$setRow(rowKey = key, values = list(
                 est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                 p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+            layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
         }
     }
 }
@@ -749,7 +762,7 @@ limreg_layer_fill_notes <- function(self, fit, dep, model, notice) {
                         jmvcore::format(.("The first level of {} has no observations in the estimation sample, so {} is the reference level."), d$factor, d$level))
             },
             all_exact = notice(jmvcore::NoticeType$INFO,
-                .("Every row has an exact value (the lower bound equals the upper), so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of \u03c3, so they are smaller than OLS's by the factor \u221a((n - k)/n).")),
+                .("Every row has an exact value (the lower bound equals the upper), so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of \u03c3, so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor \u221a((n - k)/n).")),
             me_limits_none = notice(jmvcore::NoticeType$INFO, limreg_layer_me_limits_text(self)),
             me_limits_order = notice(jmvcore::NoticeType$WARNING,
                 jmvcore::format(.("Under Marginal Effects, the lower limit ({}) must be below the upper limit ({}), so the effects on E(y), E(y | a < y < b) and Pr(a < y < b) are not shown."),
@@ -758,7 +771,7 @@ limreg_layer_fill_notes <- function(self, fit, dep, model, notice) {
                 jmvcore::format(.("'{}' is a text variable. Text levels are sorted alphabetically when data are imported, so the brackets follow that order unless it was changed in the variable's setup. Check the order in the Brackets table."),
                     d$variable)),
             no_censored = notice(jmvcore::NoticeType$INFO,
-                jmvcore::format(.("No observation of '{}' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of \u03c3, so they are smaller than OLS's by the factor \u221a((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression."), dep)),
+                jmvcore::format(.("No observation of '{}' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of \u03c3, so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor \u221a((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression."), dep)),
             heavy_truncation = notice(jmvcore::NoticeType$WARNING,
                 jmvcore::format(.("The fitted model puts on average only {}% of the population within the truncation limits. With so little of the distribution observed, the estimates are imprecise and depend heavily on the normal model."),
                     sprintf("%.1f", d$percent))),
@@ -879,7 +892,9 @@ limreg_layer_reject <- function(self, err, dep, model) {
             maximum_near_boundary = jmvcore::format(
                 .("The likelihood has a maximum, but it lies close to the boundary \u03c3 \u2192 \u221e (\u03c3 about {} times the standard deviation of '{}'), and the estimates did not converge to the required precision after {} iterations. The values of '{}' are almost as spread out as a truncated normal distribution allows, so the estimates would be very imprecise."),
                 format(round(d$ratio), big.mark = ","), dep, d$iterations, dep),
-            not_converged = if (identical(d$status, "singular"))
+            not_converged = if (identical(d$status, "singular") && model == "truncated")
+                    .("The model could not be estimated: its estimates are not unique. This usually means that some predictors are nearly collinear, or nearly constant, in the truncated sample.")
+                else if (identical(d$status, "singular"))
                     .("The model could not be estimated: its estimates are not unique. This usually means that some predictors nearly predict censoring perfectly, or are nearly collinear.")
                 else
                     jmvcore::format(

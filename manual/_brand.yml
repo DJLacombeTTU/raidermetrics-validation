@@ -1,0 +1,60 @@
+# _brand.yml: the manual's colors and type (MANUAL_SPEC.md, MD-17 and MD-21),
+# read by Quarto for both the web book and the PDF.
+#   blue  #3E6DA9: headings, links, the Note callout, the marker discs
+#                  (5.3:1 on white, WCAG AA for text);
+#   gold  #E6AC40: accents only, never text (2.0:1 on white): the rule under
+#                  chapter titles, the Tip callout, the markers' ring;
+#   red   #A6463F: the Warning callout;
+#   darkblue #2E5282: inline code.
+# The fonts are Noto Sans, Noto Sans Mono and Noto Sans Math (SIL Open Font
+# License 1.1, fonts/OFL.txt and fonts/OFL-NotoSansMath.txt), served with the
+# web book and embedded in the PDF: one file set for both.
+color:
+  palette:
+    blue: "#3E6DA9"
+    gold: "#E6AC40"
+    red: "#A6463F"
+    darkblue: "#2E5282"
+  primary: blue
+typography:
+  fonts:
+    - family: Noto Sans
+      source: file
+      files:
+        - path: fonts/NotoSans-Regular.ttf
+          weight: 400
+          style: normal
+        - path: fonts/NotoSans-Bold.ttf
+          weight: 700
+          style: normal
+        - path: fonts/NotoSans-Italic.ttf
+          weight: 400
+          style: italic
+        - path: fonts/NotoSans-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Noto Sans Mono
+      source: file
+      files:
+        - path: fonts/NotoSansMono-Regular.ttf
+          weight: 400
+          style: normal
+        - path: fonts/NotoSansMono-Bold.ttf
+          weight: 700
+          style: normal
+    - family: Noto Sans Math
+      source: file
+      files:
+        - path: fonts/NotoSansMath-Regular.ttf
+          weight: 400
+          style: normal
+  base: Noto Sans
+  headings:
+    family: Noto Sans
+    weight: 700
+    color: blue
+  monospace: Noto Sans Mono
+  monospace-inline:
+    color: darkblue
+  link:
+    color: blue

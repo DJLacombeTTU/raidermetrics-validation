@@ -1,0 +1,1 @@
+Each checkbox of the Save section writes a new column at the right end of the spreadsheet, or, for Predicted probabilities in Ordered and Multinomial Regression, one per category of the outcome. In Linear Regression, **Predicted values** and **Residuals** write two columns, shown below.

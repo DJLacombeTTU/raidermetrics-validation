@@ -1,0 +1,29 @@
+{
+ "id": "tobitreg-me-compare",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T18:10:09Z",
+ "boxes": {
+  "section:Marginal Effects": {
+   "x": 30.8,
+   "y": 229.2,
+   "width": 538,
+   "height": 26
+  },
+  "table:meCompare": {
+   "x": 636.4,
+   "y": 157.2,
+   "width": 257.7,
+   "height": 312.4
+  }
+ }
+}

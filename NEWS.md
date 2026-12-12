@@ -1,3 +1,32 @@
+# raidermetrics 1.5.0
+
+Two documents for the module, the raidermetrics Quick Start Guide and the raidermetrics Reference Manual, and fixes to messages, footnotes and a few results, found while the documents were written and checked against the module. Results are otherwise unchanged.
+
+## New
+
+- **The raidermetrics Quick Start Guide,** the place to start: installing the module, a first analysis, how every analysis works, which analysis to choose, two pages for each analysis, common tasks, jamovi's formula syntax for computed variables, transformations and filters, and what to do when a message appears. It is at <https://djlacombettu.github.io/raidermetrics/>.
+- **The raidermetrics Reference Manual,** for the details: a chapter for each analysis, with its options, results, footnotes, messages, limitations and a worked example; chapters on terms, marginal effects, standard errors and weights, diagnostic tests, plots, saving predictions, plotted values, syntax mode and R, and jamovi's formula syntax; an explanation of every message; and appendices on citing the module, how it was validated and the bundled data sets. It is at <https://djlacombettu.github.io/raidermetrics/reference/>.
+- **Both documents are also PDFs,** attached to each release from 1.5.0 on, and each edition matches its release: every number in them is computed from the module when they are built.
+- **References in every analysis.** The results end with a References section that lists the Quick Start Guide and the Reference Manual, with links.
+
+## Fixes
+
+- **New messages instead of "The model could not be estimated."** A term of more than two variables, such as a product of three variables or a covariate with a power of 3, now stops with a message that names the term. A factor given a power above 1 stops with its own message. Values typed in **Moderator values** for a factor moderator are now ignored with a Notice. Before 1.5.0, the analysis stopped.
+- **Panel Regression's predictive margins:** under fixed effects, a factor that does not vary within units is shown as omitted at every level, its reference level included. Its reference level showed a margin with a standard error of about 1e-8.
+- **A standard error that is zero to numerical precision** in a marginal-effects, margins or conditional-effects table now leaves its test and p-value blank, with a footnote.
+- **Panel Regression's Breusch–Pagan test:** a Notice when the pooled residuals are negatively correlated within units, where the test's one-sided p-value does not apply. The statistic is unchanged.
+- **Footnotes:** Linear and Panel Regression's marginal-effects and margins tables now have the footnotes the other analyses' have, and every Conditional Marginal Effects table names its standard errors. Differences between conditional effects that are exactly 0, because the model has no product of the two variables, have a footnote saying why they are not tested. The Hausman test's footnote names the step that failed, and the heteroskedasticity test of Tobit and Interval Regression has its own footnote when the variance it needs is not of full rank.
+- **Ordered Regression:** the Test of the Proportional Odds Constraints is shown when only **Vary across thresholds (terms)** is in use.
+- **Binary Regression:** McFadden's R² is exactly 0 for a model with no slopes, where it showed a tiny negative number.
+- **The R usage examples:** Binary Regression's first example now sets `eventLevel = NULL`, and Interval Regression's third builds its band variable in the call; both stopped. A new test runs every usage example of every analysis on its bundled data.
+
+## Changes for existing users
+
+- **Reworded messages and footnotes,** so that each says what happened and reads the results correctly. Linear Regression's weights box is now labeled **Probability Weights (HC1 or CR1 only)**, since HC3 standard errors take no weights. The other analyses' weights boxes are labeled **Probability Weights (Robust/Clustered only)**, and Panel Regression's **Probability Weights (Pooled, FE or FD only)**, so that jamovi shows each label whole. Every old and new wording is listed in `MODULE_1_5_0_SPEC.md`, in the validation repository.
+- **All eleven analyses are version 1.5.0.** Files saved under 1.4.1 and earlier open with their options and results.
+- **The README is short:** what the module does, how to install it, where the documents are, and how it was validated. The sections that moved went to the two documents, and the R code that reproduces each analysis with other R packages went to `R_EQUIVALENTS.md`, in the validation repository.
+- Tested in jamovi 2.7.41 and 28.14.
+
 # raidermetrics 1.4.1
 
 - **Linear Regression:** the skewness and kurtosis test is rewritten from its published method (D'Agostino, Belanger and D'Agostino 1990, with Royston's 1991 adjustment). Shapiro–Wilk above 5,000 observations now credits R's own implementation, which it follows (`swilk.c`, the R Core Team; Royston 1995).

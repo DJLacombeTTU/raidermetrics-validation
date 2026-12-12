@@ -35,7 +35,7 @@ children:
             maxItemCount: 1
             isTarget: true
       - type: TargetLayoutBox
-        label: Probability Weights (Robust and Clustered SEs only)
+        label: Probability Weights (HC1 or CR1 only)
         children:
           - type: VariablesListBox
             name: weights

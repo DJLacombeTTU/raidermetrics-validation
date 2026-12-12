@@ -1,0 +1,24 @@
+# Quick reference {#sec-quickref}
+
+```{r}
+#| label: setup-quickref
+source("R/setup.R")
+```
+
+This chapter collects the quick start of every analysis, the same text that opens the analysis's own chapter, each on a page of its own in the PDF. It opens with a table that matches the kind of outcome to the analysis that suits it. The *`r rm_guide_name`*, the module's main document for users, at <`r rm_guide_site`>, prints the same quick starts, each followed by screenshots of the analysis's panel and results.
+
+## Which analysis? {#sec-quickref-which}
+
+Each row names a kind of outcome, the analysis for it, and the chapter that explains that analysis in full. The table is a starting point: each chapter says what its model assumes, and that, more than the outcome's type alone, decides whether the analysis fits the data.
+
+```{r}
+#| label: quickref-which
+#| results: asis
+rm_quickref_which()
+```
+
+```{r}
+#| label: quickref-pages
+#| results: asis
+rm_quickref_pages()
+```

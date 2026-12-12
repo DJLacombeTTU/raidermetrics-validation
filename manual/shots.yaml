@@ -1,0 +1,2569 @@
+# shots.yaml: the manual's screenshot list (MANUAL_SPEC.md, Section 3.4,
+# MD-11). Its schema is shots.schema.json. Phase D2 filled it and took the
+# shots with the screenshot driver (uitest/manual_shots.mjs), in jamovi
+# 2.7.41 only.
+#
+# version:  the raidermetrics version the shots were taken with. The render
+#           stops if it differs from the edition (rm-edition in _quarto.yml),
+#           so a release that changes a panel retakes its shots.
+# jamovi:   the jamovi version they were taken in.
+# clean:    true when the shots were taken in the driver's clean mode (D6,
+#           MANUAL_SPEC.md Section 15): scroll bars hidden with the layout
+#           unchanged, focus, selections and hover cleared, the pointer off
+#           the window.
+# shots:    one entry per shot, in the outline's order (Section 4):
+#   id:       the shot's name, lower case with hyphens; its files are
+#             images/raw/<id>.png (the untouched screenshot) and
+#             images/raw/<id>.json (the boxes of its marked elements, read
+#             from the page by the driver; see the schema's "boxes file")
+#   chapter:  the chapter file that shows it
+#   data:     the bundled data set (a file name in data/, without .omv),
+#             opened from jamovi's Data Library before the steps
+#   analysis: the analysis (ols, binreg, ordreg, mnreg, fracreg, poissonreg,
+#             nbreg, tobitreg, truncatedreg, intreg, panelreg), or none
+#   steps:    what the driver does before the shot, in the UI suite's step
+#             vocabulary (analysis, assign, assign_from, interaction, square,
+#             transform, radio, checkbox, text, select, expand, syntax_mode,
+#             compute, filter, open_data, resize_image), paced as the suite
+#             paces them; and the driver's own steps that leave a view, menu,
+#             dialog or editor open (view, open_menu, modules, file_library,
+#             hide_panel, widen_results, app_menu, compute_open, transform_open,
+#             filter_open, select_column, wait; collapse, from D6, closes a
+#             panel section)
+#   sections: panel sections expanded before the shot
+#   scroll:   where the panes are scrolled: a pane (results, options or
+#             data), and an element (a marker selector) brought to `offset`
+#             pixels below the pane's top, or `top`
+#   caption:  the figure's caption (Markdown)
+#   alt:      the alt text: what the image shows, for a reader who cannot
+#             see it (at least 20 characters; the render stops without it)
+#   markers:  the numbered markers, in order: each names an element by its
+#             selector and an anchor on its box (center by default, or left,
+#             right, top, bottom, top-left, ...), moved by dx and dy pixels;
+#             or gives x and y directly. label is the marker's line in the
+#             list (Markdown). Selectors (the driver's locate()):
+#             box:<label>, section:<name>, control:<label>, field:<label>,
+#             radio:<opt>_<val>,
+#             panel:<css>, panel-text:<text> (the options panel);
+#             table:<name>, image:<name>, note:<table>, notice,
+#             results:<css>, results-text:<text> (the results); main:<css>, main-text:<text>
+#             main-has:<text> (the main window). Coordinates are the window's CSS pixels
+#             (1280 x 800, or 1280 x 860 with window_height 860; the PNG is
+#             1600 x 1000, or 1600 x 1075, at display scale 1.25)
+#   keep_hover, error_expected: optional flags; the driver moves the mouse
+#             to the window's corner before the shot unless keep_hover, and
+#             fails a shot whose results show an error unless error_expected
+#   keep_focus, keep_selection: optional flags of the clean mode (D6): the
+#             shot keeps its focus (a plot selected for resizing), or a
+#             list's selection
+#   window_height: optional, 800 (jamovi's own, the default) or 860: a
+#             shot whose content cannot fit at 1280 x 800 is taken at
+#             1280 x 860 (the owner, D6); the clean mode's checks and its
+#             layout proof still apply, the width and every pane's layout
+#             are those of 1280 x 800, and the PNG is 1600 x 1075
+#   crop:     optional: x, y, width and height of the region shown, in the
+#             same CSS pixels
+version: "1.5.0"
+jamovi: "2.7.41"
+clean: true
+shots:
+
+  # ---- Part I: Getting started ----------------------------------------------
+
+  - id: install-library
+    chapter: chapters/01-installing.qmd
+    analysis: none
+    crop: {x: 232, "y": 90, width: 816, height: 614}
+    steps:
+      - modules: {tab: Available}
+    caption: "The jamovi library, opened from **Modules** > **jamovi library**."
+    alt: "jamovi's module library dialog on its Available tab, listing modules that can be installed, each with a name, authors, a description and an Install button, under a search box."
+    markers:
+      - {selector: "main-text:Available", anchor: top, dy: -14, label: "The **Available** tab lists the modules in the jamovi library."}
+      - {selector: "main-text:Sideload", anchor: top, dy: -14, label: "The **Sideload** tab installs a module from a `.jmo` file."}
+      - {selector: "main-text:Installed", anchor: top, dy: -14, label: "The **Installed** tab lists the modules already installed."}
+
+  - id: install-sideload
+    chapter: chapters/01-installing.qmd
+    analysis: none
+    crop: {x: 232, "y": 90, width: 816, height: 614}
+    steps:
+      - modules: {tab: Sideload}
+    caption: "The Sideload tab, where a downloaded `.jmo` file is installed."
+    alt: "jamovi's module library dialog on its Sideload tab, which shows a large upload arrow in an empty area; clicking the area opens a file browser to choose a .jmo file."
+    markers:
+      - {selector: "main-text:Sideload", anchor: top, dy: -14, label: "The **Sideload** tab."}
+      - {selector: "main:.jmv-store-body", anchor: center, label: "Click here to choose the downloaded `.jmo` file."}
+
+  - id: install-menu
+    chapter: chapters/01-installing.qmd
+    data: sim_ols
+    analysis: none
+    crop: {x: 0, "y": 33, width: 720, height: 459}
+    steps:
+      - open_menu: Econometrics
+    keep_focus: true
+    keep_hover: true
+    caption: "The **Econometrics** menu that raidermetrics adds to the Analyses tab."
+    alt: "jamovi's Analyses tab with the Econometrics menu open, listing the eleven raidermetrics analyses from Linear Regression (Robust SE) to Panel Regression, over the Simulated OLS data spreadsheet."
+    markers:
+      - {selector: "main-text:Econometrics", anchor: top, dy: -24, label: "The **Econometrics** button on the **Analyses** tab."}
+      - {selector: "main-text:Linear Regression (Robust SE)", anchor: right, dx: 26, label: "The first analysis, Linear Regression (Robust SE)."}
+      - {selector: "main-text:Panel Regression", anchor: right, dx: 26, label: "The last, Panel Regression."}
+
+  - id: install-installed
+    chapter: chapters/01-installing.qmd
+    analysis: none
+    crop: {x: 232, "y": 90, width: 816, height: 614}
+    steps:
+      - modules: {tab: Installed, show: raidermetrics - Applied Econometrics}
+    caption: "raidermetrics listed on the Installed tab, with its version."
+    alt: "jamovi's module library dialog on its Installed tab, scrolled to the raidermetrics entry, Applied Econometrics, version 1.5.0, by Donald Lacombe, with its description."
+    markers:
+      - {selector: "main-text:Installed", anchor: top, dy: -14, label: "The **Installed** tab."}
+      - {selector: "main-has:raidermetrics - Applied Econometrics", anchor: right, dx: 26, label: "raidermetrics and its version number."}
+
+  - id: first-library
+    chapter: chapters/02-first-analysis.qmd
+    analysis: none
+    crop: {x: 0, "y": 0, width: 752, height: 590}
+    steps:
+      - file_library: true
+    caption: "The raidermetrics folder of jamovi's Data Library (main menu > **Open** > **Data Library**)."
+    alt: "jamovi's file menu at Open > Data Library > raidermetrics, listing the ten bundled data sets from Simulated OLS data to Simulated unbalanced household panel, each with a one-line description."
+    markers:
+      - {selector: "main-text:Data Library", anchor: right, dx: 26, label: "**Data Library**, under **Open**."}
+      - {selector: "main:.silky-bs-fslist-item[data-name=\"Simulated OLS data\"]", anchor: right, dx: -20, label: "Each data set opens with a click; this chapter's example uses **Simulated OLS data**."}
+
+  - id: first-spreadsheet
+    chapter: chapters/02-first-analysis.qmd
+    data: sim_ols
+    analysis: none
+    crop: {x: 0, "y": 64, width: 616, height: 736}
+    steps:
+      - view: data
+    caption: "Simulated OLS data in the spreadsheet: each column's icon gives its measure type."
+    alt: "The jamovi spreadsheet holding Simulated OLS data: columns y, x1 and x2 with the ruler icon of continuous variables and f1 with the three-circle icon of a nominal variable, whose cells read Low income, Middle income and High income; the status bar reads Row count 2000."
+    markers:
+      - {selector: "main:.jmv-column-header:has-text(\"x1\")", anchor: top-right, dx: -16, label: "x1, a continuous variable: the ruler icon at the left of its header."}
+      - {selector: "main:.jmv-column-header:has-text(\"f1\")", anchor: top-right, dx: -16, label: "f1, a nominal variable: the three circles at the left of its header. It is a factor, with labeled levels."}
+      - {selector: "main-text:Row count 2000", anchor: top, dy: -24, label: "The number of rows."}
+
+  - id: first-analysis
+    chapter: chapters/02-first-analysis.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 0, "y": 150, width: 1280, height: 604}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+    caption: "A first Linear Regression: the options panel on the left, the results on the right."
+    alt: "Linear Regression (Robust SE) with y as the dependent variable, x1 and x2 as covariates and f1 as a factor; the results show the Model Fit table (N 2000, R squared 0.159) and the Coefficients table with estimates, standard errors, t, p and 95 percent confidence intervals."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome, y."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "Continuous predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "Categorical predictors."}
+      - {selector: "table:modelFit", anchor: top-right, dx: 26, dy: 14, label: "The Model Fit table."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "The Coefficients table."}
+
+  - id: first-footnote-notice
+    chapter: chapters/02-first-analysis.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 610, "y": 155, width: 650, height: 565}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1], "Cluster Variable (Clustered SEs only)": [cluster_id]}
+    scroll:
+      - {pane: results, to: notice, offset: 10}
+    caption: "A footnote under a table, and a Notice: cluster_id is not used unless the standard errors are clustered."
+    alt: "Linear Regression results with an information Notice above the tables saying that cluster_id is in the Cluster Variable box but is not used because the standard errors are not clustered, and the Coefficients table with its footnotes on the robust standard errors and the reference level of f1."
+    markers:
+      - {selector: "notice", anchor: right, dx: 26, label: "A Notice: information about the analysis, which still runs."}
+      - {selector: "note:coefs", anchor: right, dx: 26, label: "A footnote of the Coefficients table."}
+
+  - id: anatomy-panel
+    chapter: chapters/03-how-analyses-work.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 155, width: 595, height: 619}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+    caption: "The parts of an options panel, before any variable is assigned."
+    alt: "The Linear Regression options panel as it opens: its title at the top, the list of all six variables of Simulated OLS data on the left, an arrow button beside each empty box (Dependent Variable, Covariates, Factors, Cluster Variable and Probability Weights), the Outcome transformation menu, and the Model section, open, with the top of its empty Predictors and Model Terms lists."
+    markers:
+      - {selector: "panel-text:Linear Regression (Robust SE)", anchor: right, dx: 26, label: "The analysis's title."}
+      - {selector: "panel:jmv-selectgrid.silky-variable-supplier", anchor: bottom, dy: -40, label: "The variables of the data set not yet used."}
+      - {selector: "panel:button.jmv-variable-transfer >> nth=1", anchor: bottom, dy: 20, label: "An arrow moves the selected variables into its box (or back)."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "A variable box."}
+      - {selector: "section:Model", anchor: right, dx: -24, label: "A section, opened or closed with a click."}
+
+  - id: anatomy-results
+    chapter: chapters/03-how-analyses-work.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 610, "y": 155, width: 670, height: 645}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - hide_panel: true
+    keep_focus: true
+    caption: "The parts of an analysis's results."
+    alt: "The results of a Linear Regression, the options panel hidden: the analysis's title, the Model Fit table with its footnote on the F test, and the Coefficients table with its footnotes on the standard errors and the reference level."
+    markers:
+      - {selector: "results-text:Linear Regression (Robust SE)", anchor: right, dx: 26, label: "The analysis's title; a click on the results reopens its options."}
+      - {selector: "results-text:Model Fit", anchor: right, dx: 26, label: "A table's title."}
+      - {selector: "note:modelFit", anchor: right, dx: 26, label: "A table's footnote."}
+      - {selector: "results-text:Coefficients", anchor: right, dx: 26, label: "The next table."}
+
+  # ---- Part II: The analyses ---------------------------------------------------
+
+  - id: ols-panel
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 155, width: 595, height: 610}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "box:Cluster Variable (Clustered SEs only)", offset: 120}
+    caption: "Linear Regression's options panel."
+    alt: "The Linear Regression options panel scrolled down past the Covariates box and most of the Factors box to the empty Cluster Variable and Probability Weights boxes, the Outcome transformation menu set to None, and the Model section, with its Predictors and Model Terms lists."
+    markers:
+      - {selector: "box:Cluster Variable (Clustered SEs only)", anchor: right, dx: -24, label: "The cluster variable, used with Clustered (CR1) standard errors."}
+      - {selector: "box:Probability Weights (HC1 or CR1 only)", anchor: right, dx: -24, label: "Probability weights."}
+      - {selector: "field:Outcome transformation", anchor: right, dx: 26, label: "A log or IHS transformation of the outcome."}
+
+  - id: ols-panel-filled
+    chapter: quick/05-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 155, width: 595, height: 599}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Linear Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Linear Regression options panel: the list of variables at the left, y in Dependent Variable, x1 and x2 in Covariates, and f1 in Factors, with the empty Cluster Variable and Probability Weights boxes below."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+
+  - id: ols-panel-se
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 243, width: 573, height: 557}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "radio:seType_classical", offset: 60}
+    caption: "Further down the panel: the standard errors, the confidence interval, the residual plot and the closed sections."
+    alt: "The Linear Regression options panel scrolled past the Model section's list of covariates and their transformations to the Standard Errors choices, Classical, Robust (HC1), selected by default, Robust (HC3) and Clustered (CR1); the Confidence interval checkbox, ticked, with its Confidence level of 95; the Residuals vs fitted plot checkbox; and the closed sections Marginal Effects, Diagnostics, Tests, Plots and Save."
+    markers:
+      - {selector: "radio:seType_classical", anchor: right, dx: 60, label: "The standard errors: Robust (HC1) by default."}
+      - {selector: "control:Confidence interval", anchor: right, dx: 26, label: "The confidence interval and its level."}
+      - {selector: "control:Residuals vs fitted plot", anchor: right, dx: 26, label: "The plot of the residuals against the fitted values."}
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The sections, each opened with a click."}
+
+  - id: ols-weights
+    chapter: quick/16-tasks.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 158, width: 595, height: 398}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1], "Probability Weights (HC1 or CR1 only)": [w]}
+      - collapse: Model
+    scroll:
+      - {pane: options, to: "box:Probability Weights (HC1 or CR1 only)", offset: 120}
+    caption: "Probability weights in Linear Regression: w in the weights box, with Robust (HC1) standard errors, the default."
+    alt: "The Linear Regression options panel scrolled to the Probability Weights (HC1 or CR1 only) box, which holds w, with the Standard Errors choices below it and Robust (HC1) selected."
+    markers:
+      - {selector: "box:Probability Weights (HC1 or CR1 only)", anchor: right, dx: -24, label: "The weight, w."}
+      - {selector: "radio:seType_hc1", anchor: right, dx: 26, label: "Robust (HC1) standard errors, which weights need here, or Clustered (CR1)."}
+
+  - id: ols-results
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 610, "y": 155, width: 650, height: 565}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Linear Regression's results with the default robust (HC1) standard errors."
+    alt: "Linear Regression results for y on x1, x2 and f1: the Model Fit table with N, R squared, adjusted R squared, root MSE, the F statistic and its degrees of freedom and p-value, and the Coefficients table with the intercept, x1, x2 and the two f1 levels, with footnotes on the HC1 standard errors and the reference level, Low income."
+    markers:
+      - {selector: "table:modelFit", anchor: top-right, dx: 26, dy: 14, label: "Model Fit."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients."}
+      - {selector: "note:coefs", anchor: right, dx: 26, label: "The standard errors used, and the factor's reference level."}
+
+  - id: ols-diagnostics
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 155, width: 595, height: 585}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Diagnostics
+      - checkbox: {"Breusch–Pagan test": true}
+      - checkbox: {Residuals vs fitted plot: true}
+      - expand: Plots
+      - checkbox: {Normal Q-Q plot: true}
+    scroll:
+      - {pane: options, to: "section:Diagnostics", offset: 10}
+      - {pane: results, to: "image:residPlot", offset: 10}
+    caption: "The Diagnostics section, with the Breusch–Pagan test ticked."
+    alt: "The Linear Regression options panel with the Diagnostics section open: Breusch–Pagan test ticked, with Breusch–Pagan variables set to Fitted values, and White's test, Variance inflation factors, Ramsey RESET (functional form) and Normality of the residuals unticked; below them the closed Tests section and the open Plots section."
+    markers:
+      - {selector: "section:Diagnostics", anchor: right, dx: -24, label: "The **Diagnostics** section."}
+      - {selector: "control:Breusch–Pagan test", anchor: right, dx: 26, label: "The Breusch–Pagan test of heteroskedasticity."}
+
+  - id: ols-diagnostics-results
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 158, width: 590, height: 642}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Diagnostics
+      - checkbox: {"Breusch–Pagan test": true}
+      - checkbox: {Residuals vs fitted plot: true}
+      - expand: Plots
+      - checkbox: {Normal Q-Q plot: true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:hetTests", offset: 10}
+    caption: "The Breusch–Pagan test and the normal Q-Q plot of the residuals."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Heteroskedasticity Tests table, which gives the Breusch–Pagan statistic, its degrees of freedom and its p-value with three footnotes, and below it the Normal Q-Q Plot of the residuals."
+    markers:
+      - {selector: "table:hetTests", anchor: top-right, dx: 26, dy: 14, label: "The Breusch–Pagan test."}
+      - {selector: "image:qqPlot", anchor: top-right, dx: 26, dy: 14, label: "The residuals' quantiles against those of a normal distribution."}
+
+  - id: ols-clustered
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 243, width: 573, height: 557}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1], "Cluster Variable (Clustered SEs only)": [cluster_id]}
+      - radio: {seType: cluster}
+    scroll:
+      - {pane: options, to: "radio:seType_classical", offset: 120}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Cluster-robust standard errors, chosen under Standard Errors."
+    alt: "The Linear Regression options panel scrolled to the Standard Errors choices, Classical, Robust (HC1), Robust (HC3) and Clustered (CR1), with Clustered (CR1) selected; cluster_id is in the Cluster Variable box, above the part of the panel shown."
+    markers:
+      - {selector: "radio:seType_cluster", anchor: right, dx: 60, label: "Clustered (CR1)."}
+
+  - id: ols-clustered-results
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 158, width: 690, height: 480}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1], "Cluster Variable (Clustered SEs only)": [cluster_id]}
+      - radio: {seType: cluster}
+      - hide_panel: true
+      - widen_results: true
+    caption: "The results with cluster-robust standard errors: the number of clusters, and the footnote that names the standard errors."
+    alt: "Linear Regression results with the options panel hidden and the results widened: the Model Fit table, with a Clusters column, and the Coefficients table, whose footnote says the standard errors are cluster-robust (CR1) by cluster_id, with the adjustment G/(G − 1) × (n − 1)/(n − k) and t tests on G − 1 degrees of freedom."
+    markers:
+      - {selector: "table:modelFit", anchor: top-right, dx: 26, dy: 14, label: "Model Fit, with the number of clusters."}
+      - {selector: "note:coefs", anchor: right, dx: 26, label: "The footnote: cluster-robust standard errors by cluster_id."}
+
+  - id: ols-marginal
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 158, width: 1255, height: 638}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Average marginal effects: true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section, with Average marginal effects ticked."
+    alt: "Linear Regression with the Marginal Effects section open: Average marginal effects ticked, Marginal effects at the means, Predictive margins and Conditional marginal effects unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table for x1, x2 and the two levels of f1."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: ols-marginal-results
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 158, width: 593, height: 286}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Average marginal effects: true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, with its footnotes."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: one row for each of x1, x2 and the two levels of f1, with the effect on the expected value of y, its SE, t, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: ols-margins-plot
+    chapter: chapters/04-ols.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 158, width: 1200, height: 601}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted mean of y across x1."
+    alt: "Linear Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the predicted mean of y across x1, a straight rising line with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The predicted mean, with its confidence band."}
+
+  - id: binreg-panel
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 335, width: 573, height: 463}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "field:Event level", offset: 120}
+    caption: "Binary Regression's options panel, with the event level and the link."
+    alt: "The Binary Regression options panel, for ybin_f on x1, x2 and f1, scrolled below the Model section to the Event level menu, set to - None - so that the default event level is used, the Link choices Logit and Probit, and the Standard Errors choices Model-based (OIM), Robust and Clustered."
+    markers:
+      - {selector: "field:Event level", anchor: right, dx: 26, label: "Which level is the event (y = 1)."}
+      - {selector: "radio:link_logit", anchor: right, dx: 60, label: "Logit or probit."}
+
+  - id: binreg-panel-filled
+    chapter: quick/06-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 155, width: 595, height: 551}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Binary Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Binary Regression options panel: the list of variables at the left, ybin_f in Dependent Variable, x1 and x2 in Covariates, and f1 in Factors."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+
+  - id: binreg-results-or
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 610, "y": 158, width: 650, height: 616}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Odds ratios (logit only): true}
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Binary Regression's coefficients and odds ratios."
+    alt: "Binary Regression results scrolled to the Coefficients table, on the log-odds scale, and the Odds Ratios table below it, with confidence intervals for each odds ratio."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients, on the log-odds scale."}
+      - {selector: "table:oddsRatios", anchor: top-right, dx: 26, dy: 14, label: "The same, as odds ratios."}
+
+  - id: binreg-classification
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 270, width: 573, height: 530}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Classification
+      - checkbox: {Classification table: true}
+    scroll:
+      - {pane: options, to: "section:Classification", offset: 10}
+      - {pane: results, to: "results-text:Classification", offset: 10}
+    caption: "The Classification section, with the classification table ticked."
+    alt: "The Binary Regression options panel with the Classification section open: Classification table ticked, the Cutoff, and Area under the ROC curve (AUC) unticked."
+    markers:
+      - {selector: "section:Classification", anchor: right, dx: -24, label: "The **Classification** section."}
+
+  - id: binreg-classification-results
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 158, width: 480, height: 440}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Classification
+      - checkbox: {Classification table: true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "results-text:Classification", offset: 10}
+    caption: "The classification tables, at the cutoff in the panel."
+    alt: "Binary Regression results with the options panel hidden and the results widened, scrolled to the Classification heading: the Classification Table of observed against predicted outcomes at the cutoff 0.5, with its footnote, and the Classification Statistics table with the sensitivity, the specificity, the positive and negative predictive values and the percent correctly classified."
+    markers:
+      - {selector: "table:classCounts", anchor: top-right, dx: 26, dy: 14, label: "Predicted against observed outcomes."}
+      - {selector: "table:classStats", anchor: top-right, dx: 26, dy: 14, label: "The share classified correctly, and its parts."}
+
+  - id: binreg-marginal
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    window_height: 860
+    crop: {x: 10, "y": 158, width: 1255, height: 640}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Binary Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, the effects of x1, x2 and the two levels of f1 on the probability that ybin_f is Yes."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: binreg-marginal-results
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 158, width: 605, height: 302}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, the table to read first."
+    alt: "Binary Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: one row for each of x1, x2 and the two levels of f1, with the effect on the probability of the event, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table: each predictor's association with the probability of the event."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: binreg-roc
+    chapter: chapters/05-binreg.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 0, "y": 158, width: 1280, height: 592}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {ROC curve: true}
+    scroll:
+      - {pane: options, to: "control:ROC curve", offset: 120}
+      - {pane: results, to: "image:rocPlot", offset: 10}
+    caption: "The ROC curve, with the area under it, 0.665, written at its top right."
+    alt: "Binary Regression with ROC curve ticked in the Plots section; the results show the ROC curve, sensitivity against one minus specificity, bowed above the diagonal, with the area under the curve, 0.6650, written at its top right."
+    markers:
+      - {selector: "control:ROC curve", anchor: right, dx: 26, dy: -10, label: "The **ROC curve** option."}
+      - {selector: "image:rocPlot", anchor: top-right, dx: 26, dy: 14, label: "The curve; the diagonal is a classifier no better than chance."}
+
+  - id: ordreg-panel
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 10, "y": 273, width: 573, height: 506}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "radio:link_logit", offset: 140}
+    caption: "Ordered Regression's options panel."
+    alt: "The Ordered Regression options panel, for y_ord_f, an ordinal outcome with five levels, on x1, x2 and f1, scrolled to the Link choices Logit and Probit and the Standard Errors choices Model-based (OIM), Robust and Clustered."
+    markers:
+      - {selector: "radio:link_logit", anchor: right, dx: 60, label: "Logit or probit."}
+      - {selector: "radio:seType_oim", anchor: right, dx: 60, label: "The standard errors; model-based by default."}
+
+  - id: ordreg-panel-filled
+    chapter: quick/07-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 10, "y": 155, width: 595, height: 551}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Ordered Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Ordered Regression options panel: the list of variables at the left, y_ord_f in Dependent Variable, x1 and x2 in Covariates, and f1 in Factors."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+
+  - id: ordreg-results
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 610, "y": 158, width: 650, height: 601}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Ordered Regression's coefficients and thresholds."
+    alt: "Ordered Regression results scrolled to the Coefficients table, with one coefficient for each covariate and each level of f1 against its reference, and the Thresholds table below it, with the four cut points between the five outcome levels."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "One coefficient per term, the same at every threshold."}
+      - {selector: "table:thresholds", anchor: top-right, dx: 26, dy: 14, label: "The thresholds (cut points)."}
+
+  - id: ordreg-vary
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 595, height: 673}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - assign_from: {supplier: Predictors in the model, box: Vary across thresholds, vars: [x2]}
+    scroll:
+      - {pane: options, to: "box:Vary across thresholds", offset: 200}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The generalized ordered model: x2 moved into Vary across thresholds."
+    alt: "The Ordered Regression options panel scrolled to the end of the Model section, with the Covariate and Transformation list, x1 and x2 at None; below the section, Predictors in the model, holding x1 and f1, with x2 moved from it into the Vary across thresholds box; and the empty Terms in the model and Vary across thresholds (terms) boxes below."
+    markers:
+      - {selector: "box:Vary across thresholds", anchor: right, dx: -24, label: "Predictors whose coefficients vary across thresholds."}
+
+  - id: ordreg-vary-results
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 15, "y": 158, width: 760, height: 378}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - assign_from: {supplier: Predictors in the model, box: Vary across thresholds, vars: [x2]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The generalized ordered model's coefficients: one for x2 at each threshold."
+    alt: "Ordered Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table, which has a Threshold column and four rows for x2, one per threshold from Strongly disagree|Disagree to Agree|Strongly agree, while x1 and the two levels of f1 keep one coefficient each, with its footnotes below."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "One coefficient of x2 per threshold."}
+
+  - id: ordreg-marginal
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 10, "y": 157, width: 1121, height: 585}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Ordered Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the left part of the Average Marginal Effects table, from Term to p, with one row per term and category of y_ord_f; the confidence interval is in the next shot."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: ordreg-marginal-results
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    window_height: 860
+    crop: {x: 15, "y": 157, width: 735, height: 683}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 6}
+    caption: "The Average Marginal Effects table: each term's effect on the probability of each category."
+    alt: "Ordered Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table, with an Outcome column and one row for each of the five categories of y_ord_f under each of x1, x2 and the two levels of f1, and its two footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "One effect per term and category."}
+
+  - id: ordreg-marginal-results-wide
+    chapter: quick/07-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    window_height: 860
+    crop: {x: 15, "y": 150, width: 735, height: 670}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 2}
+    caption: "The Average Marginal Effects table, with both its footnotes."
+    alt: "Ordered Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table, with an Outcome column and one row for each of the five categories of y_ord_f under each of x1, x2 and the two levels of f1, and its two footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 18, label: "The Average Marginal Effects table: one effect per predictor and category."}
+
+  - id: ordreg-margins-plot
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 10, "y": 158, width: 1200, height: 598}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted probability of each category across x1."
+    alt: "Ordered Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the Margins Plot, one curve for each of the five categories of y_ord_f, the predicted probability of that category across x1, without confidence bands, which this plot leaves unticked, and a legend below."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "One curve per category."}
+
+  - id: ordreg-margins-plot-results
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 15, "y": 158, width: 580, height: 523}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot of each category's predicted probability, with its legend."
+    alt: "Ordered Regression results with the options panel hidden and the results widened, scrolled to the Margins Plot: one curve for each of the five categories of y_ord_f, the predicted probability of that category across x1, without confidence bands, and the legend below."
+    markers:
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "One curve per category of y_ord_f, named in the legend."}
+
+  - id: ordreg-brant
+    chapter: chapters/06-ordreg.qmd
+    data: sim_ordinal
+    analysis: ordreg
+    crop: {x: 10, "y": 158, width: 1255, height: 642}
+    steps:
+      - analysis: Ordered Regression (Logit/Probit)
+      - assign: {Dependent Variable: [y_ord_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Proportional Odds
+      - checkbox: {"Brant test (logit, model-based SEs only)": true}
+    scroll:
+      - {pane: options, to: "section:Proportional Odds", offset: 10}
+      - {pane: results, to: "table:brantTest", offset: 10}
+    caption: "The Brant test of the proportional-odds assumption."
+    alt: "Ordered Regression with the Brant test ticked in the Proportional Odds section; the Brant Test table shows an overall chi-squared test and one test per coefficient, x1, x2 and the two levels of f1, with degrees of freedom and p-values."
+    markers:
+      - {selector: "control:Brant test (logit, model-based SEs only)", anchor: right, dx: 26, label: "The Brant test."}
+      - {selector: "table:brantTest", anchor: top-right, dx: 26, dy: 14, label: "The omnibus test, then one test per predictor."}
+
+  - id: mnreg-panel
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 10, "y": 335, width: 573, height: 463}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "field:Base outcome", offset: 120}
+    caption: "Multinomial Regression's options panel, with the base outcome."
+    alt: "The Multinomial Regression options panel, for mode, the travel mode with levels Car, Bus, Train and Walk, on x1, x2 and f1, scrolled below the Model section to the Base outcome menu, the Link choices Logit and Probit, and the Standard Errors choices."
+    markers:
+      - {selector: "field:Base outcome", anchor: right, dx: 26, label: "The base outcome, against which the others are compared."}
+      - {selector: "radio:link_logit", anchor: right, dx: 60, label: "Logit or probit."}
+
+  - id: mnreg-panel-filled
+    chapter: quick/08-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 10, "y": 155, width: 595, height: 551}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Multinomial Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Multinomial Regression options panel: the list of variables at the left, mode in Dependent Variable, x1 and x2 in Covariates, and f1 in Factors."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+
+  - id: mnreg-coefs
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 610, "y": 158, width: 670, height: 640}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Multinomial Regression's coefficients, one block per outcome against the base."
+    alt: "Multinomial Regression results scrolled to the Coefficients table, which has one block of rows for each outcome compared with the base outcome, Car: Bus, Train and Walk, each with its intercept and predictors."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "One block of coefficients per outcome, each against the base."}
+
+  - id: mnreg-ame
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 610, "y": 158, width: 650, height: 614}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "Average marginal effects on the probability of every outcome."
+    alt: "Multinomial Regression results scrolled to the Average Marginal Effects table, giving each predictor's effect on the probability of each outcome, Car, Bus, Train and Walk, the base included."
+    markers:
+      - {selector: "table:ame", anchor: top-left, dx: 175, dy: 12, label: "Effects on the probability of every outcome, the base included."}
+
+  - id: mnreg-marginal
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 10, "y": 158, width: 1260, height: 610}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Multinomial Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, with one row per term and outcome."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: mnreg-marginal-results
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 15, "y": 158, width: 694, height: 606}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, with its footnotes."
+    alt: "Multinomial Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: an Outcome column and one row for each outcome, Car, Bus, Train and Walk, under each of x1, x2 and the two levels of f1, with the effect on the probability of that outcome, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table: one effect per predictor and outcome."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: mnreg-margins-plot
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 10, "y": 158, width: 1200, height: 598}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted probability of each outcome across x1."
+    alt: "Multinomial Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the Margins Plot, one curve for each outcome, Car, Bus, Train and Walk, the predicted probability of that outcome across x1, without confidence bands, which this plot leaves unticked, and a legend below."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "One curve per outcome."}
+
+  - id: mnreg-margins-plot-results
+    chapter: chapters/07-mnreg.qmd
+    data: sim_multinomial
+    analysis: mnreg
+    crop: {x: 15, "y": 158, width: 580, height: 506}
+    steps:
+      - analysis: Multinomial Regression (Logit/Probit)
+      - assign: {Dependent Variable: [mode], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot of each outcome's predicted probability, with its legend."
+    alt: "Multinomial Regression results with the options panel hidden and the results widened, scrolled to the Margins Plot: one curve for each outcome, Car, Bus, Train and Walk, the predicted probability of that outcome across x1, without confidence bands, and the legend below."
+    markers:
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "One curve per outcome, named in the legend."}
+
+  - id: fracreg-panel
+    chapter: chapters/08-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 10, "y": 336, width: 573, height: 444}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: options, to: "radio:link_logit", offset: 140}
+    caption: "Fractional Regression's options panel."
+    alt: "The Fractional Regression options panel, for stock_share, a share between 0 and 1, on x1, x2 and f1, scrolled to the Link choices Logit and Probit and the Standard Errors choices, with Robust, the default, selected."
+    markers:
+      - {selector: "radio:link_logit", anchor: right, dx: 60, label: "Logit or probit."}
+      - {selector: "radio:seType_robust", anchor: right, dx: 60, label: "Robust standard errors, the default here."}
+
+  - id: fracreg-panel-filled
+    chapter: quick/09-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 10, "y": 155, width: 595, height: 551}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {"Dependent Variable (between 0 and 1)": [stock_share], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Fractional Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Fractional Regression options panel: the list of variables at the left, stock_share in Dependent Variable (between 0 and 1), x1 and x2 in Covariates, and f1 in Factors."
+    markers:
+      - {selector: "box:Dependent Variable (between 0 and 1)", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+
+  - id: fracreg-results
+    chapter: chapters/08-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 620, "y": 158, width: 640, height: 557}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:outcomeSummary", offset: 10}
+    caption: "Fractional Regression's outcome summary and coefficients."
+    alt: "Fractional Regression results scrolled to the Outcome Summary table, with the counts of exact zeros, values strictly between 0 and 1, and exact ones, and the Coefficients table below it."
+    markers:
+      - {selector: "table:outcomeSummary", anchor: top-right, dx: 26, dy: 14, label: "How many outcomes are exactly 0, between 0 and 1, and exactly 1."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients."}
+
+  - id: fracreg-margins-plot
+    chapter: chapters/08-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 10, "y": 155, width: 1200, height: 604}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted share across x1."
+    alt: "Fractional Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the predicted mean of stock_share across x1, a rising curve that grows steeper from left to right and is nearly straight at the right, with a narrow shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The predicted share, with its confidence band."}
+
+  - id: fracreg-marginal
+    chapter: chapters/08-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 10, "y": 158, width: 1255, height: 638}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Fractional Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, the effects of x1, x2 and the two levels of f1 on the mean of stock_share."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: fracreg-marginal-results
+    chapter: chapters/08-fracreg.qmd
+    data: sim_fractional
+    analysis: fracreg
+    crop: {x: 15, "y": 158, width: 605, height: 334}
+    steps:
+      - analysis: Fractional Regression (Logit/Probit)
+      - assign: {Dependent Variable (between 0 and 1): [stock_share], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, the table to read first."
+    alt: "Fractional Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: one row for each of x1, x2 and the two levels of f1, with the effect on the mean of stock_share, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table: each predictor's association with the mean of the outcome, a share."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: poissonreg-panel
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 10, "y": 155, width: 595, height: 626}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+    caption: "Poisson Regression's options panel, with an exposure variable."
+    alt: "The Poisson Regression options panel with late_payments as the dependent count, x1 and x2 as covariates, f1 as a factor, and months_observed in the Exposure box."
+    markers:
+      - {selector: "box:Dependent Variable (a count)", anchor: right, dx: -24, label: "The outcome: a count."}
+      - {selector: "box:Exposure (or Offset, not both)", anchor: right, dx: -24, label: "The exposure: the time over which each count was observed."}
+
+  - id: poissonreg-summary
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 15, "y": 158, width: 770, height: 626}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - hide_panel: true
+      - widen_results: true
+    caption: "Poisson Regression's first tables, the Outcome Summary in full."
+    alt: "Poisson Regression results with the options panel hidden and the results widened: the Model Fit table, the Outcome Summary table, whose last column gives the count per unit of months_observed, and the Coefficients table."
+    markers:
+      - {selector: "table:outcomeSummary", anchor: top-right, dx: 26, dy: 14, label: "The outcome summary, with the count per unit of exposure."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients."}
+
+  - id: poissonreg-results
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 610, "y": 157, width: 650, height: 611}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+    scroll:
+      - {pane: results, to: "table:gof", offset: 10}
+    caption: "Poisson Regression's goodness-of-fit tests and incidence-rate ratios."
+    alt: "Poisson Regression results scrolled to the Goodness of Fit table, with the deviance and Pearson chi-squared tests of the Poisson variance assumption, and the Incidence-Rate Ratios table below it, the exponentiated coefficients with their confidence intervals."
+    markers:
+      - {selector: "table:gof", anchor: top-right, dx: 26, dy: 14, label: "Tests of the Poisson assumption that the variance equals the mean."}
+      - {selector: "table:irr", anchor: top-right, dx: 26, dy: 14, label: "Incidence-rate ratios."}
+
+  - id: poissonreg-zi
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 10, "y": 155, width: 595, height: 417}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Zero Inflation
+      - checkbox: {Zero-inflated model: true}
+      - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+      - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+    scroll:
+      - {pane: options, to: "section:Zero Inflation", offset: 10}
+      - {pane: results, to: "table:zeroInflation", offset: 10}
+    caption: "The zero-inflated model: x2 and f1 in the inflation equation."
+    alt: "The Poisson Regression options panel with the Zero Inflation section open, Zero-inflated model ticked, x2 in the Inflation covariates box and f1 in the Inflation factors box."
+    markers:
+      - {selector: "control:Zero-inflated model", anchor: right, dx: 26, label: "The zero-inflated model."}
+      - {selector: "box:Inflation covariates", anchor: right, dx: -24, label: "The inflation equation's covariates."}
+      - {selector: "box:Inflation factors", anchor: right, dx: -24, label: "The inflation equation's factors."}
+
+  - id: poissonreg-zi-results
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 15, "y": 157, width: 700, height: 286}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Zero Inflation
+      - checkbox: {Zero-inflated model: true}
+      - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+      - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:zeroInflation", offset: 10}
+    caption: "The Zero Inflation table: the model with and without zero inflation."
+    alt: "Poisson Regression results for the zero-inflated model with the options panel hidden and the results widened, scrolled to the Zero Inflation table, which compares the zero-inflated model with the same model without zero inflation by log likelihood, AIC, BIC, the share of zeros and the average probability of an excess zero, with its footnotes."
+    markers:
+      - {selector: "table:zeroInflation", anchor: top-right, dx: 26, dy: 14, label: "The zero-inflated model against the same model without zero inflation."}
+
+  - id: poissonreg-counts-plot
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 10, "y": 158, width: 1200, height: 630}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Plots
+      - checkbox: {Observed and predicted counts: true}
+    scroll:
+      - {pane: options, to: "control:Observed and predicted counts", offset: 60}
+      - {pane: results, to: "image:countsPlot", offset: 10}
+    caption: "Observed and predicted counts."
+    alt: "Poisson Regression with Observed and predicted counts ticked in the Plots section; the results show a plot of the observed share of each count, 0, 1, 2 and up, beside the share the model predicts."
+    markers:
+      - {selector: "control:Observed and predicted counts", anchor: right, dx: 26, label: "The option."}
+      - {selector: "image:countsPlot", anchor: top-right, dx: 26, dy: 14, label: "Observed and predicted shares of each count."}
+
+  - id: poissonreg-marginal
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 10, "y": 155, width: 1255, height: 641}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Poisson Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, the effects of x1, x2 and the two levels of f1 on the expected count of late_payments."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: poissonreg-marginal-results
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 15, "y": 156, width: 593, height: 334}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, with its footnotes."
+    alt: "Poisson Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: one row for each of x1, x2 and the two levels of f1, with the effect on the expected count of late_payments, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: poissonreg-margins-plot
+    chapter: chapters/09-poissonreg.qmd
+    data: sim_count
+    analysis: poissonreg
+    crop: {x: 10, "y": 158, width: 1200, height: 601}
+    steps:
+      - analysis: Poisson Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the expected count across x1."
+    alt: "Poisson Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the expected count of late_payments across x1, a rising curve that grows steeper from left to right, with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The expected count, with its confidence band."}
+
+  - id: nbreg-panel
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 10, "y": 155, width: 595, height: 626}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+    caption: "Negative Binomial Regression's options panel."
+    alt: "The Negative Binomial Regression options panel with late_payments as the dependent count, x1 and x2 as covariates, f1 as a factor and months_observed as the exposure."
+    markers:
+      - {selector: "box:Dependent Variable (a count)", anchor: right, dx: -24, label: "The outcome: a count."}
+      - {selector: "box:Exposure (or Offset, not both)", anchor: right, dx: -24, label: "The exposure."}
+
+  - id: nbreg-summary
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 15, "y": 158, width: 770, height: 537}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:outcomeSummary", offset: 10}
+    caption: "Negative Binomial Regression's first tables: the Outcome Summary and the Coefficients table, each with its footnotes."
+    alt: "Negative Binomial Regression results with the options panel hidden and the results widened: the Outcome Summary table, whose last column gives the count per unit of months_observed, with its two footnotes, and the Coefficients table, from the Intercept to f1: High income, with its three footnotes."
+    markers:
+      - {selector: "table:outcomeSummary", anchor: top-right, dx: 26, dy: 14, label: "The outcome summary, with the count per unit of exposure."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients."}
+
+  - id: nbreg-dispersion
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 610, "y": 157, width: 650, height: 411}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+    scroll:
+      - {pane: results, to: "table:dispersion", offset: 10}
+    caption: "The dispersion parameter and the overdispersion test."
+    alt: "Negative Binomial Regression results scrolled to the Dispersion table, with the estimate of alpha and its confidence interval, and the Overdispersion Test table, a likelihood-ratio test of alpha equal to 0."
+    markers:
+      - {selector: "table:dispersion", anchor: top-right, dx: 26, dy: 14, label: "The dispersion parameter, α."}
+      - {selector: "table:odTest", anchor: top-right, dx: 26, dy: 14, label: "The test of α = 0, which would give Poisson Regression."}
+
+  - id: nbreg-results-wide
+    chapter: quick/11-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 15, "y": 157, width: 598, height: 628}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:dispersion", offset: 10}
+    caption: "Negative Binomial Regression's results, widened: the Incidence-Rate Ratios table, then Dispersion and the Overdispersion Test, all three whole. The Incidence-Rate Ratios table's footnote, just below the shot, is not shown."
+    alt: "Negative Binomial Regression results with the options panel hidden and the results widened, scrolled to the Dispersion table, with the estimate of alpha and its confidence interval and its footnotes, the Overdispersion Test table, a likelihood-ratio test of alpha equal to 0, with its footnote, and the Incidence-Rate Ratios table for the intercept, x1, x2 and the two levels of f1, whole down to its bottom rule; the Incidence-Rate Ratios table's footnote, just below the shot, is not shown."
+    markers:
+      - {selector: "table:irr", anchor: top-right, dx: 26, dy: 14, label: "The Incidence-Rate Ratios: the factor by which each predictor multiplies the expected count."}
+      - {selector: "table:dispersion", anchor: top-right, dx: 26, dy: 14, label: "The dispersion parameter, α."}
+      - {selector: "table:odTest", anchor: top-right, dx: 26, dy: 14, label: "The test of α = 0, which would give Poisson Regression."}
+
+  - id: nbreg-zi
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 10, "y": 155, width: 595, height: 417}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Zero Inflation
+      - checkbox: {Zero-inflated model: true}
+      - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+      - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+    scroll:
+      - {pane: options, to: "section:Zero Inflation", offset: 10}
+      - {pane: results, to: "table:zeroInflation", offset: 10}
+    caption: "The zero-inflated model: x2 and f1 in the inflation equation."
+    alt: "The Negative Binomial Regression options panel with the Zero Inflation section open, Zero-inflated model ticked, x2 in the Inflation covariates box and f1 in the Inflation factors box."
+    markers:
+      - {selector: "control:Zero-inflated model", anchor: right, dx: 26, label: "The zero-inflated model."}
+      - {selector: "box:Inflation covariates", anchor: right, dx: -24, label: "The inflation equation's covariates."}
+      - {selector: "box:Inflation factors", anchor: right, dx: -24, label: "The inflation equation's factors."}
+
+  - id: nbreg-zi-results
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    window_height: 860
+    crop: {x: 15, "y": 157, width: 700, height: 689}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Zero Inflation
+      - checkbox: {Zero-inflated model: true}
+      - assign_from: {supplier: 3, box: Inflation covariates, vars: [x2]}
+      - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:dispersion", offset: 10}
+    caption: "The zero-inflated negative binomial model's Dispersion and Zero Inflation tables."
+    alt: "Negative Binomial Regression results for the zero-inflated model with the options panel hidden and the results widened, scrolled to the Dispersion table, with the estimates of ln alpha and alpha and their confidence intervals, the Overdispersion Test against the zero-inflated Poisson model, and the Zero Inflation table, which compares the zero-inflated model with the same model without zero inflation."
+    markers:
+      - {selector: "table:dispersion", anchor: top-right, dx: 26, dy: 14, label: "The dispersion parameter, α."}
+      - {selector: "table:zeroInflation", anchor: top-right, dx: 26, dy: 14, label: "The zero-inflated model against the same model without zero inflation."}
+
+  - id: nbreg-ziscore
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 10, "y": 159, width: 1080, height: 520}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments_zi], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Zero Inflation
+      - checkbox: {Score test for zero inflation: true}
+      - assign_from: {supplier: 3, box: Inflation covariates, vars: [x1, x2, w]}
+      - assign_from: {supplier: 3, box: Inflation factors, vars: [f1]}
+    scroll:
+      - {pane: options, to: "control:Score test for zero inflation", offset: 250}
+      - {pane: results, to: "table:ziScore", offset: 10}
+    caption: "The score test for zero inflation, with x1, x2, w and f1 in the inflation equation."
+    alt: "Negative Binomial Regression on late_payments_zi with the Zero Inflation section open, Zero-inflated model not ticked, Score test for zero inflation ticked, and the inflation model's predictors x1, x2, w and f1, put in the Inflation covariates and Inflation factors boxes above the part shown; the Score Test for Zero Inflation table gives a chi-squared test on all inflation predictors and a z test on the intercept, each with its p-value."
+    markers:
+      - {selector: "control:Score test for zero inflation", anchor: right, dx: 26, label: "The score test."}
+      - {selector: "table:ziScore", anchor: top-right, dx: 26, dy: 14, label: "The test of the negative binomial model against its zero-inflated form."}
+
+  - id: nbreg-marginal
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    window_height: 860
+    crop: {x: 10, "y": 157, width: 1255, height: 669}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section; Average marginal effects is ticked by default."
+    alt: "Negative Binomial Regression with the Marginal Effects section open: Average marginal effects ticked by default, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, the effects of x1, x2 and the two levels of f1 on the expected count of late_payments."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked by default."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: nbreg-marginal-results
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 15, "y": 157, width: 593, height: 318}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, with its footnotes."
+    alt: "Negative Binomial Regression results with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: one row for each of x1, x2 and the two levels of f1, with the effect on the expected count of late_payments, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: nbreg-margins-plot
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 10, "y": 158, width: 1200, height: 601}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 6, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the expected count across x1."
+    alt: "Negative Binomial Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the expected count of late_payments across x1, a rising curve that grows steeper from left to right, with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The expected count, with its confidence band."}
+
+  - id: nbreg-counts-plot
+    chapter: chapters/10-nbreg.qmd
+    data: sim_count
+    analysis: nbreg
+    crop: {x: 10, "y": 158, width: 1200, height: 630}
+    steps:
+      - analysis: Negative Binomial Regression
+      - assign: {Dependent Variable (a count): [late_payments], Covariates: [x1, x2], Factors: [f1], "Exposure (or Offset, not both)": [months_observed]}
+      - expand: Plots
+      - checkbox: {Observed and predicted counts: true}
+    scroll:
+      - {pane: options, to: "control:Observed and predicted counts", offset: 60}
+      - {pane: results, to: "image:countsPlot", offset: 10}
+    caption: "Observed and predicted counts."
+    alt: "Negative Binomial Regression with Observed and predicted counts ticked in the Plots section; the results show a plot of the observed share of each count, 0, 1, 2 and up, beside the share the model predicts."
+    markers:
+      - {selector: "control:Observed and predicted counts", anchor: right, dx: 26, label: "The option."}
+      - {selector: "image:countsPlot", anchor: top-right, dx: 26, dy: 14, label: "Observed and predicted shares of each count."}
+
+  - id: tobitreg-panel
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 10, "y": 340, width: 573, height: 427}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+    scroll:
+      - {pane: options, to: "control:Lower limit", offset: 120}
+    caption: "Tobit Regression's options panel, with the limits at 0 and 15."
+    alt: "The Tobit Regression options panel scrolled to the censoring limits, contrib_pct being the dependent variable above the part shown: Lower limit ticked with the value 0 and Upper limit ticked with the value 15."
+    markers:
+      - {selector: "control:Lower limit", anchor: right, dx: 26, label: "The lower limit, 0 by default (its value in the box below)."}
+      - {selector: "control:Upper limit", anchor: right, dx: 26, label: "The upper limit, here 15, the contribution cap."}
+
+  - id: tobitreg-panel-filled
+    chapter: quick/12-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 595, height: 705}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - collapse: Model
+    scroll:
+      - {pane: options, to: top}
+    caption: "Tobit Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Tobit Regression options panel with the Model section closed: contrib_pct in Dependent Variable, x1 and x2 in Covariates, f1 in Factors, and below them Limits, with Lower limit ticked at 0 and Upper limit ticked at 15."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+      - {selector: "field:Upper value", anchor: right, dx: 26, dy: -4, label: "The limits, 0 and 15, the minimum step particular to Tobit Regression."}
+
+  - id: tobitreg-results
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 610, "y": 155, width: 670, height: 624}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+    caption: "Tobit Regression's censoring summary and coefficients."
+    alt: "Tobit Regression results: the Model Fit table, the Censoring Summary table with the numbers of observations censored at 0, uncensored and censored at 15, and the Coefficients table."
+    markers:
+      - {selector: "table:censSummary", anchor: top-right, dx: 26, dy: 14, label: "How many observations are at each limit."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients of the latent outcome."}
+
+  - id: tobitreg-results-wide
+    chapter: quick/12-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 15, "y": 158, width: 593, height: 378}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Tobit Regression's Coefficients table, with its footnotes."
+    alt: "Tobit Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table for the latent outcome, with a row for each of x1, x2, the two levels of f1 and the intercept, each with its estimate, SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients of the latent outcome."}
+
+  - id: tobitreg-me-compare
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 10, "y": 158, width: 1255, height: 511}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - expand: Marginal Effects
+      - checkbox: {"Latent mean, E(y*)": true, "Observed mean, E(y)": true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:meCompare", offset: 0}
+    caption: "The marginal effects on two means, compared."
+    alt: "Tobit Regression with the latent mean and the observed mean ticked in the Marginal Effects section; the Comparison of Marginal Effects table puts each predictor's effect on the two means side by side."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section: four quantities to choose from."}
+      - {selector: "table:meCompare", anchor: top-right, dx: 26, dy: 28, label: "The effects side by side."}
+
+  - id: tobitreg-marginal
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 1255, height: 671}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - expand: Marginal Effects
+      - checkbox: {"Observed mean, E(y)": true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 34}
+      - {pane: results, to: "table:meYstar", offset: 10}
+    caption: "The Marginal Effects section, with the effects on the observed mean ticked."
+    alt: "Tobit Regression, with the limits 0 and 15 set above the part shown, and the Marginal Effects section open: the four statistics, with Observed mean, E(y) ticked, the Evaluated menu, the other effect types, the Focal variable and Moderator boxes, and, at the bottom, the first Elasticities checkbox; the results show the Marginal Effects on the Observed Mean table for x1, x2 and the two levels of f1."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Latent mean, E(y*)", anchor: right, dx: 26, label: "The four statistics; **Observed mean, E(y)** is ticked."}
+      - {selector: "field:Evaluated", anchor: right, dx: 26, label: "Averaged over the rows, or at the means."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, dy: -16, label: "The elasticities, the first of them in view."}
+
+  - id: tobitreg-marginal-results
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 15, "y": 156, width: 593, height: 322}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - expand: Marginal Effects
+      - checkbox: {"Observed mean, E(y)": true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:meYstar", offset: 10}
+    caption: "The Marginal Effects on the Observed Mean table, with its footnotes."
+    alt: "Tobit Regression results with the options panel hidden and the results widened, scrolled to the Marginal Effects on the Observed Mean table: one row for each of x1, x2 and the two levels of f1, with the effect on the mean of contrib_pct, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:meYstar", anchor: top-right, dx: 26, dy: 14, label: "The effects on the observed mean."}
+      - {selector: "note:meYstar", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: tobitreg-margins-plot
+    chapter: chapters/11-tobitreg.qmd
+    data: sim_tobit
+    analysis: tobitreg
+    crop: {x: 10, "y": 155, width: 1200, height: 609}
+    steps:
+      - analysis: Tobit Regression
+      - assign: {Dependent Variable: [contrib_pct], Covariates: [x1, x2], Factors: [f1]}
+      - checkbox: {Upper limit: true}
+      - text: {Upper value: 15}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - select: {Statistic: Observed mean}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot of the observed mean across x1."
+    alt: "Tobit Regression with Margins plot ticked in the Plots section, x1 on the horizontal axis and Statistic set to Observed mean; the results show the predicted observed mean of contrib_pct across x1, a rising curve with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "field:Statistic", anchor: right, dx: 26, label: "The statistic plotted: here the observed mean."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The observed mean, with its confidence band."}
+
+  - id: truncatedreg-panel
+    chapter: chapters/12-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 10, "y": 340, width: 573, height: 427}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+    scroll:
+      - {pane: options, to: "control:Lower truncation limit", offset: 120}
+    caption: "Truncated Regression's options panel, truncated below at 250."
+    alt: "The Truncated Regression options panel scrolled to the truncation limits, assets_k being the dependent variable above the part shown, with the Lower truncation limit ticked with the value 250."
+    markers:
+      - {selector: "control:Lower truncation limit", anchor: right, dx: 26, label: "The truncation point: no client with assets below 250 is in the data."}
+
+  - id: truncatedreg-panel-filled
+    chapter: quick/13-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 10, "y": 155, width: 595, height: 645}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+      - collapse: Model
+    scroll:
+      - {pane: options, to: top}
+    caption: "Truncated Regression's options panel, with the worked example's variables in their boxes."
+    alt: "The top of the Truncated Regression options panel with the Model section closed: assets_k in Dependent Variable, x1 and x2 in Covariates, f1 in Factors, and below them Truncation Limits, with Lower truncation limit ticked at 250."
+    markers:
+      - {selector: "box:Dependent Variable", anchor: right, dx: -24, label: "The outcome."}
+      - {selector: "box:Covariates", anchor: right, dx: -24, label: "The numeric predictors."}
+      - {selector: "box:Factors", anchor: right, dx: -24, label: "The categorical predictors."}
+      - {selector: "field:Lower value", anchor: right, dx: 26, dy: -2, label: "The truncation point, 250."}
+
+  - id: truncatedreg-results
+    chapter: chapters/12-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 610, "y": 155, width: 670, height: 591}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+    caption: "Truncated Regression's results."
+    alt: "Truncated Regression results: the Model Fit table, the Outcome Summary table with the sample's size, mean, standard deviation, minimum and maximum and a note that units below 250 are not in the data, and the Coefficients table."
+    markers:
+      - {selector: "table:outcomeSummary", anchor: top-right, dx: 26, dy: 14, label: "The outcome's range and the truncation point."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients of the untruncated outcome."}
+
+  - id: truncatedreg-results-wide
+    chapter: quick/13-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 15, "y": 158, width: 593, height: 362}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Truncated Regression's Coefficients table, with its footnotes."
+    alt: "Truncated Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table for the untruncated outcome, with a row for each of x1, x2, the two levels of f1 and the intercept, each with its estimate, SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients of the untruncated outcome."}
+
+  - id: truncatedreg-marginal
+    chapter: chapters/12-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 1255, height: 671}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+      - expand: Marginal Effects
+      - checkbox: {"Mean in the truncated population, E(y | a < y < b)": true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 34}
+      - {pane: results, to: "table:meE", offset: 10}
+    caption: "The Marginal Effects section, with the effects on the mean in the truncated population ticked."
+    alt: "Truncated Regression, truncated below at 250, with the Marginal Effects section open: the three statistics, with Mean in the truncated population ticked, the Evaluated menu, the other effect types, the Focal variable and Moderator boxes, and, at the bottom, the first two Elasticities checkboxes; the results show the Marginal Effects on the Mean in the Truncated Population table for x1, x2 and the two levels of f1."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Latent mean, E(y*)", anchor: right, dx: 26, label: "The three statistics; **Mean in the truncated population** is ticked."}
+      - {selector: "field:Evaluated", anchor: right, dx: 26, label: "Averaged over the rows, or at the means."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, dy: -8, label: "The elasticities, the first two of them in view."}
+
+  - id: truncatedreg-marginal-results
+    chapter: chapters/12-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 15, "y": 156, width: 593, height: 322}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+      - expand: Marginal Effects
+      - checkbox: {"Mean in the truncated population, E(y | a < y < b)": true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:meE", offset: 10}
+    caption: "The Marginal Effects on the Mean in the Truncated Population table, with its footnotes."
+    alt: "Truncated Regression results with the options panel hidden and the results widened, scrolled to the Marginal Effects on the Mean in the Truncated Population table: one row for each of x1, x2 and the two levels of f1, with the effect on the mean of assets_k among the units above 250, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:meE", anchor: top-right, dx: 26, dy: 14, label: "The effects on the mean in the truncated population."}
+      - {selector: "note:meE", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: truncatedreg-margins-plot
+    chapter: chapters/12-truncatedreg.qmd
+    data: sim_truncated
+    analysis: truncatedreg
+    crop: {x: 10, "y": 155, width: 1200, height: 609}
+    steps:
+      - analysis: Truncated Regression
+      - assign: {Dependent Variable: [assets_k], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Lower value: 250}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - select: {Statistic: Mean in the truncated population}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot of the mean in the truncated population across x1."
+    alt: "Truncated Regression with Margins plot ticked in the Plots section, x1 on the horizontal axis and Statistic set to Mean in the truncated population; the results show that mean of assets_k across x1, a rising curve with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "field:Statistic", anchor: right, dx: 26, label: "The statistic plotted: here the mean in the truncated population."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The mean, with its confidence band."}
+
+  - id: intreg-panel-bounds
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 595, height: 664}
+    steps:
+      - analysis: Interval Regression
+      - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+    caption: "Interval Regression with the bounds in two variables."
+    alt: "The Interval Regression options panel with Outcome entered as Bounds in two variables, contrib_lo in the Lower Bound box and contrib_hi in the Upper Bound box, x1 and x2 as covariates and f1 as a factor."
+    markers:
+      - {selector: "field:Outcome entered as", anchor: right, dx: 26, label: "How the outcome is entered."}
+      - {selector: "box:Lower Bound (Bounds in two variables)", anchor: right, dx: -24, label: "Each row's lower bound (blank: no lower bound)."}
+      - {selector: "box:Upper Bound (Bounds in two variables)", anchor: right, dx: -24, label: "Each row's upper bound (blank: no upper bound)."}
+
+  - id: intreg-panel-brackets
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    window_height: 860
+    crop: {x: 10, "y": 155, width: 595, height: 655}
+    steps:
+      - compute: {name: band, formula: "IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))"}
+      - analysis: Interval Regression
+      - select: {Outcome entered as: Bracket codes with cut points}
+      - assign: {Bracket Code (Bracket codes with cut points): [band], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Cut points: "0, 3, 6, 10, 15"}
+      - checkbox: {Lowest bracket has no lower bound: true}
+    scroll:
+      - {pane: options, to: "control:Outcome entered as", offset: 10}
+    caption: "Interval Regression with bracket codes and cut points."
+    alt: "The Interval Regression options panel with Outcome entered as Bracket codes with cut points, and the computed variable band, coded 1 to 6, in the Bracket Code box; the two bound boxes above it, not used in this mode, stay empty."
+    markers:
+      - {selector: "field:Outcome entered as", anchor: right, dx: 26, label: "Bracket codes with cut points."}
+      - {selector: "box:Bracket Code (Bracket codes with cut points)", anchor: right, dx: -24, label: "The bracket code: 1 for the lowest bracket, 2 for the next, and so on."}
+
+  - id: intreg-brackets-table
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    crop: {x: 10, "y": 158, width: 1000, height: 538}
+    steps:
+      - compute: {name: band, formula: "IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))"}
+      - analysis: Interval Regression
+      - select: {Outcome entered as: Bracket codes with cut points}
+      - assign: {Bracket Code (Bracket codes with cut points): [band], Covariates: [x1, x2], Factors: [f1]}
+      - text: {Cut points: "0, 3, 6, 10, 15"}
+      - checkbox: {Lowest bracket has no lower bound: true}
+    scroll:
+      - {pane: options, to: "control:Cut points", offset: 120}
+      - {pane: results, to: "table:brackets", offset: 10}
+    caption: "The Brackets table: each code's bounds and count."
+    alt: "Interval Regression with the panel scrolled to its Brackets options, the cut points 0, 3, 6, 10, 15 and both ends open, and the results scrolled to the Brackets table, which lists the six bracket codes with each one's lower and upper bound, from no lower bound to 0 up to 15 and above, and the number of rows in each."
+    markers:
+      - {selector: "field:Cut points", anchor: right, dx: 26, label: "The cut points between the brackets, and whether the lowest and highest brackets are open."}
+      - {selector: "table:brackets", anchor: top-right, dx: 26, dy: 14, label: "The bounds that each code stands for, and its count."}
+
+  - id: intreg-results
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    crop: {x: 610, "y": 158, width: 650, height: 610}
+    steps:
+      - analysis: Interval Regression
+      - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+    scroll:
+      - {pane: results, to: "table:boundSummary", offset: 10}
+    caption: "Interval Regression's results."
+    alt: "Interval Regression results scrolled to the Bound Summary table with the numbers of rows with both bounds, a lower bound only and an upper bound only, and the Coefficients table."
+    markers:
+      - {selector: "table:boundSummary", anchor: top-right, dx: 26, dy: 14, label: "The kinds of interval in the data."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients."}
+
+  - id: intreg-marginal
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    crop: {x: 10, "y": 155, width: 1255, height: 645}
+    steps:
+      - analysis: Interval Regression
+      - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Lower limit: true, Upper limit: true}
+      - text: {Upper value: 15}
+      - checkbox: {"Observed mean, E(y)": true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 0}
+      - {pane: results, to: "table:meYstar", offset: 0}
+    caption: "The Marginal Effects section, with the limits 0 and 15 and the effects on the observed mean ticked."
+    alt: "Interval Regression with the Marginal Effects section open: the latent mean, then Limits for the other effects with Lower limit ticked at 0 and Upper limit ticked at 15, the other three statistics, with Observed mean, E(y) ticked, the Evaluated menu, the other effect types and the Focal variable and Moderator boxes, the Elasticities being below the part shown; the results show the Marginal Effects on the Observed Mean table for x1, x2 and the two levels of f1."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "panel-text:Limits for the other effects", anchor: right, dx: 26, label: "The limits the other statistics use, here 0 and 15."}
+      - {selector: "control:Observed mean, E(y)", anchor: right, dx: 26, label: "The statistics; **Observed mean, E(y)** is ticked."}
+      - {selector: "field:Evaluated", anchor: right, dx: 26, label: "Averaged over the rows, or at the means."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+
+  - id: intreg-marginal-results
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    crop: {x: 15, "y": 156, width: 593, height: 374}
+    steps:
+      - analysis: Interval Regression
+      - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Lower limit: true, Upper limit: true}
+      - text: {Upper value: 15}
+      - checkbox: {"Observed mean, E(y)": true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:meYstar", offset: 10}
+    caption: "The Marginal Effects on the Observed Mean table, with its footnotes."
+    alt: "Interval Regression results with the options panel hidden and the results widened, scrolled to the Marginal Effects on the Observed Mean table, with the limits 0 and 15: one row for each of x1, x2 and the two levels of f1, with the effect on the observed mean, its SE, z, p and confidence interval, and the table's footnotes."
+    markers:
+      - {selector: "table:meYstar", anchor: top-right, dx: 26, dy: 14, label: "The effects on the observed mean, with the limits 0 and 15."}
+      - {selector: "note:meYstar", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: intreg-margins-plot
+    chapter: chapters/13-intreg.qmd
+    data: sim_tobit
+    analysis: intreg
+    crop: {x: 10, "y": 155, width: 1200, height: 609}
+    steps:
+      - analysis: Interval Regression
+      - assign: {Lower Bound (Bounds in two variables): [contrib_lo], Upper Bound (Bounds in two variables): [contrib_hi], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Lower limit: true, Upper limit: true}
+      - text: {Upper value: 15}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - select: {Statistic: Observed mean}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot of the observed mean across x1, with the limits 0 and 15."
+    alt: "Interval Regression with the limits 0 and 15 set under Marginal Effects, above the part shown, Margins plot ticked in the Plots section, x1 on the horizontal axis and Statistic set to Observed mean; the results show the predicted observed mean across x1, a rising curve with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "field:Statistic", anchor: right, dx: 26, label: "The statistic plotted: here the observed mean."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The observed mean, with its confidence band."}
+
+  - id: panelreg-panel
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 10, "y": 155, width: 595, height: 621}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+    caption: "Panel Regression's options panel, with the unit and time variables."
+    alt: "The Panel Regression options panel with savings_pct as the dependent variable, household in the Unit box, year in the Time box, income_k, debt_ratio and educ_yrs as covariates, employment and region as factors, the empty Probability Weights box, and the Outcome transformation menu set to None."
+    markers:
+      - {selector: "box:Unit", anchor: right, dx: -24, label: "The unit: each household."}
+      - {selector: "box:Time", anchor: right, dx: -24, label: "The time period: each year."}
+
+  - id: panelreg-estimator
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 10, "y": 244, width: 573, height: 556}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+    scroll:
+      - {pane: options, to: "control:Estimator", offset: 60}
+    caption: "The estimator, and the options that go with it."
+    alt: "The Panel Regression options panel scrolled to the Estimator menu, set to Fixed effects (within), with the Time effects (two-way) option, the Mundlak correction, grayed out because it applies to random effects, the Hausman and Wooldridge tests, and the Standard Errors choices, Cluster-robust (by unit) selected."
+    markers:
+      - {selector: "field:Estimator", anchor: right, dx: 26, label: "The estimator: fixed effects by default."}
+      - {selector: "control:Time effects (two-way)", anchor: right, dx: 26, label: "Time effects."}
+      - {selector: "control:Mundlak correction (correlated random effects)", anchor: right, dx: 26, label: "For random effects: the Mundlak correction."}
+
+  - id: panelreg-results
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 610, "y": 158, width: 670, height: 624}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+    scroll:
+      - {pane: results, to: "table:varComp", offset: 10}
+    caption: "Fixed effects: the variance components and the coefficients."
+    alt: "Panel Regression results for fixed effects scrolled to the Variance Components table, with the standard deviations of the unit effects and of the idiosyncratic error and rho, and the Coefficients table below."
+    markers:
+      - {selector: "table:varComp", anchor: top-right, dx: 26, dy: 14, label: "How the error's variance splits between the unit effects and the idiosyncratic error."}
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients, from the variation within households."}
+
+  - id: panelreg-results-wide
+    chapter: quick/15-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 15, "y": 159, width: 626, height: 482}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "Fixed effects: the Coefficients table, with its footnotes."
+    alt: "Panel Regression results for fixed effects with the options panel hidden and the results widened, scrolled to the Coefficients table, with income_k, debt_ratio and the two levels of employment estimated and educ_yrs and the levels of region omitted, and the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "Coefficients, from the variation within households."}
+      - {selector: "note:coefs", anchor: right, dx: 26, label: "The footnotes: the estimator, the standard errors, the reference levels and the omitted variables."}
+
+  - id: panelreg-spec-tests
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 10, "y": 244, width: 573, height: 256}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - select: {Estimator: Random effects (GLS)}
+      - checkbox: {Hausman test (fixed vs random effects): true}
+    scroll:
+      - {pane: options, to: "control:Estimator", offset: 60}
+      - {pane: results, to: "table:specTests", offset: 10}
+    caption: "Random effects, with the Hausman test ticked."
+    alt: "The Panel Regression options panel scrolled to the Estimator menu, set to Random effects (GLS), with the Hausman test (fixed vs random effects) ticked."
+    markers:
+      - {selector: "control:Hausman test (fixed vs random effects)", anchor: right, dx: 26, label: "The Hausman test."}
+
+  - id: panelreg-spec-tests-results
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 15, "y": 257, width: 590, height: 253}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - select: {Estimator: Random effects (GLS)}
+      - checkbox: {Hausman test (fixed vs random effects): true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:specTests", offset: 10}
+    caption: "The Specification Tests table under random effects."
+    alt: "Panel Regression results for random effects with the options panel hidden and the results widened, scrolled to the Specification Tests table: the Breusch–Pagan LM test for random effects and, because the standard errors are cluster-robust, the Hausman test in its robust form, the Mundlak test, each with its statistic, degrees of freedom and p-value, and the table's footnotes."
+    markers:
+      - {selector: "table:specTests", anchor: top-right, dx: 26, dy: 14, label: "The specification tests."}
+      - {selector: "note:specTests", anchor: right, dx: 26, label: "The footnotes say which form of each test is used."}
+
+  - id: panelreg-marginal
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 10, "y": 158, width: 1255, height: 638}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - expand: Marginal Effects
+      - checkbox: {Average marginal effects: true}
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section, with Average marginal effects ticked."
+    alt: "Panel Regression with fixed effects and the Marginal Effects section open: Average marginal effects ticked, the other effect types unticked, the Focal variable and Moderator boxes, and the Elasticities checkboxes; the results show the Average Marginal Effects table, with effects for income_k, debt_ratio and the two levels of employment, and educ_yrs and the levels of region marked omitted, since they do not vary within any household."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+      - {selector: "control:Average marginal effects", anchor: right, dx: 26, label: "The kinds of effect; **Average marginal effects** is ticked."}
+      - {selector: "box:Focal variable", anchor: right, dx: -24, label: "The focal variable of conditional effects."}
+      - {selector: "box:Moderator", anchor: right, dx: -24, label: "The moderator it is conditioned on."}
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticities."}
+
+  - id: panelreg-marginal-results
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 15, "y": 158, width: 626, height: 418}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - expand: Marginal Effects
+      - checkbox: {Average marginal effects: true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table, with its footnotes."
+    alt: "Panel Regression results for fixed effects with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table: effects for income_k, debt_ratio and the two levels of employment, educ_yrs and the levels of region marked omitted, and the table's footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "The Average Marginal Effects table."}
+      - {selector: "note:ame", anchor: right, dx: 26, label: "Its footnotes: the standard errors and how the effects were computed."}
+
+  - id: panelreg-margins-plot
+    chapter: chapters/14-panelreg.qmd
+    data: sim_panel
+    analysis: panelreg
+    crop: {x: 10, "y": 158, width: 1200, height: 600}
+    steps:
+      - analysis: Panel Regression
+      - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio, educ_yrs], Factors: [employment, region]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [income_k]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted savings rate across income_k."
+    alt: "Panel Regression with fixed effects, Margins plot ticked in the Plots section and income_k on the horizontal axis; the results show the predicted savings_pct across income_k, a straight line with a shaded confidence band."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The **Margins plot** option."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The prediction, with its confidence band."}
+
+  # ---- Part III: Features every analysis shares -----------------------------------
+
+  - id: terms-interaction
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 150, width: 595, height: 342}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, f1]
+    scroll:
+      - {pane: options, to: "section:Model", offset: 10}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "An interaction of x1 and f1, built in the Model section."
+    alt: "The Linear Regression options panel with the Model section open: the Predictors list on the left and the Model Terms box holding x1, x2, f1 and the interaction x1 by f1."
+    markers:
+      - {selector: "box:Predictors", anchor: right, dx: -24, label: "The predictors; select two, then choose **Interaction** from the arrow's menu."}
+      - {selector: "box:Model Terms", anchor: right, dx: -24, label: "The model's terms, the interaction last."}
+
+  - id: terms-interaction-results
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 167, width: 660, height: 338}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, f1]
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The Coefficients table with the interaction's two rows."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table of y on x1, x2, f1 and the interaction of x1 and f1, whose last two rows are the interaction's, one for each non-reference level of f1, with the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "One coefficient of the interaction per non-reference level of f1."}
+
+  - id: terms-square
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 150, width: 595, height: 342}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - square: x2
+    scroll:
+      - {pane: options, to: "section:Model", offset: 10}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "A square of x2, added with the power box, which was then set back to 1."
+    alt: "The Linear Regression options panel with the Model section open and the square of x2 added to the Model Terms box, and x2's power box back at 1."
+    markers:
+      - {selector: "box:Model Terms", anchor: right, dx: -24, label: "x2², added through the power box."}
+
+  - id: terms-square-results
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 167, width: 630, height: 336}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - square: x2
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The Coefficients table with the row of x2 squared."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table of y on x1, x2, f1 and the square of x2, with a row for x2 squared and the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "The squared term's coefficient."}
+
+  - id: terms-transformations
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 155, width: 595, height: 400}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - transform: {x1: IHS}
+    scroll:
+      - {pane: options, to: "panel-text:Covariate", offset: 220}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The Transformations list: x1 entered as its inverse hyperbolic sine."
+    alt: "Linear Regression's Model section with the Predictors and Model Terms lists and, below them, the list of covariates and their transformations, x1's menu set to IHS and x2's to None."
+    markers:
+      - {selector: "panel-text:Transformation", anchor: right, dx: 26, label: "Each covariate's transformation: None, Log or IHS."}
+
+  - id: terms-transformations-results
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 167, width: 610, height: 337}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - transform: {x1: IHS}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The Coefficients table, with the row labeled asinh(x1)."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table, whose row for x1 is labeled asinh(x1), with the table's footnotes."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "The label shows the transformation."}
+
+  - id: terms-units-check
+    chapter: chapters/15-terms.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 160, width: 1020, height: 246}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - select: {Outcome transformation: IHS}
+    scroll:
+      - {pane: options, to: "control:Outcome transformation", offset: 120}
+      - {pane: results, to: "table:unitsCheck", offset: 10}
+    caption: "The Units Check table, shown with an IHS outcome."
+    alt: "Linear Regression with Outcome transformation set to IHS; the results are scrolled to the Units Check table, which refits the model with y divided by 100 and gives each term's elasticity as given and in hundreds, with the percentage change between them."
+    markers:
+      - {selector: "field:Outcome transformation", anchor: right, dx: 26, label: "The outcome's transformation."}
+      - {selector: "table:unitsCheck", anchor: top-right, dx: 26, dy: 14, label: "The Units Check."}
+
+  - id: margins-section
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 150, width: 573, height: 212}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, x2]
+      - expand: Marginal Effects
+    scroll:
+      - {pane: options, to: "section:Marginal Effects", offset: 10}
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Marginal Effects section, with the interaction x1 × x2 in the model."
+    alt: "The Binary Regression options panel with the Marginal Effects section open, showing the effect types and the conditional effects options; the interaction of x1 and x2 is in the model, set in the Model section above the part shown."
+    markers:
+      - {selector: "section:Marginal Effects", anchor: right, dx: -24, label: "The **Marginal Effects** section."}
+
+  - id: margins-section-results
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 168, width: 620, height: 337}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, x2]
+      - expand: Marginal Effects
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:ame", offset: 10}
+    caption: "The Average Marginal Effects table for the model with x1 × x2."
+    alt: "Binary Regression results for the model with the interaction of x1 and x2, with the options panel hidden and the results widened, scrolled to the Average Marginal Effects table, one effect per variable that accounts for the interaction, with its footnotes."
+    markers:
+      - {selector: "table:ame", anchor: top-right, dx: 26, dy: 14, label: "One average effect per variable, through every term it is in."}
+
+  - id: margins-conditional
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 155, width: 595, height: 445}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, x2]
+      - expand: Marginal Effects
+      - checkbox: {Conditional marginal effects: true}
+      - assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}
+      - assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}
+      - text: {Moderator values: "-1 0 1"}
+      - checkbox: {Differences between them: true}
+    scroll:
+      - {pane: options, to: "control:Conditional marginal effects", offset: 60}
+      - {pane: results, to: "table:cme", offset: 10}
+    caption: "The effect of x1 at three values of x2: the options."
+    alt: "The Binary Regression options panel with Conditional marginal effects ticked, x1 as the focal variable, x2 as the moderator the values -1 0 1 typed in Moderator values, and Differences between them ticked."
+    markers:
+      - {selector: "control:Conditional marginal effects", anchor: right, dx: 26, label: "Conditional effects."}
+      - {selector: "field:Moderator values", anchor: right, dx: -24, label: "The moderator's values, typed."}
+
+  - id: margins-conditional-results
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 172, width: 630, height: 333}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Model
+      - interaction: [x1, x2]
+      - expand: Marginal Effects
+      - checkbox: {Conditional marginal effects: true}
+      - assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}
+      - assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}
+      - text: {Moderator values: "-1 0 1"}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:cme", offset: 10}
+    caption: "The Conditional Marginal Effects table: the effect of x1 at three values of x2."
+    alt: "Binary Regression results for the model with the interaction of x1 and x2, with the options panel hidden and the results widened, scrolled to the Conditional Marginal Effects table, which gives the effect of x1 on the probability at x2 equal to -1, 0 and 1, with its footnotes."
+    markers:
+      - {selector: "table:cme", anchor: top-right, dx: 26, dy: 14, label: "The effect of x1 at each value of x2."}
+
+  - id: margins-elasticities
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 425, width: 573, height: 181}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}
+    scroll:
+      - {pane: options, to: "control:Elasticity (ey/ex)", offset: 60}
+      - {pane: results, to: "table:genElas", offset: 10}
+    caption: "Elasticities and semi-elasticities: the options."
+    alt: "The Binary Regression options panel with the elasticity and both semi-elasticities ticked under Elasticities in the Marginal Effects section."
+    markers:
+      - {selector: "control:Elasticity (ey/ex)", anchor: right, dx: 26, label: "The elasticity and the semi-elasticities."}
+
+  - id: margins-elasticities-results
+    chapter: chapters/16-margins.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 157, width: 655, height: 348}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Marginal Effects
+      - checkbox: {Elasticity (ey/ex): true, Semi-elasticity (dy/ex): true, Semi-elasticity (ey/dx): true}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:genElas", offset: 10}
+    caption: "The Average Elasticities table."
+    alt: "Binary Regression results with the options panel hidden and the results widened, scrolled to the Average Elasticities table, which gives ey/ex, dy/ex and ey/dx for x1 and x2, with its footnotes."
+    markers:
+      - {selector: "table:genElas", anchor: top-right, dx: 26, dy: 14, label: "Average elasticities."}
+
+  - id: se-choices
+    chapter: chapters/17-se-weights.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 10, "y": 243, width: 573, height: 267}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - radio: {seType: hc3}
+    scroll:
+      - {pane: options, to: "radio:seType_classical", offset: 120}
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The standard-error choices."
+    alt: "The Linear Regression options panel scrolled to the Standard Errors choices, Classical, Robust (HC1), Robust (HC3) and Clustered (CR1), with Robust (HC3) selected."
+    markers:
+      - {selector: "radio:seType_classical", anchor: right, dx: 60, label: "The standard errors."}
+
+  - id: se-choices-results
+    chapter: chapters/17-se-weights.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 15, "y": 167, width: 610, height: 337}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - radio: {seType: hc3}
+      - hide_panel: true
+      - widen_results: true
+    scroll:
+      - {pane: results, to: "table:coefs", offset: 10}
+    caption: "The footnote that names the standard errors in use."
+    alt: "Linear Regression results with the options panel hidden and the results widened, scrolled to the Coefficients table, whose footnote names the HC3 standard errors."
+    markers:
+      - {selector: "table:coefs", anchor: top-right, dx: 26, dy: 14, label: "The Coefficients table."}
+      - {selector: "note:coefs", anchor: right, dx: 26, label: "The footnote names them."}
+
+  - id: diagnostics-section
+    chapter: chapters/18-diagnostics.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 160, width: 1048, height: 520}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Diagnostics
+      - checkbox: {"Area under the ROC curve, with SE": true, "Hosmer–Lemeshow test": true, Link test: true}
+    scroll:
+      - {pane: options, to: "section:Diagnostics", offset: 10}
+      - {pane: results, to: "table:hlTest", offset: 10}
+    caption: "The Diagnostics section of Binary Regression."
+    alt: "Binary Regression with the Diagnostics section open and the area under the ROC curve with its SE, the Hosmer–Lemeshow test and the link test ticked; the results show the Hosmer–Lemeshow Test table and the Link Test table."
+    markers:
+      - {selector: "section:Diagnostics", anchor: right, dx: -24, label: "The **Diagnostics** section."}
+      - {selector: "table:hlTest", anchor: top-right, dx: 26, dy: 14, label: "The Hosmer–Lemeshow test."}
+      - {selector: "table:linkTest", anchor: top-right, dx: 26, dy: 14, label: "The link test."}
+
+  - id: plots-margins
+    chapter: chapters/19-plots.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 160, width: 1175, height: 598}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "control:Margins plot", offset: 60}
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "The margins plot: the predicted probability across x1."
+    alt: "Binary Regression with Margins plot ticked in the Plots section and x1 on the horizontal axis; the results show the predicted probability that ybin_f is Yes across x1, a rising curve that grows steeper from left to right, with a shaded confidence band, narrowest near the middle and widest at the right."
+    markers:
+      - {selector: "control:Margins plot", anchor: right, dx: 26, label: "The margins plot and its options."}
+      - {selector: "image:marginsPlot", anchor: top-right, dx: 26, dy: 14, label: "The predicted probability, with its band."}
+
+  - id: plots-effect
+    chapter: chapters/19-plots.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 15, "y": 160, width: 1175, height: 590}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - interaction: [x1, x2]
+      - expand: Marginal Effects
+      - assign_from: {supplier: Variables in the model, box: Focal variable, vars: [x1]}
+      - assign_from: {supplier: Variables in the model, box: Moderator, vars: [x2]}
+      - expand: Plots
+      - checkbox: {Effect plot: true}
+    scroll:
+      - {pane: options, to: "control:Effect plot", offset: 60}
+      - {pane: results, to: "image:effectPlot", offset: 10}
+    caption: "The effect plot: the marginal effect of x1 across the values of x2, the moderator."
+    alt: "Binary Regression with the interaction of x1 and x2, x1 as the focal variable and x2 as the moderator, and Effect plot ticked in the Plots section; the results show the marginal effect of x1 on the probability that ybin_f is Yes across the range of x2, a falling curve with a shaded confidence band and a dashed line at zero."
+    markers:
+      - {selector: "control:Effect plot", anchor: right, dx: 26, label: "The effect plot."}
+      - {selector: "image:effectPlot", anchor: top-right, dx: 26, dy: 14, label: "The marginal effect of x1 across x2."}
+
+  - id: plots-resize
+    chapter: chapters/19-plots.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 620, "y": 160, width: 656, height: 468}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - resize_image: {image: marginsPlot, right: 12, down: 0}
+    keep_focus: true
+    scroll:
+      - {pane: results, to: "image:marginsPlot", offset: 10}
+    caption: "A plot made wider: drag its corner, or Ctrl and the arrow keys."
+    alt: "The margins plot of Binary Regression after it has been made wider, selected, with the resize handle at its bottom-right corner."
+    markers:
+      - {selector: "image:marginsPlot", anchor: bottom-right, dx: -8, dy: -8, label: "Drag the corner (under this marker) to resize the plot."}
+
+  - id: save-section
+    chapter: chapters/20-saving.qmd
+    data: sim_ols
+    analysis: ols
+    window_height: 860
+    crop: {x: 10, "y": 572, width: 573, height: 288}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Save
+      - checkbox: {Predicted values: true, Residuals: true}
+    scroll:
+      - {pane: options, to: "section:Save", offset: 10}
+    caption: "The Save section: predicted values and residuals to the spreadsheet."
+    alt: "Linear Regression with the Save section open and Predicted values and Residuals ticked."
+    markers:
+      - {selector: "section:Save", anchor: right, dx: -24, label: "The **Save** section."}
+      - {selector: "control:Predicted values", anchor: right, dx: 26, label: "Each ticked value becomes a new column."}
+
+  - id: save-columns
+    chapter: chapters/20-saving.qmd
+    data: sim_ols
+    analysis: ols
+    crop: {x: 102, "y": 64, width: 501, height: 449}
+    steps:
+      - analysis: Linear Regression (Robust SE)
+      - assign: {Dependent Variable: ["y"], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Save
+      - checkbox: {Predicted values: true, Residuals: true}
+      - hide_panel: true
+      - select_column: Residuals (y)
+    caption: "The two new columns at the right of the spreadsheet."
+    alt: "The Simulated OLS data spreadsheet scrolled to its right end, where two new columns, whose headers read Predicted values (y) and Residuals (y), cut short by the column width, hold the Linear Regression's predicted values and residuals."
+    markers:
+      - {selector: "main:.jmv-column-header:has-text(\"Predicted values (y)\")", anchor: top, dy: -14, label: "The predicted values."}
+      - {selector: "main:.jmv-column-header:has-text(\"Residuals (y)\")", anchor: top, dy: -14, label: "The residuals."}
+
+  - id: plotted-values-button
+    chapter: chapters/21-plotted-values.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 10, "y": 484, width: 573, height: 215}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+    scroll:
+      - {pane: options, to: "panel-text:Open plotted values as data", offset: 420}
+    caption: "The button that opens the margins plot's values as a new data set."
+    alt: "Binary Regression's Plots section, below the margins plot's options (Range, Confidence band ticked, Rug of observed values and Table of plotted values unticked): the button Open plotted values as data, and the Effect plot checkbox under it. Margins plot is ticked, with x1 on the horizontal axis, above the part shown."
+    markers:
+      - {selector: "panel-text:Open plotted values as data", anchor: right, dx: 26, label: "Opens the plotted values in a new window."}
+
+  - id: plotted-values-window
+    chapter: chapters/21-plotted-values.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 0, "y": 0, width: 820, height: 800}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - expand: Plots
+      - checkbox: {Margins plot: true}
+      - assign_from: {supplier: 4, box: Horizontal axis, vars: [x1]}
+      - open_data: {button: Open plotted values as data, title: "Plotted values: Margins Plot, Binary Regression (Logit/Probit)"}
+    caption: "The plotted values in a new window."
+    alt: "A new jamovi window titled Plotted values: Margins Plot, Binary Regression (Logit/Probit), whose spreadsheet holds the plot's values in the columns x1, Estimate, SE, Lower and Upper, one row per point of the curve, 50 rows in all."
+    markers:
+      - {selector: "main:.jmv-column-header >> nth=0", anchor: right, dx: -16, label: "One column per plotted quantity."}
+      - {selector: "main-text:Row count 50", anchor: top, dy: -24, label: "One row per point of the curve, 50 in all."}
+
+  - id: syntax-menu
+    chapter: chapters/22-syntax-r.qmd
+    data: sim_binary
+    analysis: none
+    crop: {x: 1026, "y": 25, width: 254, height: 560}
+    steps:
+      - app_menu: true
+    keep_focus: true
+    keep_hover: true
+    caption: "Syntax mode, under Results in jamovi's application menu, opened at the top right of the window."
+    alt: "jamovi's application menu open, with the Syntax mode option under Results, among the settings for the number format and plots."
+    markers:
+      - {selector: "main-text:Syntax mode", anchor: right, dx: 26, label: "Syntax mode: tick it to show each analysis's R call."}
+
+  - id: syntax-call
+    chapter: chapters/22-syntax-r.qmd
+    data: sim_binary
+    analysis: binreg
+    crop: {x: 620, "y": 160, width: 640, height: 315}
+    steps:
+      - analysis: Binary Regression (Logit/Probit)
+      - assign: {Dependent Variable: [ybin_f], Covariates: [x1, x2], Factors: [f1]}
+      - syntax_mode: true
+    caption: "The R call above the results, in syntax mode."
+    alt: "Binary Regression results in syntax mode: above the tables, the R call raidermetrics::binreg with the data, the dependent variable ybin_f, the covariates x1 and x2 and the factor f1, which can be copied into R."
+    markers:
+      - {selector: "results:.jmv-results-syntax-text", anchor: right, dx: 26, label: "The call: copy it into R to get the same tables."}
+
+  # ---- Part IV: Reference ------------------------------------------------------------
+
+  - id: formula-compute
+    chapter: chapters/23-formula-syntax.qmd
+    data: sim_panel
+    analysis: none
+    crop: {x: 320, "y": 160, width: 710, height: 240}
+    steps:
+      - compute_open: {name: ln_income, formula: "LN(income_k)"}
+    caption: "A computed variable: the natural log of income_k."
+    alt: "jamovi's Compute editor for a new variable named ln_income, with an empty Description box and the formula LN(income_k) beside the fx button."
+    markers:
+      - {selector: "main:input.jmv-variable-editor-widget-title >> visible=true", anchor: right, dx: 26, label: "The new variable's name."}
+      - {selector: "main:div.formula[contenteditable=true] >> visible=true", anchor: right, dx: 26, label: "The formula."}
+
+  - id: formula-transform
+    chapter: chapters/23-formula-syntax.qmd
+    data: sim_panel
+    analysis: none
+    crop: {x: 0, "y": 160, width: 920, height: 406}
+    steps:
+      - transform_open: {column: income_k}
+    caption: "A transformed variable: Data > Transform on income_k."
+    alt: "jamovi's Transform editor for a new transformed variable, income_k (2): its source variable, income_k, and the menu of transforms, set to None, above the spreadsheet, where the new column sits next to income_k."
+    markers:
+      - {selector: "main-text:Source variable", anchor: left, dx: -22, label: "The variable transformed."}
+      - {selector: "main-text:using transform", anchor: right, dx: 165, label: "The transform to apply, and its Edit button."}
+
+  - id: formula-filter
+    chapter: chapters/23-formula-syntax.qmd
+    data: sim_panel
+    analysis: none
+    crop: {x: 0, "y": 160, width: 1266, height: 640}
+    steps:
+      - widen_data: true
+      - filter_open: "year >= 2021"
+    caption: "A row filter: the years from 2021 on."
+    alt: "jamovi's row filter editor with the formula year >= 2021; the spreadsheet's filter column marks the rows before 2021 as excluded, and the status bar counts the filtered rows."
+    markers:
+      - {selector: "main:jmv-filters-editor .formula >> visible=true", anchor: left, dx: -42, label: "The filter's formula."}
+
+  - id: formula-functions
+    chapter: chapters/23-formula-syntax.qmd
+    data: sim_panel
+    analysis: none
+    crop: {x: 265, "y": 160, width: 675, height: 364}
+    steps:
+      - compute_open: {name: ln_income, formula: "LN(income_k)", functions: true}
+    keep_focus: true
+    keep_hover: true
+    caption: "The list of functions, from the Compute editor's **fx** button."
+    alt: "jamovi's editor for the computed variable ln_income with the fx button's lists open below the formula LN(income_k): Functions, showing the Math group's ABS, EXP, LN and LOG10 and scrolling to the other groups, beside Variables, with a box below for the selected function's description."
+    markers:
+      - {selector: "main-text:Functions", anchor: top, dy: -12, label: "The functions, by group."}

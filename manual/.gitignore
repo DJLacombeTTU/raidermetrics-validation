@@ -1,0 +1,23 @@
+# The manual's build products (MANUAL_SPEC.md, Section 9); the Reference
+# Manual's web book renders into _reference, copied into _book/reference
+# (MD-24)
+/_book/
+/_reference/
+/_freeze/
+/.quarto/
+/images/*.svg
+*_files/
+*.typ.tmp
+/index.typ
+/*.pdf
+/_pdf/
+/_pdf.qmd
+/_pdf.typ
+# The Quick Start Guide's (MD-23): its PDF's single document and output, and
+# the list of the manual's sections that its links are made from (R/guide.R)
+/_quickpdf/
+/_quick-pdf.qmd
+/_quick-pdf.typ
+/_guide_links.json
+
+**/*.quarto_ipynb

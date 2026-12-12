@@ -94,9 +94,11 @@ ordreg_fit <- function(data, dep, covs = character(0), factors = character(0), v
     vary <- unlist(vary)
   }
   if (!is.null(varyTerms)) {
-    if (!is.list(varyTerms) || !all(vapply(varyTerms, function(t) is.character(t) && length(t) %in% 1:2 && !anyNA(t), TRUE))) {
+    if (!is.list(varyTerms) || !all(vapply(varyTerms, function(t) is.character(t) && length(t) >= 1 && !anyNA(t), TRUE))) {
       rm_reject("bad_argument", argument = "varyTerms")
     }
+    # a term of more than two variables, as in the model's terms (D5e-F-05)
+    for (t in varyTerms) terms_check_size(t, character(0), list())
     one <- varyTerms[lengths(varyTerms) == 1]
     if (length(one) > 0) rm_reject("vary_term_main", variable = one[[1]])
   }

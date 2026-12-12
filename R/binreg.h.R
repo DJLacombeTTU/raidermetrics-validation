@@ -582,7 +582,10 @@ binregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Binary Regression (Logit/Probit)")
+                title="Binary Regression (Logit/Probit)",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelFit",
@@ -1692,7 +1695,7 @@ binregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "binreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = binregResults$new(options=options),
                 data = data,
@@ -1712,7 +1715,7 @@ binregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'
 #' @examples
 #' \donttest{
-#' binreg(data, dep = "ybin", covs = c("x1", "x2"), factors = "f1")
+#' binreg(data, dep = "ybin", eventLevel = NULL, covs = c("x1", "x2"), factors = "f1")
 #' binreg(data, dep = "ybin_f", eventLevel = "Yes", covs = c("x1", "x2"), factors = "f1", link = "probit", seType = "cluster", cluster = "cluster_id", weights = "w")
 #'}
 #' @param data the data as a data frame

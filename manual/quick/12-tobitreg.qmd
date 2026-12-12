@@ -1,0 +1,12 @@
+# Tobit Regression {#sec-qs-tobitreg}
+
+```{r}
+#| label: setup-qs-tobitreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-tobitreg
+#| results: asis
+rm_guide_analysis("tobitreg")
+```

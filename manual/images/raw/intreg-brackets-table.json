@@ -1,0 +1,29 @@
+{
+ "id": "intreg-brackets-table",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:15:55Z",
+ "boxes": {
+  "field:Cut points": {
+   "x": 147.5,
+   "y": 297.6,
+   "width": 100,
+   "height": 21.2
+  },
+  "table:brackets": {
+   "x": 636.4,
+   "y": 180.8,
+   "width": 320,
+   "height": 292.4
+  }
+ }
+}

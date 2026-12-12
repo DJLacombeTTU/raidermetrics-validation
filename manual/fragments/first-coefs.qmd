@@ -1,0 +1,18 @@
+```{r}
+#| label: first-coef-table
+#| results: asis
+rm_table(rm_coef_cells(co_first), "Coefficients, with 95% confidence intervals")
+```
+
+**Coefficients** has one row per term. For a covariate, the estimate is a slope: among rows with the same `x2` and the same income level, a one-unit higher `x1` is associated with a `y` that is `r jmv(co_first$est, row_of(co_first, "x1"))` higher on average. For a factor, each level other than the first has its own row, the difference from the first level, the **reference level**: rows in the middle income group have a `y` that is on average `r jmv(co_first$est, row_of(co_first, "f1: Middle income"))` higher than rows in the low income group with the same `x1` and `x2`. These are associations in these data.
+
+The other columns measure the uncertainty of each estimate. SE is its standard error, the estimated standard deviation of the estimate across repeated samples. The $t$ statistic is the estimate divided by its SE, and p is the probability of a $t$ at least as far from zero as the one observed if the true coefficient were zero. The 95% confidence interval, from Lower to Upper, comes from a procedure that covers the true coefficient in about 95% of samples when the sample is large: for `x1`, from `r jmv(co_first$lower, row_of(co_first, "x1"))` to `r jmv(co_first$upper, row_of(co_first, "x1"))`. A small p-value says that the data are hard to reconcile with a zero coefficient. It does not say that the association is large or important, which the estimate and its interval show.
+
+```{r}
+#| label: check-first
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed reference for this model
+ref <- rm_reference("r_ols_hc1.rds")
+stopifnot(rm_same(co_first$est, ref$b), rm_same(co_first$se, sqrt(diag(ref$V))),
+          rm_same(fit_first$r2, ref$scalars[["r2"]]), fit_first$n == ref$scalars[["N"]])
+```

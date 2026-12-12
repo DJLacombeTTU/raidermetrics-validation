@@ -1,0 +1,5 @@
+The module reports in three ways, according to what happened:
+
+- **A footnote** under a table says how the table was computed, or why a value in it is blank. It belongs to the table.
+- **A Notice**, in a box above the results, says something about the analysis as a whole that you should know: rows left out, a term dropped as collinear, a choice that has no effect. Most Notices are information or warnings. One, about blank HC3 standard errors in Linear Regression, is a strong warning. The analysis still runs.
+- **A rejection** stops the analysis: the data or the options do not allow the model to be estimated, and the results show the message instead of the tables. The message says what is wrong and, where it can, what to change.

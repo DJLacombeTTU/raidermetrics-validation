@@ -98,11 +98,19 @@ panelreg_layer_notes <- function(self) {
         pooled = .("R\u00b2 of the pooled regression."),
         fd = .("R\u00b2 of the first-difference regression."),
         .("Each R\u00b2 is the squared correlation of the fitted values with the outcome: within units, between unit means, and overall.")))
+    # with time effects the test covers them too (D3f-S3-45)
+    timeOn <- isTRUE(opts$timeEffects) && est != "be"
     fitTable$setNote("test",
-        if (est == "re" && isTRUE(opts$mundlak))
-            .("Wald \u03c7\u00b2 test of the covariates' slopes, the unit means excluded (they have the Mundlak test).")
+        if (est == "re" && isTRUE(opts$mundlak) && timeOn)
+            .("Wald \u03c7\u00b2 test of the slopes, the time effects included and the unit means excluded (they have the Mundlak test).")
+        else if (est == "re" && isTRUE(opts$mundlak))
+            .("Wald \u03c7\u00b2 test of the slopes, the unit means excluded (they have the Mundlak test).")
+        else if (est == "re" && timeOn)
+            .("Wald \u03c7\u00b2 test of the slopes, the time effects included, using the selected standard errors.")
         else if (est == "re")
             .("Wald \u03c7\u00b2 test of the slopes, using the selected standard errors.")
+        else if (timeOn)
+            .("F test of the slopes, the time effects included, using the selected standard errors.")
         else
             .("F test of the slopes, using the selected standard errors."))
 
@@ -264,7 +272,15 @@ panelreg_layer_run <- function(self, weightsStatus) {
     labelOf <- panelreg_layer_labels(self, fit)
     panelreg_layer_fill_terms(self, results$coefs, fit$coefs, est)
     results$coefs$setNote("se", seNote, init = FALSE)
-    if (est == "fd")
+    # the marginal effects, margins and conditional effects name their
+    # standard errors too (D3f-S1-02)
+    for (table in list(results$ame, results$mem, results$predMargins, results$cme))
+        table$setNote("se", seNote, init = FALSE)
+    if (est == "fd" && isTRUE(opts$timeEffects) && nrow(fit$time_effects) > 0 && !is.na(f$time_base))
+        results$coefs$setNote("model", jmvcore::format(
+            .("First differences of consecutive observations (time step {}). With time effects, the intercept is the average change at {}, the first time with a first difference, and each time effect is the difference in the average change from it."),
+            period, format_time(f$time_base)), init = FALSE)
+    else if (est == "fd")
         results$coefs$setNote("model", jmvcore::format(
             .("First differences of consecutive observations (time step {}). The intercept is the average change per time step."), period), init = FALSE)
     refs <- f$reference_levels
@@ -330,6 +346,19 @@ panelreg_layer_fill_terms_tables <- function(self, fit, dep, covs, factors, est,
     tl_fill_effects(self, r$ame, fit[["ame"]], stat, omit)
     tl_fill_effects(self, r$mem, fit[["mem"]], stat, omit)
     tl_fill_effects(self, r$predMargins, fit[["pred_margins"]], stat, omit)
+    # the other analyses' footnotes (INTERACTIONS_SPEC.md, Section 6.3;
+    # D3f-S1-02)
+    y <- switch(opts$depTransform, log = paste0("ln(", dep, ")"), ihs = paste0("asinh(", dep, ")"), dep)
+    r$ame$setNote("effects", jmvcore::format(
+        .("Effects on the expected value of {}. For a covariate, the average derivative; for a factor level, the average change from the reference level. Delta-method standard errors."),
+        y), init = FALSE)
+    r$mem$setNote("effects", jmvcore::format(
+        .("Effects on the expected value of {}. For a covariate, the derivative at the means; for a factor level, the change from the reference level at the means. Delta-method standard errors."),
+        y), init = FALSE)
+    r$mem$setNote("at",
+        .("Evaluated at the means of the covariates and at the proportions of each factor level in the sample."), init = FALSE)
+    r$predMargins$setNote("margins", jmvcore::format(
+        .("The average predicted value of {} with every row set to the given level."), y), init = FALSE)
     tl_effect_notes(self, r$ame, r$mem)
     if (est == "fe" && isTRUE(opts$predMargins))
         r$predMargins$setNote("pmAverageUnit",
@@ -440,7 +469,12 @@ panelreg_layer_fill_tests <- function(self, fit, notice) {
     # row is blank, and a footnote gives the reason
     if (hOk && identical(h$status, "re_failed")) {
         table$setNote("hausmanRe", jmvcore::format(
-            .("The Hausman test is not available: random effects cannot be estimated on these data. {}"),
+            if (identical(h$step, "fe"))
+                .("The Hausman test is not available: fixed effects cannot be estimated on these data. {}")
+            else if (identical(h$step, "test"))
+                .("The Hausman test is not available: its statistic could not be computed on these data. {}")
+            else
+                .("The Hausman test is not available: random effects cannot be estimated on these data. {}"),
             panelreg_layer_reject_message(self, list(code = h$reason, data = h$reason_data))), init = FALSE)
     }
     if (cluster) {
@@ -566,6 +600,8 @@ panelreg_layer_fill_notes <- function(self, fit, labelOf, notice, dep = NULL) {
                         format(d$value, digits = 4)))
                 self$results$varComp$setNote("sigmaUZero", .("The estimate of \u03c3u\u00b2 was negative and is set to 0."), init = FALSE)
             },
+            bp_wrong_sign = notice(jmvcore::NoticeType$WARNING,
+                .("The residuals of the pooled regression are negatively correlated within units, so the Breusch\u2013Pagan test's evidence does not point toward unit effects, and its one-sided p-value does not apply here.")),
             mundlak_none = notice(jmvcore::NoticeType$INFO,
                 .("No covariate varies within units, so the Mundlak correction adds no means and its test is not computed.")),
             hausman_none = notice(jmvcore::NoticeType$INFO,

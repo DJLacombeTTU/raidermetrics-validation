@@ -276,7 +276,8 @@ test_that("Poisson, the default with an exposure: every footnote word for word",
     robust_note, "Reference level of f1: Low income."))
   expect_identical(table_notes(res$gof), paste(
     "Tests of the Poisson assumption that the variance of 'late_payments' given the predictors equals its mean, on N - k",
-    "degrees of freedom. Value/df well above 1 indicates overdispersion; robust standard errors, the default, do not",
+    "degrees of freedom. Value/df well above 1 is consistent with overdispersion, and also with a misspecified mean or",
+    "excess zeros; robust standard errors, the default, do not",
     "depend on that assumption."))
   expect_identical(table_notes(res$irr), c(robust_note,
     paste("Incidence-rate ratios, exp(coefficient): the factor by which a one-unit increase multiplies the expected count",

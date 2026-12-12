@@ -1,0 +1,29 @@
+{
+ "id": "save-columns",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:32:49Z",
+ "boxes": {
+  "main:.jmv-column-header:has-text(\"Predicted values (y)\")": {
+   "x": 365.6,
+   "y": 156.4,
+   "width": 100,
+   "height": 21
+  },
+  "main:.jmv-column-header:has-text(\"Residuals (y)\")": {
+   "x": 465.6,
+   "y": 156.4,
+   "width": 100,
+   "height": 21
+  }
+ }
+}

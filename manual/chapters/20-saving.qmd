@@ -1,0 +1,122 @@
+# Saving values to the spreadsheet {#sec-saving}
+
+```{r}
+#| label: setup-saving
+source("R/setup.R")
+source("examples/saving.R")
+d_sv <- bundled("sim_ols")
+ex_sv <- example_saving(d_sv)
+sv <- ex_sv$d
+# The fit on every row, as in the screenshot
+full <- raidermetrics::ols_fit(d_sv, "y", c("x1", "x2"), "f1", seType = "hc1")
+```
+
+Every analysis can write values from its fitted model to the spreadsheet, row by row, through its **Save** section, the last of its options, closed and unticked when the analysis starts. Each analysis chapter explains its Save options. This chapter compares them across the analyses, explains which rows are left empty and why, and shows how to get the same values in R.
+
+## The Save section {#sec-saving-section}
+
+{{< include /fragments/saving-intro.qmd >}}
+
+```{r}
+#| label: saving-shot-section
+#| results: asis
+rm_shot("save-section")
+```
+
+```{r}
+#| label: saving-shot-columns
+#| results: asis
+rm_shot("save-columns")
+```
+
+{{< include /fragments/saving-columns.qmd >}}
+
+In the screenshot, the first row's predicted value and residual, `r num(full$fitted[1])` and `r num(full$residuals[1])`, add up to its value of `y`, `r num(d_sv$y[1])`, as they do in every row.
+
+## What each analysis saves {#sec-saving-compared}
+
+```{r}
+#| label: saving-tbl-compared
+#| results: asis
+rm_table(data.frame(
+  Analysis = c("Linear Regression", "Fractional Regression", "Binary Regression", "Ordered and Multinomial Regression",
+               "Poisson and Negative Binomial Regression", "Tobit, Truncated and Interval Regression", "Panel Regression"),
+  Save = c("Predicted values, Residuals", "Predicted values, Residuals", "Predicted probability", "Predicted probabilities",
+           "Predicted mean", "Linear prediction", "Linear prediction, Residuals"),
+  `The column holds` = c(
+    "the fitted value x'b and the residual y - x'b, on the scale fitted: of ln(y) or asinh(y) under an outcome transformation",
+    "the predicted mean share G(x'b) and y minus it",
+    "the probability of the event that Event level sets",
+    "one column per category, its probability; in the generalized ordered model the values as the model computes them, negative ones included",
+    "the expected count at the row's own exposure or offset; in a zero-inflated model (1 - pi) mu",
+    "x'b: the mean of the latent outcome (Tobit, Interval) or of the untruncated outcome (Truncated)",
+    "pooled OLS: x'b and y - x'b; fixed effects: x'b with the average of the unit intercepts, and the within residual; random effects: x'b, and y - x'b minus the unit's predicted effect"),
+  check.names = FALSE), "The Save options of each analysis", left = 3)
+```
+
+Some choices follow from what each model predicts:
+
+- **The Tobit family saves the linear prediction only.** The other statistics of these models, such as the observed mean or the probability between the limits, are functions of the linear prediction and $\sigma$, and their marginal effects are in the Marginal Effects section. A residual of a censored or interval-coded outcome has no single value, so none is saved.
+- **Panel Regression saves for pooled OLS, fixed effects and random effects only.** Between estimation and first differences have no value per row, so the columns are left empty, with a Notice. Under fixed effects the residual is the within residual, and under random effects the residual excludes the unit's predicted effect, so that both are the idiosyncratic part.
+- **Ordered and Multinomial Regression** write one column per category, titled with the category and the dependent variable, and in each row they sum to one. In the generalized ordered model a probability can be negative where the thresholds cross, and the Notice about negative probabilities says when.
+- **The count models** save the expected count, not a residual. A count's residual, observed minus expected, can be computed from the two columns in jamovi.
+
+## Rows left empty {#sec-saving-empty}
+
+Every value is placed in its own row of the spreadsheet, and rows the model did not use are left empty:
+
+- rows with a missing value in any variable the analysis uses, an infinite value included;
+- rows with a zero, negative or missing probability weight;
+- rows of a factor level dropped because it predicts the outcome perfectly, and the analysis says so in a Notice;
+- rows a filter excludes. A row that a change of the filter brings back is filled when the analysis runs again.
+
+When the analysis stops with an error, its saved columns are emptied, and a single column shows the checkbox's label, such as "Predicted values", until the analysis runs again.
+
+## Using the saved columns {#sec-saving-using}
+
+A saved column is a value of the fitted model, and it describes the model, not the data:
+
+- **Residuals plotted against a variable** not in the model show whether that variable is associated with what the model leaves unexplained, which is a reason to consider adding it. Residuals plotted against a variable in the model show whether its form fits, in the way the residuals-versus-fitted plot does for the fitted values.
+- **Predicted values compared with the outcome**, for example by their correlation or in a scatter plot, describe how closely the model's predictions follow the outcome in the rows used. They are not evidence that the predictions would hold in other data.
+- **Predictions on the scale fitted.** Under an outcome transformation, Linear and Panel Regression save values of $\ln(y)$ or $\text{asinh}(y)$. Transforming a prediction of $\ln(y)$ back with $e^{\hat{y}}$ does not give the expected value of $y$, so the module does not offer it.
+
+## In R {#sec-saving-r}
+
+The Save options are not arguments of the analysis functions in R, because jamovi's compiler leaves options of this kind out, so a call copied from syntax mode saves no column. The values are in the result of the estimator behind each analysis: `fit$fitted`, the saved values (with `fit$residuals` in Linear and Panel Regression), and `fit$positions`, the rows of the data they belong to. The estimators are `ols_fit()`, `binreg_fit()`, `fracreg_fit()`, `ordreg_fit()`, `mnreg_fit()`, `countreg_fit()`, `limreg_fit()` and `panelreg_fit()`. In Ordered and Multinomial Regression `fit$fitted` is a matrix with one column per category, and Fractional Regression's residuals are the outcome at those rows minus `fit$fitted`.
+
+With the bundled Simulated OLS data as `d`, and two values of `x1` set to missing to show the empty rows:
+
+```{r}
+#| label: saving-code
+#| results: asis
+rm_code(saving_code)
+```
+
+```{r}
+#| label: saving-tbl-rows
+#| results: asis
+show <- 1:10
+rm_table(data.frame(Row = as.character(show), y = jmv_col(sv$y[show], 3), x1 = jmv_col(sv$x1[show], 3),
+                    pred = jmv_col(sv$pred[show], 3), resid = jmv_col(sv$resid[show], 3), check.names = FALSE),
+         "The first ten rows with their saved values")
+```
+
+The fit used `r count(length(ex_sv$fit$positions))` of the `r count(nrow(sv))` rows, and rows 3 and 10, whose `x1` is missing, have no saved value, as in jamovi.
+
+```{r}
+#| label: saving-check
+# The saved values against the independent R implementation's committed
+# reference for this model (r_ols_hc1, its coefficients, on the full data):
+# with every row, the fitted values are the design matrix times the
+# reference's coefficients; with two rows missing, they are left empty and
+# every other row's prediction plus residual is its y
+X <- stats::model.matrix(~ x1 + x2 + f1, d_sv)
+ref <- rm_reference("r_ols_hc1.rds")
+stopifnot(
+  length(full$positions) == nrow(d_sv), rm_same(full$fitted, drop(X %*% ref$b)),
+  rm_same(full$residuals, d_sv$y - drop(X %*% ref$b)),
+  identical(as.integer(ex_sv$fit$positions), setdiff(seq_len(nrow(sv)), c(3L, 10L))),
+  all(is.na(sv$pred[c(3, 10)])), all(is.na(sv$resid[c(3, 10)])),
+  isTRUE(all.equal((sv$pred + sv$resid)[-c(3, 10)], sv$y[-c(3, 10)]))
+)
+```

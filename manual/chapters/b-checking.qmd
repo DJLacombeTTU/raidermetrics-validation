@@ -1,0 +1,244 @@
+# How the results were checked {#sec-checking}
+
+```{r}
+#| label: setup-checking
+source("R/setup.R")
+vdir <- file.path(rm_repo, "validation")
+# The reference files, from their hash list (validation/reference/SHA256SUMS)
+sums <- readLines(file.path(vdir, "reference", "SHA256SUMS"), warn = FALSE)
+ref_files <- sub("^[0-9a-f]{64}\\s+\\*?", "", sums[nzchar(sums)])
+n_ref <- length(ref_files); n_ref_r <- sum(grepl("^r_.*\\.rds$", ref_files)); n_ref_2 <- n_ref - n_ref_r
+# The comparison files (validation/output/*compare*.csv): each row's verdict
+# is its pass flag, or its status; rows in a part, rule or status marked
+# "reported", and rows without a verdict, are reported beside the judged ones
+cmp <- list.files(file.path(vdir, "output"), pattern = "compare.*\\.csv$", full.names = TRUE)
+cmp_one <- function(f) {
+  x <- utils::read.csv(f, stringsAsFactors = FALSE)
+  rep_ <- rep(FALSE, nrow(x))
+  for (col in intersect(c("part", "rule", "status"), names(x))) rep_ <- rep_ | grepl("report", x[[col]], ignore.case = TRUE)
+  verdict <- if (!is.null(x$pass)) as.character(x$pass)
+             else if (!is.null(x$status)) ifelse(x$status == "pass", "TRUE", ifelse(x$status == "fail", "FALSE", NA))
+             else if (all(c("cm_pass", "p_pass") %in% names(x))) as.character(x$cm_pass & x$p_pass)
+             else if (!is.null(x$agree)) as.character(x$agree) else rep(NA_character_, nrow(x))
+  judged <- !rep_ & !is.na(verdict)
+  c(rows = nrow(x), judged = sum(judged), passed = sum(judged & verdict == "TRUE"), failed = sum(judged & verdict == "FALSE"))
+}
+cmp_tab <- t(vapply(cmp, cmp_one, numeric(4)))
+# The Monte Carlo indicator files (validation/output/*indicators*.csv): the
+# module's and the R reference's verdict on each replication's interval or
+# test, compared
+ind <- list.files(file.path(vdir, "output"), pattern = "indicators.*\\.csv$", full.names = TRUE)
+pairs <- list(c("package_covers", "reference_covers"), c("pkg", "ref"), c("ind_pkg", "ind_ref"))
+ind_one <- function(f) {
+  x <- utils::read.csv(f, stringsAsFactors = FALSE)
+  p <- Filter(function(pr) all(pr %in% names(x)), pairs)
+  if (!length(p)) return(c(rows = nrow(x), compared = 0, disagree = 0))
+  a <- x[[p[[1]][1]]]; b <- x[[p[[1]][2]]]; ok <- !is.na(a) & !is.na(b)
+  c(rows = nrow(x), compared = sum(ok), disagree = sum(ok & a != b))
+}
+ind_tab <- t(vapply(ind, ind_one, numeric(3)))
+ind_scripts <- unique(sub("_.*$", "", basename(ind)))
+# The test suite and the click-through suite, counted in their sources
+tests <- list.files(file.path(rm_repo, "tests", "testthat"), pattern = "^test-.*\\.R$", full.names = TRUE)
+n_test_that <- sum(vapply(tests, function(f) sum(grepl("test_that\\(", readLines(f, warn = FALSE))), 0L))
+items <- list.files(file.path(rm_repo, "uitest"), pattern = "^clickthrough_.*\\.yaml$", full.names = TRUE)
+n_items <- sum(vapply(items, function(f) length(yaml::read_yaml(f)$items), 0L))
+val_url <- sprintf("https://github.com/DJLacombeTTU/raidermetrics-validation/tree/release-%s", rm_edition)
+```
+
+Every number the module reports was checked against independent computations before release, under a rule fixed before any comparison was run. This appendix describes how. It names the second statistical package used for the comparisons only in @sec-correspondence, which also says where the module follows that package and where it differs. Every count below is read from the validation files when this book is built, and each names the files it comes from.
+
+## Three implementations {#sec-checking-three}
+
+Each analysis was checked by three implementations that share no code:
+
+- **the module's own estimator,** written in base R from the published methods, which is what jamovi runs;
+- **an R reference,** built on standard R packages where their defaults could be verified, and computed by hand where they could not (the probit's observed information, the variances of the zero-inflated and interval models, the margins with interactions);
+- **the second statistical package's commands** (Appendix C), run with tolerances tight enough that their convergence error is far below the decision rule.
+
+The reference values were computed once, from simulated data whose true values are known, saved at full double precision, and never edited afterwards. The repository holds `r count(n_ref)` reference files, `r count(n_ref_r)` from the R references and `r count(n_ref_2)` from the second package, each checked against its recorded SHA-256 hash by the test suite, so that a reference that changed would fail the tests (`validation/reference/SHA256SUMS`).
+
+## The decision rule {#sec-checking-rule}
+
+Two values agree when their relative difference is at most $10^{-6}$. Only when the reference value is itself below $10^{-6}$ in absolute value may it pass on an absolute difference of $10^{-8}$, or $10^{-10}$ for a p-value. An element of a covariance matrix off its diagonal is judged on the correlation scale, its difference divided by the square root of the product of the two variances, against the same $10^{-6}$, because some of the second package's margins compute covariances by numerical derivatives, a little away from the exact value. The rule was written down before the first comparison and changed once: on 2026-11-04, after eight off-diagonal covariances of the count models failed by rounding against the second package's numerically differentiated margins, the owner moved off-diagonal elements to the correlation scale, as a general rule, recorded with its reason. The earlier analyses had passed the stricter form.
+
+When a validation pipeline is rerun, as each release's gate does, its outputs must equal the committed ones byte for byte where they are deterministic, or equal in value for the few kinds of line or field that hold a date, a timing, a file path or the padding the second package writes in its data files. A rerun after a change that moved the module's arithmetic in its last bits was judged under a stated class, $|\text{rerun} - \text{committed}| \le 10^{-12} + 10^{-10}\,|\text{committed}|$, for the module's own values only, never for references, counts or decisions. One output was accepted with two cells outside that class, by the owner's recorded decision.
+
+## The comparisons {#sec-checking-comparisons}
+
+The comparisons are in `r length(cmp)` files (`validation/output/*compare*.csv`): the R references against the second package's, and, in two of them, the module against the second package and the module's separation check against a linear-programming solver:
+
+- `r count(sum(cmp_tab[, "rows"]))` rows in all;
+- `r count(sum(cmp_tab[, "judged"]))` rows judged, each under the decision rule or, for the separation checks and the bootstrap p-values, under its own stated criterion, of which `r count(sum(cmp_tab[, "passed"]))` pass and `r count(sum(cmp_tab[, "failed"]))` fail, some rows summarizing several values;
+- the other `r count(sum(cmp_tab[, "rows"]) - sum(cmp_tab[, "judged"]))` rows are reported beside the judged ones and not judged: a value one implementation computes and the other does not (a base level, a convergence code), a covariance from numerical derivatives whose standard errors are compared instead, a cross-check with a user-written command, or an edge case the second package cannot compute.
+
+The module itself is then tested against both references under the same rule, in the test suite (@sec-checking-suites). The edge cases, awkward data chosen to break an analysis (a factor level that predicts the outcome perfectly, a constant column, too few clusters), were checked the same way, and where an analysis's estimates do not exist, the module's refusal was checked against the analysis's specification.
+
+## Monte Carlo studies {#sec-checking-mc}
+
+A Monte Carlo study draws many samples from a model whose true values are known, fits each with the module and with the R reference, and records, for each replication, whether each confidence interval covers the true value, or whether each test rejects. The module and the reference must agree on every one of these indicators. The coverage rates themselves are reported for teaching, not required, since an interval's nominal coverage holds only approximately in finite samples.
+
+The `r length(ind_scripts)` studies' indicators are in `r length(ind)` files (`validation/output/*indicators*.csv`), with `r count(sum(ind_tab[, "rows"]))` rows. On the `r count(sum(ind_tab[, "compared"]))` indicators that compare the module with the reference, they disagree on `r count(sum(ind_tab[, "disagree"]))`. The designs exercise the standard-error types of every analysis, clustering and probability weights included, except Negative Binomial Regression's clustered and weighted fits, which no study draws. They show what the choices do: with errors correlated within clusters, the robust intervals of a predictor that varies between clusters covered the true value far less often than their nominal level, and clustered intervals came much closer to it. Each study's figures are in its summary file in `validation/output/`. The diagnostic tests of study 94 and the score test of study 98 are different: before each study ran, a rule was set that their sizes had to meet.
+
+Each study with indicator files is listed below in one sentence, with its figures read from its files when this book is built (`mc_studies.yaml` holds the words). Most sentences give first the coverage of the standard errors that match the study's design, then the choices that fall short of 95% and why: standard errors that treat correlated rows as independent, a model that differs from the one the data were drawn from, an estimator that is inconsistent in the design, or too few rows.
+
+```{r}
+#| label: checking-mc-studies
+#| results: asis
+# One sentence per study (mc_studies.yaml): its replications, its indicators
+# and their agreement from the indicator files (ind_tab, above), and its
+# coverage, sizes or guard from its summary file
+studies <- yaml::read_yaml("mc_studies.yaml")$studies
+out_dir <- file.path(vdir, "output")
+pct <- function(x, digits = 1) paste0(formatC(100 * x, format = "f", digits = digits), "%")
+mc_files <- function(s) basename(ind)[startsWith(basename(ind), paste0(s, "_"))]
+mc_reps <- function(s) {
+  r <- vapply(mc_files(s), function(f) {
+    x <- utils::read.csv(file.path(out_dir, f), stringsAsFactors = FALSE)
+    col <- intersect(c("replication", "rep"), names(x))[1]
+    if (is.na(col)) stop("Appendix B: ", f, " has no replication column.")
+    as.numeric(length(unique(x[[col]])))
+  }, 0)
+  if (length(unique(r)) != 1) stop("Appendix B: study ", s, " has different numbers of replications.")
+  r[[1]]
+}
+# The replications as the sentence gives them: per design where the indicator
+# files hold a design column whose designs have different numbers ("500 of
+# design A and 495 of design B"), and "of each design" only where the summary
+# has several designs (D5e-F-35, F-56)
+mc_reps_text <- function(s, files) {
+  per <- unlist(lapply(mc_files(s), function(f) {
+    y <- utils::read.csv(file.path(out_dir, f), stringsAsFactors = FALSE)
+    col <- intersect(c("replication", "rep"), names(y))[1]
+    if (!"design" %in% names(y)) return(NULL)
+    tapply(y[[col]], y$design, function(v) length(unique(v)))
+  }))
+  if (length(per) && length(unique(per)) > 1) {
+    per <- per[!duplicated(names(per))]
+    parts <- paste0(count(unname(per)), " ", c("replications", rep("", length(per) - 1)), " of design ", names(per))
+    parts <- sub("  of", " of", parts)
+    return(paste0("In ", rm_qs_and(parts)))
+  }
+  # the designs are in a design column, numbered in a k column, or the links
+  # of the data (logit and probit), in the study's summary files
+  several <- any(vapply(files, function(f) {
+    y <- utils::read.csv(file.path(out_dir, f), stringsAsFactors = FALSE)
+    any(vapply(intersect(c("design", "k", "link"), names(y)), function(k) length(unique(stats::na.omit(y[[k]]))) > 1, TRUE))
+  }, TRUE))
+  paste0("In ", count(mc_reps(s)), " replications", if (several) " of each design" else "")
+}
+mc_summary <- function(st) {
+  cols <- c(st$coverage, st$fit, st$term, "design", "hypothesis", "test", "in_band", "rate_pkg", "guard", "series", "size",
+            "decisive", "reps", "k")
+  parts <- lapply(unlist(st$summary), function(f) {
+    x <- utils::read.csv(file.path(out_dir, f), stringsAsFactors = FALSE)
+    for (k in names(st$filter)) x <- x[x[[k]] == st$filter[[k]], , drop = FALSE]
+    x[intersect(cols, names(x))]
+  })
+  # A study's files may differ in their columns (99's two): a missing one is NA
+  have <- unique(unlist(lapply(parts, names)))
+  do.call(rbind, lapply(parts, function(x) { for (k in setdiff(have, names(x))) x[[k]] <- NA; x[have] }))
+}
+# The rows a clause of mc_studies.yaml selects: by fit, design and term
+mc_rows <- function(x, st, cl) {
+  sel <- grepl(cl$fits, x[[st$fit]])
+  if (!is.null(cl$designs)) sel <- sel & x$design %in% unlist(cl$designs)
+  if (!is.null(cl$terms)) sel <- sel & grepl(cl$terms, x[[st$term]])
+  if (!is.null(cl$exclude)) sel <- sel & !grepl(cl$exclude, x[[st$term]])
+  sel
+}
+# A clause's text with its figures; its lowest row must match min_term and
+# min_fit where the clause names them, so that its reason stays true
+mc_clause <- function(x, st, cl) {
+  sel <- mc_rows(x, st, cl)
+  cv <- as.numeric(x[[st$coverage]])[sel]
+  if (!length(cv) || anyNA(cv)) stop("Appendix B: a clause of study ", st$script, " selects no coverage: ", cl$text)
+  lo <- which(sel)[which.min(cv)]
+  if (!is.null(cl$min_term) && !grepl(cl$min_term, x[[st$term]][lo]))
+    stop("Appendix B: study ", st$script, "'s lowest coverage in \"", cl$text, "\" is for ", x[[st$term]][lo], ", not ", cl$min_term, ".")
+  if (!is.null(cl$min_fit) && !grepl(cl$min_fit, x[[st$fit]][lo]))
+    stop("Appendix B: study ", st$script, "'s lowest coverage in \"", cl$text, "\" is under ", x[[st$fit]][lo], ", not ", cl$min_fit, ".")
+  # "as little as" fits a lowest value among several, not a single one (D5e-F-56)
+  txt <- if (length(cv) == 1) sub("as little as {min}", "{min}", cl$text, fixed = TRUE) else cl$text
+  txt <- sub("{range}", paste(pct(min(cv)), "to", pct(max(cv))), txt, fixed = TRUE)
+  txt <- sub("{min}", pct(min(cv)), txt, fixed = TRUE)
+  sub("{max}", pct(max(cv)), txt, fixed = TRUE)
+}
+mc_sentence <- function(st) {
+  s <- st$script
+  rows <- ind_tab[startsWith(basename(rownames(ind_tab)), paste0(s, "_")), , drop = FALSE]
+  head <- paste0("- **", st$title, "** (script ", s, "): ", st$design, ".")
+  x <- mc_summary(st)
+  if (st$kind == "coverage") {
+    reps <- mc_reps(s)
+    cv <- as.numeric(x[[st$coverage]])
+    if (anyNA(cv) || !length(cv)) stop("Appendix B: study ", s, " has no coverage.")
+    # The lead clause (the standard errors that match the design), then the
+    # choices that fall short with their reasons, then the other designs
+    clauses <- c(list(st$lead), st$short, st$also)
+    # Every coverage below 90% is in a clause that gives its reason, or the
+    # lead's range: a low coverage the sentence does not explain stops the
+    # render
+    told <- Reduce(`|`, lapply(clauses, function(cl) mc_rows(x, st, cl)))
+    if (any(cv < 0.90 & !told))
+      stop("Appendix B: study ", s, " has coverage below 90% that no clause explains: ",
+           paste(unique(paste(x[[st$fit]], x[[st$term]])[cv < 0.90 & !told]), collapse = "; "), ".")
+    texts <- vapply(clauses, function(cl) mc_clause(x, st, cl), "")
+    paste0(head, " ", mc_reps_text(s, unlist(st$summary)), ", the module and the R reference agreed on ",
+           if (sum(rows[, "disagree"]) == 0) "all " else "", count(sum(rows[, "compared"])), " indicators. ",
+           paste(texts, collapse = "; "), ".")
+  } else if (st$kind == "size_power") {
+    reps <- unique(x$reps)
+    if (length(reps) != 1) stop("Appendix B: study ", s, " has different numbers of replications.")
+    r <- as.numeric(x$rate_pkg)
+    # The tests' sizes: the rows judged against the binomial band (in_band);
+    # the area under the ROC curve is an interval's coverage
+    null <- r[x$hypothesis == "null" & !is.na(x$in_band)]; alt <- r[x$hypothesis == "alt"]
+    auc <- r[x$test == "auc"]
+    paste0(head, " In ", count(reps), " replications of each design, the module and the R reference agreed on ",
+           if (sum(rows[, "disagree"]) == 0) "all " else "", count(sum(rows[, "compared"])),
+           " indicators; at the 5% level the tests rejected a true null hypothesis in ", pct(min(null)), " to ", pct(max(null)),
+           " of replications, and, when an alternative was true, rejected it in ", pct(min(alt)), " to ", pct(max(alt)),
+           if (length(auc)) paste0("; the interval of the area under the ROC curve covered its population value in ", pct(auc), " of replications") else "", ".")
+  } else if (st$kind == "guard") {
+    g <- x[x$guard == st$guard, , drop = FALSE]
+    zeros <- as.numeric(sub("^n0<", "", st$guard))
+    judged <- as.numeric(g$size[g$decisive == "TRUE" | g$decisive == TRUE])
+    clus <- as.numeric(g$size[g$series == "clustering"])
+    paste0(head, " Each of its ", count(length(unique(g$k))), " designs drew ", count(unique(g$reps)),
+           " samples; with the guard of ", count(zeros), " zeros, the score test's size at the 5% level lay between ",
+           pct(min(judged), 2), " and ", pct(max(judged), 2), " in the designs on which it was judged, and reached ",
+           pct(max(clus), 2), " on clustered data, which the test does not allow for and the rule left unjudged.")
+  } else stop("Appendix B: study ", s, " has an unknown kind.")
+}
+# Every study with indicator files is listed, and no other
+listed <- vapply(studies, function(st) st$script, "")
+if (!setequal(listed, ind_scripts)) stop("mc_studies.yaml lists ", paste(sort(listed), collapse = ", "),
+                                          "; the indicator files are of ", paste(sort(ind_scripts), collapse = ", "), ".")
+cat(vapply(studies, mc_sentence, ""), sep = "\n")
+cat("\n")
+```
+
+## Across versions {#sec-checking-versions}
+
+Each version from 1.1.0 on that added options, 1.1.0, 1.2.0 and 1.4.0 to every analysis and 1.3.0 to three, promised that, with the new options off, every existing result stays the same, apart from the exceptions its NEWS entry states. Each release proved it: the design matrices and estimates of the earlier version compared element by element with the new one, the earlier version's calls run with the new package and with the earlier one, every table compared, and, where a stated exception changed an output, every changed output listed before the code was written.
+
+## The test suite and the click-through suite {#sec-checking-suites}
+
+**The test suite** (testthat) holds `r length(tests)` test files with `r count(n_test_that)` `test_that()` blocks in their source, and some blocks run once for each of many cases, so a run counts more tests than blocks. It checks the module against every reference above, runs every analysis on the edge cases, calls the analyses from R as jamovi does, runs the call syntax mode writes in a fresh R session and compares every table, and checks the hashes of the reference files and of the bundled data.
+
+**The click-through suite** drives jamovi itself, in jamovi 2.7.41 and 28.14, through `r count(n_items)` items in `r length(items)` item files (`uitest/clickthrough_*.yaml`), one per analysis. Each item sets options in the panel as a user does and checks the tables, the footnotes, the Notices and the plots against values computed from the estimators or the references, never typed into the item. Among them, files saved under earlier versions of the module are reopened, to check that they open with their options and results.
+
+**A fresh-clone gate** precedes every release: a separate session, given only the repository, clones it fresh at the release commit, reruns the test suite and the validation scripts the release names, builds and installs the module in both jamovi series, runs the click-through suite in each, and compares every output with the committed one.
+
+## Where the evidence lives {#sec-checking-where}
+
+Each release's full tree, with the validation scripts, the reference values and their hashes, the comparison and Monte Carlo outputs, the test suite, the click-through suite and the specification of each analysis, is in the validation repository at the release's tag: for this edition, <`r val_url`>. Each analysis's specification records its decisions, its decision rule and its full results, and a pipeline can be rerun from its "Rerunning the pipeline" instructions into a scratch folder, so that nothing committed is touched.
+
+```{r}
+#| label: checking-check
+# The counts are read from the files; the statements about them hold
+stopifnot(n_ref > 0, n_ref_r > 0, n_ref_2 > 0, all(file.exists(file.path(vdir, "reference", ref_files))),
+          length(cmp) > 0, sum(cmp_tab[, "failed"]) == 0, sum(cmp_tab[, "judged"]) > 0,
+          length(ind) > 0, sum(ind_tab[, "disagree"]) == 0, length(tests) > 0, n_items > 0, length(items) == 11)
+```

@@ -2,7 +2,7 @@
 #
 # Test 8 (COUNT_SPEC.md, Section 5; D6): the "R equivalent" block
 # (CONVENTIONS 6.4), base R only, reproduces the count analyses' tables. The
-# code is read from README.md, "Count regression in base R", between its
+# code is read from R_EQUIVALENTS.md, "Count regression in base R", between its
 # markers, exactly as a student would copy it; only its three settings (the
 # model, the standard errors, the weights) are set for each case. It is run
 # on the bundled data for both models and the five SE and weight cases, and
@@ -12,7 +12,7 @@
 # (expect_parity(), CONVENTIONS 7).
 
 count_block <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-count:begin -->")

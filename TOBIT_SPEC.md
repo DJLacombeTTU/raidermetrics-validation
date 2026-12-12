@@ -96,6 +96,8 @@ Each row gives T0's recommendation and its evidence, kept as written. TD1 to TD7
 | TD11 | **Weights** | Probability weights only, in the analysis's own Weights box (CONVENTIONS 4). Model-based SEs rejected under weights; frequency weights not offered | `tobit [pw]` uses robust SEs by default and labels the objective "log pseudolikelihood" [beh: t_two_pw]. Negative weights stop with "negative weights encountered", r(402) [beh: ed_negw]. Frequency weights reproduce the replicated data's $\ell$ exactly [cmp: ed_fw] |
 | TD12 | **A row exactly at a censoring limit** | Censored, as Stata and AER count it | `tobit` treats $y \le$ `ll()` as left-censored and $y \ge$ `ul()` as right-censored (`tobit.sthlp`); `AER::tobit` uses `y <= left` and `y >= right` (its source) |
 
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W18.
+
 ### Conventions and exceptions
 
 These analyses follow `CONVENTIONS.md`: inference and convergence 3, data handling 4, messages 5, bridges 6, validation 7 and shared building blocks 8. Exceptions and additions, settled with TD1 to TD12 (2026-11-08):
@@ -188,6 +190,8 @@ Each row gives I0's recommendation, its alternative and its evidence (keys as Se
 | I1-D10 | **The validation data** | Script 62 writes **two validation-only files**, drawn in R so that Stata and R read the same values (as I0 did): `validation/data/sim_interval.{csv,dta}`, with a mixed outcome (`mix_lo`, `mix_hi`) and a current-status outcome (`cs_lo`, `cs_hi`); and `validation/data/sim_interval_edge.{csv,dta}`, the edge cases with a `case` column. No bundled file changes. **Alternative:** the edge data drawn in Stata, as script 57 drew Tobit's | One generator for every value avoids the Stata-to-R copy checks script 57 needed. It is I0's approach, already shown to work |
 | I1-D11 | **The marginal-effects limits in the reference grid** | Bands: (0, 15), (0, ·) and (·, 15). Mixed and current-status data: (0, 15). **Alternative:** limits from each data set's quantiles | 0 and 15 are the plan's limits on the bands, the natural teaching limits. One-sided limits test the infinite-limit branches |
 | I1-D12 | **The Data Library entry** | Its description starts "Simulated data for Tobit and interval regression" (now "for Tobit regression"); the rest is unchanged, since it already describes `contrib_lo` and `contrib_hi`. **Alternative:** unchanged | So a student looking for interval-regression data finds it |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W18.
 
 ### Settled at the I1 approval (the owner, 2026-11-09)
 
@@ -651,10 +655,14 @@ Each number box is labeled "Lower value" or "Upper value" (T4: two boxes labeled
    - **Footnotes:**
      - "{The average over the rows | The value at the means of the covariates and the proportions of each factor level} of each covariate's derivative and each factor level's change from the reference level, with delta-method standard errors and z tests.";
      - the statistic's own: latent mean, "E({dep}*) = xb, so these equal the coefficients."; observed mean, "E({dep}), with censored values counted at their limits."; mean between the limits, "E({dep} | {cond}), the mean among the uncensored."; probability, "Pr({cond}), the chance of being uncensored.";
+
+       *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W10.
      - the SE footnote (below).
 6. **Comparison of Marginal Effects** (shown when two or more statistics are ticked): Term | one column per ticked statistic, headed by the statistic's short name (Latent mean, E(y), E(y | a < y < b), Pr(a < y < b)), effects only.
    - **Footnote (why they differ):** "One coefficient, several effects: each column answers a different question about the same model. The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies between the limits, and each is in its own units. The standard errors and tests are in each statistic's table."
 7. **Notices** (Section "Rejections and Notices"), through the Notice helper.
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W11.
 
 **Truncated Regression:** the same, except:
 
@@ -664,6 +672,8 @@ Each number box is labeled "Lower value" or "Upper value" (T4: two boxes labeled
 5. **Marginal effects:** three statistics, each with its table. Titles: "Marginal Effects on the Latent Mean, E({dep}*)", "Marginal Effects on the Mean in the Truncated Population, E({dep} | {cond})", "Marginal Effects on the Probability of Being in the Sample, Pr({cond*})", {cond*} written with {dep}*.
    - The statistics' footnotes: the latent mean's as Tobit's; "E({dep} | {cond}), the mean among units like those sampled."; "Pr({cond*}), the chance that a unit is in the sample."
 6. **Comparison of Marginal Effects:** as Tobit's, with columns Latent mean, E(y | a < y < b) and Pr(a < y* < b), and the footnote's middle sentence "The latent mean moves one for one with the coefficient; the other effects respond less, because the sample holds only part of the distribution, and each is in its own units."
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W11.
 - **Model Fit:** the LR test against the truncated model with the intercept only (T1-D10). When that model has no maximum (Section 1, "Existence": possible even when the full model has one), the χ², df and p cells are blank: "The model with the intercept only has no maximum here, so the likelihood-ratio test cannot be computed." (CONVENTIONS 3). **Added after the T3 approval:** when that model's maximum exists but lies so near $\sigma \to \infty$ that its fit does not converge (`ll0_not_converged`; T3's verification), the cells are blank too: "The model with the intercept only could not be fitted precisely enough (its maximum lies very close to σ → ∞), so the likelihood-ratio test cannot be computed."
 
 **SE footnotes** (Coefficients, Scale, Marginal Effects). With weights each ends "Estimates are weighted by {w} (probability weights)."
@@ -718,6 +728,8 @@ The wording follows CONVENTIONS 5. The estimator returns codes and data; the lay
 | `weights_se_not_allowed` | Rejection | "Probability weights require Robust or Clustered standard errors." |
 | The coded outcome, the unused cluster variable, `few_clusters` | INFO, INFO, WARNING | fractional regression's wording |
 | Shared (`R/layer_common.R`) | | as the count analyses: `rows_dropped`, the weights Notices, `collinear_omitted`, `levels_absent`, `factor_single_level`, the data-level-weights pointer; `cov_not_numeric`, `non_finite`, `no_rows`, `weights_not_numeric`, `too_few_observations`, `cluster_missing`, `too_few_clusters`, `variable_not_found`, `variable_repeated` |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W18, W19.
 
 **The order of the checks** (T3 fixes it in code):
 1. the options: `limits_none`, `limits_order`, `weights_se_not_allowed`;
@@ -869,6 +881,8 @@ Interval Regression
      - the averaging sentence, as Tobit's;
      - the statistic's own:
        - latent mean: "E(y*) = xb, so these equal the coefficients.";
+
+         *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W10.
        - observed mean: "E(y), where y is y* censored at the limits set under Marginal Effects: below {L} counted as {L}{, above {U} as {U}}.";
        - mean between the limits: "E(y | {cond}), the mean of y* within the limits set under Marginal Effects.";
        - probability: "Pr({cond}), the chance that y* lies within the limits set under Marginal Effects.";
@@ -876,6 +890,8 @@ Interval Regression
      - the SE footnote.
 6. **Comparison of Marginal Effects:** as Tobit's. The footnote's middle sentence reads: "The latent mean moves one for one with the coefficient; the other effects respond less, because only part of the distribution lies within the limits you set, and each is in its own units."
 7. **Notices,** through the Notice helper.
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W11.
 
 **SE footnotes:** as Tobit's table, with "the normal model with a constant variance" unchanged.
 
@@ -931,6 +947,8 @@ The wording follows CONVENTIONS 5 and never names other software. The estimator 
 | `me_limits_order` | WARNING (I1-D3) | "Under Marginal Effects, the lower limit ({L}) must be below the upper limit ({U}), so the effects on E(y), E(y \| a < y < b) and Pr(a < y < b) are not shown." ({L}, {U}: `meLower`, `meUpper`) |
 | The coded outcome (for each bound), the unused cluster variable, `few_clusters`, `reference_changed` | INFO, INFO, WARNING, INFO | as Tobit's |
 | Shared (`R/layer_common.R`) | | as Tobit's: `rows_dropped` (its count includes the rows with both bounds missing; I1-D9), the weights Notices, `collinear_omitted`, `levels_absent`, `factor_single_level`, the data-level-weights pointer; `cov_not_numeric`, `non_finite`, `no_rows`, `weights_not_numeric`, `too_few_observations`, `cluster_missing`, `too_few_clusters`, `variable_not_found`, `variable_repeated` |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W18, W19.
 
 **The order of the checks:**
 1. the options: `weights_se_not_allowed`;

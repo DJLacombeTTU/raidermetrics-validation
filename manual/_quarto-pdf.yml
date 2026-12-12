@@ -1,0 +1,12 @@
+# _quarto-pdf.yml: the PDF, in the single-document form (MD-3, settled by
+# D1's probe): every chapter of _quarto.yml's book, in order, included into
+# one Typst document, _pdf.qmd, which render.ps1 writes from the book's
+# chapter list before each PDF render (it is git-ignored). Quarto's Typst
+# book (the orange-book extension) did not pass PDF/UA-1 once a chapter had
+# sections (MANUAL_SPEC.md, the D1 result); this form passes, and it keeps
+# the web book's design. The formats' options are _quarto.yml's.
+project:
+  type: default
+  render:
+    - _pdf.qmd
+  output-dir: _pdf

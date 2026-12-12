@@ -1,0 +1,243 @@
+# Syntax mode and running the analyses in R {#sec-syntax-r}
+
+```{r}
+#| label: setup-syntax
+source("R/setup.R")
+source("examples/syntax.R")
+rel <- paste0("release-", rm_edition)
+csv <- syntax_run(csv_code)
+res <- csv$env$res
+data <- csv$env$data
+co <- res$coefs$asDF
+mf <- res$modelFit$asDF
+fac <- syntax_run(factor_code)
+fml <- strsplit(formula_code, "\n")[[1]]
+fml1 <- eval(parse(text = fml[1])); fml2 <- eval(parse(text = fml[2]))
+show_terms <- function(x) paste(vapply(x, function(t) paste(t, collapse = ":"), ""), collapse = ", ")
+fit_env <- new.env(); fit_env$data <- data
+fitr <- syntax_run(fit_code, fit_env)
+# The call syntax mode writes for the same options, through the analysis's
+# own asSource(), with the same data
+sm <- rm_example("binreg", data, dep = "ybin_f", eventLevel = NULL, covs = c("x1", "x2"), factors = "f1")
+squash <- function(s) gsub("\\s+", "", paste(s, collapse = ""))
+r_ <- function(df, term) which(df$term == term)
+```
+
+Every analysis of the module is also an R function, and jamovi's syntax mode shows, above each analysis's results, the R call that produces them. This chapter explains how to see and copy that call, install the package, load the same data with the right factor levels, read the results as data frames, use the estimators behind the analyses, and where common R tools give different results from the module's by default.
+
+The examples use the bundled Simulated binary data and Binary Regression, `ybin_f` on `x1`, `x2` and `f1`, with every option at its default.
+
+## Syntax mode {#sec-syntax-mode}
+
+{{< include /fragments/syntax-mode-on.qmd >}}
+
+```{r}
+#| label: syntax-shot-menu
+#| results: asis
+rm_shot("syntax-menu")
+```
+
+{{< include /fragments/syntax-mode-copy.qmd >}}
+
+```{r}
+#| label: syntax-shot-call
+#| results: asis
+rm_shot("syntax-call")
+```
+
+## Installing the package {#sec-syntax-install}
+
+The package installs from its repository with the `remotes` package, which this book shows but does not run:
+
+```{r}
+#| label: syntax-install
+#| results: asis
+rm_code(c('install.packages("remotes")',
+          sprintf('remotes::install_github("DJLacombeTTU/raidermetrics@%s", upgrade = "never")', rel)))
+```
+
+The tag `` `r rel` `` installs the version this edition documents, and `upgrade = "never"` leaves the packages already in the R library as they are. The package needs R 4.1 or later and two packages besides R's own, `jmvcore`, jamovi's analysis library, and `R6`. The module was checked in R with jmvcore 2.7.35, the version jamovi 2.7.41 runs. Installing from R brings the current release of jmvcore, which is newer and has not been checked with this module. The results in jamovi are the reference.
+
+## Loading the data {#sec-syntax-data}
+
+The call analyzes a data frame named `data`, and syntax mode leaves out the step that loads it. Read the same data into `data`, and give every Nominal or Ordinal variable the factor levels jamovi shows, in jamovi's order. The order matters because the first level is the reference level of a factor, and of an outcome it decides the default event or base outcome. `factor()` alone sorts text levels alphabetically:
+
+```{r}
+#| label: syntax-code-factor
+#| results: asis
+rm_code(c(factor_code, paste("#>", fac$out)))
+```
+
+so `f1`'s reference level would be High income instead of Low income, and every level's coefficient would be a difference from High income. Give the levels explicitly, and an Ordinal variable `factor(..., ordered = TRUE)`.
+
+The bundled data sets are `.omv` files in jamovi's own format. A data set can be exported from jamovi as a CSV file, and the validation repository holds CSV copies of the bundled data. For a CSV file, with the Simulated binary data:
+
+```{r}
+#| label: syntax-code-csv
+#| results: asis
+rm_code(csv_code)
+```
+
+The call is the one syntax mode writes for Binary Regression with these variables and every other option at its default. It prints the tables jamovi shows, and the last line gives the Coefficients table as a data frame:
+
+```{r}
+#| label: syntax-tbl-csv
+#| results: asis
+rm_table(rm_coef_cells(co, stat = "z"), "Coefficients, from the call in R")
+```
+
+The Model Fit table gives N `r count(mf$n)` and a log likelihood of `r num(mf$ll, 3)`, and the coefficient of `x1` is `r num(co$est[r_(co, "x1")], 7)` with a standard error of `r num(co$se[r_(co, "x1")], 8)`, the values of Binary Regression's chapter.
+
+## Writing the calls {#sec-syntax-calls}
+
+Four points matter when a call is written or edited by hand:
+
+- **`vars()`** lists several variables, as in `covs = vars(x1, x2)`. It is not a function of its own: no package defines it, and the analysis functions read it as part of the call without evaluating it. So the calls run as syntax mode writes them, but `covs <- vars(x1, x2)` on a line of its own stops with an error that `vars` cannot be found. Variable names can also be given as text, `covs = c("x1", "x2")`. To pass a vector built beforehand, unquote it: after `covs <- c("x1", "x2")`, write `covs = !!covs`, since a plain `covs = covs` is read as a column named `covs`.
+- **`eventLevel = NULL`** asks for the default event in `binreg()`, and **`baseLevel = NULL`** for the default base outcome in `mnreg()`. Neither argument has a default, so a call without it stops with a message that the argument is missing. To choose a level, name it: `eventLevel = "No"`.
+- **`vary =`** names the predictors whose coefficients vary across thresholds in `ordreg()`, each also in `covs` or `factors`, and **`varyTerms =`** the products and squares that vary, as a formula.
+- **Terms are a formula.** A model with products, squares or transformations writes its terms as `modelTerms = ~ x1 + x2 + f1 + x1:x2 + I(x1^2)` and its transformations as a list. **Write every term out with `:`, and a square as `I(x^2)`**: jamovi's library reads the formula term by term and does not expand R's shorthand. With `~ x1 * x2`, the interaction is silently lost:
+
+```{r}
+#| label: syntax-code-formula
+#| results: asis
+rm_code(c(fml[1], paste("#> terms:", show_terms(fml1)), fml[2], paste("#> terms:", show_terms(fml2))))
+```
+
+The first gives the two main effects only, and the second the product and the square (a square is the pair of the same variable). The analysis gives no message when a term is lost, so check the Coefficients table's rows after writing a formula by hand. A model of main effects with every transformation at None writes neither argument.
+
+The Save options are not arguments of the R functions, since jamovi's compiler leaves options of that kind out, and @sec-saving-r shows how to get the saved values in R. A call copied after a click on **Open plotted values as data** has `mpOpen = TRUE` or `epOpen = TRUE`, and in R it gives the results with a Notice that the values open as data only in jamovi (@sec-plotted-r).
+
+## The results as data frames {#sec-syntax-results}
+
+The call returns the analysis's results, which print as jamovi's tables. Each table is also a data frame, through its `asDF` field: `res$coefs$asDF` above, `res$modelFit$asDF`, `res$ame$asDF` and so on, named as the analysis's results are. A table that is not shown, because its checkbox is off, has no rows. The columns are the table's, with short names (`est`, `se`, `z`, `p`, `lower`, `upper`), and the values are at full precision, not rounded as jamovi displays them.
+
+## The estimators {#sec-syntax-estimators}
+
+Behind each analysis is a plain R function, its estimator, which takes a data frame and the variables' names and returns numbers, without jamovi's tables: `ols_fit()`, `binreg_fit()`, `ordreg_fit()`, `mnreg_fit()`, `fracreg_fit()`, `countreg_fit()` (Poisson and Negative Binomial Regression), `limreg_fit()` (Tobit, Truncated and Interval Regression) and `panelreg_fit()`. Each returns a list, among whose elements are:
+
+```{r}
+#| label: syntax-code-fit
+#| results: asis
+rm_code(c(fit_code, paste("#>", fitr$out)))
+```
+
+- `coefs`, a data frame of the coefficients with their labels, estimates, standard errors, tests and intervals, and the reason a coefficient is omitted, if it is;
+- `fit`, the fit statistics; `vcov`, the coefficients' variance under the standard errors chosen;
+- `fitted` (and `residuals` in Linear and Panel Regression), except Panel Regression's Between and First-differences fits, which have neither, the values the Save section writes, and `positions`, the rows of the data they belong to, so that `d$pred[fit$positions] <- fit$fitted` puts each value in its row;
+- `notes`, the messages of the analysis as codes with their data, which @sec-messages explains. An estimator returns codes, not text. The analysis functions turn them into the messages jamovi shows, and a problem that stops the analysis stops the estimator with an error whose message is `raidermetrics:` and the code.
+
+The estimators take the model's own settings, the variables, the standard errors, the weights, the link and the limits, mostly under the analyses' names, but not every option, and not always in the same form: the terms are a list of character vectors, not a formula; the conditional effects are one argument, `cme`; `countreg_fit()` takes `model` for Poisson or Negative Binomial, and `limreg_fit()` takes `model`, `lower` and `upper` for the Tobit family. `args(raidermetrics::binreg_fit)` lists an estimator's arguments, and the head of its source file describes each. The analysis functions turn jamovi's options into these arguments and the estimators' numbers into jamovi's tables.
+
+## How common R tools compare {#sec-syntax-defaults}
+
+Common R tools give different standard errors and tests from the module's by default, and some give wrong results without a warning in particular cases. The tables below say what each tool's default gives and how to reproduce the module's result. Each entry was checked by running R 4.5.3 on the bundled or simulated data, and the validation repository records the checks. The book runs only the comparisons that need nothing beyond R itself, after the tables.
+
+```{r}
+#| label: syntax-tbl-defaults-se
+#| results: asis
+cols <- c("R tool, and its default", "What the default gives", "To match the module")
+tab <- function(rows, caption) {
+  df <- as.data.frame(matrix(rows, ncol = 3, byrow = TRUE), stringsAsFactors = FALSE)
+  names(df) <- cols
+  rm_table(df, caption, left = 3)
+}
+tab(c(
+  "sandwich::vcovHC(fit): HC3", "Linear Regression's Robust (HC3), not HC1", "type = \"HC1\" for Robust (HC1)",
+  "sandwich::vcovCL(fit, cluster = ~g) on lm(): CR1's multiplier", "Clustered (CR1)", "the default",
+  "lmtest::coeftest() and coefci() with a clustered variance: t on n - k degrees of freedom", "p-values too small and intervals too narrow with clusters", "df = G - 1",
+  "estimatr::lm_robust(): HC2, or CR2 with clusters", "neither HC1 nor HC3; CR2 differs from CR1", "se_type = \"HC1\", or, with clusters, the se_type that estimatr documents as CR1 with G - 1 degrees of freedom",
+  "fixest::feols(): classical, or CR1 with t on G - 1 when clustered", "the module's choices; its Wald test uses n - k degrees of freedom", "the defaults; the module's F uses G - 1",
+  "summary(lm()): classical inference", "the classical F, unchanged by a robust variance computed afterwards", "the module's F equals it with Classical only",
+  "vcov() of a probit glm(): the expected information", "standard errors slightly off the module's model-based ones", "the observed information, computed by hand",
+  "sandwich::vcovHC() on a glm(): HC3; no type gives n/(n - 1)", "robust standard errors off the module's", "type = \"HC0\" times n/(n - 1); for a probit, the observed-information bread by hand",
+  "vcov() and sandwich() of MASS::glm.nb(): the dispersion held fixed, the expected information", "model-based standard errors up to about 2% off, robust and clustered ones up to about 4%", "the observed information and scores of the coefficients and ln(alpha) together",
+  "survreg(..., robust = TRUE) or cluster =: no multiplier", "robust standard errors without n/(n - 1), clustered without G/(G - 1)", "multiply the variance by n/(n - 1) or G/(G - 1)",
+  "survreg() robust variance on interval data: dfbeta residuals", "wrong variances for rows with both bounds, far off with clusters", "the sandwich from each row's score, by hand",
+  "sandwich on pscl::zeroinfl() negative binomial fits: the dispersion's row left out", "robust and clustered standard errors far off", "the scores of both equations and ln(alpha) together"),
+  "Standard errors")
+tab(c(
+  "glm(..., weights = w): frequency weights", "the right estimates, a warning about non-integer successes, and standard errors that treat w as counts", "vcovHC(fit, type = \"HC0\") * n / (n - 1), or vcovCL(), on the weighted fit",
+  "AIC() of a weighted glm(): each row as round(w) trials", "a number with no warning", "none: the module hides information criteria under weights",
+  "sandwich() of a weighted nnet::multinom() fit made without model = TRUE", "silently unweighted scores, robust standard errors far off", "multinom(..., model = TRUE)",
+  "sandwich::vcovHC() on a weighted plm() fit", "an error", "lm() with weights and sandwich::vcovCL()"),
+  "Probability weights")
+tab(c(
+  "factor() on text: alphabetical levels", "another reference level", "factor(x, levels = jamovi's order)",
+  "glm(family = binomial) with a three-level factor outcome", "the first level against all the others, with no warning", "the module refuses; use Ordered or Multinomial Regression",
+  "VGAM::vglm(..., multinomial): the last level as the base", "coefficients against the last outcome", "multinomial(refLevel = 1)",
+  "MASS::polr() and ordinal::clm() with a numeric outcome", "an error", "factor() of the outcome",
+  "ordinal::clm(..., nominal = ~ x2)", "the varying coefficients with the opposite sign", "negate them",
+  "plm(model = \"random\"): its own variance components", "other components than the module's on unbalanced panels", "random.models = c(\"within\", \"between\")",
+  "plm(model = \"fd\")", "differences across gaps in a unit's times", "differences from the row one time step earlier, by hand"),
+  "Outcomes, factors and models")
+tab(c(
+  "marginaleffects::avg_slopes(fit): forward differences for the Jacobian", "standard errors off in the fifth or sixth digit", "numderiv = \"richardson\"",
+  "marginaleffects::datagrid(): factors at their most frequent level", "not the marginal effects at the means", "the means row by hand, each factor level at its share",
+  "marginaleffects::avg_slopes() on a clm() fit with nominal =", "the varying predictor silently left out", "the margins by hand",
+  "marginaleffects::avg_predictions(fit, by = \"f1\")", "averages within each observed level, another quantity", "variables = \"f1\", which sets every row to each level",
+  "jmvcore::decomposeFormula(~ x1*x2)", "x1 + x2: the interaction lost", "~ x1 + x2 + x1:x2"),
+  "Margins and terms")
+tab(c(
+  "lmtest::bptest(fit): on the regressors", "Breusch–Pagan with Predictors", "bptest(fit, ~ fitted(fit)) for the default, Fitted values",
+  "lmtest::resettest(fit): powers 2 and 3", "another F", "power = 2:4",
+  "shapiro.test(): 3 to 5,000 rows", "an error above 5,000 rows", "the module computes Shapiro–Wilk from 3 rows up",
+  "qqnorm(): positions (i - 1/2)/n for n > 10, on the standard normal", "the same shape on another horizontal scale", "mean(e) + sd(e) * qnorm(i / (n + 1)) against sort(e)",
+  "brant::brant() on MASS::polr()", "the overall statistic off in the fourth digit", "Brant's formula with the binary logits fitted to convergence",
+  "plm::phtest(fe, re)", "the statistic's absolute value when the difference of the variances is not positive definite", "the generalized inverse, by hand",
+  "plm::plmtest(type = \"bp\")", "a two-sided p-value", "half the chi-squared(1) tail",
+  "plm::pwfdtest()", "a test of the first-difference model's own assumption, another null", "the regressions in first differences by hand"),
+  "Diagnostics and tests")
+```
+
+**Run at build.** The comparisons that need only R itself, on the bundled data:
+
+```{r}
+#| label: syntax-defaults-run
+d_o <- bundled("sim_ols")
+f_cl <- raidermetrics::ols(data = d_o, dep = "y", covs = c("x1", "x2"), factors = "f1", seType = "classical", normTests = TRUE)
+f_h1 <- raidermetrics::ols(data = d_o, dep = "y", covs = c("x1", "x2"), factors = "f1")
+lm_f <- summary(stats::lm(y ~ x1 + x2 + f1, data = d_o))$fstatistic[["value"]]
+sw <- stats::shapiro.test(stats::residuals(stats::lm(y ~ x1 + x2 + f1, data = d_o)))
+sw_mod <- f_cl$normTable$asDF$w[2]
+d_b <- bundled("sim_binary"); d_b$y01 <- as.numeric(d_b$ybin_f == "Yes")
+pr_mod <- raidermetrics::binreg(data = d_b, dep = "ybin_f", eventLevel = NULL, covs = c("x1", "x2"), factors = "f1",
+                                link = "probit")$coefs$asDF$se
+pr_glm <- sqrt(diag(stats::vcov(stats::glm(y01 ~ x1 + x2 + f1, family = stats::binomial("probit"), data = d_b,
+                                            control = stats::glm.control(epsilon = 1e-14, maxit = 100)))))
+w_warn <- character()
+w_glm <- withCallingHandlers(
+  stats::glm(y01 ~ x1 + x2 + f1, family = stats::binomial(), weights = w, data = d_b),
+  warning = function(w) { w_warn <<- c(w_warn, conditionMessage(w)); invokeRestart("muffleWarning") })
+w_mod <- raidermetrics::binreg(data = d_b, dep = "ybin_f", eventLevel = NULL, covs = c("x1", "x2"), factors = "f1",
+                               seType = "robust", weights = "w")$coefs$asDF
+w_ratio <- sqrt(diag(stats::vcov(w_glm))) / w_mod$se
+```
+
+- `summary(lm())` reports $F =$ `r jmv(lm_f, digits = 2)`, the module's $F$ with Classical standard errors, `r jmv(f_cl$modelFit$asDF$f, digits = 2)`, and not its $F$ with the default HC1, `r jmv(f_h1$modelFit$asDF$f, digits = 2)`.
+- `shapiro.test()` of the same model's residuals gives $W =$ `r num(sw$statistic[[1]], 5)`, the module's Shapiro–Wilk $W$, `r num(sw_mod, 5)`.
+- `vcov()` of the probit fitted by `glm()` uses the expected information, and its standard errors are `r num(min(pr_glm / pr_mod), 4)` to `r num(max(pr_glm / pr_mod), 4)` times the module's model-based ones, which use the observed information.
+- `glm()` with `weights = w` warns "`r w_warn[1]`", and its standard errors, which treat the weights as counts of identical rows, are `r num(min(w_ratio), 3)` to `r num(max(w_ratio), 3)` times the module's weighted robust ones, while its estimates equal the module's.
+
+```{r}
+#| label: syntax-check
+# The CSV example (the package README's up to 1.4.1) against the independent R implementation's committed
+# reference for this model (r_binreg_logit_oim), the call against the one
+# syntax mode writes, and the claims of the comparisons
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+ref <- rm_reference("r_binreg_logit_oim.rds"); ref <- ref[ref$case == "main", ]
+rv <- function(block, quantity, terms = NULL) {
+  r <- ref[ref$block == block & ref$quantity == quantity, ]
+  if (is.null(terms)) r$value else r$value[match(key[terms], r$term)]
+}
+call_part <- sub("res\\$coefs\\$asDF$", "", sub("^.*res <- raidermetrics::binreg\\(", "raidermetrics::binreg(", csv_code))
+stopifnot(
+  rm_same(co$est, rv("coef", "b", co$term)), rm_same(co$se, rv("coef", "se", co$term)), rm_same(mf$ll, rv("fit", "ll")),
+  mf$n == nrow(data), grepl(squash(call_part), squash(sm$source), fixed = TRUE),
+  identical(fac$out, utils::capture.output(print(c("High income", "Low income", "Middle income")))),
+  identical(show_terms(fml1), "x1, x2"), identical(show_terms(fml2), "x1, x2, x1:x2, x1:x1"),
+  length(fitr$env$fit$positions) == nrow(data), all(fitr$env$fit$positions == seq_len(nrow(data))),
+  rm_same(lm_f, f_cl$modelFit$asDF$f), abs(f_h1$modelFit$asDF$f - lm_f) > 1,
+  rm_same(sw$statistic[[1]], sw_mod), all(abs(pr_glm / pr_mod - 1) < 0.02), any(abs(pr_glm / pr_mod - 1) > 1e-4),
+  length(w_warn) >= 1, grepl("non-integer", w_warn[1]), rm_same(stats::coef(w_glm), w_mod$est, tol = 1e-5), all(w_ratio < 0.8)
+)
+```

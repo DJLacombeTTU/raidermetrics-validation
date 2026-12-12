@@ -1,0 +1,17 @@
+# _quarto-quickpdf.yml: the Quick Start Guide's PDF (MD-23; D5d), in the
+# manual's single-document form (_quarto-pdf.yml): every chapter of
+# _quarto-quick.yml's list, in order, included into one Typst document,
+# _quick-pdf.qmd, which render.ps1 writes before each render (it is
+# git-ignored). The formats' options are _quarto.yml's, so the PDF is tagged
+# and checked against PDF/UA-1 by veraPDF as the manual's is. The filter
+# list joins _quarto.yml's typst filters.
+project:
+  type: default
+  render:
+    - _quick-pdf.qmd
+  output-dir: _quickpdf
+
+format:
+  typst:
+    filters:
+      - filters/manual-links.lua

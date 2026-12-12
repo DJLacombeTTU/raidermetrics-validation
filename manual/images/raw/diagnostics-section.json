@@ -1,0 +1,35 @@
+{
+ "id": "diagnostics-section",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:30:24Z",
+ "boxes": {
+  "section:Diagnostics": {
+   "x": 30.8,
+   "y": 509.4,
+   "width": 538,
+   "height": 26
+  },
+  "table:hlTest": {
+   "x": 636.4,
+   "y": 179.2,
+   "width": 256,
+   "height": 140.4
+  },
+  "table:linkTest": {
+   "x": 636.4,
+   "y": 343.4,
+   "width": 367.7,
+   "height": 180.4
+  }
+ }
+}

@@ -315,7 +315,7 @@ items:
           - {note: unitMeans, equals: "The unit means of the time-varying covariates, over each unit's rows in the sample. With them the coefficients in Coefficients equal fixed effects' estimates; the means' coefficients measure how the unit effect moves with the covariates."}
           - {note: unitMeans, equals: "The correction does not protect the coefficients of time-invariant covariates: if they are correlated with the unit effect, their estimates remain biased."}
           - {note: unitMeans, equals: "educ_yrs, region: Midwest, region: South, region: West do not vary within units, so they have no mean term."}
-          - {note: modelFit, equals: "Wald χ² test of the covariates' slopes, the unit means excluded (they have the Mundlak test)."}
+          - {note: modelFit, equals: "Wald χ² test of the slopes, the unit means excluded (they have the Mundlak test)."}
           - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: cre$tests$mundlak$stat}
           - {number: {table: specTests, row: "Mundlak test (robust Hausman)", col: Statistic}, source: 'stp("b", "cre_cluster", "chi2_mundlak")'}
           - {note: specTests, equals: "The fully robust Hausman test and the Mundlak test are the same test."}
@@ -376,7 +376,7 @@ items:
     title: Probability weights under fixed effects
     steps:
       - name: hh_weight
-        do: [*model, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {no_error: true}
           - numbers: {table: coefs, fit: fe_w, from: coefs, rows: [Intercept, income_k, debt_ratio, "employment: Full-time"], cols: {Estimate: estimate, SE: se}}
@@ -399,7 +399,7 @@ items:
     title: Weights with Model-based selected first
     steps:
       - name: model-based, then the weights
-        do: [*model, {radio: {seType: model}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {radio: {seType: model}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {error: "Probability weights require cluster-robust standard errors."}
           - {radio_disabled: {seType: model}}
@@ -408,7 +408,7 @@ items:
     title: Weights under pooled OLS and first differences, one-way and two-way
     steps:
       - name: pooled
-        do: [*model, {select: {Estimator: Pooled OLS}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {select: {Estimator: Pooled OLS}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - numbers: {table: coefs, fit: pool_w, from: coefs, rows: [Intercept, income_k, educ_yrs], cols: {Estimate: estimate, SE: se}}
           - {number: {table: modelFit, col: "R²"}, source: pool_w$fit$r2}
@@ -432,12 +432,12 @@ items:
     title: Weights under random effects, random effects with the correction, and between
     steps:
       - name: random effects
-        do: [*model, {select: {Estimator: Random effects (GLS)}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {select: {Estimator: Random effects (GLS)}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {error: "Random effects has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."}
           - {disabled: Mundlak correction (correlated random effects)}
       - name: the weights off, the correction on, the weights again
-        do: [{unassign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}, {checkbox: {Mundlak correction (correlated random effects): true}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [{unassign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}, {checkbox: {Mundlak correction (correlated random effects): true}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {error: "Random effects has no weighted form here. Probability weights are accepted by Pooled OLS, Fixed effects and First differences."}
       - name: between
@@ -449,7 +449,7 @@ items:
     title: Weights with the Hausman test ticked
     steps:
       - name: Hausman, then the weights
-        do: [*model, {radio: {seType: model}}, {checkbox: {Hausman test (fixed vs random effects): true}}, {radio: {seType: cluster}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {radio: {seType: model}}, {checkbox: {Hausman test (fixed vs random effects): true}}, {radio: {seType: cluster}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {no_error: true}
           - {notice: "The Hausman test needs random effects, which has no weighted form here, so it is not shown with probability weights.", type: info}
@@ -461,7 +461,7 @@ items:
     title: Weights not constant within a household
     steps:
       - name: row 1's weight changed
-        do: [*model, {set_cells: {column: hh_weight, rows: [1, 1], value: 9}}, {assign: {"Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}}]
+        do: [*model, {set_cells: {column: hh_weight, rows: [1, 1], value: 9}}, {assign: {"Probability Weights (Pooled, FE or FD only)": [hh_weight]}}]
         check:
           - {error: from_source, text_source: 'msg(run(edit(pb, "hh_weight", 1, 9), weights = "hh_weight"))'}
 
@@ -898,7 +898,7 @@ items:
         do:
           - open_library: Simulated household panel
           - analysis: Panel Regression
-          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio], "Probability Weights (Pooled OLS, Fixed effects and First differences only)": [hh_weight]}
+          - assign: {Dependent Variable: [savings_pct], Unit: [household], Time: [year], Covariates: [income_k, debt_ratio], "Probability Weights (Pooled, FE or FD only)": [hh_weight]}
           - checkbox: {Wooldridge test for serial correlation: true}
         check:
           - {text: {table: specTests, row: "Wooldridge test: no serial correlation", col: Statistic}, equals: ""}
@@ -1029,3 +1029,18 @@ items:
         do: [{close_data: true}]
         check:
           - title_contains: Simulated household panel
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

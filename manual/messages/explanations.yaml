@@ -1,0 +1,2469 @@
+# explanations.yaml: the hand-written explanation of each message code, for
+# the manual's messages catalog (MANUAL_SPEC.md, MD-19). Keys are "<kind> <code>",
+# kind one of rejection, note or layer, as manual/messages/catalog.json gives them.
+# generate_catalog.R adds an empty entry for each new code and never changes an
+# explanation; the build fails on an empty explanation or an orphaned key.
+# A layer code's entry also says whether it stops the analysis: stops: yes or no.
+# An entry may also hold fix, a one-line fix, which the Quick Start Guide prints
+# under "When something goes wrong" (R/guide.R; MD-23).
+rejection bad_argument:
+  explanation: 'Raised when an estimator function, such as ols_fit() or binreg_fit()
+    (@sec-syntax-estimators), is called from R with an argument of the wrong kind
+    or value, such as a confidence level that is not between 0 and 100, or a type
+    of standard errors the estimator does not have. The analysis functions, such as
+    ols(), check their arguments first and stop with jmvcore''s own message instead,
+    for example "ciWidth must be between 50 and 99.9 (is 40)". jamovi''s options panel
+    does not produce it: a term with more than two variables, which the Model Builder
+    can make, stops with its own message (term_too_many), values typed in Moderator
+    values for a factor moderator are ignored with a Notice (moderator_values_ignored),
+    and a factor given a power of 2 stops with its own message (factor_square).'
+  shown:
+    - text: 'raidermetrics: bad_argument'
+      from: R/conditions.R:12, the condition's message as R prints it
+rejection base_level_not_found:
+  explanation: 'Raised only when Multinomial Regression''s estimator, mnreg_fit(),
+    is called from R with a base outcome that is not among the outcome''s categories
+    in the rows used: either not a category at all, or a category with no rows among
+    the rows used, for example because every row of that category has a missing predictor.
+    Neither jamovi nor the analysis function mnreg() stops there: each uses the default
+    base outcome, the first category, and says so in a Notice. The coefficients are
+    then contrasts with that category. To use another base outcome, choose one that
+    has rows among the rows used, or restore the rows the category lost.'
+  shown:
+    - text: 'raidermetrics: base_level_not_found'
+      from: R/conditions.R:12, the condition's message as R prints it; jamovi and
+        mnreg() show instead the Notice of R/mnreg.b.R:219
+rejection be_too_few_units:
+  explanation: Between estimation is a regression on the unit means, one row per unit,
+    so it needs more units than terms in that regression. Here the units are too few
+    for the terms. More units, or fewer terms, are needed.
+  shown:
+    - wording: 1
+      slots:
+        - 'n'
+        - K
+rejection bounds_not_numeric:
+  explanation: A bound variable holds text or categories rather than numbers. jamovi's
+    bound boxes accept only numeric variables, so this usually comes from a call in
+    R. Each bound must be a number, or missing for no bound on that side.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection bounds_one_side:
+  explanation: Every row's interval is open on the same side, below or above, so the
+    data never say how low, or how high, the outcome can be, and the intercept would
+    go to minus or plus infinity. The likelihood has no maximum. Interval Regression
+    needs some rows with a bound on that side. Check that the bounds are in the right
+    boxes and that a missing bound is meant as an open side.
+  shown:
+    - wording: 1
+rejection bounds_order:
+  explanation: In some rows the lower bound is above the upper bound, so no value
+    could lie between them. This usually means that the two variables are in the wrong
+    boxes, or that some rows were entered the wrong way round. The message gives the
+    number of such rows and the first of them, with its two values. Check the boxes,
+    then the rows named.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the lower bound
+        - the upper bound
+        - r
+        - the lower bound
+        - a
+        - the upper bound
+        - b
+rejection brackets_mismatch:
+  explanation: The bracket code has a number of values different from the number of
+    brackets that the cut points and the two open-end options give. Each value of
+    the code must be one bracket, so either the cut points or the open ends are wrong,
+    or the code has values that are not brackets, such as "don't know" or "refused",
+    which must be set as missing values in the data. The message gives the code's
+    values and the number of brackets.
+  shown:
+    - wording: 1
+      slots:
+        - the code
+        - k
+        - its values
+        - m
+rejection cluster_missing:
+  explanation: Clustered standard errors are selected, but no cluster variable is
+    given. Put the variable that identifies the clusters in the Cluster Variable box,
+    or choose another type of standard errors.
+  shown:
+    - wording: 1.0
+  fix: Put the variable that identifies the clusters in Cluster Variable, or choose
+    another type of standard errors.
+rejection cme_value_unreadable:
+  explanation: 'Moderator values, under Marginal Effects, holds something that is
+    not a number, such as a word or a misplaced character. Type numbers separated
+    by commas or spaces, or empty the box to use the defaults: the moderator''s mean
+    and one standard deviation either side, both values of a moderator with only two,
+    or each level of a factor. With a factor as the Moderator the box is not read:
+    the factor''s levels are always used, and whatever is typed there is ignored,
+    with a Notice.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the value typed
+rejection cov_not_numeric:
+  explanation: A covariate holds text rather than numbers. jamovi's Covariates box
+    accepts only numeric variables, so this usually comes from a call in R. A categorical
+    variable belongs in Factors.
+  shown:
+    - wording: 1.0
+      slots:
+        - the covariate's name
+rejection cuts_not_increasing:
+  explanation: The cut points are not in increasing order, so they cannot be the boundaries
+    of brackets from the lowest to the highest. Type them from the smallest to the
+    largest. The message repeats the cut points as read.
+  shown:
+    - wording: 1
+      slots:
+        - the cut points
+rejection cuts_not_numeric:
+  explanation: Cut points, under Brackets, holds something that is not a number. Type
+    the cut points as numbers separated by commas, such as 0, 3, 6, 10, 15. The message
+    quotes the text that could not be read.
+  shown:
+    - wording: 1
+      slots:
+        - the text
+rejection cuts_too_few:
+  explanation: Fewer than two cut points are given, so they cannot make a closed bracket.
+    Type at least two cut points under Brackets, and tick the options for an open
+    lowest or highest bracket as the data need.
+rejection dep_all_zero:
+  explanation: The outcome is 0 in every row used, so there is no variation to model
+    and no coefficient can be estimated. Check the variable and any filter.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection dep_beyond_limit:
+  explanation: Some values of the outcome lie beyond a censoring limit, below the
+    lower limit or above the upper one. In censored data a value beyond a limit is
+    recorded at the limit, so either the limit is set wrongly or the outcome is not
+    censored there. The message gives how many values lie beyond the limit and the
+    most extreme one, and ends by asking to check the limit. If the outcome is truly
+    recorded beyond the limit, it is not censored at that limit.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the outcome
+        - a
+        - the smallest value
+rejection dep_beyond_truncation:
+  explanation: Some values of the outcome lie at or beyond a truncation limit. A truncated
+    sample holds only units strictly inside the limits, so it cannot contain them.
+    Either the limit is wrong, or the data are not truncated there. If the units beyond
+    the limit were recorded at the limit, the data are censored, and Tobit Regression
+    is the model for them. The message gives how many values lie at or beyond each
+    limit.
+  shown:
+    - wording: 4
+      slots:
+        - 'n'
+        - the outcome
+        - the counts at each limit
+rejection dep_categories_after_levels:
+  explanation: A factor level whose rows all fall in one category of the outcome is
+    left out with its rows, since its coefficient would be infinite. Here leaving
+    such levels out removed whole categories of the outcome, so that too few remain
+    to estimate the model. The message names the levels left out and the categories
+    that remain. Check whether the factor nearly coincides with the outcome. Removing
+    it from the model, or combining its levels, lets the analysis run.
+  shown:
+    - wording: 1
+      slots:
+        - the factor
+        - the level
+        - the category
+        - the outcome
+        - the category left
+rejection dep_constant:
+  explanation: The dependent variable takes only one value in the rows used, so there
+    is no variation to model and the analysis cannot be estimated. Check the outcome's
+    coding, or a filter that leaves only one value. (Linear Regression shows a constant
+    outcome differently, as a Notice with the slopes omitted.)
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+      analyses:
+        - truncatedreg
+        - panelreg
+    - wording: 1
+      slots:
+        - the variable's name
+      analyses:
+        - binreg
+        - ordreg
+        - mnreg
+    - wording: 2
+      slots:
+        - the variable's name
+        - v
+      analyses:
+        - fracreg
+  fix: Check the outcome's coding, and any filter that leaves only one of its values.
+rejection dep_negative:
+  explanation: The outcome of a count model must be 0 or positive, and some of its
+    values among the rows used are below 0. The message gives how many and the smallest.
+    Check the variable's coding, such as a missing-value code like -99 entered as
+    a number. For an outcome that can be negative, Linear Regression suits it.
+  shown:
+    - wording: 2
+      slots:
+        - the variable's name
+        - 'n'
+        - v
+rejection dep_no_within:
+  explanation: The outcome never changes within a unit, so an estimator that uses
+    the variation within units has nothing to estimate from. Fixed effects and first
+    differences remove each unit's mean or level, and random effects needs the variation
+    within units to estimate σe. Pooled OLS and between estimation use the differences
+    between units and can be estimated.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection dep_not_binary:
+  explanation: 'Binary Regression needs an outcome with exactly two values: a numeric
+    variable coded 0 and 1, or a variable with two levels. The outcome has other values,
+    or more than two levels in the rows used. When a numeric outcome has two values
+    other than 0 and 1, set its measure type to Nominal and choose the event in Event
+    level.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the variable's name
+        - v
+rejection dep_not_categorical:
+  explanation: The dependent variable is neither numeric nor a Nominal or Ordinal
+    variable, so its categories cannot be read. jamovi's Dependent Variable box accepts
+    only such variables, so this usually comes from a call in R with a variable of
+    another type, such as a date. Convert it to a factor.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection dep_not_integer:
+  explanation: 'The model needs a count, a whole number in every row, and some values
+    of the outcome are not whole numbers. The message gives how many and an example.
+    Negative Binomial Regression needs counts whether or not its model is zero-inflated,
+    and so does Poisson Regression''s zero-inflated model. Poisson Regression without
+    zero inflation accepts other values at or above 0, fitting them by pseudo-maximum
+    likelihood: in Poisson Regression, untick Zero-inflated model; in Negative Binomial
+    Regression, choose Poisson Regression without zero inflation. If the outcome should
+    be a count, check its coding.'
+  shown:
+    - wording: 4
+      slots:
+        - 'n'
+        - the variable's name
+        - v
+      analyses:
+        - poissonreg
+    - wording: 6
+      slots:
+        - 'n'
+        - the variable's name
+        - v
+      analyses:
+        - nbreg
+rejection dep_not_numeric:
+  explanation: The dependent variable holds text or categories rather than numbers.
+    jamovi's Dependent Variable box accepts only numeric variables here, so this usually
+    comes from a call in R. In Fractional Regression the outcome must also lie between
+    0 and 1, and when its values are only 0 and 1 the message adds that Binary Regression
+    fits it too; in Poisson and Negative Binomial Regression it must be a count, 0,
+    1, 2 and so on, or in Poisson Regression any value at or above 0.
+  shown:
+    - wording: 4
+      slots:
+        - the variable's name
+      analyses:
+        - tobitreg
+        - truncatedreg
+        - panelreg
+    - wording: 1
+      slots:
+        - the variable's name
+      analyses:
+        - poissonreg
+        - nbreg
+    - wording: 2
+      slots:
+        - the variable's name
+      analyses:
+        - fracreg
+    - wording: 5.0
+      slots:
+        - the variable's name
+      analyses:
+        - ols
+rejection dep_not_ordinal:
+  explanation: The dependent variable is neither numeric nor a Nominal or Ordinal
+    variable, so its categories cannot be read. jamovi's Dependent Variable box accepts
+    only such variables, so this usually comes from a call in R with a variable of
+    another type, such as a date. Convert it to a factor whose levels are in the outcome's
+    order.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection dep_out_of_range:
+  explanation: Fractional Regression models a share or proportion, so every value
+    of the outcome among the rows used must lie between 0 and 1, both included. The
+    message gives the number of values outside that range and the range they span.
+    An outcome measured in percent, from 0 to 100, is divided by 100 with a computed
+    variable in jamovi, and the message suggests it when the values look like percentages.
+    For an outcome that is a count of successes out of a known number of trials, the
+    share of successes is the outcome.
+  shown:
+    - wording: 2
+      slots:
+        - the variable's name
+        - 'n'
+        - a
+        - b
+rejection dep_too_many_categories:
+  explanation: The outcome has more categories than the analysis accepts, which usually
+    means that it is a measured quantity rather than a set of categories, such as
+    an income in dollars. Each category adds parameters to estimate. Linear Regression
+    suits a continuous outcome. Otherwise, combine categories with a transformed variable
+    in jamovi. Ordered Regression accepts up to 100 categories, Multinomial Regression
+    up to 30.
+  shown:
+    - wording: 2
+      slots:
+        - the variable's name
+        - k
+      analyses:
+        - ordreg
+    - wording: 1
+      slots:
+        - the variable's name
+        - k
+      analyses:
+        - mnreg
+rejection dep_two_categories:
+  explanation: The outcome has only two categories among the rows used, and this analysis
+    needs at least three. Binary Regression fits the model for two categories, with
+    the logit or the probit link. If the outcome should have more categories, check
+    its coding and any filter.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection duplicate_unit_time:
+  explanation: Some units have more than one row for the same time, so the data are
+    not a panel with one row per unit and time. The message gives the number of such
+    units and the first, with its time. This usually means that the Unit variable
+    does not identify the units, or that rows were duplicated. Check the two variables,
+    and keep one row per unit and time.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the unit
+        - t
+rejection event_level_not_found:
+  explanation: 'Raised only when Binary Regression''s estimator, binreg_fit(), is
+    called from R with an eventLevel that is not a level of the outcome. Neither jamovi
+    nor the analysis function binreg() stops there: each uses the default event and
+    says so in a Notice. To choose the event, give one of the outcome''s levels.'
+  shown:
+    - text: 'raidermetrics: event_level_not_found'
+      from: R/conditions.R:12, the condition's message as R prints it; jamovi and
+        binreg() show instead the Notice of R/binreg.b.R:169
+rejection exposure_and_offset:
+  explanation: An exposure and an offset are two ways of giving the same thing, a
+    term with its coefficient fixed at 1, so only one can be used. An exposure e is
+    the same as an offset of ln(e). Empty one of the two boxes.
+  shown:
+    - wording: 1
+rejection exposure_not_positive:
+  explanation: The exposure measures how long, or over how large a base, each count
+    was observed, and it must be above 0 in every row used, since the model uses its
+    logarithm. The message gives how many rows have a value at or below 0. Check the
+    variable, or leave those rows out with a filter. A variable that already holds
+    the logarithm belongs in the Offset box instead.
+  shown:
+    - wording: 2
+      slots:
+        - the exposure
+        - 'n'
+rejection factor_square:
+  explanation: 'A factor was given a power above 1 in the Model Builder, which makes
+    a term of the factor with itself. A square, or a higher power, is a term of a
+    covariate only: a factor enters through its levels'' indicators, and the square
+    of an indicator is the indicator itself. The analysis stops. Set the factor''s
+    power back to 1.'
+  shown:
+    - wording: 1
+      slots:
+        - the factor
+rejection fd_no_pairs:
+  explanation: No unit is observed at two times one time step apart, so no first difference
+    can be formed. The message gives the time step inferred from the time variable.
+    Check the time variable and the gaps in the units' times, or choose another estimator.
+  shown:
+    - wording: 2
+      slots:
+        - s
+rejection fe_no_df:
+  explanation: Fixed effects estimates one intercept per unit besides the slopes,
+    and here the rows, the units and the slopes leave no residual degrees of freedom,
+    as when most units are observed once. The message gives the three numbers. More
+    rows per unit, fewer slopes, or an estimator that does not absorb the units, such
+    as pooled OLS, are needed.
+  shown:
+    - wording: 1
+      slots:
+        - 'N'
+        - 'n'
+        - k
+rejection inflate_level_all_positive:
+  explanation: In the inflation equation, a level of an inflation factor has no row
+    with a count of 0, so its probability of an excess zero would be 0 and its coefficient
+    minus infinity. The message names the level and its number of rows. Remove the
+    factor from the inflation factors, or merge the level with another.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the factor
+        - the level
+        - the outcome
+        - the factor
+rejection inflation_not_identified:
+  explanation: The likelihood of the zero-inflated model keeps rising as some inflation
+    coefficients grow without limit, so that the probability of an excess zero would
+    be exactly 0 or 1 for some rows and the inflation equation has no finite estimates.
+    This happens when the inflation predictors separate the zeros from the other counts,
+    or when some rows show no excess zeros beyond what the count model already predicts.
+    The message names the predictors involved and suggests removing one, or fitting
+    the model without zero inflation.
+  shown:
+    - wording: 3
+      slots:
+        - the predictor
+rejection information_singular:
+  explanation: The maximum of the likelihood exists, but the information matrix, from
+    which the standard errors come, cannot be inverted at the estimate, so no standard
+    errors, tests or intervals can be computed. This happens when a coefficient is
+    nearly unidentified, such as a factor level with a single row, or when the maximum
+    lies close to the edge where σ grows without bound. Removing or combining sparse
+    factor levels, or simplifying the model, usually helps.
+rejection interval_bound_infinite:
+  explanation: A lower bound holds plus infinity, or an upper bound minus infinity,
+    in some rows, so no value could lie beyond it. An infinite value usually comes
+    from a computed variable, such as the log of 0. Correct those rows. For an interval
+    open on one side, leave that bound empty.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+        - 'n'
+rejection level_outcome_empty:
+  explanation: A level of a factor has no rows in one of the outcome's categories.
+    In a multinomial model each factor level has a coefficient in every outcome's
+    equation, and with no rows in a category that coefficient would be infinite, so
+    the model cannot be estimated. The message names the level and the category. Merge
+    the level with another level of its factor, or merge the category with another
+    category, with a transformed variable in jamovi.
+  shown:
+    - wording: 1
+      slots:
+        - the factor
+        - the level
+        - the category
+        - the outcome
+        - the level
+        - the factor
+        - the category
+        - the outcome
+rejection limits_none:
+  explanation: 'No limit is set: in Tobit Regression neither Lower limit nor Upper
+    limit is ticked, so nothing is censored; in Truncated Regression neither Lower
+    truncation limit nor Upper truncation limit is ticked, so nothing is truncated.
+    Either way the model would be Linear Regression. Tick the limit, in Tobit Regression
+    the value at which the outcome is recorded when it lies beyond it, in Truncated
+    Regression the value at which units were selected into the sample, and set its
+    value.'
+  shown:
+    - wording: 1
+      analyses:
+        - tobitreg
+    - wording: 2
+      analyses:
+        - truncatedreg
+rejection limits_order:
+  explanation: The lower limit is at or above the upper limit, so no value could lie
+    between them. Check the two values under Limits, or under Truncation Limits in
+    Truncated Regression. The lower one must be below the upper one.
+  shown:
+    - wording: 1
+      slots:
+        - a
+        - b
+rejection log_domain:
+  explanation: A covariate whose transformation is Log has a value at or below 0 in
+    some rows used, where the logarithm is not defined. Choose IHS for that covariate
+    in the Transformations list, which accepts any value, or keep only rows where
+    it is above 0 with a filter. The message gives the number of such rows.
+  shown:
+    - wording: 2.0
+      slots:
+        - the covariate
+        - 'n'
+        - the covariate
+        - the covariate
+rejection log_domain_outcome:
+  explanation: Outcome transformation is set to Log, but some rows used have the outcome
+    at or below 0, where the logarithm is not defined; the message gives their number.
+    Choose IHS, which accepts any value, or, for an outcome that is zero or positive,
+    Poisson Regression with robust standard errors (Chapter 9), which models the mean
+    on the log scale and accepts zeros. @sec-terms discusses outcomes with zeros.
+  shown:
+    - wording: 2.0
+      slots:
+        - the dependent variable
+        - 'n'
+        - the dependent variable
+        - the dependent variable
+rejection maximum_near_boundary:
+  explanation: The likelihood has a maximum, but it lies so close to the edge where
+    σ grows without bound that the estimates did not reach the required precision
+    within the iteration limit. The message gives σ at the stop as a multiple of the
+    outcome's standard deviation, or in Interval Regression of the bounds' standard
+    deviation, and the number of iterations. The data are almost as spread out as
+    the model allows, so even a converged estimate would be very imprecise. In Truncated
+    Regression, check the truncation limit and the model's terms. In Interval Regression,
+    where every row has a bound on one side only, bounds that vary more from row to
+    row, or some rows with both bounds, carry more information on the spread.
+  shown:
+    - wording: 1
+      slots:
+        - r
+        - the outcome
+        - 'n'
+        - the outcome
+      analyses:
+        - truncatedreg
+    - wording: 2
+      slots:
+        - r
+        - 'n'
+      analyses:
+        - intreg
+rejection mp_value_unreadable:
+  explanation: Line values, under Plots, holds something that is not a number. Type
+    numbers separated by commas or spaces, or empty the box to draw lines at the mean
+    of the Lines by covariate and one standard deviation either side, or at both its
+    values when it has only two. For a covariate entered as ln(x), a value at or below
+    0 is left out with a Notice.
+  shown:
+    - wording: 1.0
+      slots:
+        - the value typed
+rejection no_rows:
+  explanation: No row can be used. Either every row has a missing value in at least
+    one variable of the model, or, with probability weights, every complete row has
+    a weight that is zero, negative or missing. Look for a variable that is empty,
+    a filter that excludes every row, or a weight variable with the wrong values.
+  shown:
+    - wording: 2
+rejection no_uncensored:
+  explanation: Every row of the outcome lies at a censoring limit, so no value between
+    the limits is seen, and the likelihood has no maximum. Rows that say only which
+    side of a limit they lie on cannot fix both the latent mean and its spread. Check
+    the limits. With no row between them, Binary Regression of an indicator of one
+    limit describes what the data hold.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+rejection non_finite:
+  explanation: A variable holds an infinite value. The analyses treat infinite values
+    as missing before this check, with a Notice that names the variable and the number
+    of rows, so this message is a safeguard and is not expected in practice.
+  shown:
+    - wording: 1.0
+      slots:
+        - the variable's name
+rejection not_converged:
+  explanation: The iterative estimation did not reach a solution within its iteration
+    limit, or found that the estimates are not unique. This usually means that some
+    predictors nearly predict the outcome perfectly, or have very large values. In
+    Tobit Regression the predictors may nearly predict censoring, and in Interval
+    Regression which rows are open. In Truncated Regression, which has no censored
+    rows, the message that the estimates are not unique points to predictors that
+    are nearly collinear, or nearly constant, in the truncated sample. Rescaling such
+    a predictor (income in thousands rather than in dollars, for example) or removing
+    it often helps.
+  shown:
+    - wording: 7
+      slots:
+        - 'n'
+      analyses:
+        - tobitreg
+        - truncatedreg
+        - intreg
+    - wording: 3
+      slots:
+        - 'n'
+      analyses:
+        - poissonreg
+        - nbreg
+    - wording: 1
+      slots:
+        - 'n'
+      analyses:
+        - fracreg
+    - wording: 1
+      slots:
+        - 'n'
+      analyses:
+        - mnreg
+    - wording: 1
+      slots:
+        - 'n'
+      analyses:
+        - ordreg
+    - wording: 1.0
+      slots:
+        - 'n'
+      analyses:
+        - binreg
+  fix: Rescale predictors with very large values (income in thousands rather than
+    in dollars, for example), or remove one that nearly predicts the outcome.
+rejection perfect_fit:
+  explanation: The values the model sees exactly lie on a linear function of the predictors,
+    so the estimate of σ would be 0 and the likelihood has no maximum. In Tobit Regression
+    these are the values between the limits, with the censored rows on the right side
+    of the function. In Truncated Regression it is every value of the outcome. In
+    Interval Regression it is the exact values, with every other row's bounds containing
+    the function. This usually means that the outcome was computed from the predictors,
+    or that a predictor duplicates it. Check the variables in the model.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+      analyses:
+        - tobitreg
+        - truncatedreg
+    - wording: 2
+      analyses:
+        - intreg
+rejection re_no_within_df:
+  explanation: 'Random effects estimates σe from the variation within units, and here
+    the rows, the units and the time-varying slopes leave no degrees of freedom for
+    it. The message gives the three numbers. More rows per unit, or fewer time-varying
+    terms, are needed. Under Fixed effects with the Hausman test, the same message
+    can instead end a footnote of the Specification Tests table, after "The Hausman
+    test is not available: random effects cannot be estimated on these data." The
+    test''s random-effects fit could not be made, so the Hausman row is blank, and
+    the fixed-effects results are unaffected.'
+  shown:
+    - wording: 1
+      slots:
+        - 'N'
+        - 'n'
+        - k
+rejection re_too_few_units:
+  explanation: 'Random effects estimates σu from the regression of the unit means,
+    which needs more units than terms. Here the units are too few for the terms of
+    the model. More units, or fewer terms, are needed. Under Fixed effects with the
+    Hausman test, the same message can instead end a footnote of the Specification
+    Tests table, after "The Hausman test is not available: random effects cannot be
+    estimated on these data." The test''s random-effects fit could not be made, so
+    the Hausman row is blank, and the fixed-effects results are unaffected.'
+  shown:
+    - wording: 1
+      slots:
+        - 'n'
+        - K
+rejection scale_not_identified:
+  explanation: Every row has only a lower or only an upper bound, and the bounds do
+    not vary enough with the outcome to estimate its spread, so the likelihood keeps
+    rising as σ grows without bound. With one bound per row, as when each person only
+    says whether a value is above or below a price, σ is estimated only when the bounds
+    differ from row to row and carry information about the outcome. A common bound
+    for every row leaves σ unidentified, and the model is then a probit of which side
+    each row lies on.
+rejection separation_combination:
+  explanation: A combination of the predictors, rather than any single one, predicts
+    some rows' outcomes exactly, so some coefficients would be infinite and the model
+    has no finite estimates. In Binary, Ordered and Multinomial Regression these rows
+    have predicted probabilities of exactly 0 or 1, in Fractional Regression predicted
+    means of 0 or 1, and in Poisson and Negative Binomial Regression the combination
+    predicts some zeros of the outcome perfectly. In Tobit Regression it is the same
+    for every uncensored row and moves some censored rows toward their limits only,
+    and in Interval Regression it moves some rows toward their open side only. The
+    message gives the number of such rows or names the predictors. Remove one or more
+    of the predictors.
+  shown:
+    - wording: 7
+      slots:
+        - the predictors
+        - 'n'
+      analyses:
+        - tobitreg
+    - wording: 10
+      slots:
+        - the predictors
+        - 'n'
+      analyses:
+        - intreg
+    - wording: 5
+      slots:
+        - the outcome
+      analyses:
+        - poissonreg
+        - nbreg
+    - wording: 6
+      slots:
+        - 'n'
+      analyses:
+        - fracreg
+    - wording: 1.0
+      slots:
+        - 'n'
+rejection separation_complete:
+  explanation: 'One predictor separates the outcome perfectly. In Binary Regression
+    every row with the event lies on one side of a value of that predictor and every
+    row without it on the other; in Ordered Regression each category''s values of
+    the predictor all lie above, or all below, those of the category below it. In
+    Fractional Regression it arises only when every value of the outcome is 0 or 1,
+    and then as in Binary Regression: every row with 1 lies on one side of a value
+    of the predictor and every row with 0 on the other. The maximum-likelihood estimate
+    of its coefficient is then infinite, so the model has no finite estimates. The
+    message names the predictor. Remove that predictor from the model.'
+  shown:
+    - wording: 3
+      slots:
+        - the predictor
+        - the outcome
+        - the predictor
+        - c
+        - the predictor
+      analyses:
+        - fracreg
+    - wording: 5
+      slots:
+        - the predictor
+        - the predictor
+        - the predictor
+      analyses:
+        - ordreg
+    - wording: 1.0
+      slots:
+        - the predictor
+        - the predictor
+        - c
+        - the predictor
+  fix: The separation is itself a finding about the data. Removing the predictor that
+    the message names lets the analysis run, but the model is then a different one,
+    whose other coefficients answer another question; penalized estimation, such as
+    Firth's method, is not offered.
+rejection separation_quasi:
+  explanation: One predictor separates the outcome perfectly except at a single value,
+    where rows of more than one outcome occur. Its coefficient would still be infinite.
+    Remove the predictor or, if it is a 0/1 indicator, move it to Factors, where a
+    level whose rows all have one outcome is left out with its rows, with a Notice,
+    and the rest of the model is estimated. In Ordered Regression that works only
+    when all the rows at one of the indicator's two values are in the lowest category,
+    or all in the highest; otherwise the fit with the factor still stops, usually
+    because the estimates do not converge, and the predictor has to be removed.
+  shown:
+    - wording: 3
+      slots:
+        - the predictor
+        - the predictor
+        - c
+        - the outcome
+        - the outcome
+        - the predictor
+      analyses:
+        - fracreg
+    - wording: 5
+      slots:
+        - the predictor
+        - the predictor
+        - v
+        - the predictor
+        - the predictor
+      analyses:
+        - ordreg
+    - wording: 1.0
+      slots:
+        - the predictor
+        - the predictor
+        - c
+        - the predictor
+rejection separation_split:
+  explanation: One predictor separates the outcome perfectly, so that its coefficient
+    would be infinite and the model cannot be estimated. In Multinomial Regression
+    its values in some categories of the outcome all lie below its values in the others.
+    In Poisson and Negative Binomial Regression it predicts the zeros, every row with
+    a positive count having one value of the predictor and every row beyond some value
+    having a count of 0. In Fractional Regression it predicts the exact zeros and
+    ones in the same way. In Tobit Regression it predicts censoring, every uncensored
+    row having one value of the predictor and every row beyond some value lying at
+    a limit, and in Interval Regression it predicts in the same way which rows have
+    no lower or no upper bound. The message names the predictor and the rows it separates.
+    Remove that predictor from the model.
+  shown:
+    - wording: 10
+      slots:
+        - the predictor
+        - the outcome
+        - the predictor
+        - v
+        - the rows at a limit beyond v
+        - the predictor
+      analyses:
+        - tobitreg
+    - wording: 17
+      slots:
+        - the predictor
+        - the predictor
+        - v
+        - the rows without a bound beyond v
+        - the predictor
+      analyses:
+        - intreg
+    - wording: 2
+      slots:
+        - the predictor
+        - the outcome
+        - the outcome
+        - the predictor
+        - v
+        - 'n'
+        - the predictor
+        - v
+        - the outcome
+        - the predictor
+      analyses:
+        - poissonreg
+        - nbreg
+    - wording: 4
+      slots:
+        - the predictor
+        - the outcome
+        - the outcome
+        - the predictor
+        - v
+        - the outcome
+        - the predictor
+        - v
+        - the outcome
+        - v
+        - the predictor
+      analyses:
+        - fracreg
+    - wording: 18
+      slots:
+        - the predictor
+        - some categories
+        - the others
+        - the predictor
+      analyses:
+        - mnreg
+rejection separation_split_quasi:
+  explanation: 'As when a predictor separates the outcome''s categories perfectly,
+    except at one value of the predictor, where rows of several categories occur.
+    The coefficients would still be infinite, so the model cannot be estimated. The
+    message names the predictor, the value and the categories. Remove the predictor
+    or, if it is a 0/1 indicator, move it to Factors. That helps only when all the
+    rows at one of the indicator''s two values fall in a single category: that level
+    is then left out with its rows, with a Notice, and the rest of the model is estimated.
+    Otherwise some of the factor''s levels have no rows in some categories, and the
+    analysis stops with a message that says so.'
+  shown:
+    - wording: 1
+      slots:
+        - the predictor
+        - the predictor
+        - v
+        - some categories
+        - the others
+        - the predictor
+rejection separation_vary:
+  explanation: Once a predictor's coefficient varies across thresholds, each threshold
+    has its own coefficient, estimated from how the rows divide at that threshold
+    alone. Here the predictor divides the rows perfectly at the thresholds named,
+    so its coefficient there would be infinite or undefined. The message names the
+    predictor and the thresholds, and says to remove it from Vary across thresholds.
+    With one coefficient for all thresholds, as in the proportional odds model, the
+    predictor may cause no problem.
+  shown:
+    - wording: 3
+      slots:
+        - the predictor
+        - a|b
+rejection separation_vary_combination:
+  explanation: As for a single predictor, but here a combination of the predictors
+    whose coefficients vary across thresholds divides the rows perfectly at the thresholds
+    named, so their coefficients there would be infinite. The message gives the thresholds,
+    the number of rows and the predictors involved. Removing one of them from Vary
+    across thresholds, or from Vary across thresholds (terms), usually lets the model
+    be estimated.
+  shown:
+    - wording: 2
+      slots:
+        - a|b
+        - 'n'
+        - the predictors
+rejection term_repeated:
+  explanation: 'The same term appears twice in Model Terms: a main effect, a square,
+    or a product of the same two variables in either order. That would put two identical
+    columns in the model. Remove one of them from Model Terms.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the term
+rejection term_too_many:
+  explanation: 'A term holds more than two variables: a product of three or more variables,
+    or a covariate given a power of 3 or more, both of which jamovi''s Model Builder
+    can make. A term holds at most two variables, a product of two variables or a
+    covariate''s square, so the analysis stops. The message names the term, a power
+    written as a superscript. Remove the term from the model, or set the covariate''s
+    power to 2 or less. The same holds for a term in the inflation equation''s Model
+    Builder and in Vary across thresholds (terms).'
+  shown:
+    - wording: 1
+      slots:
+        - the term
+rejection time_not_integer:
+  explanation: Some values of the time variable are not whole numbers, so the times
+    cannot be spaced in steps. The message gives the number of such values and the
+    first of them, with its row. Use whole numbers, such as years, or a period number
+    that counts the times in order.
+  shown:
+    - wording: 2
+      slots:
+        - the variable's name
+        - 'n'
+        - v
+        - r
+rejection time_not_numeric:
+  explanation: Some values of the time variable are not numbers, such as "2019Q1",
+    and cannot be ordered in time. Time must be whole numbers, such as years. Text
+    that reads as a number, such as "2019", is converted and accepted. Make a numeric
+    version of the variable in jamovi, for example a running count of quarters.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+rejection too_few_clusters:
+  explanation: Clustered standard errors need at least two clusters among the rows
+    used, and the rows used fall in only one. Check the cluster variable and any filter,
+    or choose another type of standard errors.
+  shown:
+    - wording: 1.0
+rejection too_few_observations:
+  explanation: 'The model has at least as many coefficients as complete rows, so it
+    cannot be estimated: no degrees of freedom are left. The message gives both numbers.
+    Use fewer predictors or factor levels, or find out why so many rows have missing
+    values.'
+  shown:
+    - wording: 3.0
+      slots:
+        - k
+        - 'n'
+  fix: Use fewer predictors or factor levels, or find out why so many rows have missing
+    values.
+rejection too_few_units:
+  explanation: The rows used hold only one unit, and a panel needs at least two. Check
+    the Unit variable, and any filter or missing values that leave one unit.
+  shown:
+    - wording: 1
+      slots:
+        - 'n'
+rejection truncated_no_maximum:
+  explanation: The values of the outcome are more spread out than any truncated normal
+    distribution allows, given the predictors, so the likelihood keeps rising as σ
+    grows without bound and has no maximum. The analysis checks this before fitting,
+    with an exact condition, and in the rare case where that check cannot be completed,
+    after the fit. It happens with heavy truncation and few rows, or when the values
+    inside the limits are spread out away from the limit, more like an exponential
+    or a uniform distribution than like the tail of a normal one. Check the truncation
+    limit. With these data the normal model may not suit the outcome.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+rejection variable_not_found:
+  explanation: 'A variable named in the call is not in the data frame, often a misspelled
+    name. It comes only from R: an analysis function such as ols() stops first with
+    jmvcore''s own message ("Argument ''covs'' contains ''zz'' which is not present
+    in the dataset"), and an estimator function such as ols_fit() stops with "raidermetrics:
+    variable_not_found". Check the name against names() of the data frame.'
+  shown:
+    - text: 'raidermetrics: variable_not_found'
+      from: R/conditions.R:12, the condition's message as R prints it
+rejection variable_repeated:
+  explanation: The same variable is named twice among the dependent variable, the
+    covariates and the factors (in Panel Regression also the Unit and Time variables).
+    Each variable can enter the model once. In jamovi a variable moved into one box
+    leaves the list of available variables, so this usually comes from a call in R.
+  shown:
+    - wording: 1.0
+      slots:
+        - the variable's name
+rejection vary_term:
+  explanation: The Vary across thresholds box takes variables, whose main effects
+    then vary. A product or a square goes in the Vary across thresholds (terms) box
+    instead, below it. This usually comes from a call in R, since jamovi's box lists
+    only variables.
+  shown:
+    - wording: 1
+      slots:
+        - the term
+rejection vary_term_main:
+  explanation: The Vary across thresholds (terms) box takes products and squares.
+    A variable's main effect varies when the variable is in the Vary across thresholds
+    box above it. This usually comes from a call in R.
+  shown:
+    - wording: 1
+      slots:
+        - the variable
+rejection vary_term_not_in_model:
+  explanation: A product or square in Vary across thresholds (terms) is not among
+    the Model Terms, so there is no coefficient of it to let vary. In jamovi the box
+    offers only the model's products and squares, and a term removed from Model Terms
+    leaves the box too, so this comes from a call in R. Add the term to Model Terms,
+    or remove it from the box.
+  shown:
+    - wording: 1
+      slots:
+        - the term
+rejection weights_estimator_not_allowed:
+  explanation: Probability weights are given with random effects or between estimation,
+    which have no weighted form here. Weights are accepted by Pooled OLS, Fixed effects
+    and First differences. Choose one of those estimators, or remove the weights.
+  shown:
+    - wording: 2
+rejection weights_not_numeric:
+  explanation: The probability weight variable holds text rather than numbers. Weights
+    must be numeric. jamovi's box accepts only numeric variables, so this usually
+    comes from a call in R.
+  shown:
+    - wording: 1.0
+      slots:
+        - the weight variable's name
+rejection weights_se_not_allowed:
+  explanation: 'Probability weights are in use with standard errors that the analysis
+    does not compute with them. The model-based (or classical) formula treats the
+    weighted fit as if the weights were part of the model, not the result of how the
+    sample was drawn, so with probability weights the analysis accepts only the choices
+    the message names: in Linear Regression, Robust (HC1) or Clustered (CR1), since
+    Robust (HC3) is not computed with weights either; in Panel Regression, which has
+    no robust choice, cluster-robust standard errors; in the other analyses, Robust
+    or Clustered. The other choices stay in the panel, and choosing one with weights
+    gives this message. Choose one of those named, or remove the weights.'
+  shown:
+    - wording: 1
+      analyses:
+        - tobitreg
+        - truncatedreg
+        - intreg
+    - wording: 3
+      analyses:
+        - panelreg
+    - wording: 2
+      analyses:
+        - ols
+    - wording: 1
+      analyses:
+        - binreg
+        - ordreg
+        - mnreg
+        - fracreg
+        - poissonreg
+        - nbreg
+  fix: Choose one of the standard errors that the message names, or remove the weights.
+rejection weights_vary_within_unit:
+  explanation: The probability weights differ between rows of the same unit. Panel
+    Regression's weights are sampling weights of the units, so each unit must have
+    one weight in all its rows. The message gives the number of such units and the
+    first. Use a weight that is constant within each unit, such as the unit's survey
+    weight.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the unit
+rejection zi_no_zeros:
+  explanation: Zero-inflated model is ticked, but the outcome is never 0 in the rows
+    used, so there are no zeros to model and the inflation equation cannot be estimated.
+    Untick Zero-inflated model.
+  shown:
+    - wording: 1
+      slots:
+        - the variable's name
+note all_exact:
+  explanation: Every row is an exact value, its lower bound equal to its upper, so
+    the data are not intervals at all and the coefficients equal those of ordinary
+    least squares. The standard errors use the maximum likelihood estimate of σ, which
+    divides by n rather than n − k, so the Model-based standard errors are smaller
+    than Linear Regression's Classical standard errors by the factor √((n − k)/n).
+    Linear Regression suits these data.
+note alpha_boundary:
+  explanation: A Notice. The negative binomial likelihood is largest at α = 0, where
+    the model is the Poisson model, so the data show no variance beyond the Poisson
+    model's given the predictors. The estimates are the Poisson estimates, the dispersion
+    is shown as 0, and Poisson Regression gives the same coefficients. With a zero-inflated
+    model the same holds for the zero-inflated Poisson model, and the message says
+    so.
+  shown:
+    - wording: 2
+note be_model_based:
+  explanation: A Notice, given when Between estimation is chosen with Cluster-robust
+    standard errors, the default. Between estimation is a regression on the unit means,
+    one row per unit, so the units are the rows and there is nothing within them to
+    cluster. Its standard errors are model-based, whatever the choice under Standard
+    Errors, and the footnote names them.
+note bp_wrong_sign:
+  explanation: A warning Notice, under Random effects. The Breusch–Pagan LM test is
+    computed from the residuals of the pooled regression, whatever the sign of their
+    correlation within units, and its p-value is one-sided, against σu² > 0. Here
+    those residuals are negatively correlated within units, which a poor fit of the
+    pooled model to the within variation can cause, so the score the one-sided test
+    rests on points away from unit effects. The LM statistic can still be large, but
+    its evidence does not point toward unit effects, and its one-sided p-value does
+    not apply. The statistic is shown as computed. Look at the model's fit to the
+    changes within units, and at the fixed-effects results, before reading the test.
+note bracket_text_order:
+  explanation: A warning Notice. The bracket code is a text variable, whose levels
+    jamovi sorts alphabetically when the data are imported, unless the order is changed
+    in the variable's setup. The brackets follow the levels' order, so check in the
+    Brackets table that each level got the bounds intended, and reorder the levels
+    in jamovi if not.
+  shown:
+    - wording: 1
+      slots:
+        - the code
+note cell_empty:
+  explanation: 'A product needs its column to be other than 0 in some row used. For
+    a product of two factors, no row used has the combination of levels named. For
+    a product of a factor and a covariate, the level named does have rows, but the
+    covariate is 0 in every one of them (for a log covariate, ln(x) is 0, so x is
+    1), as the message says. Either way the product''s column is 0 in every row used,
+    so its coefficient cannot be estimated and is shown as omitted, with the footnote
+    "Omitted: this term is 0 in every row used." The rest of the model is estimated
+    as usual, and any margin that would set rows into that combination is left blank.'
+  shown:
+    - wording: 4.0
+      slots:
+        - the covariate
+        - the factor
+        - the level
+        - the term
+note cm_cluster:
+  explanation: A footnote of the Normality Test. With clustered standard errors the
+    test is blank, because its bootstrap draws each row independently, which a clustered
+    design denies. The statistic does not depend on the standard errors chosen, so
+    Model-based (OIM) or Robust standard errors show it.
+note cm_failures:
+  explanation: A footnote of the Normality Test. Some bootstrap replicates could not
+    be refitted, and they are left out of the p-value, which counts only the replicates
+    that converged. When more than 5% of them fail, the p-value is blank. The message
+    gives the number of failures and of replicates. Failures are rare when the fitted
+    model is sound, and many of them suggest a model close to a boundary, such as
+    a predictor that nearly separates the rows at a limit.
+  shown:
+    - wording: 1
+      slots:
+        - k
+        - B
+note cm_no_grid:
+  explanation: A footnote of the Normality Test. Its bootstrap must turn each simulated
+    value into an interval of the kind the data hold. With bracket codes the cut points
+    define those intervals. With two bound variables it needs every row's interval
+    to be one cell of the grid that all the finite bounds form, and here it is not,
+    so the test is not computed. Entering the outcome as bracket codes, when the data
+    are bands, makes the test possible.
+note cme_unused:
+  explanation: Conditional marginal effects are ticked, or an effect plot asked for,
+    but the Focal variable and the Moderator are not both chosen from the variables
+    in the model, or they are the same variable. Choose two different variables in
+    the Focal variable and Moderator boxes under Marginal Effects. The table or plot
+    appears once they are set. The margins plot gives its own message, “The margins
+    plot needs a covariate of the model on the horizontal axis, and in Lines by a
+    factor or another covariate of the model, or nothing.”, when the variable in Horizontal
+    axis is not a covariate of the model, or the variable in Lines by is the same
+    variable or is not in the model. Put a covariate of the model in Horizontal axis,
+    and a different factor or covariate of the model, or nothing, in Lines by; the
+    plot and its table are hidden until then.
+  shown:
+    - wording: 3.0
+note collinear_omitted:
+  explanation: 'A warning Notice: some terms are exact linear combinations of terms
+    listed before them (a covariate that is the sum of two others, for example), so
+    they cannot be estimated separately. They are dropped, read "omitted" in the Coefficients
+    table, and the rest of the model is estimated.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the terms
+  fix: Remove the redundant term, such as a covariate that is the sum of two others;
+    the other terms are estimated either way.
+note combine_test_unavailable:
+  explanation: A footnote of the Tests for Combining Outcomes. The likelihood-ratio
+    test compares the model with the model in which the two outcomes' slopes are equal,
+    and that model did not converge, so the row is blank. Under robust or clustered
+    standard errors the test is a Wald test, which needs no refit.
+  shown:
+    - wording: 1
+      slots:
+        - one outcome
+        - the other
+note constraint_test_rank:
+  explanation: A footnote of the Test of the Proportional Odds Constraints. Under
+    robust or clustered standard errors the test is a Wald test, which needs the variance
+    matrix of the tested differences to be of full rank. With clustered standard errors
+    that fails when there are no more clusters than constraints. The row is blank.
+    More clusters, or fewer predictors varying, make the test possible.
+  shown:
+    - wording: 1
+      slots:
+        - G
+        - r
+        - q
+note constraint_test_unavailable:
+  explanation: A footnote of the Test of the Proportional Odds Constraints. The proportional
+    odds model, the model refitted with one coefficient per predictor, could not be
+    estimated. The likelihood-ratio test compares the model with it, and in that case
+    the row is left blank whichever test is in use, the Wald test under Robust or
+    Clustered standard errors or with weights included. The model's own results are
+    unaffected.
+  shown:
+    - wording: 1
+note constraint_test_wald_weights:
+  explanation: 'Returned only in the notes of Ordered Regression''s estimator, ordreg_fit(),
+    called from R for a generalized ordered model with probability weights. With weights
+    the test of the proportional odds constraints is a Wald test, since a likelihood-ratio
+    test needs a true likelihood, and probability weights make it a pseudo-likelihood.
+    jamovi does not show this note: weights are allowed only with Robust or Clustered
+    standard errors, and the test''s own footnote already says that it is a Wald test
+    with the standard errors chosen. Its reading is the same as without weights.'
+  shown:
+    - text: constraint_test_wald_weights
+      from: R/ordreg_fit.R:479, the note's code in the estimator's notes; jamovi shows
+        the Wald test's footnote of R/ordreg.b.R:224 instead
+note dep_binary:
+  explanation: A Notice. Every value of the outcome among the rows used is 0 or 1,
+    so the fractional model is the binary logit or probit model, and its estimates
+    equal Binary Regression's with the same standard errors. The results are shown
+    as usual. Binary Regression also offers likelihood-ratio tests, information criteria
+    and a classification table for such an outcome.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+      analyses:
+        - fracreg
+note dep_constant:
+  explanation: 'Linear Regression does not reject an outcome that takes only one value
+    in the rows used. A warning Notice says that the slopes cannot be estimated: they
+    are shown as omitted, the intercept equals that value, and R² is not defined.
+    Check the outcome''s coding or the filter.'
+  shown:
+    - wording: 3.0
+      analyses:
+        - ols
+note dep_many_categories:
+  explanation: A warning Notice. The outcome has more than 20 categories (Ordered
+    Regression) or more than 10 (Multinomial Regression), and each category adds parameters
+    to estimate. With that many, the outcome may be a measured quantity rather than
+    a set of categories, which Linear Regression suits. The results are shown as usual.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+        - k
+        - q
+      analyses:
+        - mnreg
+    - wording: 2
+      slots:
+        - the outcome
+        - k
+      analyses:
+        - ordreg
+note dep_not_integer:
+  explanation: A Notice. Some values of the outcome are not whole numbers, such as
+    amounts or rates, and the Poisson model is fitted to them by pseudo-maximum likelihood.
+    Its coefficients describe the mean correctly when the model for the mean is right,
+    but the model-based standard errors, the likelihood-ratio tests, AIC, BIC and
+    the goodness-of-fit tests assume counts, so robust standard errors, the default,
+    are the ones to use. The frequency table and the plot of counts are not shown.
+    With Zero-inflated model ticked, the analysis instead stops, since the zero-inflated
+    model needs counts.
+  shown:
+    - wording: 2
+      slots:
+        - 'n'
+        - the variable's name
+note diag_cluster:
+  explanation: 'A footnote of a diagnostic test: the test is not shown with clustered
+    standard errors, because it assumes independent observations, which clustering
+    does not assume.'
+  shown:
+    - wording: 1.0
+note diag_exact_fit:
+  explanation: 'A footnote of a diagnostic test: the model fits the data exactly,
+    so every residual is zero and the tests that use the residuals are not computed.'
+  shown:
+    - wording: 1.0
+note diag_no_regressors:
+  explanation: 'A footnote of a diagnostic test: the test needs at least one predictor,
+    and the model has none.'
+  shown:
+    - wording: 1.0
+note diag_transformed_outcome:
+  explanation: 'A footnote of a diagnostic test: with Log or IHS as the outcome transformation,
+    the test uses the residuals of the transformed outcome, which is the model actually
+    fitted.'
+  shown:
+    - wording: 1.0
+      slots:
+        - ln or asinh
+        - the dependent variable
+note diag_weights:
+  explanation: 'A footnote: the test or plot is not shown with probability weights,
+    because it is defined for unweighted data.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the test
+note effect_band_pointwise:
+  explanation: The effect plot's band is a confidence interval at each point separately.
+    Where it excludes zero, a test of a zero effect at that moderator value rejects
+    at the band's level. Points found by scanning the curve for such places overstate
+    the evidence, since many values are tested at once, and the band does not cover
+    the whole curve with the stated confidence, so it is not a test of the curve's
+    shape.
+  shown:
+    - wording: 1.0
+      slots:
+        - the moderator
+note effect_not_identified:
+  explanation: A margin or effect would set rows into a combination of factor levels
+    that no row used has, such as a level absent from the sample or an empty cell
+    of a product of factors. The model has no estimate for that combination, so the
+    margin is left blank, with this note, and the others are computed as usual. In
+    Panel Regression, under Fixed effects or First differences, a covariate that does
+    not vary within units and enters a product has no coefficient of its own, so its
+    own average and conditional effects are not identified and are left blank; the
+    effect of the variable it interacts with, at each value of that covariate, is
+    still estimated. In a plot, such points are left out, and a footnote of its table
+    of plotted values says so.
+  shown:
+    - wording: 2
+      slots:
+        - the covariate
+        - fixed effects or first differences
+        - the variables it interacts with
+        - the covariate
+      analyses:
+        - panelreg
+    - wording: 8.0
+note elas_domain:
+  explanation: Two of the elasticities, ey/ex and ey/dx, divide by the prediction,
+    and some rows have a predicted value at or below 0, where a percentage change
+    of the prediction is not defined. Those two kinds are not shown, and dy/ex, which
+    does not divide by the prediction, is. The message gives the number of such rows.
+  shown:
+    - wording: 1.0
+      slots:
+        - 'n'
+note elas_factors:
+  explanation: An elasticity is a percentage change for a percentage or one-unit change
+    in a covariate, which a factor does not have, so factors are not listed in the
+    elasticities table. With only factors in the model there is no table, and a Notice
+    says so. A factor's predictive margins describe how the prediction differs across
+    its levels.
+  shown:
+    - wording: 1.0
+note elas_no_levels:
+  explanation: Under first differences there is no predicted level, so the two elasticities
+    that divide by it, ey/ex and ey/dx, are not shown. dy/ex, which does not divide
+    by the prediction, is shown.
+note elas_transformed_outcome:
+  explanation: 'A Notice: with Log or IHS as the outcome transformation, the general
+    elasticities table under Marginal Effects is not shown; the Percentage Effects
+    table (Log) or the Elasticities table (IHS) gives the effects on that scale.'
+  shown:
+    - wording: 1.0
+      slots:
+        - ln or asinh
+        - the dependent variable
+        - Percentage Effects or Elasticities
+note empty_category:
+  explanation: A Notice. A category of the outcome that exists as a level of the variable
+    has no rows among the rows used, because of missing values, a filter or a level
+    left out. It is dropped and its probability is not estimated. In Ordered Regression
+    the model then has one threshold fewer, and the message lists the thresholds that
+    remain; in Multinomial Regression the category has no equation.
+  shown:
+    - wording: 1
+      slots:
+        - the category
+        - the outcome
+      analyses:
+        - mnreg
+    - wording: 4
+      slots:
+        - the category
+        - the outcome
+        - the thresholds
+      analyses:
+        - ordreg
+note exact_fit:
+  explanation: 'A warning Notice: the outcome is an exact linear function of the predictors,
+    so every residual is zero up to rounding. The estimates are shown, but their standard
+    errors, tests and confidence intervals are not defined and are left blank. This
+    usually means that the outcome was computed from the predictors.'
+  shown:
+    - wording: 1.0
+note f_unavailable_rank:
+  explanation: 'A footnote of the Model Fit table: the F test of the slopes cannot
+    be computed, because the robust or clustered variance matrix of the coefficients
+    is not of full rank. With clustered standard errors this happens when there are
+    no more clusters than coefficients, the intercept included: the clustered matrix
+    has rank at most one less than the number of clusters. The coefficients'' own
+    tests are still shown.'
+  shown:
+    - wording: 1.0
+      slots:
+        - G
+        - r
+        - k
+note factor_single_level:
+  explanation: 'A warning Notice: a factor has only one level among the rows used,
+    so there is no contrast to estimate and it adds no coefficients. The rest of the
+    model is estimated.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the factor
+  fix: Remove the factor from the model, or check the filter or the missing values
+    that left only one of its levels.
+note fd_rows_without_previous:
+  explanation: Some rows have no row one time step before them in their unit, because
+    of a gap in the unit's times or because the unit is observed once, so they give
+    no first difference. They are left out of the differences, and the Panel Summary's
+    footnote gives the number of differences used. The message gives the number of
+    such rows.
+  shown:
+    - wording: 3
+      slots:
+        - 'n'
+note few_clusters:
+  explanation: 'A warning Notice: there are fewer than 30 clusters. Cluster-robust
+    standard errors rest on the number of clusters being large, and with few clusters
+    they tend to be too small, so the p-values and confidence intervals can overstate
+    precision.'
+  shown:
+    - wording: 1
+      slots:
+        - G
+      analyses:
+        - tobitreg
+        - truncatedreg
+        - intreg
+        - panelreg
+    - wording: 2
+      slots:
+        - G
+      analyses:
+        - ols
+    - wording: 1
+      slots:
+        - G
+      analyses:
+        - binreg
+        - ordreg
+        - mnreg
+        - fracreg
+        - poissonreg
+        - nbreg
+  fix: 'Read the p-values and confidence intervals with that in mind: with few clusters
+    they can overstate precision, and no option of the module corrects it.'
+note grid_extrapolates:
+  explanation: The margins plot's or effect plot's Custom range, set in From and To,
+    extends beyond the values the covariate takes in the rows used. The curve there
+    is computed from the model's form, not from rows near those values, so it rests
+    on the model being right beyond the data. Rug of observed values shows where the
+    data are.
+  shown:
+    - wording: 1.0
+      slots:
+        - a
+        - b
+        - the covariate
+        - c
+        - d
+note grid_log_domain:
+  explanation: The covariate on the plot's horizontal axis enters the model as ln(x),
+    and the Custom range includes values at or below 0, where the logarithm is not
+    defined. Those points are left out of the curve and its table. A range starting
+    above 0 avoids it.
+  shown:
+    - wording: 1.0
+      slots:
+        - the covariate
+note hausman_none:
+  explanation: Fixed and random effects share no time-varying coefficient, since fixed
+    effects estimates only the coefficients of predictors that change within units,
+    so there is nothing to compare and the Hausman test is not computed.
+note hc3_leverage_one:
+  explanation: 'Linear Regression: some observations have leverage 1 (the only observation
+    in a factor level, for example). The HC3 formula divides each squared residual
+    by (1 − leverage)², which is zero for them, so the HC3 standard errors are left
+    blank, with a strong warning. Choose Robust (HC1).'
+  shown:
+    - wording: 1.0
+      slots:
+        - 'n'
+note heavy_truncation:
+  explanation: A warning Notice. The fitted model puts on average less than 10% of
+    the population inside the truncation limits, so the sample covers only a sliver
+    of the distribution. The estimates then rest heavily on the normal model's shape
+    beyond the limits, which the data cannot check, and they are imprecise. The message
+    gives the average percentage. Treat the coefficients with caution, the latent
+    mean's effects most of all.
+  shown:
+    - wording: 1
+      slots:
+        - p
+note het_fit_failed:
+  explanation: A footnote of the Heteroskedasticity Test. The second model, in which
+    σ varies with the predictors, could not be estimated, so the test is blank. The
+    model's other results are unaffected. This can happen when a predictor takes extreme
+    values or nearly separates the rows at a limit, so that the variance's dependence
+    on it cannot be pinned down.
+note het_rank:
+  explanation: A footnote of the Heteroskedasticity Test, under Robust standard errors
+    or with weights. The second model, in which σ varies with the predictors, was
+    estimated, but the robust variance of its σ coefficients is not of full rank,
+    so their Wald test cannot be formed and the test is blank. With clustered standard
+    errors the same case gives the footnote on the clusters (wald_rank). The model's
+    other results are unaffected. This can happen when a predictor takes extreme values
+    or nearly separates the rows at a limit, so that the variance's dependence on
+    it cannot be pinned down.
+  shown:
+    - wording: 1
+      slots:
+        - q
+        - r
+note hierarchy:
+  explanation: A product or square is in the model without the main effect of one
+    of its variables. The product's coefficient then also carries that variable's
+    own association with the outcome, so it no longer measures how one variable's
+    slope changes with the other. This is rarely intended. Add the main effect to
+    Model Terms unless a design calls for leaving it out.
+  shown:
+    - wording: 2.0
+      slots:
+        - the term
+        - the variable
+        - the variable
+        - the variable
+note hl_few_groups:
+  explanation: 'A footnote of the Hosmer–Lemeshow test: the predicted probabilities
+    take so few distinct values that they form fewer than three groups, so the test
+    is not computed.'
+  shown:
+    - wording: 1.0
+note ihs_mean_not_positive:
+  explanation: 'A Notice with IHS as the outcome transformation: the elasticities
+    are evaluated at the mean of the outcome, and that mean is not above 0, so they
+    are not defined. Only the coefficients are shown.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the dependent variable
+note ihs_outcome_poisson:
+  explanation: 'A Notice with IHS as the outcome transformation: results from the
+    inverse hyperbolic sine depend on the units in which the outcome is measured,
+    so the same data in dollars and in thousands of dollars give different elasticities.
+    For an outcome with zeros, Poisson Regression with robust standard errors gives
+    effects that do not depend on the units. @sec-terms discusses outcomes with zeros.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the dependent variable
+note ihs_units:
+  explanation: 'A warning Notice with IHS as the outcome transformation: the Units
+    Check table refits the model with the outcome divided by 100, and at least one
+    elasticity changed by more than 10%, or changed sign; the message gives the largest
+    change. The estimate then reflects the outcome''s units as much as the data.'
+  shown:
+    - wording: 1.0
+      slots:
+        - p
+        - the dependent variable
+note infinite_as_missing:
+  explanation: 'A Notice: a variable holds infinite values (a computed ln(0), for
+    example), which are treated as missing, so those rows are left out with the other
+    rows that have missing values. The message names the variable and the number of
+    rows. In Interval Regression''s bound variables, a lower bound of −∞ or an upper
+    bound of +∞ is read as a missing bound, no bound on that side, and the row is
+    left out only when both of its bounds are missing.'
+  shown:
+    - wording: 2.0
+      slots:
+        - 'n'
+        - the variable's name
+  fix: 'Avoid the log of a variable with zeros: give a covariate the IHS in the Model
+    section''s Transformations list, which changes what its coefficient means (@sec-terms-log-ihs),
+    or compute the log only where the variable is above 0.'
+note inflate_level_all_zero:
+  explanation: A warning Notice. Every row of one level of an inflation factor has
+    a count of 0, so its probability of an excess zero would be 1 and its coefficient
+    infinite. The level and its rows are left out of the whole model, and the rest
+    is estimated on the other rows.
+  shown:
+    - wording: 2
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the outcome
+        - 'n'
+note inflation_boundary:
+  explanation: A Notice. The zero-inflated model's likelihood is largest where the
+    probability of an excess zero is 0 for every row, so the data show no zeros beyond
+    those the count model predicts. The model without zero inflation is reported,
+    and the inflation equation's coefficients are not shown.
+  shown:
+    - wording: 1
+note inflation_ignored:
+  explanation: A Notice. Inflation covariates or factors are given, but the zero-inflated
+    model is not ticked, so they are not used. In Negative Binomial Regression they
+    are used by the score test for zero inflation when it is ticked. Tick Zero-inflated
+    model to use them, or empty the boxes.
+  shown:
+    - wording: 2
+      slots:
+        - the variables
+      analyses:
+        - poissonreg
+    - wording: 1
+      slots:
+        - the variables
+      analyses:
+        - nbreg
+note level_at_limit:
+  explanation: Every row of this factor level is at the same censoring limit, so the
+    level's coefficient would be minus infinity, with every row at the lower limit,
+    or plus infinity, with every row at the upper one. The level and its rows are
+    left out, the model is estimated on the other rows, and the Coefficients table
+    shows the level as omitted, with a footnote. The check is repeated until no such
+    level is left. When it was the first level, the next level present becomes the
+    reference, with its own Notice.
+  shown:
+    - wording: 5
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the outcome
+        - the limit
+        - 'n'
+note level_open:
+  explanation: Every row of this factor level is open on the same side, all without
+    a lower bound or all without an upper bound, so the level's coefficient would
+    be minus or plus infinity. The level and its rows are left out, the model is estimated
+    on the other rows, and the Coefficients table shows the level as omitted, with
+    a footnote. The check is repeated until no such level is left. When it was the
+    first level, the next level present becomes the reference, with its own Notice.
+  shown:
+    - wording: 3
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - 'n'
+note level_predicts_extreme:
+  explanation: A warning Notice. All the rows of one level of a factor are in the
+    outcome's lowest category, or all are in its highest, so the level's coefficient
+    would be infinite. The level and its rows are left out and the model is estimated
+    on the other rows. N counts the rows used. If the level is the reference level,
+    the next level present becomes the reference, with its own Notice.
+  shown:
+    - wording: 2
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the category
+note level_predicts_outcome:
+  explanation: A warning Notice. All the rows of one level of a factor are in the
+    same category of the outcome, so the level's coefficients would be infinite. The
+    level and its rows are left out and the model is estimated on the other rows.
+    N counts the rows used. If the level is the reference level, the next level present
+    becomes the reference, with its own Notice.
+  shown:
+    - wording: 2
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the category
+note level_predicts_perfectly:
+  explanation: A warning Notice. One level of a factor predicts the outcome perfectly,
+    so its coefficient would be infinite. In Binary Regression all of its rows have
+    the event, or none has; in Fractional Regression all of its rows are at 0, or
+    all at 1; in Poisson and Negative Binomial Regression all of its rows have a count
+    of 0, so its coefficient would be minus infinity. The level and its rows are left
+    out and the rest of the model is estimated on the other rows. N counts the rows
+    used.
+  shown:
+    - wording: 7
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the outcome
+        - 'n'
+      analyses:
+        - poissonreg
+        - nbreg
+    - wording: 9
+      slots:
+        - the factor
+        - the level
+        - 'n'
+        - the outcome
+        - v
+      analyses:
+        - fracreg
+    - wording: 2.0
+      slots:
+        - the factor
+        - the level
+        - 'n'
+  fix: To keep the level's rows, merge the level with another one in a recoded variable,
+    and use that variable instead.
+note levels_absent:
+  explanation: 'A warning Notice: some levels of a factor have no rows in the estimation
+    sample, because of missing values or a filter. Their rows in the Coefficients
+    table read "omitted".'
+  shown:
+    - wording: 1.0
+      slots:
+        - the factor
+        - the levels
+  fix: If those levels were expected, check the filter and the missing values; the
+    other levels are estimated either way.
+note link_fit_failed:
+  explanation: 'A footnote of the link test: the test refits the model on its linear
+    predictor and its square, and that fit could not be estimated, so the test is
+    not available. The model''s own results are unaffected.'
+  shown:
+    - wording: 1.0
+note ll0_no_maximum:
+  explanation: A footnote of the Model Fit table. The model with the intercept only,
+    against which the likelihood-ratio test compares the model, has no maximum on
+    these data, although the full model has one, so the test's cells are blank. The
+    coefficients and their own tests are unaffected. Under robust or clustered standard
+    errors, or with weights, the test is a Wald test, which needs no such model.
+note ll0_not_converged:
+  explanation: A footnote of the Model Fit table. The model with the intercept only
+    has a maximum, but so close to the edge where σ grows without bound that it could
+    not be fitted precisely, so the likelihood-ratio test of the slopes is blank.
+    The coefficients and their own tests are unaffected.
+note ll0_unavailable:
+  explanation: A footnote of the Model Fit table. The likelihood-ratio test of the
+    slopes and the pseudo R² compare the model with the model that has the intercept
+    only, and that model did not converge, so both are blank. The coefficients and
+    their own tests are unaffected.
+  shown:
+    - wording: 1
+note log_outcome_mean:
+  explanation: 'A Notice with Log as the outcome transformation: the results describe
+    ln(y), and effects on the mean of y in its own units are not estimated, since
+    the mean of ln(y) does not convert into the mean of y without further assumptions.
+    Poisson Regression with robust standard errors estimates effects on the mean of
+    y directly (Chapter 9).'
+  shown:
+    - wording: 1.0
+      slots:
+        - the dependent variable
+        - the dependent variable
+note lr_alpha_unavailable:
+  explanation: A footnote of the Overdispersion Test. The test compares the negative
+    binomial model with the Poisson model, and the Poisson fit did not converge, so
+    the negative binomial fit was started another way and the test is not shown. The
+    negative binomial results are unaffected.
+  shown:
+    - wording: 1
+note me_limits_none:
+  explanation: 'The observed mean, the mean between the limits or the probability
+    between the limits is ticked under Marginal Effects, but no limit is set, and
+    these statistics need one. Tick Lower limit, Upper limit or both under Limits
+    for the other effects, with their values. The latent mean needs no limit. In jamovi
+    this happens when the statistics were ticked and both limits then unticked: the
+    statistics stay ticked, grayed out.'
+note me_limits_order:
+  explanation: A warning Notice. The lower limit set under Marginal Effects is at
+    or above the upper limit, so the effects on the observed mean, the mean between
+    the limits and the probability between the limits are not shown. Correct the two
+    values under Limits for the other effects.
+  shown:
+    - wording: 1
+      slots:
+        - a
+        - b
+note moderator_extrapolates:
+  explanation: A value typed in Moderator values lies outside the range the moderator
+    takes in the rows used. The effect there is computed from the model's form, not
+    from rows near that value, so it rests on the model being right beyond the data.
+    Values inside the observed range rest on the data.
+  shown:
+    - wording: 2.0
+      slots:
+        - v
+        - the moderator
+        - a
+        - b
+note moderator_value_dropped:
+  explanation: The moderator enters the model as ln(x), and one of its values, typed
+    or the default mean minus one standard deviation, is at or below 0, where the
+    logarithm is not defined. That value is left out of the conditional effects, and
+    the others are computed as usual. Type values above 0 to replace it.
+  shown:
+    - wording: 1.0
+      slots:
+        - v
+        - the moderator
+        - the moderator
+note moderator_values_ignored:
+  explanation: 'A Notice. Conditional marginal effects are ticked with a factor as
+    the Moderator, and something is typed in Moderator values. A factor moderator
+    always uses its levels, so the box is not read: the conditional effects are shown
+    at each level of the factor, as with the box empty. Empty the box to remove the
+    Notice, or choose a covariate as the Moderator to use the values typed.'
+  shown:
+    - wording: 1
+      slots:
+        - the moderator
+note mundlak_none:
+  explanation: No covariate varies within units, so the Mundlak correction has no
+    unit means to add, and its test is not computed. The random-effects model is estimated
+    without them.
+note negative_probabilities:
+  explanation: A warning Notice of the generalized model. When coefficients differ
+    across thresholds, the cumulative probabilities need not rise from one threshold
+    to the next for every row, and a row whose curves cross gets a negative probability
+    for some category. The estimates are reported, and the message gives the number
+    of rows and the most negative probability. Letting fewer predictors vary, or letting
+    a predictor vary only where the test of the constraints suggests it, usually avoids
+    it.
+  shown:
+    - wording: 4
+      slots:
+        - 'n'
+        - p
+note negative_weights_dropped:
+  explanation: 'A warning Notice: rows whose probability weight is negative were left
+    out, and the message gives their number. A negative weight has no meaning as a
+    sampling weight, so check the weight variable.'
+  shown:
+    - wording: 2.0
+      slots:
+        - 'n'
+note no_censored:
+  explanation: No row of the outcome is at a censoring limit, so the Tobit model has
+    nothing to censor, and its coefficients equal those of ordinary least squares.
+    The standard errors use the maximum likelihood estimate of σ, which divides by
+    n rather than n − k, so the Model-based standard errors are smaller than Linear
+    Regression's Classical standard errors by the factor √((n − k)/n), and the Robust
+    ones smaller than its Robust (HC1) ones by √((n − k)/(n − 1)). Check that the
+    limit is the value at which the outcome was recorded. If units beyond the limit
+    are missing from the data rather than recorded at it, the data are truncated,
+    and Truncated Regression is the model for them.
+  shown:
+    - wording: 1
+      slots:
+        - the outcome
+note no_slopes:
+  explanation: 'A footnote of the Model Fit table: the model has no predictors, so
+    there is no slope to test. The test''s statistic is shown as 0 on 0 degrees of
+    freedom (Linear Regression''s F, and the likelihood-ratio χ² under Model-based
+    standard errors) or left blank (a Wald test, under Robust or Clustered standard
+    errors), and its p is blank.'
+  shown:
+    - wording: 1.0
+note no_time_varying:
+  explanation: No covariate changes within units, so fixed effects or first differences
+    estimate no covariate's slope. Without time effects only the intercept is shown
+    and the model test is blank; with time effects their coefficients are shown too,
+    and the model test is their joint test. Every predictor is constant within units,
+    which these estimators cannot use. Random effects, pooled OLS or between estimation
+    estimate their coefficients.
+  shown:
+    - wording: 4
+note panel_no_levels:
+  explanation: Under first differences the model describes changes, and its intercept
+    is the average change per time step, a trend, so there is no predicted level.
+    The margins plot and the predictive margins, which need a level, are not shown.
+    The average marginal effects, the effects at the means, the conditional effects,
+    the turning points and the effect plot do not depend on the level and are shown.
+  shown:
+    - wording: 1
+note pred_test_unavailable:
+  explanation: 'A footnote of the Tests of Each Predictor Across Outcomes, or of the
+    Tests of Each Variable. The likelihood-ratio test compares the model with the
+    model refitted without the term, and that refit could not be completed, which
+    is rare: removing a term cannot make another predictor separate the categories
+    when none does in the full model. The row is blank. Under robust or clustered
+    standard errors the test is a Wald test, which needs no refit.'
+  shown:
+    - wording: 1
+      slots:
+        - the term
+    - wording: 2
+      slots:
+        - the term
+note ratio_product:
+  explanation: 'Exponentiated, the coefficient of a product of two variables is a
+    ratio of ratios: how much one variable''s ratio (its odds ratio, relative-risk
+    ratio or incidence-rate ratio) is multiplied for a one-unit change in the other.
+    For a square, a variable''s own ratio for a one-unit change is multiplied by the
+    square of the exponentiated coefficient for each one-unit increase in the variable.
+    Neither is the ratio of either variable alone. The conditional marginal effects
+    describe how one variable''s association with the prediction changes with the
+    other.'
+  shown:
+    - wording: 1.0
+note reference_changed:
+  explanation: 'A Notice: the factor''s first level, normally the reference level,
+    is not in the estimation sample (it has no rows there, or, in some analyses, it
+    was left out because it predicts the outcome perfectly), so the next level present
+    is the reference. The Coefficients table''s footnote names the reference level
+    in use.'
+  shown:
+    - wording: 6
+      slots:
+        - the factor
+        - the outcome
+        - the next level
+      analyses:
+        - tobitreg
+    - wording: 4
+      slots:
+        - the factor
+        - the next level
+      analyses:
+        - intreg
+    - wording: 2
+      slots:
+        - the factor
+        - the next level
+      analyses:
+        - truncatedreg
+        - panelreg
+    - wording: 2
+      slots:
+        - the factor
+        - the next level
+      analyses:
+        - ols
+    - wording: 1
+      slots:
+        - the factor
+        - the next level
+      analyses:
+        - binreg
+        - ordreg
+        - mnreg
+        - fracreg
+    - wording: 3
+      slots:
+        - the factor
+        - the outcome
+        - the next level
+      analyses:
+        - poissonreg
+        - nbreg
+note reset_powers_collinear:
+  explanation: 'A footnote of the RESET table: the powers of the fitted values that
+    the test adds are collinear with the model''s own terms, so the test cannot be
+    computed.'
+  shown:
+    - wording: 1.0
+note rows_dropped:
+  explanation: 'A Notice: rows with a missing value in any variable of the model were
+    left out (listwise deletion), and the message gives their number. N in the Model
+    Fit table counts the rows used. The cluster variable counts only when the standard
+    errors are clustered, and the weight only when weights are in use; in Panel Regression
+    the unit and the time variable always count.'
+  shown:
+    - wording: 2.0
+      slots:
+        - 'n'
+  fix: 'If the count is larger than expected, look for blank cells in the variables
+    of the model, and in the cluster variable or the weight when they are in use:
+    each leaves its row out.'
+note serial_few_units:
+  explanation: A footnote of the Specification Tests table. Wooldridge's test needs
+    units observed at three consecutive times, and fewer than two units are, so the
+    test is not computed. The message gives the number of such units. Units without
+    three consecutive times are left out of the test when it is computed, with a second
+    footnote.
+  shown:
+    - wording: 1
+      slots:
+        - k
+note sigma_u_zero:
+  explanation: The estimate of the variance of the unit effects, σu², came out negative,
+    which a variance cannot be, so it is set to 0. Then θ is 0, and random effects
+    equals pooled OLS. This happens when the unit effects vary little compared with
+    the idiosyncratic error. The Variance Components table shows σu as 0, with a footnote.
+    The Breusch–Pagan LM test then reports LM 0 with p = 1.
+  shown:
+    - wording: 1
+      slots:
+        - v
+note singleton_units:
+  explanation: Some units are observed only once. They count among the units, but
+    a unit with one row has no change within it, so it contributes nothing to the
+    fixed-effects estimates. The message gives their number. Nothing needs to be done,
+    since the estimates use the other units' changes.
+  shown:
+    - wording: 2
+      slots:
+        - k
+note sk_range:
+  explanation: 'A footnote of the normality table: the skewness and kurtosis test
+    needs at least 8 observations, and the model has fewer.'
+  shown:
+    - wording: 1.0
+      slots:
+        - 'n'
+note starts_differ:
+  explanation: A Notice. The zero-inflated model is estimated twice, from two different
+    starting values, and the two runs reached different maxima of the likelihood.
+    The higher one is reported. The likelihood of a zero-inflated model can have several
+    maxima, and this says that the reported estimates are the better of the two found.
+  shown:
+    - wording: 1
+note sw_range:
+  explanation: 'A footnote of the normality table: the model has fewer than 4 or more
+    than 2,000 rows, outside the range in which the footnote says the normal approximation
+    behind the Shapiro–Wilk p-value is most reliable. That range is a cautious one:
+    the approximation the module uses, Royston''s, the algorithm of R''s shapiro.test(),
+    is stated by its author for up to 5,000 rows, as the footnote also says.'
+  shown:
+    - wording: 1.0
+      slots:
+        - 'n'
+note sw_too_few:
+  explanation: 'A footnote of the normality table: Shapiro–Wilk needs at least 3 residuals.'
+  shown:
+    - wording: 1.0
+note term_test_unavailable:
+  explanation: 'A likelihood-ratio test compares the model with the model refitted
+    without the term. That refit could not be completed, which is rare: removing a
+    term cannot make another predictor predict the outcome perfectly when none does
+    in the full model. The row is blank. The Wald test, under robust or clustered
+    standard errors, does not need the refit.'
+  shown:
+    - text: 'The likelihood-ratio test of {} is not available: the model without it
+        could not be estimated.'
+      from: R/terms_layer.R:446, a footnote of the Tests of Model Terms table
+      slots:
+        - the term
+note term_variable_missing:
+  explanation: A term in Model Terms names a variable that is no longer in Covariates
+    or Factors, usually because the variable was moved out of its box after the term
+    was built. The term is left out of the model. Put the variable back, or remove
+    the term.
+  shown:
+    - wording: 2.0
+      slots:
+        - the term
+        - the variable
+note time_invariant_omitted:
+  explanation: A warning Notice. Some covariates or factor levels never change within
+    any unit, so fixed effects and first differences, which use only the changes within
+    units, cannot estimate their coefficients. They are omitted and read "omitted"
+    in the Coefficients table, and the rest of the model is estimated. Random effects,
+    pooled OLS and between estimation estimate them, and the Mundlak correction keeps
+    them in a random-effects model.
+  shown:
+    - wording: 6
+      slots:
+        - the terms
+note turning_point_depends:
+  explanation: The covariate enters the model with its square and also in another
+    term, such as a product with a second variable. Its turning point then depends
+    on the value of that second variable, so no single turning point exists, and the
+    row is not shown. Conditional marginal effects or the effect plot show how its
+    effect changes instead.
+  shown:
+    - wording: 1.0
+      slots:
+        - the covariate
+        - the other variables
+        - the covariate
+        - the other terms
+note turning_point_inflation:
+  explanation: A Notice. Turning points are ticked, and a covariate's square is in
+    the inflation equation. Turning points are given for squares in the count equation
+    only, since a turning point of the inflation equation's linear predictor is not
+    one of the expected count. When the count equation has no square either, one Notice
+    says both.
+  shown:
+    - wording: 1
+      slots:
+        - the covariate
+note turning_point_none:
+  explanation: Turning points are ticked, but no covariate enters the model together
+    with its square, so there is no turning point to compute. Add the square of a
+    covariate in the Model section to see one.
+  shown:
+    - wording: 1.0
+note turning_point_not_monotone:
+  explanation: A Notice. Turning points are ticked, but this analysis does not give
+    them. A square's turning point is the value of the covariate where the linear
+    predictor stops rising and starts falling. In Ordered Regression each category's
+    probability also turns at that value, the lowest and highest categories' only
+    there, but a middle category's probability rises and then falls as the linear
+    predictor grows, so it can turn at other values as well, and the value is a maximum
+    for some categories and a minimum for others. In Multinomial Regression each outcome
+    has its own linear predictor, and its probability depends on all of them, so a
+    turning point of one linear predictor is in general not a turning point of any
+    probability; the message's last clause holds for this case only. The margins plot
+    of the covariate shows how each category's probability changes along it.
+  shown:
+    - wording: 1
+      analyses:
+        - ordreg
+    - wording: 2
+      analyses:
+        - mnreg
+note turning_point_outside:
+  explanation: The estimated turning point lies outside the range the covariate takes
+    in the rows used. Within the data the curve only rises or only falls, and the
+    turning point is a projection of the model's quadratic form beyond the data. It
+    describes the fitted curve, not an observed turn.
+  shown:
+    - text: The turning point of {} ({}) lies outside the observed range of {}, {}
+        to {}. It extrapolates beyond the data.
+      from: R/terms_layer.R:402, a footnote of the Turning Points table
+      slots:
+        - the covariate
+        - t
+        - the covariate or its transformation
+        - a
+        - b
+note turning_point_units_blank:
+  explanation: The covariate enters as ln(x) or asinh(x), and the turning point on
+    that scale is too large to convert back to the covariate's own units without overflowing.
+    The turning point is shown on the transformed scale only. A value this large usually
+    means the curve does not turn within any plausible range of the covariate.
+  shown:
+    - text: The turning point of {} in units of {} is too large to compute ({}({})
+        = {}); it is shown on the {} scale only.
+      from: R/terms_layer.R:392, a footnote of the Turning Points table
+      slots:
+        - the covariate
+        - the covariate
+        - ln or asinh
+        - the covariate
+        - t
+        - log or inverse hyperbolic sine
+note units_check_unavailable:
+  explanation: 'A footnote of the Units Check table: the model with the outcome in
+    hundreds could not be estimated, so the check is not available.'
+  shown:
+    - wording: 1.0
+      slots:
+        - the dependent variable
+note var_tests_both_equations:
+  explanation: A footnote of the Tests of Each Variable, with a zero-inflated model.
+    A variable in both the count and the inflation equations has one row, which tests
+    all of its coefficients in both equations jointly, so the test asks whether the
+    variable is associated with the outcome through either equation.
+  shown:
+    - wording: 1
+note var_tests_inflation_only:
+  explanation: A footnote of the Tests of Each Variable, with a zero-inflated model.
+    A variable that is in the inflation equation and not in the count equation has
+    a row of its own, which tests its inflation coefficients.
+  shown:
+    - text: '{} is in the inflation equation only; its row tests its inflation coefficients.'
+      from: R/terms_layer.R:474, a footnote of the Tests of Each Variable table
+      slots:
+        - the variable
+note vary_component_parallel:
+  explanation: A Notice. A product or square varies across thresholds, through Vary
+    across thresholds (terms), while one of its variables keeps a single coefficient.
+    That variable's association with the outcome then differs across thresholds only
+    through the product or square. This is allowed. If the variable's own coefficient
+    should vary too, add it to Vary across thresholds.
+  shown:
+    - wording: 1
+      slots:
+        - the term
+        - the variable
+        - the variable
+        - the term
+        - the variable
+note vif_terms:
+  explanation: 'A footnote of the Variance Inflation Factors table: products, squares
+    and factor-by-covariate terms are correlated with their own main effects, so their
+    VIFs are large by construction. This reflects how the terms are built, not a problem
+    in the data; centering a covariate lowers these VIFs without changing the fit.'
+  shown:
+    - wording: 1.0
+note wald_rank:
+  explanation: The test's variance matrix of the tested coefficients is not of full
+    rank, so the joint test cannot be formed. With clustered standard errors this
+    happens when there are no more clusters than coefficients tested, or when a tested
+    term does not vary within enough clusters. The row is blank. More clusters, or
+    fewer coefficients in the term, make the test possible.
+  shown:
+    - wording: 2
+      slots:
+        - G
+        - r
+        - q
+      analyses:
+        - panelreg
+    - text: 'Not available: the variance of the tested coefficients is not of full
+        rank.'
+      from: R/terms_layer.R:449, a footnote of the tests' tables
+      analyses:
+        - tobitreg
+        - truncatedreg
+        - intreg
+    - text: 'Not available: the variance of the tested coefficients is not of full
+        rank.'
+      from: R/terms_layer.R:449, a footnote of the tests' tables
+      analyses:
+        - ols
+        - binreg
+        - ordreg
+        - fracreg
+        - poissonreg
+        - nbreg
+note wald_unavailable_rank:
+  explanation: 'A footnote of the Model Fit table: the Wald test of the slopes cannot
+    be computed, because the robust or clustered variance matrix is not of full rank.
+    With clustered standard errors this happens when there are no more clusters than
+    coefficients, the intercept included: the clustered matrix has rank at most one
+    less than the number of clusters. The coefficients'' own tests are still shown.'
+  shown:
+    - wording: 1.0
+      slots:
+        - G
+        - r
+        - k
+note weights_hausman_not_available:
+  explanation: The Hausman test compares fixed effects with random effects, which
+    has no weighted form here, so with probability weights it is not shown.
+note zero_weights_dropped:
+  explanation: 'A Notice: rows whose probability weight is 0 were left out, since
+    they would carry no weight in the estimates. They are not counted in N.'
+  shown:
+    - wording: 2.0
+      slots:
+        - 'n'
+note zi_lr_unavailable:
+  explanation: A footnote of the Zero Inflation table. The likelihood-ratio test compares
+    the zero-inflated model with the model without zero inflation, and that model
+    did not converge, so the test is blank. The zero-inflated model's own results
+    are unaffected.
+  shown:
+    - wording: 1
+note ziscore_baseline:
+  explanation: A footnote of the Score Test for Zero Inflation. The test is computed
+    at whichever of two negative binomial models fits the rows better, the analysis's
+    own, whose variance grows with the square of the mean, or one whose variance is
+    proportional to the mean, and the footnote gives both log likelihoods. When the
+    second fits better, its estimates are used for the test but not shown. The test
+    is thus computed at the model that describes the variance of these counts better.
+  shown:
+    - wording: 2
+      slots:
+        - ll
+        - ll
+note ziscore_boundary:
+  explanation: A Notice. The negative binomial model has reached its boundary, α =
+    0, the Poisson model, and there the score test is not reliable, so it is not shown.
+    The data show no overdispersion beyond the Poisson model's.
+  shown:
+    - wording: 1
+note ziscore_guard:
+  explanation: A footnote of the Score Test for Zero Inflation. The p-values rest
+    on the χ² approximation, which needs a reasonable number of zeros, and with fewer
+    than 10 rows at 0 they are not shown, although the statistics are. The rule comes
+    from a simulation study of the test.
+  shown:
+    - wording: 3
+      slots:
+        - 'n'
+        - the outcome
+note ziscore_level_degenerate:
+  explanation: 'A Notice of the score test, with the model not zero-inflated. A level
+    of an inflation factor has every row at 0, or none at 0. The score test can flag
+    such a level, but the zero-inflated model could not estimate its coefficient:
+    with every row at 0 it would leave the level and its rows out, and with none it
+    would stop with a message. A small p-value for that level says more about the
+    level than about excess zeros.'
+  shown:
+    - wording: 1
+      slots:
+        - the factor
+        - the level
+        - the outcome
+note ziscore_multiple:
+  explanation: A footnote of the Score Test for Zero Inflation, shown when the inflation
+    equation has two or more columns besides the intercept (one factor with three
+    levels has two). Each column has its own z test, and a factor also has a joint
+    test of its levels. With several tests some can have small p-values by chance
+    alone, about 1 in 20 at the 5% level among those of predictors unrelated to the
+    zeros. The joint row, which tests all of them at once, does not have this problem.
+  shown:
+    - wording: 1
+note ziscore_nb1_unavailable:
+  explanation: A footnote of the Score Test for Zero Inflation. The negative binomial
+    model with variance proportional to the mean, the second model the test considers,
+    could not be estimated on these rows, so the test uses the analysis's own model.
+  shown:
+    - wording: 1
+note ziscore_negative_intercept:
+  explanation: A footnote of the Score Test for Zero Inflation. The intercept's z
+    is negative, which means that the model already predicts more zeros than the data
+    have. Excess zeros are then an unlikely reading of any predictor with a small
+    p-value, and the dispersion or the count equation is the more likely cause.
+  shown:
+    - wording: 1
+note ziscore_rows:
+  explanation: A footnote of the Score Test for Zero Inflation. An inflation predictor
+    that is not in the model has missing values in some rows used, so the test uses
+    only the rows where every inflation predictor is observed, and the footnote gives
+    both numbers of rows. The other tables use all the rows used.
+  shown:
+    - wording: 1
+      slots:
+        - 'n'
+        - 'N'
+note ziscore_se:
+  explanation: A Notice. The score test uses the model-based variance of the estimates,
+    so it is shown only with Model-based (OIM) standard errors, the default. With
+    Robust or Clustered chosen it is not shown.
+  shown:
+    - wording: 1
+note ziscore_test:
+  explanation: A footnote of the Score Test for Zero Inflation, which says what the
+    test compares. The negative binomial model is tested against a zero-inflated form
+    in which the probability of an excess zero depends on the inflation predictors,
+    and only the model without inflation is fitted. The footnote goes on to say what
+    a small p-value shows, that the data are hard to reconcile with where the model
+    puts the zeros along those predictors, and what it does not, that some rows are
+    always 0, since a group with low counts, a dispersion that changes with a predictor
+    or a wrong count equation give the same result. It also says that each predictor's
+    z is conditional on the others.
+  shown:
+    - wording: 1
+note ziscore_unavailable:
+  explanation: A Notice. A computation the score test needs, such as one of its fits
+    or its variance, failed on these rows, so the test is not shown. The other results
+    are unaffected.
+  shown:
+    - wording: 1
+note ziscore_weights:
+  explanation: A Notice. The score test relies on the model's likelihood, which estimation
+    with probability weights does not use, so with weights the test is not shown.
+    The other results are unaffected.
+  shown:
+    - wording: 1
+layer aux_error:
+  explanation: A footnote of the Specification Tests table. The Hausman test compares
+    fixed and random effects on the same rows, so besides the analysis's own model
+    it fits the other one (random effects when the analysis uses fixed effects, fixed
+    effects when it uses random effects; under clustered standard errors, random effects
+    with the unit means), and then computes the test. Here one of those steps stopped
+    with an error, so the test is blank, and the footnote names the step (random effects
+    or fixed effects that cannot be estimated, or a statistic that could not be computed)
+    and gives the error. The analysis's own results are unaffected.
+  shown:
+    - text: 'The Hausman test is not available: random effects cannot be estimated
+        on these data. Its computation failed: {}'
+      from: R/panelreg_layer.R:443 and :633, the test's footnote
+      slots:
+        - the reason
+  stops: no
+layer combine_test_rank:
+  explanation: A footnote of the Tests for Combining Outcomes. As for the tests of
+    each predictor, the Wald test needs the variance matrix of the tested coefficients
+    to be of full rank, which fails with clustered standard errors when there are
+    no more clusters than coefficients tested. The row is blank.
+  shown:
+    - wording: 1
+      slots:
+        - G
+        - r
+        - q
+  stops: no
+layer inflate_separation_split:
+  explanation: In the inflation equation, one predictor separates the zeros from the
+    other counts perfectly, every row with a 0 lying on one side of a value of the
+    predictor and every row with a positive count on the other, so its inflation coefficient
+    would be infinite. The message names the predictor and the value. Remove it from
+    the inflation model.
+  shown:
+    - wording: 3
+      slots:
+        - the predictor
+        - the outcome
+        - the outcome
+        - the predictor
+        - v
+        - the outcome
+        - v
+        - the predictor
+  stops: yes
+layer interval_fit:
+  explanation: Some linear function of the predictors lies within every row's bounds,
+    so the likelihood keeps rising as σ shrinks toward 0 and has no maximum. The bounds
+    are too wide for this sample to say how the outcome varies around such a function.
+    More rows, or narrower bounds, would give a maximum.
+  shown:
+    - text: A linear function of the predictors lies within every row's bounds, so
+        the likelihood rises as σ shrinks toward 0 and has no maximum. …
+      from: R/limreg_layer.R:947, the rejection's message
+  stops: yes
+layer pred_test_rank:
+  explanation: A footnote of the Tests of Each Predictor Across Outcomes, or of the
+    Tests of Each Variable. Under robust or clustered standard errors the test is
+    a Wald test, which needs the variance matrix of the tested coefficients to be
+    of full rank. With clustered standard errors that fails when there are no more
+    clusters than coefficients tested, or when the term does not vary within enough
+    clusters. The row is blank.
+  shown:
+    - wording: 1
+      slots:
+        - G
+        - r
+        - q
+  stops: no
+

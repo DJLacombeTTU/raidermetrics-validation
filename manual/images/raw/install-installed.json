@@ -1,0 +1,29 @@
+{
+ "id": "install-installed",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:34:28Z",
+ "boxes": {
+  "main-text:Installed": {
+   "x": 506.6,
+   "y": 173,
+   "width": 87.4,
+   "height": 34.1
+  },
+  "main-has:raidermetrics - Applied Econometrics": {
+   "x": 380.8,
+   "y": 266.3,
+   "width": 591.6,
+   "height": 21.1
+  }
+ }
+}

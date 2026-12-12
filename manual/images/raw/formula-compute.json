@@ -1,0 +1,29 @@
+{
+ "id": "formula-compute",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:35:12Z",
+ "boxes": {
+  "main:input.jmv-variable-editor-widget-title >> visible=true": {
+   "x": 340,
+   "y": 185.1,
+   "width": 590,
+   "height": 30
+  },
+  "main:div.formula[contenteditable=true] >> visible=true": {
+   "x": 489.2,
+   "y": 249.8,
+   "width": 440.8,
+   "height": 50
+  }
+ }
+}

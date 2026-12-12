@@ -296,7 +296,7 @@ countreg_layer_notes <- function(self, model, zi, init) {
             jmvcore::format(.("Inflation: the logit of the probability that '{}' is an excess zero, a row that is always 0; a positive coefficient raises it."), dep),
         init = init)
     seNote <- countreg_layer_se_note(self, model, dep, zi)
-    for (table in list(results$coefs, results$irr, results$ame, results$mem, results$predMargins))
+    for (table in list(results$coefs, results$irr, results$ame, results$mem, results$predMargins, results$cme))
         table$setNote("seType", seNote, init = init)
     results$irr$setNote("irr",
         if (zi && !is.null(exposure))
@@ -398,7 +398,7 @@ countreg_layer_notes <- function(self, model, zi, init) {
     } else {
         gof <- results$gof
         gof$setNote("gof", jmvcore::format(
-            .("Tests of the Poisson assumption that the variance of '{}' given the predictors equals its mean, on N - k degrees of freedom. Value/df well above 1 indicates overdispersion; robust standard errors, the default, do not depend on that assumption."),
+            .("Tests of the Poisson assumption that the variance of '{}' given the predictors equals its mean, on N - k degrees of freedom. Value/df well above 1 is consistent with overdispersion, and also with a misspecified mean or excess zeros; robust standard errors, the default, do not depend on that assumption."),
             dep), init = init)
         if (weighted)
             gof$setNote("hidden", .("Not shown with probability weights: the statistics need a true likelihood."), init = init)
@@ -661,6 +661,7 @@ countreg_layer_fill_terms <- function(self, table, tab, dep, missingNote = NULL)
             table$setRow(rowKey = key, values = list(
                 est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                 p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+            layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
         }
     }
     if (!is.null(missingNote)) {
@@ -759,7 +760,7 @@ countreg_layer_fill_ziscore <- function(self, fit, dep) {
         d <- n$data
         switch(n$code,
             ziscore_test = table$setNote("test",
-                .("Score test of this model against a zero-inflated negative binomial model in which the probability of an excess zero depends on the inflation predictors; only this model is fitted. A significant result means that the zeros are not where this model puts them along these predictors. It does not show that some rows are always 0: a group with low counts, a dispersion that changes with a predictor, or a wrong count equation gives the same result. Each predictor's z is conditional on the other inflation predictors."),
+                .("Score test of this model against a zero-inflated negative binomial model in which the probability of an excess zero depends on the inflation predictors; only this model is fitted. A small p-value means that the data are hard to reconcile with where this model puts the zeros along these predictors. It does not show that some rows are always 0: a group with low counts, a dispersion that changes with a predictor, or a wrong count equation gives the same result. Each predictor's z is conditional on the other inflation predictors."),
                 init = FALSE),
             # With NB1 unavailable its log likelihood is not a comparison
             # (it did not converge, or its P(y = 0) underflows): W8 says
@@ -962,7 +963,7 @@ countreg_layer_reject <- function(self, err, dep, model) {
                     jmvcore::format(.("'{}' is a count and cannot be negative, but {} of its values are below 0 (the smallest is {})."),
                         dep, d$n, value(d$min)),
             dep_all_zero = jmvcore::format(.("'{}' is 0 in every row used, so the model cannot be estimated."), dep),
-            zi_no_zeros = jmvcore::format(.("'{}' is never 0 in the rows used, so there are no zeros to model. Uncheck Zero-inflated model."), dep),
+            zi_no_zeros = jmvcore::format(.("'{}' is never 0 in the rows used, so there are no zeros to model. Untick Zero-inflated model."), dep),
             inflate_level_all_positive = if (d$n == 1)
                     jmvcore::format(.("Inflation equation: the only row with {} = {} has '{}' above 0, so its probability of an excess zero would be 0 and its coefficient minus infinity. Remove {} from the inflation factors."),
                         d$factor, d$level, dep, d$factor)
@@ -1013,10 +1014,10 @@ countreg_layer_reject <- function(self, err, dep, model) {
             # Zero-inflated Poisson needs a count (Z1, Choices 1); Poisson
             # regression without inflation does not
             dep_not_integer = if (zi && model == "poisson" && d$n == 1)
-                    jmvcore::format(.("The zero-inflated model needs a count, but 1 value of '{}' is not a whole number ({}). Uncheck Zero-inflated model to fit Poisson regression, which allows it."),
+                    jmvcore::format(.("The zero-inflated model needs a count, but 1 value of '{}' is not a whole number ({}). Untick Zero-inflated model to fit Poisson regression, which allows it."),
                         dep, value(d$example))
                 else if (zi && model == "poisson")
-                    jmvcore::format(.("The zero-inflated model needs a count, but {} values of '{}' are not whole numbers (for example {}). Uncheck Zero-inflated model to fit Poisson regression, which allows them."),
+                    jmvcore::format(.("The zero-inflated model needs a count, but {} values of '{}' are not whole numbers (for example {}). Untick Zero-inflated model to fit Poisson regression, which allows them."),
                         d$n, dep, value(d$example))
                 else if (d$n == 1)
                     jmvcore::format(.("Negative binomial regression needs a count, but 1 value of '{}' is not a whole number ({}). Poisson Regression can fit an outcome that is not a count."),

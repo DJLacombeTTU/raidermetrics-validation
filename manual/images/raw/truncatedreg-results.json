@@ -1,0 +1,29 @@
+{
+ "id": "truncatedreg-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:12:17Z",
+ "boxes": {
+  "table:outcomeSummary": {
+   "x": 636.4,
+   "y": 388,
+   "width": 327.6,
+   "height": 124.4
+  },
+  "table:coefs": {
+   "x": 636.4,
+   "y": 536.3,
+   "width": 512.4,
+   "height": 333.2
+  }
+ }
+}

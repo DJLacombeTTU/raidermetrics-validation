@@ -1,0 +1,220 @@
+# Diagnostics {#sec-diagnostics}
+
+```{r}
+#| label: setup-diagnostics
+source("R/setup.R")
+source("examples/diag.R")
+d_do <- bundled("sim_ols"); d_db <- bundled("sim_binary")
+ex_dg <- example_diag(d_do, d_db)
+ro <- ex_dg$ols$results
+het <- ro$hetTests$asDF; het_rhs <- ex_dg$ols_rhs$results$hetTests$asDF
+vif <- ro$vifTable$asDF; reset <- ro$resetTable$asDF; nrm <- ro$normTable$asDF
+rb <- ex_dg$binreg$results
+roc <- rb$rocArea$asDF; hl <- rb$hlTest$asDF; lk <- rb$linkTest$asDF
+k_ <- function(df, key, col) {
+  i <- which(gsub('"', "", rownames(df), fixed = TRUE) == key)
+  if (length(i) != 1) stop("No row '", key, "' in the table.")
+  df[[col]][i]
+}
+```
+
+Several analyses offer diagnostic tests, most of them in a **Diagnostics** section that starts closed, every test off until ticked. Each analysis chapter explains the tests of its analysis. This chapter compares them across the analyses: what each test's null hypothesis is, what a rejection shows and what it does not, what it implies for the estimates as opposed to the standard errors, how to choose among the tests, and when a test is not shown.
+
+The examples use the bundled Simulated OLS data with Linear Regression, `y` on `x1`, `x2` and `f1`, and the Simulated binary data with the logit of Binary Regression's chapter.
+
+## Which analysis has which test {#sec-diag-which}
+
+```{r}
+#| label: diag-tbl-which
+#| results: asis
+rm_table(data.frame(
+  Analysis = c("Linear Regression", "Binary Regression", "Ordered Regression", "Multinomial Regression",
+               "Fractional Regression", "Poisson Regression", "Negative Binomial Regression",
+               "the zero-inflated models", "Tobit and Interval Regression", "Truncated Regression", "Panel Regression"),
+  Tests = c("Breusch–Pagan, White, variance inflation factors, RESET, skewness and kurtosis, Shapiro–Wilk; the residual and normal Q-Q plots",
+            "area under the ROC curve and the ROC curve, Hosmer–Lemeshow, the link test",
+            "the Brant test, the link test; the test of the proportional odds constraints in the generalized model",
+            "the tests across outcomes (each predictor, combining outcomes); no Diagnostics section",
+            "the link test",
+            "goodness of fit, the link test; the plot of observed and predicted counts; the test of zero inflation",
+            "the test of overdispersion, the link test, the score test for zero inflation; the counts plot; the test of zero inflation",
+            "the test of zero inflation; the counts plot",
+            "the heteroskedasticity test, the normality test, the link test",
+            "the link test",
+            "Wooldridge's test for serial correlation, among the specification tests"),
+  check.names = FALSE), "The diagnostic tests of each analysis", left = 2)
+```
+
+Some gaps are deliberate. Multinomial Regression has no test of the independence of irrelevant alternatives, because simulation studies find that the usual tests of it perform poorly even in large samples (Cheng and Long 2007, *Sociological Methods & Research* 35(4), 583–600). The link test needs a single linear predictor, so the multinomial and zero-inflated models, and the generalized ordered model when coefficients vary across thresholds, have none. Truncated Regression has no heteroskedasticity or normality test.
+
+## Reading a test {#sec-diag-reading}
+
+Every test here has a **null hypothesis**: the assumption it checks, such as a constant error variance or normal errors. The p-value is the probability of a statistic at least as far from what the null predicts as the one observed, if the null were true. Four points hold for all of them:
+
+- **A small p-value says that the data are hard to reconcile with the null**, not how far from it they are, nor whether the departure matters. In a large sample a test can reject a departure too small to matter for anything the analysis reports.
+- **A large p-value does not show that the assumption holds.** A test may have little power against the departure present, especially in a small sample, or may not look at it at all.
+- **A rejection names an assumption, not a remedy.** Some tests react to more than one kind of departure. White's test reacts to a variance that changes and to a mean that is wrong, and the link test to a wrong link and to omitted terms.
+- **What a rejection implies depends on the analysis.** In Linear Regression, a variance that changes affects only the standard errors, and robust standard errors already allow for it. In the Tobit family, the estimates themselves rely on normal errors of constant variance, so the same departure affects the coefficients and every effect computed from them.
+
+**Do not choose the standard errors by a test.** The robust standard errors are the default in Linear Regression because they hold whether or not the variance changes. Testing first and switching to classical standard errors when the test does not reject makes the later inference depend on the pre-test, and the intervals then cover less often than they claim. The heteroskedasticity tests describe the data. They are not a step before the standard errors (@sec-se-choosing).
+
+## The variance of the errors {#sec-diag-het}
+
+**Breusch–Pagan** (Linear Regression). Its null hypothesis is that the error variance does not change with the fitted values, or, with **Breusch–Pagan variables** set to **Predictors**, with the predictors. It is the $nR^2$ form, the regression of the squared residuals on those variables, which does not assume normal errors. **White's test** (Linear Regression) regresses the squared residuals on the predictors, their squares and their products, so it can detect a variance that changes in more ways, and it also reacts to a mean that is wrong. A rejection of either says that the variance changes. It does not make the coefficients biased, and robust and clustered standard errors are valid either way.
+
+**The heteroskedasticity test** of Tobit and Interval Regression has the null hypothesis that the latent error's standard deviation $\sigma$ is constant, against $\sigma_i = \sigma\exp(z_i^{\top}\gamma)$ with $z$ the predictors. It is a likelihood-ratio test under model-based standard errors without weights, and a Wald test otherwise. Here a rejection matters for the estimates: unlike in Linear Regression, the Tobit model's estimates are inconsistent when $\sigma$ is not constant, and robust standard errors do not repair that.
+
+**The example.** Linear Regression's tests on `y` on `x1`, `x2` and `f1`:
+
+```{r}
+#| label: diag-code-ols
+#| results: asis
+rm_code(ex_dg$ols$source)
+```
+
+```{r}
+#| label: diag-tbl-het
+#| results: asis
+het_all <- rbind(het, transform(het_rhs, test = "Breusch–Pagan, predictors"))
+het_all$test[1] <- "Breusch–Pagan, fitted values"
+rm_table(data.frame(Test = het_all$test, `χ²` = jmv_col(het_all$chi2), df = as.character(het_all$df), p = pval(het_all$p),
+                    check.names = FALSE), "Heteroskedasticity Tests (both Breusch–Pagan forms)")
+```
+
+Breusch–Pagan on the fitted values gives $\chi^2 =$ `r jmv(het$chi2, 1)` with p `r peq(het$p[1])`, on the predictors `r jmv(het_rhs$chi2, 1, digits = 2)` with p `r peq(het_rhs$p[1])`, and White's test `r jmv(het$chi2, 2)` with p `r peq(het$p[2])`. The three tests ask about different shapes of the variance. White's adds the squares of the predictors, and in these data the squared residuals grow with the square of `x1`'s distance from its mean, a pattern those squares capture directly, and the fitted values and the predictors in levels only in part. That is the same pattern that makes the robust standard error of `x1` larger than its classical one (@sec-se-example). Since the RESET test below finds no sign of a wrong mean, the variance is the likelier reason for White's rejection here. None of this changes the coefficients, and the default robust standard errors already allow for it.
+
+## The form of the mean {#sec-diag-form}
+
+**RESET** (Linear Regression) adds the second to fourth powers of the fitted values to the model and tests them together with an $F$ test. Its null hypothesis is that the mean is linear in the model's terms. A rejection suggests a missing term or a nonlinearity, but not which: it is a general check of functional form, not a test of any one alternative.
+
+**The link test** (Binary, Ordered, Fractional, Poisson, Negative Binomial, Tobit, Truncated and Interval Regression) refits the model on its own linear predictor, $\hat\eta_i$, and its square, with the analysis's standard errors, weights and limits. An exposure or offset is already in the linear predictor. Its null hypothesis is that the square's coefficient is zero. A small p-value for the square suggests a link function that does not fit, or omitted terms, and like RESET it is a general check. The linear predictor's own coefficient is close to 1 in a model that fits, and its test is not of interest.
+
+In both cases a rejection bears on the estimates, since a wrong mean makes the coefficients describe the wrong curve, while the standard errors may still describe the uncertainty of that wrong curve correctly.
+
+```{r}
+#| label: diag-tbl-reset
+#| results: asis
+rm_table(data.frame(Test = reset$test, F = jmv_col(reset$f), df1 = as.character(reset$df1), df2 = as.character(reset$df2),
+                    p = pval(reset$p), check.names = FALSE), "RESET")
+```
+
+RESET gives $F =$ `r jmv(reset$f, digits = 3)` with p `r peq(reset$p)`: no sign that powers of the fitted values add to the model. It does not show that the mean is right, only that this check finds nothing.
+
+## Normality {#sec-diag-normality}
+
+**Skewness and kurtosis** and **Shapiro–Wilk** (Linear Regression, under **Normality of the residuals**) test the null hypothesis that the errors are normal, from the residuals. The first combines a test of the skewness and one of the kurtosis, each with its own p-value, into one $\chi^2$ on 2 degrees of freedom, and needs at least 8 rows. Shapiro–Wilk compares the ordered residuals with the values a normal sample would have, and its p-value comes from Royston's normal approximation, the algorithm of R's `shapiro.test()`, which its author states for up to 5,000 rows; a footnote marks a model outside 4 to 2,000 rows, a more cautious range, since the approximation was first published for it, and gives the algorithm's own range. The **normal Q-Q plot** shows the same comparison: the sorted residuals against normal quantiles, on a straight line if the residuals are normal.
+
+In Linear Regression, a rejection matters little in a large sample: inference on the coefficients does not rely on normal errors there, and the tests reject departures that do not matter. In a small sample the tests have little power, just when normality would matter more.
+
+**The normality test** of Tobit and Interval Regression is a conditional-moment test of the latent error's third and fourth moments (Pagan and Vella 1989, *Journal of Applied Econometrics* 4(S1), S29–S59; Skeels and Vella 1999, *Journal of Econometrics* 92(2), 275–294). Here the estimates themselves rely on normal errors, so a rejection bears on the coefficients and every effect, not only on the standard errors. Its p-value comes from a parametric bootstrap, by default 499 replicates with seed 12345, set beside the test, since the asymptotic $\chi^2$ p-value rejects too often in samples of ordinary size. The same seed and replicates always give the same p-value, and more replicates give a steadier one.
+
+```{r}
+#| label: diag-tbl-normality
+#| results: asis
+rm_table(data.frame(Test = nrm$test, `χ²` = jmv_col(nrm$chi2), df = ifelse(is.na(nrm$df), "", as.character(nrm$df)),
+                    W = jmv_col(nrm$w), z = jmv_col(nrm$z), `p (skewness)` = pval(nrm$pSkew), `p (kurtosis)` = pval(nrm$pKurt),
+                    p = pval(nrm$p), check.names = FALSE), "Normality of the Residuals")
+```
+
+Both tests reject, p `r peq(nrm$p[1])` and `r peq(nrm$p[2])`, and the separate p-values put the departure in the kurtosis (p `r peq(nrm$pKurt[1])`) rather than the skewness (p `r peq(nrm$pSkew[1])`): the residuals have heavier or lighter tails than a normal distribution's. With `r count(nrow(d_do))` rows, the coefficients' $t$ tests and intervals do not rely on normal errors, so this rejection says something about the distribution of the errors, not about the reliability of the reported inference.
+
+## Collinearity {#sec-diag-vif}
+
+**Variance inflation factors** (Linear Regression) are not a test. Each column's VIF, $1/(1 - R^2_j)$ with $R^2_j$ from regressing that column on the others, says how much its correlation with the other columns inflates its coefficient's variance compared with uncorrelated columns. No cutoff is a test, and the cost of collinearity is already in the standard errors. Products, squares and the levels of a factor in a product have large VIFs by construction, since they are built from other columns, and a footnote says so. Centering the covariates of a product near their means lowers the VIFs of their main effects and of the product: the VIF of each main effect depends on where the other covariate is centered. Centering changes what the main effects' coefficients mean, and with them their rows in the Coefficients table and in Tests of Model Terms; the fit, the product's coefficient, the marginal effects, the margins and the tests of each variable stay as they were (@sec-terms-meaning).
+
+```{r}
+#| label: diag-tbl-vif
+#| results: asis
+rm_table(data.frame(Term = vif$term, VIF = jmv_col(vif$vif, 3), Tolerance = jmv_col(vif$tol, 3), check.names = FALSE),
+         "Variance Inflation Factors")
+```
+
+Here every VIF is close to 1: the covariates are nearly uncorrelated with each other and with `f1`, and the two levels of `f1`, at `r jmv(vif$vif, 3, digits = 3)`, are correlated only with each other, as the indicators of one factor are.
+
+## Fit and discrimination in Binary Regression {#sec-diag-binary}
+
+**The area under the ROC curve** is not a test of fit. It is the probability that a randomly chosen event gets a higher predicted probability than a randomly chosen non-event, ties counted one half, with DeLong's standard error and an interval clipped to 0 and 1. A high area says that the model separates events from non-events, not that its probabilities are right: multiplying every predicted probability by one half would leave the area unchanged. **The ROC curve** draws the true positive rate against the false positive rate at every cutoff.
+
+**Hosmer–Lemeshow** sorts the rows by their predicted probability into groups, 10 by default, and compares each group's observed number of events with the sum of its predicted probabilities. Its null hypothesis is that the predicted probabilities match the observed event rates, and its statistic is a $\chi^2$ on the number of groups minus 2. Its result depends on the number of groups, and it has low power: a large p-value is weak evidence of fit.
+
+```{r}
+#| label: diag-shot-section
+#| results: asis
+rm_shot("diagnostics-section")
+```
+
+```{r}
+#| label: diag-code-binreg
+#| results: asis
+rm_code(ex_dg$binreg$source)
+```
+
+```{r}
+#| label: diag-tbl-binreg
+#| results: asis
+rm_table(data.frame(Area = jmv_col(roc$area, 4), SE = jmv_col(roc$se, 4), Lower = jmv_col(roc$lower, 4), Upper = jmv_col(roc$upper, 4),
+                    check.names = FALSE), "Area Under the ROC Curve")
+rm_table(data.frame(`χ²` = jmv_col(hl$chi2, 2), df = as.character(hl$df), p = pval(hl$p), Groups = as.character(hl$groups),
+                    check.names = FALSE), "Hosmer–Lemeshow Test")
+rm_table(data.frame(Term = lk$term, Estimate = jmv_col(lk$est), SE = jmv_col(lk$se), z = jmv_col(lk$z), p = pval(lk$p),
+                    check.names = FALSE), "Link Test")
+```
+
+The area under the ROC curve, `r num(roc$area, 3)`, says that a randomly chosen Yes gets the higher predicted probability than a randomly chosen No about `r num(100 * roc$area, 0)` times in 100: the predictors separate the two outcomes only modestly. Hosmer–Lemeshow, $\chi^2 =$ `r num(hl$chi2, 2)` on `r hl$df` degrees of freedom with p `r peq(hl$p)`, and the link test's square, p `r peq(k_(lk, "_hatsq", "p"))`, find no sign that the probabilities or the link are off. The three answer different questions: a model can separate the outcomes poorly and still have well-calibrated probabilities, or separate them well with probabilities that are systematically too high. Here the separation is modest, and neither check of the probabilities finds a sign that they are off.
+
+## Other checks of the model {#sec-diag-other}
+
+Some analyses have checks of their own, explained in their chapters:
+
+- **The Brant test** (Ordered Regression) tests, predictor by predictor and overall, whether the proportional odds assumption holds, from binary logits at each threshold. It needs the logit link, model-based standard errors and no weights. A rejection suggests letting that predictor vary across thresholds, and the **test of the proportional odds constraints** of the generalized model compares the two models directly (@sec-ordreg-vary).
+- **The overdispersion test** (Negative Binomial Regression) tests $\alpha = 0$, that the counts' variance equals their mean, on the boundary of the parameter space, so its p-value is half the $\chi^2(1)$ tail. A rejection says that the Poisson model's model-based standard errors would understate the uncertainty. Poisson Regression's robust standard errors allow for overdispersion either way.
+- **Goodness of fit** (Poisson Regression), the deviance and Pearson tests, checks the Poisson assumption that the variance of the count given the predictors equals its mean. A rejection says that the counts vary more, or less, than that, which robust standard errors already allow for, or that the mean is wrong.
+- **The zero-inflation tests** (Poisson and Negative Binomial Regression) compare the model with and without zero inflation, and the **score test** of Negative Binomial Regression asks whether the zeros depart from what the model without zero inflation predicts, more of them or fewer, without fitting the zero-inflated model. Excess zeros against a Poisson model can also be overdispersion.
+- **Wooldridge's test for serial correlation** (Panel Regression, among the specification tests) has the null hypothesis of no first-order serial correlation in the idiosyncratic errors, from the regression in first differences, with an $F(1, G - 1)$ statistic, $G$ the units used. It is computed whatever the estimator. The default cluster-robust standard errors are valid whether or not there is serial correlation, so a rejection says that model-based standard errors would misstate the uncertainty.
+- **The Hausman, Mundlak, Breusch–Pagan LM and unit-effects tests** (Panel Regression) compare the panel estimators, which @sec-panelreg-panel explains.
+
+## When a test is not shown {#sec-diag-notshown}
+
+Some tests assume independent rows or a true likelihood, and are not shown when the analysis has neither, each with a footnote:
+
+- **With probability weights:** Breusch–Pagan, White, both normality tests and the normal Q-Q plot, the Tobit family's normality test, Hosmer–Lemeshow, the ROC area and curve, and Wooldridge's test. The variance inflation factors, RESET, the link test and the Tobit family's heteroskedasticity test are computed with the weights.
+- **Under clustered standard errors:** Breusch–Pagan, White and the Tobit family's normality test, which assume independent rows. The other tests are computed, the link test with the clustered standard errors.
+- **Under robust standard errors,** Breusch–Pagan and White are shown, with the values of the classical fit, since they describe the residuals, not the standard errors.
+
+A test that needs an auxiliary fit, such as the refit of the link test or of the heteroskedasticity test, leaves only its own row blank, with a footnote, when that fit fails. The rest of the analysis is shown.
+
+## Choosing among the tests {#sec-diag-choosing}
+
+The tests are descriptions of the data under the model, not a sequence of gates. A few principles follow from what each one checks:
+
+- Choose the standard errors by the design (@sec-se-choosing), not by a heteroskedasticity test.
+- Give most attention to the tests that bear on the estimates in the analysis at hand: the form of the mean everywhere (RESET, the link test), and in the Tobit family the heteroskedasticity and normality tests too.
+- Read a rejection together with the size of what it detects: in a large sample, look at the plots (the residuals against the fitted values, the normal Q-Q plot, the observed and predicted counts) to see whether the departure is large enough to matter.
+- Read a non-rejection as the absence of evidence from that check, not as evidence that the model is right.
+
+```{r}
+#| label: diag-check
+# The examples against the independent R implementation's committed
+# references on the bundled data: r_diag_ols (spec bundled, case classical)
+# and r_diag_binreg (spec bundled, logit, model-based)
+ro_ref <- rm_reference("r_diag_ols.rds"); ro_ref <- ro_ref[ro_ref$spec == "bundled" & ro_ref$case == "classical", ]
+rq <- function(block, quantity, term = "") ro_ref$value[ro_ref$block == block & ro_ref$quantity == quantity & ro_ref$term == term]
+rb_ref <- rm_reference("r_diag_binreg.rds"); rb_ref <- rb_ref[rb_ref$spec == "bundled" & rb_ref$model == "logit" & rb_ref$case == "oim", ]
+rbq <- function(block, quantity, term = "") rb_ref$value[rb_ref$block == block & rb_ref$quantity == quantity & rb_ref$term == term]
+stopifnot(
+  rm_same(het$chi2[1], rq("bp_fit", "chi2")), rm_same(het$p[1], rq("bp_fit", "p")),
+  rm_same(het_rhs$chi2[1], rq("bp_rhs", "chi2")), rm_same(het_rhs$p[1], rq("bp_rhs", "p")),
+  rm_same(het$chi2[2], rq("white", "chi2")), het$df[2] == rq("white", "df"),
+  rm_same(reset$f, rq("reset", "F")), rm_same(reset$p, rq("reset", "p")),
+  rm_same(nrm$chi2[1], rq("sk", "chi2")), rm_same(nrm$pSkew[1], rq("sk", "p_skew")), rm_same(nrm$pKurt[1], rq("sk", "p_kurt")),
+  rm_same(nrm$w[2], rq("sw", "W")), rm_same(nrm$p[2], rq("sw", "p")),
+  rm_same(vif$vif[1:4], c(rq("vif", "vif", "x1"), rq("vif", "vif", "x2"), rq("vif", "vif", "f1_2"), rq("vif", "vif", "f1_3"))),
+  rm_same(roc$area, rbq("roc", "area")), rm_same(roc$se, rbq("roc", "se")),
+  rm_same(hl$chi2, rbq("hl10", "chi2")), rm_same(hl$p, rbq("hl10", "p")),
+  rm_same(lk$est, c(rbq("link", "b", "_hat"), rbq("link", "b", "_hatsq"))),
+  rm_same(lk$se, c(rbq("link", "se", "_hat"), rbq("link", "se", "_hatsq"))),
+  # the readings
+  het$p[2] < .001, het$p[1] > .001, reset$p > .1, nrm$p[1] < .001, nrm$p[2] < .001, nrm$pKurt[1] < .001, nrm$pSkew[1] > .05,
+  all(vif$vif < 1.5), roc$area < 0.7, hl$p > .1, k_(lk, "_hatsq", "p") > .1
+)
+```

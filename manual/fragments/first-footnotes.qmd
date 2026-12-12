@@ -1,0 +1,1 @@
+Every table says in a footnote how it was computed. Under Model Fit, the footnote says that the $F$ test uses the standard errors selected in the panel. Under Coefficients, the first footnote names the standard errors and the degrees of freedom of the $t$ tests, and the second names each factor's reference level. A footnote is part of the table: read it before the numbers.

@@ -1,0 +1,12 @@
+# Binary Regression (Logit/Probit) {#sec-qs-binreg}
+
+```{r}
+#| label: setup-qs-binreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-binreg
+#| results: asis
+rm_guide_analysis("binreg")
+```

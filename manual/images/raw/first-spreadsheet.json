@@ -1,0 +1,35 @@
+{
+ "id": "first-spreadsheet",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:35:01Z",
+ "boxes": {
+  "main:.jmv-column-header:has-text(\"x1\")": {
+   "x": 148,
+   "y": 156.4,
+   "width": 120,
+   "height": 21
+  },
+  "main:.jmv-column-header:has-text(\"f1\")": {
+   "x": 388,
+   "y": 156.4,
+   "width": 144,
+   "height": 21
+  },
+  "main-text:Row count 2000": {
+   "x": 252.6,
+   "y": 782.4,
+   "width": 90.7,
+   "height": 11.3
+  }
+ }
+}

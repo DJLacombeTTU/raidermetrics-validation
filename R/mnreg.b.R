@@ -96,7 +96,7 @@ mnregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
             }
 
             seNote <- private$.seTypeNote()
-            for (table in list(results$coefs, results$rrr, results$ame, results$mem, results$predMargins))
+            for (table in list(results$coefs, results$rrr, results$ame, results$mem, results$predMargins, results$cme))
                 table$setNote("seType", seNote, init = TRUE)
             if (self$options$link == "probit")
                 results$coefs$setNote("probit",
@@ -416,6 +416,7 @@ mnregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                     table$setRow(rowKey = key, values = list(
                         est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                         p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+                    layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
                 }
             }
         },
@@ -444,9 +445,9 @@ mnregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
             else
                 jmvcore::format(.("Base outcome: {} (the default; to choose another, set {} to Nominal and choose it in Base outcome)."), b, dep)
             rest <- if (fit$fit$link == "logit")
-                jmvcore::format(.("Each coefficient compares an outcome with {}: a positive coefficient means that a one-unit increase makes the outcome more likely relative to {}. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."), b, b)
+                jmvcore::format(.("Each coefficient compares an outcome with {}: a positive coefficient means that the predictor, or the factor level against its reference, is associated with a higher probability of the outcome relative to {}. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."), b, b)
             else
-                jmvcore::format(.("Each coefficient compares an outcome with {}: a positive coefficient favors the outcome over {}. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take into account. Choosing another base outcome changes the coefficients but not the predicted probabilities, the marginal effects or the tests."), b, b)
+                jmvcore::format(.("Each coefficient compares an outcome with {}: a positive coefficient favors the outcome over {}. How much the probabilities change depends on every outcome's coefficients, which the marginal effects take into account. Choosing another base outcome changes the coefficients and their z tests but not the predicted probabilities, the marginal effects or the tests across outcomes."), b, b)
             self$results$coefs$setNote("base", paste(first, rest), init = FALSE)
             refs <- fit$fit$reference_levels
             for (v in names(refs)) {
@@ -466,7 +467,7 @@ mnregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                 .("Effects on the probability of each category of {}. For a covariate, the derivative at the means; for a factor level, the change in probability from the reference level at the means. An effect of 0.05 is 5 percentage points. Each term's effects sum to zero across the categories, because the probabilities sum to one. Delta-method standard errors."),
                 dep), init = FALSE)
             self$results$combineTests$setNote("test", jmvcore::format(
-                .("Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. When one of the two is the base outcome, {}, the test is that the other outcome's coefficients are all zero."),
+                .("Test that two outcomes have the same coefficients apart from their intercepts, so that they could be combined into one category. When one of the two is the base outcome, {}, the test is that the other outcome's slopes are all zero, its intercept left free."),
                 b), init = FALSE)
         },
 

@@ -1,0 +1,12 @@
+# Panel Regression {#sec-qs-panelreg}
+
+```{r}
+#| label: setup-qs-panelreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-panelreg
+#| results: asis
+rm_guide_analysis("panelreg")
+```

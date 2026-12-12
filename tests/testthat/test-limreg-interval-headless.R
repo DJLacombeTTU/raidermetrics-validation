@@ -630,7 +630,8 @@ test_that("the Notices and run-time footnotes, word for word", {
                               factors = "f1")
   expect_identical(notice_contents(ex), paste0(
     "Every row has an exact value (the lower bound equals the upper), so the coefficients equal ordinary least squares. The standard ",
-    "errors use the maximum likelihood estimate of ", sig, ", so they are smaller than OLS's by the factor \u221a((n - k)/n)."))
+    "errors use the maximum likelihood estimate of ", sig, ", so the Model-based standard errors are smaller than the Classical ",
+    "standard errors of ordinary least squares by the factor \u221a((n - k)/n)."))
   ols <- stats::lm(contrib_pct ~ x1 + x2 + f1, data = dt)
   expect_equal(unlist(ex$coefs$asDF$est), unname(stats::coef(ols)), tolerance = 1e-10)
   expect_equal(unlist(ex$coefs$asDF$se), unname(sqrt(diag(stats::vcov(ols))) * sqrt((2000 - 5) / 2000)), tolerance = 1e-8)

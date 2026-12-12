@@ -386,6 +386,8 @@ The variable boxes carry labels instead of `enable:` rules, which have no effect
    - At the boundary: χ̄² 0 and p 1.
 6. **Goodness of Fit** (Poisson only, `gof`; D3): Statistic ("Deviance", "Pearson χ²") | Value | df | Value/df | p.
    - Footnote: "Tests of the Poisson assumption that the variance of {dep} given the predictors equals its mean, on N - k degrees of freedom. Value/df well above 1 indicates overdispersion; robust standard errors, the default, do not depend on that assumption."
+
+     *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W6.
    - With weights the rows are blank: "Not shown with probability weights: the statistics need a true likelihood." (CD4).
 7. **Incidence-Rate Ratios** (`irr`; D1): Term | IRR | SE | z | p | CI.
    - Footnotes: "Incidence-rate ratios, exp(coefficient): the factor by which a one-unit increase multiplies the expected count of {dep}{, per unit of {e}}." and "The intercept row is the expected count{ per unit of {e}| at {o} = 0} when every covariate is 0 and every factor is at its reference level."
@@ -1387,6 +1389,8 @@ raidermetrics::nbreg(
 | `starts_differ` | INFO | "Two starting values reached different maxima; the higher one is reported." **Decided in Z3:** script 54 found it in at most 0.4% of the fits of any design (Section 9, "Z3 result"), under the 1% of Choices, 6 |
 | `zi_lr_unavailable` | Footnote (ZIP, ZINB; R3, N7) | "The likelihood-ratio test of zero inflation is not available: the model without zero inflation did not converge." |
 
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W24.
+
 Every phase 1 code keeps its wording. `separation_split`, `separation_combination` and `level_predicts_perfectly` keep theirs, and name the count equation when inflation is on ("Count equation: …" prefixed). **Changed in Z4:** `not_converged` is not prefixed, because with inflation it comes from the Newton iterations of the whole model, not from the count equation (Section 9, "Z4 result").
 
 #### Relation to R defaults and to Stata (zero inflation)
@@ -1708,6 +1712,8 @@ Design A, with five inflation columns, needs about 11 pivots per zero against 3 
 - **`separation_combination` with inflation:** the after-fit rule names the count equation's terms without a count of rows, so its wording is "Count equation: A combination of {terms} predicts some zeros of '{dep}' perfectly, so the coefficients would be infinite. Remove one or more of these predictors."
 - **`not_converged`** is not prefixed "Count equation:" (a change from Z1's last line of the Rejections and Notices table): with inflation it comes from the Newton iterations of the whole model.
 - **`dep_not_integer` for ZIP**, one value: "… but 1 value of '{dep}' is not a whole number ({v}). Uncheck Zero-inflated model to fit Poisson regression, which allows it."; `inflate_level_all_positive` with one row: "the only row with {f} = {l} has '{dep}' above 0, …".
+
+  *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W24.
 - **Syntax mode:** `inflLink` is written whenever the checkbox is on and never when it is off (it changes nothing then, even when not at its default); `zeroInflated`, `inflCovs` and `inflFactors` are left to jmvcore, which writes them when they are not at their defaults (the boxes filled with the checkbox off reproduce the `inflation_ignored` Notice).
 
 **The full boundary's footnotes (settled here; Z1, "Results", table 11):** the fit reported is phase 1's, so `.run()` calls `countreg_layer_notes()` again with phase 1's model, which replaces every model-dependent footnote by phase 1's under the same key (and removes the inflation footnote). Tables 1 and 4 to 10 then equal the analysis without inflation exactly, values, footnotes and visibility (test Z10), the Goodness of Fit table included: it is shown again, with phase 1's values, and gives no Notice. The coefficient table's inflation rows are blank, with the table footnote "The inflation equation's coefficients are not shown: the estimated probability of an excess zero is 0 for every row, so the model without zero inflation is reported." A row of the marginal-effects tables or Predictive Margins for a predictor only in the inflation equation is blank, with the cell footnote "Not estimated: this predictor is only in the inflation equation, and the model without zero inflation is reported." The Zero Inflation table keeps its own footnotes.

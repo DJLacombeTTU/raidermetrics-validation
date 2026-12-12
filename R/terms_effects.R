@@ -382,12 +382,29 @@ te_mark_blank <- function(tab, blank, by = "key") {
 
 # ---------------------------------------------------- delta-method tables
 
+# A standard error that is zero to numerical precision (MODULE_1_5_0_SPEC.md
+# Section 3): the variance J V J' of a row is no larger than the rounding
+# error of its computation, bounded by p eps (|J| sigma)^2 with sigma the
+# square roots of V's diagonal and p its order, so its square root is not
+# distinguishable from 0. Rows with J = 0 (a difference that is exactly 0)
+# are left as they are. TRUE where the test should not be computed
+se_zero_numerical <- function(J, V, v) {
+  if (length(v) == 0) return(logical(0))
+  s <- sqrt(pmax(diag(V), 0))
+  a <- drop(abs(J) %*% s)
+  out <- !is.na(v) & is.finite(a) & a > 0 & v <= ncol(V) * .Machine$double.eps * a^2
+  out[is.na(out)] <- FALSE
+  out
+}
+
 # A table of estimates with Jacobian J against V: stat is z (df NULL) or t
-# on df; ids name the rows
+# on df; ids name the rows; a standard error that is zero to numerical
+# precision leaves its stat and p blank (se_zero_numerical())
 te_delta <- function(est, J, V, crit, df = NULL) {
   Vm <- J %*% V %*% t(J)
   se <- sqrt(pmax(diag(Vm), 0))
   stat <- est / se
+  stat[se_zero_numerical(J, V, diag(Vm))] <- NA_real_
   p <- if (is.null(df)) 2 * stats::pnorm(-abs(stat)) else 2 * stats::pt(-abs(stat), df)
   dimnames(Vm) <- list(names(est), names(est))
   list(table = data.frame(id = names(est), estimate = unname(est), se = unname(se), stat = unname(stat),
@@ -434,7 +451,9 @@ te_block_table <- function(items, rows, V, crit, df = NULL, scales = "", reason 
 te_moderator_values <- function(ctx, u, values, finfo, transform = "none") {
   notes <- list()
   if (u %in% names(ctx$xfac)) {
-    if (length(values) > 0) rm_reject("bad_argument", argument = "cme")
+    # a factor always uses its levels: values given for it are ignored, with a
+    # Notice (D3f-S1-04; 1.4.1 rejected them)
+    if (length(values) > 0) notes[[length(notes) + 1]] <- rm_note("moderator_values_ignored", variable = u)
     return(list(values = finfo[[u]]$present, notes = notes, factor = TRUE))
   }
   x <- ctx$xcov[[u]]

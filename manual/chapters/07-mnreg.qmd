@@ -1,0 +1,485 @@
+# Multinomial Regression (Logit/Probit) {#sec-mnreg}
+
+```{r}
+#| label: setup-mnreg
+source("R/setup.R")
+source("examples/mnreg.R")
+d_mn <- bundled("sim_multinomial")
+ex_mn <- example_mnreg(d_mn)
+lg <- ex_mn$logit$results
+fit_m <- lg$modelFit$asDF
+co_m <- lg$coefs$asDF
+rr_m <- lg$rrr$asDF
+ame_m <- lg$ame$asDF
+pm_m <- lg$predMargins$asDF
+pt_m <- lg$predTests$asDF
+ct_m <- lg$combineTests$asDF
+cats <- levels(d_mn$mode)
+n_cat <- table(d_mn$mode)
+co_of <- function(df, outcome, term) df$est[df$outcome == outcome & df$term == term]
+p_of <- function(df, outcome, term) df$p[df$outcome == outcome & df$term == term]
+ame_of <- function(term, cat) ame_m$est[ame_m$term == term & ame_m$outcome == cat]
+amep_of <- function(term, cat) ame_m$p[ame_m$term == term & ame_m$outcome == cat]
+pm_of <- function(level, cat) pm_m$est[pm_m$level == level & pm_m$outcome == cat]
+pp <- function(x) formatC(100 * abs(x), format = "f", digits = 1)
+# The margins plot of x1: each category's predicted probability at the 50
+# points of x1's range
+mp_m <- ex_mn$margins$results$mpTable$asDF
+mp_cat <- function(cat) mp_m[mp_m$eq == cat, ]
+mp_first <- function(cat) mp_cat(cat)$est[1]
+mp_last <- function(cat) { e <- mp_cat(cat)$est; e[length(e)] }
+# The slots of the shared text (options/shared.yaml) for Multinomial Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient in the equation of each outcome other than the base outcome",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Multinomial Regression",
+  outcome = "the probability of each category of the outcome",
+  prediction = "the predicted probability of each category",
+  effect_units = "An effect is a difference in probability: an effect of 0.05 on a category is 5 percentage points.",
+  stat = "$z$",
+  ci_basis = "from the standard normal distribution",
+  ame_default = "ticked by default",
+  pm_label = "Predictive margins by factor level",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Multinomial Regression a product has a coefficient in every outcome's equation, each describing how one variable's coefficient against the base outcome changes with the other. How a category's probability changes with one variable at different values of another is read from the conditional marginal effects, not from the products' coefficients.",
+  save_example = "**Predicted probability of Bus (mode)**",
+  pm_columns = "**Factor**, **Level** and **Outcome** naming it, the **Predicted probability**, its **SE** and the interval, and no test.",
+  cme_note = "In Multinomial Regression each effect and difference has a row for every category, and a difference can be far from zero even with no product in the model, since a category's probability depends on every outcome's linear predictor at once.",
+  mp_lines = "@mp-lines-categories",
+  mp_band = "off by default"
+))
+```
+
+Multinomial Regression models an outcome with three or more categories that have no natural order, such as a mode of travel, the type of a household's main investment account or the sector a graduate works in, as a function of covariates and factors. It fits the multinomial logit or the multinomial probit model by maximum likelihood, with model-based, robust or cluster-robust standard errors and optional probability weights. It reports one set of coefficients for each category compared with a base category, relative risk ratios, marginal effects on the probability of every category, and tests of each predictor across the categories and of whether two categories could be combined.
+
+*This chapter explains every option, table and plot of Multinomial Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-mnreg
+#| results: asis
+rm_quickstart("mnreg")
+```
+
+## The model {#sec-mnreg-model}
+
+With the outcome's $J$ categories numbered $1$ to $J$ and category $b$ chosen as the **base outcome**, the multinomial logit model writes the probability that row $i$ is in category $j$ as
+
+[$$
+\Pr(y_i = j \mid x_i) = \frac{\exp(x_i^{\top}\beta_j)}{\sum_{m=1}^{J} \exp(x_i^{\top}\beta_m)}, \qquad \beta_b = 0,
+$$]{alt="The probability that y sub i equals j, given x sub i, equals the exponential of x sub i transpose beta sub j, divided by the sum over m from 1 to J of the exponential of x sub i transpose beta sub m, with beta sub b equal to zero."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms. Each category other than the base has its own coefficients $\beta_j$, an equation of its own, and the base outcome's coefficients are set to zero, since only the differences between the categories' linear predictors are identified. The log of the ratio of a category's probability to the base outcome's is then linear,
+
+[$$
+\ln \frac{\Pr(y_i = j \mid x_i)}{\Pr(y_i = b \mid x_i)} = x_i^{\top}\beta_j ,
+$$]{alt="The natural log of the probability that y sub i equals j over the probability that y sub i equals b, given x sub i, equals x sub i transpose beta sub j."}
+
+so a coefficient is a difference in the log of that ratio, the log relative risk of category $j$ against the base, and its exponential is a **relative risk ratio**. The estimates are those that make the observed categories most likely. The multinomial probit model instead gives each category a latent value $x_i^{\top}\beta_j + \varepsilon_{ij}$, with the errors $\varepsilon_{ij}$ independent standard normal variables, and the observed category is the one with the largest value. Its coefficients compare each category with the base on that latent scale, and its probabilities have no closed form, so they are computed by numerical integration.
+
+A category's probability depends on every category's coefficients, not on its own alone. A predictor with a positive coefficient for category $j$ goes with a higher probability of $j$ *relative to the base*, but the probability of $j$ itself can be lower if the predictor favors other categories still more. The marginal effects take every equation into account.
+
+**When to use it.** Multinomial Regression suits an outcome with three or more categories when no order among them is assumed: a choice among alternatives, a type, a status. It can also be fitted to ordered categories, at the cost of many more coefficients than Ordered Regression, which uses the order. Other analyses in the Econometrics menu suit neighboring outcomes: Binary Regression an outcome with two categories, Ordered Regression ordered categories, and Poisson Regression counts.
+
+## Its assumptions {#sec-mnreg-assumptions}
+
+- **The probabilities follow the model:** under the logit link, the log of each category's probability relative to the base's is linear in the predictors. No diagnostic test of the form of the model is offered in this analysis.
+- **Independence of irrelevant alternatives (logit):** in the multinomial logit model the ratio of any two categories' probabilities depends only on those two categories' coefficients, so it does not change when a third category is added or removed. When two categories are close substitutes, such as a red bus and a blue bus, this can fail. The probit model's independent errors likewise rule out closer substitution between some categories than between others. The analysis offers no test of it.
+- **Independent rows, or independent clusters:** the model-based and robust standard errors and the likelihood-ratio tests assume independent rows. Clustered standard errors, and the Wald tests computed with them, assume only that the clusters are independent.
+- **No perfect prediction:** no predictor, or combination of predictors, separates the categories perfectly, and every level of each factor has rows in every category. When one fails, a coefficient would be infinite, and the analysis stops with a message that names the cause (@sec-mnreg-messages).
+- **Enough rows in each category:** maximum likelihood relies on a large sample, and a category with few rows makes its equation's coefficients imprecise. The number of coefficients grows with the number of categories, $J - 1$ for each term.
+
+As in every regression, the coefficients describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-mnreg-panel}
+
+```{r}
+#| label: shot-mnreg-panel
+#| results: asis
+rm_shot("mnreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, followed by **Base outcome**, **Link**, the standard errors, the confidence interval and the relative risk ratios, then the sections **Marginal Effects**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-mnreg-variables}
+
+<!-- cover: mnreg/option/dep mnreg/option/covs mnreg/option/factors mnreg/option/cluster mnreg/option/weights -->
+**Dependent Variable** holds the outcome, which must have at least three categories among the rows used and at most 30. It can be a Nominal or Ordinal variable, whose categories are its levels, or a numeric variable, whose categories are its distinct values. The order of the categories matters only in deciding the default base outcome, the first category, and the order of the rows in the tables. For an Integer variable with labels the order is that of the integer codes, and when the levels are listed in another order a Notice says that the codes decide it and names the default base outcome. The analysis waits until an outcome is given. An outcome with one category, two categories or more than 30 stops the analysis with a message, and one with more than 20 gives a Notice that it may be a measured quantity. A category that has no rows among the rows used is left out, with a Notice, and has no equation.
+
+```{r}
+#| label: mnreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Multinomial Regression each factor level has a coefficient in every outcome's equation. A level whose rows all lie in one category of the outcome would have infinite coefficients: it is left out with its rows, with a Notice, and the model is estimated on the other rows. A level that has no rows in some category, but rows in others, also has an infinite coefficient there, and the analysis stops with a message that suggests merging levels or categories.
+
+```{r}
+#| label: mnreg-sh-covs2
+#| results: asis
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-mnreg-model-section}
+
+<!-- cover: mnreg/option/modelTerms mnreg/option/transforms -->
+```{r}
+#| label: mnreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Base outcome and link {#sec-mnreg-base}
+
+<!-- cover: mnreg/option/baseLevel mnreg/option/link -->
+**Base outcome** chooses the category against which the others are compared, whose coefficients are set to zero. Left at **- None -**, the default applies: the first category, as the Dependent Variable box orders them. The menu lists the outcome's levels when the outcome is a Nominal or Ordinal variable. For a numeric outcome the first category is always the base, and a footnote of the Coefficients table says how to choose another (set the variable to Nominal). If a saved base outcome is no longer a level of the outcome, or has no rows among the rows used, a Notice says so and the default is used. The Coefficients table's footnote names the base outcome and whether it is the default.
+
+Choosing another base outcome changes the coefficients and their tests, since each coefficient compares a category with the base, but it does not change the fit, the predicted probabilities, the marginal effects, the Tests of Each Predictor Across Outcomes or the Tests for Combining Outcomes. A common category that serves naturally as a reference makes the coefficients easiest to read.
+
+**Link** chooses the model: **Logit**, the default, for the multinomial logit model, or **Probit** for the multinomial probit model with independent standard normal errors, each of variance 1, as a footnote of the Coefficients table says. The two usually give similar probabilities and marginal effects, and their coefficients differ in scale. The relative risk ratios exist only under the logit link. The probit's probabilities are computed by numerical integration, so it takes longer to fit.
+
+### Standard errors {#sec-mnreg-se}
+
+<!-- cover: mnreg/option/seType -->
+```{r}
+#| label: mnreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Multinomial Regression offers three choices:
+
+- **Model-based (OIM)**, the default: from the observed information matrix, the curvature of the log likelihood at its maximum. It assumes that the model is correct and the rows independent.
+- **Robust:** the sandwich estimator, with the small-sample adjustment $n/(n - 1)$.
+- **Clustered:** the cluster-robust estimator, with the adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the **Cluster Variable**. The Model Fit table then gains a **Clusters** column.
+
+Every test is a $z$ or $\chi^2$ test and every interval normal-based, as the footnotes say. Under **Model-based (OIM)** the test of the slopes and the tests of the Tests section are likelihood-ratio tests. Under **Robust** or **Clustered** they are Wald tests with the standard errors chosen. Probability weights are allowed with **Robust** and **Clustered** only. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval and relative risk ratios {#sec-mnreg-ci}
+
+<!-- cover: mnreg/option/ci mnreg/option/ciWidth mnreg/option/rrr -->
+```{r}
+#| label: mnreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Relative risk ratios (logit only)**, off by default, adds the **Relative Risk Ratios** table, the exponentials of the logit coefficients (@sec-mnreg-results-main): for each category and term, the factor by which a one-unit higher covariate, or a factor level against its reference level, multiplies the ratio of the category's probability to the base outcome's. With **Probit** the table is not shown, and the checkbox is not available.
+
+### Marginal Effects {#sec-mnreg-marginal}
+
+<!-- cover: mnreg/option/ame mnreg/option/mem mnreg/option/predMargins mnreg/option/cme mnreg/option/cmeFocal mnreg/option/cmeModerator mnreg/option/cmeValues mnreg/option/cmeDiff mnreg/option/turningPoints mnreg/option/eyex mnreg/option/dyex mnreg/option/eydx mnreg/option/elasAt -->
+```{r}
+#| label: mnreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("mnreg-marginal")
+rm_shot("mnreg-marginal-results")
+sh("ame")
+```
+
+In Multinomial Regression a covariate has one average marginal effect for each category, the base outcome included, and the effects of one covariate sum to zero across the categories. A category's effect can have the opposite sign to its coefficient, since the coefficient compares the category with the base only, while the effect accounts for every category at once.
+
+```{r}
+#| label: mnreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+```
+
+**Turning points** is in the panel, as in every analysis, but Multinomial Regression gives no Turning Points table. A square's turning point is where a linear predictor stops rising and starts falling, and here each category has its own linear predictor and its probability depends on all of them, so a turning point of one equation is not a turning point of any probability. Ticking the box gives a Notice that says so. The margins plot of the covariate (@sec-mnreg-plots) shows where each category's probability peaks.
+
+```{r}
+#| label: mnreg-sh-marginal3
+#| results: asis
+sh("elasticities")
+```
+
+In Multinomial Regression the elasticities are of each category's probability: ey/ex, for example, is the percentage change in the probability of a category for a 1% change in the covariate. A rare category's ey/ex and ey/dx can be large when its probability changes little in absolute terms.
+
+### Tests {#sec-mnreg-tests}
+
+<!-- cover: mnreg/option/predTests mnreg/option/combineTests mnreg/option/varTests -->
+The **Tests** section, closed when the analysis opens, has three checkboxes.
+
+- **Tests of each predictor across outcomes**, ticked by default, adds the Tests of Each Predictor Across Outcomes table: for each term of the model, a joint test that all of its coefficients are zero in every outcome's equation, a factor's indicators together. A term's coefficients against the base outcome can each be small while the term still separates other categories, and this test covers every comparison at once. It does not depend on the base outcome.
+- **Tests for combining outcomes**, off by default, adds the Tests for Combining Outcomes table: for each pair of categories, a test that the two have the same coefficients apart from their intercepts, so that the predictors do not distinguish them and they could be merged into one category. When one of the pair is the base outcome, the test is that the other's slopes are all zero, its intercept left free.
+- **Tests of each variable with all its terms**, off by default, adds the Tests of Each Variable table: for each variable, a joint test of its main effect and of every product or square that contains it, in every equation, which asks whether the variable is associated with the outcome at all in this model.
+
+Each is a likelihood-ratio $\chi^2$ test under **Model-based (OIM)** standard errors, which compares the model with the model refitted under the hypothesis, and a Wald $\chi^2$ test with the standard errors chosen under **Robust** or **Clustered**, as the footnotes say. With no predictors there is nothing to test, and a Notice says so.
+
+### Plots {#sec-mnreg-plots}
+
+<!-- cover: mnreg/option/marginsPlot mnreg/option/mpVar mnreg/option/mpAt mnreg/option/mpRange mnreg/option/mpMin mnreg/option/mpMax mnreg/option/mpBand mnreg/option/mpRug mnreg/option/mpPanels mnreg/option/mpTable mnreg/option/mpOpen mnreg/option/effectPlot mnreg/option/epRange mnreg/option/epMin mnreg/option/epMax mnreg/option/epBand mnreg/option/epTable mnreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: mnreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("mnreg-margins-plot")
+rm_shot("mnreg-margins-plot-results")
+```
+
+For the worked example's logit model (@sec-mnreg-example), the margins plot of `x1` shows the probability of Walk rising from `r jmv(mp_first("Walk"), digits = 3)` at the smallest `x1`, `r jmv(mp_cat("Walk")$x[1], digits = 2)`, to `r jmv(mp_last("Walk"), digits = 3)` at the largest, `r jmv(max(mp_m$x), digits = 2)`, and that of Train falling from `r jmv(mp_first("Train"), digits = 3)` to `r jmv(mp_last("Train"), digits = 3)`. The probability of Car, the most common mode, rises from `r jmv(mp_first("Car"), digits = 3)` to a peak of `r jmv(max(mp_cat("Car")$est), digits = 3)` near `x1` $=$ `r num(mp_cat("Car")$x[which.max(mp_cat("Car")$est)], 2)`, then falls to `r jmv(mp_last("Car"), digits = 3)`, and that of Bus rises from `r jmv(mp_first("Bus"), digits = 3)` to a peak of `r jmv(max(mp_cat("Bus")$est), digits = 3)` near `x1` $=$ `r num(mp_cat("Bus")$x[which.max(mp_cat("Bus")$est)], 2)` and ends at `r jmv(mp_last("Bus"), digits = 3)`. At every point the four probabilities sum to one.
+
+```{r}
+#| label: mnreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+sh("ep-categories")
+```
+
+### Save {#sec-mnreg-save}
+
+<!-- cover: mnreg/option/probsOV -->
+```{r}
+#| label: mnreg-sh-save
+#| results: asis
+sh("save-common")
+sh("save-probs")
+```
+
+## The results {#sec-mnreg-results}
+
+```{r}
+#| label: shot-mnreg-coefs
+#| results: asis
+rm_shot("mnreg-coefs")
+```
+
+### Model Fit, Coefficients and Relative Risk Ratios {#sec-mnreg-results-main}
+
+<!-- cover: mnreg/table/modelFit mnreg/table/coefs mnreg/table/rrr -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **Log likelihood**, the maximized log likelihood (the log pseudolikelihood with probability weights);
+- **Pseudo R²**, McFadden's, $1 - \ell/\ell_0$, where $\ell_0$ is the log likelihood of the model with intercepts only;
+- **LR χ²**, **df** and **p**: the likelihood-ratio test that all the slopes in every equation are zero, against the model with intercepts only, under model-based standard errors. Under robust or clustered standard errors it is a Wald test with those standard errors, titled **Wald χ²**, and with clustered standard errors a footnote warns that with few clusters, or clusters of very different sizes, it can reject too often. Its **df** is the number of slopes, $J - 1$ for each slope column;
+- **AIC** and **BIC**, $-2\ell + 2k$ and $-2\ell + k\ln n$, where $k$ counts every equation's coefficients, which compare models fitted to the same rows (smaller is better). They are not shown with probability weights, and a footnote says so;
+- **Clusters**, with clustered standard errors.
+
+McFadden's pseudo R² is not a share of explained variance. It says how much smaller the model's deviance is than that of the intercepts-only model, which predicts each category's share of the sample for every row. The test of the slopes asks whether the predictors are jointly associated with the outcome, not how well the model predicts each row's category.
+
+**Coefficients** has a block of rows for each category other than the base outcome, named in its **Outcome** column, each with the **Intercept** and every term, and for each its **Estimate**, **SE**, $z$ statistic, **p** and confidence interval. Its footnotes name the standard errors, the base outcome and whether it is the default, what a coefficient compares, and each factor's reference level. That footnote says which tests change with the base outcome: each coefficient's own $z$ test compares its category with the base outcome, so it changes with the base, and the tests across outcomes do not (@sec-mnreg-base). Under the logit link, an estimate is the difference in the log of the ratio of that category's probability to the base outcome's for a one-unit difference in a covariate, or between a factor level and its reference level, holding the other predictors fixed. Under the probit link it is a difference in the category's latent value relative to the base's. Each $z$ test asks whether the term distinguishes that category from the base, and nothing more: a term can distinguish other pairs of categories while every one of its tests against the base is weak, which the Tests of Each Predictor Across Outcomes cover.
+
+**Relative Risk Ratios** has the same rows on the ratio scale: each estimate is $e^{b}$, with its delta-method standard error, the same $z$ and p as the coefficient, and the interval's endpoints exponentiated. A ratio above 1 means that the predictor goes with a higher probability of the category relative to the base outcome, below 1 a lower one, as the footnote says. The intercept's row is the relative risk of the category against the base when every covariate is 0 and every factor is at its reference level. For a product or a square, a footnote says that the ratio is a ratio of ratios, not an effect on its own. A relative risk ratio is not a ratio of the category's probabilities at two values of the predictor, since the base outcome's probability changes too.
+
+### Marginal effects and elasticities {#sec-mnreg-results-me}
+
+<!-- cover: mnreg/table/ame mnreg/table/mem mnreg/table/predMargins mnreg/table/cme mnreg/table/cmeDiff mnreg/table/turningPoints mnreg/table/genElas -->
+Each table appears when its option is ticked, the Average Marginal Effects by default, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: shot-mnreg-ame
+#| results: asis
+rm_shot("mnreg-ame")
+```
+
+```{r}
+#| label: mnreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-elasticities")
+sh("tbl-outcome-rows")
+```
+
+The footnote of the Average Marginal Effects and of the Marginal Effects at the Means names the outcome, says how each effect was computed and repeats that each term's effects sum to zero across the categories. Unlike the coefficients, the marginal effects do not depend on the base outcome. The **Turning Points** table is never shown in Multinomial Regression (@sec-mnreg-marginal): ticking **Turning points** gives a Notice instead.
+
+### Tests {#sec-mnreg-results-tests}
+
+<!-- cover: mnreg/table/predTests mnreg/table/combineTests mnreg/table/varTests -->
+**Tests of Each Predictor Across Outcomes** has one row per term, with its $\chi^2$ statistic, titled **LR χ²** or **Wald χ²**, its **df**, the number of coefficients tested ($J - 1$ for a covariate, $J - 1$ for each indicator of a factor), and **p**. **Tests for Combining Outcomes** has one row per pair of categories, named in its **Outcomes** column, with the statistic, **df**, the number of slopes in one equation, and **p**. **Tests of Each Variable** has one row per variable, with the statistic, its **df** and **p**.
+
+Their footnotes say which kind of test each is and, for the first two, that they do not depend on the base outcome and, depending on the standard errors, that the tests assume independent rows (model-based), that robust standard errors do not allow for grouped rows (robust), or that with few clusters the tests can reject too often (clustered): when rows come in groups and a predictor varies between the groups, tests that assume independent rows reject far too often. A row whose test cannot be computed is blank, with a footnote that says why.
+
+A small p-value in the Tests of Each Predictor Across Outcomes says that the data are hard to reconcile with the term having no association with the category probabilities in any equation. It does not say which categories the term distinguishes, nor how much, which the marginal effects show. A small p-value in the Tests for Combining Outcomes says that the predictors distinguish the two categories, so that merging them would discard information. A large p-value there does not show that the two categories are the same: it says only that the predictors in the model do not distinguish them in these data, and a merge on that basis rests on the model's predictors being the relevant ones.
+
+### Plots and their values {#sec-mnreg-results-plots}
+
+<!-- cover: mnreg/plot/marginsPlot mnreg/table/mpTable mnreg/plot/effectPlot mnreg/table/epTable -->
+```{r}
+#| label: mnreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+In Multinomial Regression the margins plot has a curve for each category, in one panel or in one panel each with **One panel per category**, and the effect plot a panel for each category. The plotted-values tables name each point's category in their **Outcome** column.
+
+## A worked example {#sec-mnreg-example}
+
+The bundled **Simulated multinomial data** hold the travel mode of `r count(fit_m$n)` commuters, `mode`, with `r paste(sprintf("%s %s", count(as.numeric(n_cat)), names(n_cat)), collapse = ", ")`, and the predictors `x1`, `x2` and the income factor `f1`. The example fits the multinomial logit model of `mode` on `x1`, `x2` and `f1` with the default model-based standard errors and the default base outcome, `r cats[1]`, with the relative risk ratios, the predictive margins and the tests for combining outcomes ticked; the average marginal effects and the tests of each predictor across outcomes are on by default.
+
+As jamovi's syntax mode writes it:
+
+```{r}
+#| label: mnreg-call-logit
+#| results: asis
+rm_code(ex_mn$logit$source)
+```
+
+```{r}
+#| label: mnreg-fit-logit
+#| results: asis
+rm_table(data.frame(N = as.character(fit_m$n), `Log likelihood` = jmv(fit_m$ll), `Pseudo R²` = jmv(fit_m$r2p),
+                    `LR χ²` = jmv(fit_m$chi2), df = as.character(fit_m$df), p = pval(fit_m$p),
+                    AIC = jmv(fit_m$aic), BIC = jmv(fit_m$bic), check.names = FALSE),
+         "Model Fit, multinomial logit")
+co_cells <- rm_coef_cells(co_m, stat = "z")
+rm_table(cbind(Outcome = ifelse(duplicated(co_m$outcome), "", co_m$outcome), co_cells), "Coefficients, multinomial logit", left = 2)
+rr_cells <- rm_coef_cells(rr_m, stat = "z", est = "Relative risk ratio")
+rm_table(cbind(Outcome = ifelse(duplicated(rr_m$outcome), "", rr_m$outcome), rr_cells), "Relative Risk Ratios", left = 2)
+```
+
+The likelihood-ratio test compares this model with one that has only the three intercepts: $\chi^2 =$ `r jmv(fit_m$chi2)` on `r fit_m$df` degrees of freedom, four slopes in each of three equations, with p `r pval(fit_m$p)`, so the data are hard to reconcile with slopes that are all zero. McFadden's pseudo $R^2$ of `r jmv(fit_m$r2p)` says that the model's deviance is about `r round(100 * fit_m$r2p)` percent smaller than that of the intercepts-only model.
+
+Each coefficient compares a mode with Car. The coefficient of `x1` in the Bus equation is `r jmv(co_m$est, which(co_m$outcome == "Bus" & co_m$term == "x1"))`: among commuters with the same `x2` and income level, a one-unit higher `x1` is associated with a ratio of the probability of Bus to that of Car `r jmv(rr_m$est, which(rr_m$outcome == "Bus" & rr_m$term == "x1"))` times as large, the relative risk ratio. In the Train equation the coefficient of `x1` is negative, `r jmv(co_m$est, which(co_m$outcome == "Train" & co_m$term == "x1"))`, and in the Walk equation it is `r jmv(co_m$est, which(co_m$outcome == "Walk" & co_m$term == "x1"))`, the largest. The middle income group's coefficient for Bus, `r jmv(co_m$est, which(co_m$outcome == "Bus" & co_m$term == "f1: Middle income"))` with p `r pval(p_of(co_m, "Bus", "f1: Middle income"))`, says only that the data do not clearly separate that group from the low income group in their choice between Bus and Car.
+
+```{r}
+#| label: mnreg-ame-logit
+#| results: asis
+ame_cells <- rm_coef_cells(ame_m, stat = "z", est = "Effect")
+rm_table(cbind(Term = ifelse(duplicated(ame_m$term), "", ame_m$term), Outcome = ame_m$outcome, ame_cells[-1]),
+         "Average Marginal Effects, multinomial logit", left = 2)
+```
+
+The average marginal effects put these comparisons on the probability scale, for every mode at once. Averaged over the commuters, a one-unit higher `x1` goes with probabilities of Bus and Walk about `r pp(ame_of("x1", "Bus"))` and `r pp(ame_of("x1", "Walk"))` percentage points higher, and of Car and Train `r if (pp(ame_of("x1", "Car")) == pp(ame_of("x1", "Train"))) paste("about", pp(ame_of("x1", "Car")), "points lower each") else paste("about", pp(ame_of("x1", "Car")), "and", pp(ame_of("x1", "Train")), "points lower")`. The four sum to zero. For `x2` the effect on Car, `r jmv(ame_of("x2", "Car"), digits = 4)` with p `r pval(amep_of("x2", "Car"))`, is close to zero, although `x2` has coefficients far from zero in every equation: commuters with higher `x2` are less likely to take Bus, more likely to take Train or Walk, and about as likely to drive. These are associations in these data, not the effects of changing `x1` or `x2`.
+
+```{r}
+#| label: mnreg-tests-logit
+#| results: asis
+rm_table(data.frame(Term = pt_m$term, `LR χ²` = jmv_col(pt_m$chi2), df = as.character(pt_m$df), p = pval(pt_m$p),
+                    check.names = FALSE), "Tests of Each Predictor Across Outcomes")
+rm_table(data.frame(Outcomes = ct_m$outcomes, `LR χ²` = jmv_col(ct_m$chi2), df = as.character(ct_m$df), p = pval(ct_m$p),
+                    check.names = FALSE), "Tests for Combining Outcomes")
+```
+
+Each predictor is associated with the mode across the equations, with likelihood-ratio statistics from `r jmv(min(pt_m$chi2), digits = 1)` for `f1`, on `r pt_m$df[pt_m$term == "f1"]` degrees of freedom, to `r jmv(max(pt_m$chi2), digits = 1)` for `x2`. Every pair of modes is distinguished by the predictors, the smallest statistic being `r jmv(min(ct_m$chi2), digits = 1)` for `r ct_m$outcomes[which.min(ct_m$chi2)]`: no two modes could be merged without discarding what the predictors say about them.
+
+```{r}
+#| label: mnreg-pm-logit
+#| results: asis
+rm_table(data.frame(Factor = ifelse(duplicated(pm_m$factor), "", pm_m$factor),
+                    Level = ifelse(duplicated(pm_m$level), "", pm_m$level), Outcome = pm_m$outcome,
+                    `Predicted probability` = jmv_col(pm_m$est), SE = jmv_col(pm_m$se),
+                    Lower = jmv_col(pm_m$lower), Upper = jmv_col(pm_m$upper), check.names = FALSE),
+         "Predictive Margins", left = 3)
+```
+
+The predictive margins compare the income groups with every commuter set to each group in turn: the average probability of Train is `r jmv(pm_of("Middle income", "Train"), digits = 3)` for the middle income group against `r jmv(pm_of("Low income", "Train"), digits = 3)` for the low income group, and that of Bus `r jmv(pm_of("High income", "Bus"), digits = 3)` for the high income group against `r jmv(pm_of("Low income", "Bus"), digits = 3)`.
+
+```{r}
+#| label: check-mnreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed reference for this model (base
+# outcome Car, model-based SEs). Its coefficients are named <outcome>:<term>
+# with _cons, x1, x2, 2.f1 and 3.f1; its marginal effects <term>:out<j> and
+# predictive margins <level>.f1:out<j>, j the category's position; its
+# likelihood-ratio tests ptest_lr and ctest_lr ("Car & Bus" and so on)
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+ref <- rm_reference("r_mnreg_logit_oim_b1.rds")
+coef_key <- function(df) paste0(df$outcome, ":", key[df$term])
+out_key <- function(df) paste0(key[df$term], ":out", match(df$outcome, cats))
+pm_key <- function(df) paste0(match(df$level, levels(d_mn$f1)), ".f1:out", match(df$outcome, cats))
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+pt_ref <- do.call(rbind, ref$ptest_lr)
+ct_ref <- do.call(rbind, ref$ctest_lr)
+stopifnot(ref$base == cats[1], ref$se_type == "oim",
+          rm_same(co_m$est, by(ref$coef, coef_key(co_m), "b")), rm_same(co_m$se, by(ref$coef, coef_key(co_m), "se")),
+          fit_m$n == ref$fit$N, rm_same(fit_m$ll, ref$fit$ll), rm_same(fit_m$chi2, ref$fit$chi2),
+          rm_same(fit_m$r2p, ref$fit$r2_mcfadden), rm_same(fit_m$aic, ref$fit$aic), rm_same(fit_m$bic, ref$fit$bic),
+          rm_same(rr_m$est, by(ref$rrr, coef_key(rr_m), "b")),
+          rm_same(ame_m$est, by(ref$ame, out_key(ame_m), "b")), rm_same(ame_m$se, by(ref$ame, out_key(ame_m), "se")),
+          rm_same(pm_m$est, by(ref$pm, pm_key(pm_m), "b")),
+          rm_same(pt_m$chi2, pt_ref[pt_m$term, "chi2"]), all(pt_m$df == pt_ref[pt_m$term, "df"]),
+          rm_same(ct_m$chi2, ct_ref[sub(" and ", " & ", ct_m$outcomes), "chi2"]))
+# The readings' claims: each term's effects sum to zero across the
+# categories; the margins plot is this model's, with 50 points per category
+# over x1's observed range, Walk rising and Train falling throughout
+stopifnot(all(abs(tapply(ame_m$est, ame_m$term, sum)) < 1e-10),
+          identical(ex_mn$margins$results$coefs$asDF$est, co_m$est), all(table(mp_m$eq) == 50),
+          rm_same(range(mp_m$x), range(d_mn$x1)), all(diff(mp_cat("Walk")$est) > 0), all(diff(mp_cat("Train")$est) < 0),
+          mp_last("Car") < mp_first("Car"), mp_last("Bus") > mp_first("Bus"),
+          which.max(mp_cat("Car")$est) > 1, which.max(mp_cat("Car")$est) < nrow(mp_cat("Car")),
+          max(mp_cat("Bus")$est) > mp_last("Bus"), max(mp_cat("Car")$est) > mp_first("Car"),
+          all(abs(tapply(mp_m$est, mp_m$x, sum) - 1) < 1e-10), amep_of("x2", "Car") > 0.05, all(ct_m$p < 0.001))
+```
+
+## Limitations {#sec-mnreg-limitations}
+
+```{r}
+#| label: mnreg-limits
+#| results: asis
+rm_limits("mnreg")
+```
+
+## Messages {#sec-mnreg-messages}
+
+Multinomial Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: mnreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_categorical", "rejection dep_constant", "rejection dep_two_categories",
+              "rejection dep_too_many_categories", "rejection dep_categories_after_levels",
+              "rejection level_outcome_empty", "rejection separation_split", "rejection separation_split_quasi",
+              "rejection separation_combination", "rejection not_converged", "rejection cluster_missing",
+              "rejection too_few_clusters", "rejection weights_se_not_allowed", "rejection no_rows",
+              "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection cov_not_numeric", "rejection weights_not_numeric",
+              "rejection variable_not_found", "rejection variable_repeated", "rejection non_finite",
+              "rejection bad_argument"), "mnreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: mnreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note level_predicts_outcome", "note empty_category",
+              "note dep_many_categories", "note factor_single_level", "note levels_absent", "note reference_changed",
+              "note collinear_omitted", "note hierarchy", "note term_variable_missing", "note cell_empty",
+              "note few_clusters", "note no_slopes", "note wald_unavailable_rank"), "mnreg")
+```
+
+**Footnotes of the tests across outcomes:**
+
+```{r}
+#| label: mnreg-messages-tests
+#| results: asis
+rm_messages(c("note pred_test_unavailable", "note combine_test_unavailable", "layer pred_test_rank",
+              "layer combine_test_rank"), "mnreg")
+```
+
+**Notices and footnotes of the relative risk ratios, marginal effects and elasticities:**
+
+```{r}
+#| label: mnreg-messages-me
+#| results: asis
+rm_messages(c("note ratio_product", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_not_monotone", "note elas_factors"), "mnreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: mnreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "mnreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that the outcome's categories are in the order of its numeric codes, which sets the default base outcome; that a saved base outcome is not a level of the outcome, or has no rows among the rows used, so the default is used; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that with no predictors there are no marginal effects and no tests, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

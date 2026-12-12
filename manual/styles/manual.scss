@@ -1,0 +1,81 @@
+/* manual.scss: the web book's design (MANUAL_SPEC.md, MD-17 and MD-21).
+   The colors and fonts come from _brand.yml; this file adds what the brand
+   cannot say: the callout colors, the gold rule under chapter titles, the
+   numbered marker list, the results tables, and the math font. Only a light
+   theme is declared, so there is no dark mode. The PDF's counterpart is
+   rm-header.typ and rm-body.typ. */
+
+/*-- scss:defaults --*/
+$rm-blue: #3E6DA9;
+$rm-gold: #E6AC40;
+$rm-red: #A6463F;
+
+// The cosmo theme imports its web font from Google Fonts; the manual serves
+// its own fonts (MD-18), so the import is switched off
+$web-font-path: false;
+
+$navbar-bg: $rm-blue;
+$sidebar-hl: $rm-blue;
+$toc-color: $rm-blue;
+
+$callout-color-note: $rm-blue;
+$callout-color-tip: $rm-gold;
+$callout-color-warning: $rm-red;
+
+/*-- scss:rules --*/
+
+/* Figure captions, block quotations and the contents list's section numbers
+   in a gray of the theme's hue dark enough for WCAG AA contrast on white
+   (4.97:1 against the 4.5:1 required): Quarto's own, #6d7a86, gives 4.39:1
+   (the axe check, tools/check_build.mjs, D5b) */
+.header-section-number { color: #66717d; }
+.nav-link.active .header-section-number { color: inherit; }
+figcaption, .quarto-float-caption, .figure-caption { color: #66717d; }
+blockquote, .blockquote { color: #66717d; }
+
+/* Body text ragged-right, as in the PDF (rm-body.typ) */
+main p, main li { text-align: left; hyphens: manual; }
+
+/* Equations: MathML drawn by the browser in Noto Sans Math (the brand's
+   @font-face), with the browser's own math font as the fallback */
+math { font-family: "Noto Sans Math", math; }
+
+/* A thin gold rule under chapter titles: an accent, not text */
+h1.title, .quarto-title .title { border-bottom: 3px solid $rm-gold; padding-bottom: .25rem; }
+
+/* The numbered list that goes with an annotated screenshot (a Markdown list
+   in a ::: {.markers} div, R/markers.R): blue discs with a gold ring and
+   white numerals, as on the screenshot's markers. The PDF draws the same
+   disc (filters/markers.lua, rm-marker in rm-header.typ) */
+div.markers > ol { list-style: none; padding-left: 0; counter-reset: rm-marker; }
+div.markers > ol > li { counter-increment: rm-marker; margin: .45rem 0; padding-left: 2.3rem; position: relative; min-height: 1.7rem; }
+div.markers > ol > li::before {
+  content: counter(rm-marker);
+  position: absolute; left: 0; top: .05rem;
+  display: inline-block; width: 1.65rem; height: 1.65rem; line-height: 1.4rem;
+  border-radius: 50%; background: $rm-blue; color: #fff; border: 2px solid $rm-gold;
+  text-align: center; font-weight: 700; font-size: .85rem;
+}
+
+/* Results tables, in the style of jamovi's: one rule for both formats.
+   Every results table is at its natural width and left-aligned, with three
+   horizontal rules (above the header, below it, below the last row) and no
+   lines between body rows, no striping */
+table.rm-table { width: auto; margin: .25rem 0 1.25rem 0; border-collapse: collapse; }
+/* A table wider than the text column scrolls sideways in its region
+   (rm_table(), D3b) instead of running under the page's contents list */
+.rm-table-wrap { max-width: 100%; overflow-x: auto; margin: 0 0 1.25rem 0; }
+.rm-table-wrap > table.rm-table { margin-bottom: .25rem; }
+table.rm-table caption { caption-side: top; text-align: left; font-weight: 700; color: $rm-blue; padding: 0 0 .3rem 0; }
+table.rm-table > thead > tr > th { border-top: 1.5px solid #333; border-bottom: 1px solid #333; font-weight: 700; }
+table.rm-table > tbody > tr > td { border-bottom: 0; }
+table.rm-table > tbody > tr:last-child > td { border-bottom: 1.5px solid #333; }
+table.rm-table td, table.rm-table th { padding: .2rem .8rem; }
+/* A value such as "< .001" or a negative number never breaks across lines */
+table.rm-table td { white-space: nowrap; }
+/* Headers stay on one line too (Section 12.1) */
+table.rm-table th { white-space: nowrap; }
+table.rm-table > :not(caption) > * > * {
+  --bs-table-accent-bg: transparent; --bs-table-bg-type: transparent;
+  box-shadow: none; background-color: transparent;
+}

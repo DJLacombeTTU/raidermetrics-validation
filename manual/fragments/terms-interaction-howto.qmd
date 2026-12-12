@@ -1,0 +1,1 @@
+To add the product of two variables, select the first in Predictors, hold Ctrl and select the second, then choose **Interaction** from the lower button's menu. The term appears at the end of Model Terms as the two names joined by a star, and in the results as the two labels joined by a multiplication sign. Interactions are of two variables only.

@@ -11,7 +11,9 @@ The evidence behind [raidermetrics](https://github.com/DJLacombeTTU/raidermetric
 
 **Running the tests:** with R 4.5, jmvcore 2.7.35 (the version jamovi 2.7.41 bundles) and the packages in `validation/r_validation_packages.csv` (installed by `validation/00_setup_r_validation_lib.R`), run `testthat::test_local()` in the repository root.
 
-**Rerunning a pipeline:** each specification's "Rerunning the pipeline" subsection gives the scripts in order. Set `RAIDERMETRICS_REF_DIR` to a scratch folder so that nothing is written to `validation/reference/`, and compare the outputs with the committed files. The do-files need Stata 19, and some need user-written commands at recorded versions (the package README, "For developers").
+**Rerunning a pipeline:** each specification's "Rerunning the pipeline" subsection gives the scripts in order. Set `RAIDERMETRICS_REF_DIR` to a scratch folder so that nothing is written to `validation/reference/`, and compare the outputs with the committed files. The do-files need Stata 19, and some need user-written commands at recorded versions ([`R_EQUIVALENTS.md`](../R_EQUIVALENTS.md), "For developers").
+
+**How it was developed.** The module was written by Donald Lacombe with the assistance of Claude, an AI model developed by Anthropic. The author directed the design and approved every substantive decision, and every reported result was verified against Stata and against an independent R implementation. The development process, including the rules the work followed and the record of each decision, is documented in [`CLAUDE.md`](../CLAUDE.md), [`CONVENTIONS.md`](../CONVENTIONS.md) and the specifications (`*_SPEC.md`).
 
 **Problems and questions** go to the package repository's [issue tracker](https://github.com/DJLacombeTTU/raidermetrics/issues).
 

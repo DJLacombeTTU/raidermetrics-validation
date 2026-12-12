@@ -1,0 +1,42 @@
+# How every analysis works {#sec-qs-how}
+
+```{r}
+#| label: setup-qs-how
+source("R/setup.R")
+```
+
+The eleven analyses are built alike: the same panel layout, the same rules for missing values and factors, and the same kinds of standard errors. This chapter gives what they share; each analysis's own options are in its quick start. *For more, see @sec-how-analyses-work.*
+
+## The options panel {#sec-how-panel}
+
+{{< include /fragments/how-panel.qmd >}}
+
+```{r}
+#| label: qs-shot-anatomy-panel
+#| results: asis
+rm_shot("anatomy-panel")
+```
+
+## The variable boxes {#sec-how-boxes}
+
+{{< include /fragments/how-boxes.qmd >}}
+
+## The Model section {#sec-how-model}
+
+The **Model** section holds the terms of the model. Filled from the boxes alone, it has each variable's main effect and nothing more, the model of every quick start in this guide, so for such a model the section can be left as it is. Products of two variables, squares, and the log or inverse hyperbolic sine of a covariate are added there (@sec-qs-task-terms).
+
+## Standard errors {#sec-how-se}
+
+Every analysis offers the three kinds below, except Panel Regression, which offers clustered and model-based standard errors only. Each quick start names its analysis's default.
+
+{{< include /fragments/how-se-kinds.qmd >}}
+
+{{< include /fragments/how-se-warning.qmd >}}
+
+## Missing values {#sec-how-missing}
+
+{{< include /fragments/how-missing.qmd >}}
+
+## Factors and their reference level {#sec-how-factors}
+
+{{< include /fragments/how-factors.qmd >}}

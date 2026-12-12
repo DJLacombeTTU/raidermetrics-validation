@@ -2,7 +2,7 @@
 #
 # Test I-9 (TOBIT_SPEC.md, Section 5; ID10): the "R equivalent" block of
 # interval regression (CONVENTIONS 6.4) reproduces the analysis's tables. The
-# code is read from README.md, "Interval regression in R", between its
+# code is read from R_EQUIVALENTS.md, "Interval regression in R", between its
 # markers, exactly as a student would copy it; only its two settings (the
 # standard errors, the weights) are set for each case. It is run on the
 # bundled bands for the five SE and weight cases, and Coefficients, Scale,
@@ -14,7 +14,7 @@
 # bounds from a bracket code (I1-D13) are checked against the bands.
 
 readme_block <- function(marker) {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == sprintf("<!-- r-equivalent-%s:begin -->", marker))

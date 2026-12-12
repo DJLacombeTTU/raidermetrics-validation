@@ -2,7 +2,7 @@
 #
 # The "R equivalent" block of Binary Regression (CONVENTIONS 6.4; LOGIT_SPEC.md,
 # Section 3; RELEASE_1_0_PLAN.md, R2b) reproduces the analysis's tables. The
-# code is read from README.md, "Binary regression in R", between its markers,
+# code is read from R_EQUIVALENTS.md, "Binary regression in R", between its markers,
 # exactly as a student would copy it; only its five settings (the link, the
 # standard errors, the weights, the confidence level, the cutoff) are set for
 # each case. Each case runs the block and the headless analysis on the same
@@ -16,7 +16,7 @@
 
 # The README's block between the markers, as lines of code
 binreg_readme_block <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-binreg:begin -->")

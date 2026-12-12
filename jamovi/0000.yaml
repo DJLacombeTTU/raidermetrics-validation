@@ -1,12 +1,12 @@
 ---
 title: Applied Econometrics
 name: raidermetrics
-version: 1.4.1
+version: 1.5.0
 jms: '1.0'
 authors:
   - Donald Lacombe
 maintainer: Donald Lacombe <donald.lacombe@ttu.edu>
-date: '2026-12-05'
+date: '2026-12-08'
 type: R
 description: >-
   Econometric analyses for research and teaching, under an Econometrics menu:

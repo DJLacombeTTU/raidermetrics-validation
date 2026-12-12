@@ -270,7 +270,7 @@ test_that("a varying term with a parallel component draws vary_component_paralle
   expect_true("hierarchy" %in% note_codes(f))
 })
 
-test_that("varyTerms entries the panel cannot produce: vary_term_not_in_model, vary_term_main, bad_argument", {
+test_that("varyTerms entries the panel cannot produce: vary_term_not_in_model, vary_term_main, term_too_many, bad_argument", {
   d <- ovt_data()
   times <- terms_times
   r <- expect_reject(ordreg_fit(d, "yord", c("x1", "x2"), "f1", modelTerms = list("x1", "x2", "f1"), varyTerms = list(c("x1", "x2"))),
@@ -286,10 +286,15 @@ test_that("varyTerms entries the panel cannot produce: vary_term_not_in_model, v
   r <- expect_reject(ordreg_fit(d, "yord", c("x1", "x2"), "f1", modelTerms = ovt_main_terms, varyTerms = list(c("x1", "x2"), "f1")),
                      "vary_term_main")
   expect_identical(r$data, list(variable = "f1"))
-  for (bad in list(c("x1", "x2"), list(c("x1", "x2", "f1")), list(NA_character_), list(1))) {
+  for (bad in list(c("x1", "x2"), list(NA_character_), list(1))) {
     r <- expect_reject(ordreg_fit(d, "yord", c("x1", "x2"), "f1", modelTerms = ovt_main_terms, varyTerms = bad), "bad_argument")
     expect_identical(r$data, list(argument = "varyTerms"))
   }
+  # a term of more than two variables has its own rejection, as in the
+  # model's terms (D5f; D5e-F-05)
+  r <- expect_reject(ordreg_fit(d, "yord", c("x1", "x2"), "f1", modelTerms = ovt_main_terms, varyTerms = list(c("x1", "x2", "f1"))),
+                     "term_too_many")
+  expect_identical(r$data, list(variables = c("x1", "x2", "f1"), label = paste0("x1", times, "x2", times, "f1")))
   # a term in vary: vary_term, its code and data unchanged (its text, W27, is the layer's)
   r <- expect_reject(ordreg_fit(d, "yord", c("x1", "x2"), "f1", vary = list("x2", c("x1", "x2")), modelTerms = ovt_main_terms),
                      "vary_term")

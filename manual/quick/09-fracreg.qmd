@@ -1,0 +1,12 @@
+# Fractional Regression (Logit/Probit) {#sec-qs-fracreg}
+
+```{r}
+#| label: setup-qs-fracreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-fracreg
+#| results: asis
+rm_guide_analysis("fracreg")
+```

@@ -1,0 +1,7 @@
+On the **Analyses** tab, choose **Econometrics** > **Linear Regression (Robust SE)**. The analysis opens in two parts: its **options panel** on the left, where the model is set up, and its **results** on the right, which update each time an option changes.
+
+1. Select `y` in the list of variables and click the arrow beside **Dependent Variable**.
+2. Move `x1` and `x2` to **Covariates** the same way (hold Ctrl to select both).
+3. Move `f1` to **Factors**.
+
+The tables fill in as soon as a dependent variable is in place, and change as each predictor is added. Every other option keeps its default. In particular, the standard errors are the default heteroskedasticity-robust ones (HC1, @sec-ols-se).

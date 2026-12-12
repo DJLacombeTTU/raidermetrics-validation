@@ -1,0 +1,585 @@
+# Ordered Regression (Logit/Probit) {#sec-ordreg}
+
+```{r}
+#| label: setup-ordreg
+source("R/setup.R")
+source("examples/ordreg.R")
+d_ord <- bundled("sim_ordinal")
+ex_ord <- example_ordreg(d_ord)
+lg <- ex_ord$logit$results
+pb <- ex_ord$probit$results
+fit_l <- lg$modelFit$asDF
+co_l <- lg$coefs$asDF
+th_l <- lg$thresholds$asDF
+or_l <- lg$oddsRatios$asDF
+ame_l <- lg$ame$asDF
+pm_l <- lg$predMargins$asDF
+br_l <- lg$brantTest$asDF
+fit_p <- pb$modelFit$asDF
+co_p <- pb$coefs$asDF
+ame_p <- pb$ame$asDF
+r_ <- function(df, term) which(df$term == term)
+# One average marginal effect: a term's effect on one category
+ame_of <- function(df, term, cat) df$est[df$term == term & df$outcome == cat]
+pp <- function(x) formatC(100 * abs(x), format = "f", digits = 1)
+pm_of <- function(level, cat) pm_l$est[pm_l$level == level & pm_l$outcome == cat]
+cats <- levels(d_ord$y_ord_f)
+n_cat <- table(d_ord$y_ord_f)
+# The margins plot of x1: each category's predicted probability at the 50
+# points of x1's range
+mp_o <- ex_ord$margins$results$mpTable$asDF
+mp_cat <- function(cat) mp_o[mp_o$eq == cat, ]
+mp_first <- function(cat) mp_cat(cat)$est[1]
+mp_last <- function(cat) { e <- mp_cat(cat)$est; e[length(e)] }
+mp_neu <- mp_cat("Neutral")
+# The slots of the shared text (options/shared.yaml) for Ordered Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient, or, when it is in **Vary across thresholds**, one at each threshold",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Ordered Regression",
+  outcome = "the probability of each category of the outcome",
+  prediction = "the predicted probability of each category",
+  effect_units = "An effect is a difference in probability: an effect of 0.05 on a category is 5 percentage points.",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  ame_default = "ticked by default",
+  pm_label = "Predictive margins by factor level",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Ordered Regression the coefficient of a product describes how one variable's coefficient changes with the other on the scale of the latent index, and a product or a square can also be given a coefficient at each threshold (@sec-ordreg-vary). How a category's probability changes with one variable at different values of another is read from the conditional marginal effects, not from the product's coefficient.",
+  test_kind = "In Ordered Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors, which compares the model with the model refitted without the tested coefficients, and a Wald $\\chi^2$ test with the standard errors chosen under **Robust** or **Clustered**, as the footnote says. Its **df** is the number of coefficients tested, which counts every threshold's coefficient of a term that varies across thresholds.",
+  save_example = "**Predicted probability of Agree (y_ord_f)**",
+  pm_columns = "**Factor**, **Level** and **Outcome** naming it, the **Predicted probability**, its **SE** and the interval, and no test.",
+  cme_note = "In Ordered Regression each effect and difference has a row for every category, and a difference can be far from zero even with no product in the model, because how strongly a category's probability responds to a predictor depends on where each row lies on the latent scale.",
+  mp_lines = "@mp-lines-categories",
+  mp_band = "off by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$, which has no intercept since the thresholds take its place",
+  link_refit = ", with the thresholds estimated again",
+  link_unavailable = "When a coefficient varies across thresholds the model has no single linear predictor, so the test is not available, and a Notice says so in place of the table."
+))
+```
+
+Ordered Regression models an outcome whose categories have a natural order, such as a rating from Strongly disagree to Strongly agree or a level of risk tolerance from low to high, as a function of covariates and factors. It fits the ordered logit or the ordered probit model by maximum likelihood, with model-based, robust or cluster-robust standard errors and optional probability weights. It reports the coefficients, the thresholds between the categories, odds ratios, marginal effects on the probability of each category, and tests of the assumption that each predictor has the same coefficient at every threshold, which the analysis can relax for chosen predictors.
+
+*This chapter explains every option, table and plot of Ordered Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-ordreg
+#| results: asis
+rm_quickstart("ordreg")
+```
+
+## The model {#sec-ordreg-model}
+
+With the outcome's $J$ categories numbered $1$ to $J$ in their order, the model writes the probability that row $i$ is in category $j$ or a lower one as a function of the linear predictor $x_i^{\top}\beta$ and a threshold $\kappa_j$:
+
+[$$
+\Pr(y_i \le j \mid x_i) = F(\kappa_j - x_i^{\top}\beta), \qquad j = 1, \dots, J - 1,
+$$]{alt="The probability that y sub i is at most j, given x sub i, equals F of kappa sub j minus x sub i transpose beta, for j from 1 to J minus 1."}
+
+where $F$ is the logistic distribution function, $F(z) = e^{z}/(1 + e^{z})$, for the logit link, and the standard normal distribution function $\Phi$ for the probit link. The thresholds increase, $\kappa_1 < \kappa_2 < \dots < \kappa_{J-1}$, and the probability of each category is the difference between two neighboring cumulative probabilities:
+
+[$$
+\Pr(y_i = j \mid x_i) = F(\kappa_j - x_i^{\top}\beta) - F(\kappa_{j-1} - x_i^{\top}\beta), \qquad \kappa_0 = -\infty, \ \kappa_J = +\infty .
+$$]{alt="The probability that y sub i equals j, given x sub i, equals F of kappa sub j minus x sub i transpose beta, minus F of kappa sub j minus 1 minus x sub i transpose beta, with kappa sub 0 equal to minus infinity and kappa sub J equal to plus infinity."}
+
+Here $x_i$ holds the covariates, the factors' indicator variables and any interaction, square or transformed terms, without an intercept: the thresholds take its place. One way to read the model is through a latent index, $y_i^{*} = x_i^{\top}\beta + \varepsilon_i$, with $\varepsilon_i$ logistic or standard normal: the observed category is the one whose interval between two thresholds contains $y_i^{*}$. A positive coefficient shifts the index up and moves probability toward the higher categories, a negative one toward the lower categories. The probabilities of the lowest and the highest category move in opposite directions, and a middle category's probability can rise or fall, since probability flows into it from one side and out of it on the other. The estimates are those that make the observed categories most likely.
+
+Because $\beta$ has no subscript $j$, each predictor has the same coefficient at every threshold. This is the **proportional odds** assumption, also called parallel lines: under the logit link, a one-unit higher covariate multiplies the odds of being above any threshold, rather than at or below it, by the same factor, $e^{\beta}$. The analysis can relax it for chosen predictors (@sec-ordreg-vary). Those predictors then have a coefficient $\gamma_j$ at each threshold, the model is called the **generalized ordered model**, and it reads
+
+[$$
+\Pr(y_i \le j \mid x_i) = F(\kappa_j - x_{1i}^{\top}\beta - x_{2i}^{\top}\gamma_j),
+$$]{alt="The probability that y sub i is at most j, given x sub i, equals F of kappa sub j minus x sub 1 i transpose beta minus x sub 2 i transpose gamma sub j."}
+
+where $x_{1i}$ holds the predictors with one coefficient each and $x_{2i}$ those whose coefficients $\gamma_j$ vary across thresholds.
+
+**When to use it.** Ordered Regression suits an outcome with three or more categories whose order is meaningful but whose spacing is not: a survey response, a credit rating, a self-reported level of financial stress. It uses only the order, so recoding the categories 1, 2, 3 as 1, 5, 20 changes nothing. A linear regression of the category numbers assumes equal spacing, which the order alone does not justify. Other analyses in the Econometrics menu suit neighboring outcomes: Binary Regression an outcome with two categories, Multinomial Regression one with unordered categories, or with ordered ones whose predictors push the categories in ways the ordered model cannot capture, and Linear Regression a continuous outcome.
+
+## Its assumptions {#sec-ordreg-assumptions}
+
+- **The cumulative probabilities follow the model:** for the link chosen, the probability of each category or a lower one is $F(\kappa_j - x_i^{\top}\beta)$. The link test (@sec-ordreg-diagnostics) checks the form of the model in a general way.
+- **Proportional odds:** each predictor's coefficient is the same at every threshold, unless it is in Vary across thresholds. The Brant test and the test of the proportional odds constraints (@sec-ordreg-po) check it for the model's predictors. When the assumption fails for a predictor, its single coefficient averages over thresholds at which its association differs.
+- **A meaningful order:** the categories are in the order of the outcome's levels or codes (@sec-ordreg-variables), and that order is the one the model assumes. A wrong order, such as categories sorted alphabetically, gives a different and meaningless model.
+- **Independent rows, or independent clusters:** the model-based and robust standard errors, the Brant test and the likelihood-ratio tests assume independent rows. Clustered standard errors, and the Wald tests computed with them, assume only that the clusters are independent.
+- **No perfect prediction:** no predictor, or combination of predictors, sorts the rows into the categories perfectly. When one does, its coefficient would be infinite, and the analysis stops with a message that names it (@sec-ordreg-messages).
+- **Enough rows in each category:** maximum likelihood relies on a large sample, and a category with few rows makes its threshold, and the probabilities near it, imprecise.
+
+As in every regression, the coefficients describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-ordreg-panel}
+
+```{r}
+#| label: shot-ordreg-panel
+#| results: asis
+rm_shot("ordreg-panel")
+```
+
+The panel has the variable boxes and the **Model** section, followed by the two **Vary across thresholds** boxes, **Link**, the standard errors, the confidence interval and the odds ratios, then the sections **Marginal Effects**, **Proportional Odds**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-ordreg-variables}
+
+<!-- cover: ordreg/option/dep ordreg/option/covs ordreg/option/factors ordreg/option/cluster ordreg/option/weights -->
+**Dependent Variable** holds the outcome, which must have at least three categories among the rows used. It can be an Ordinal or Nominal variable, whose categories are its levels in the order jamovi lists them, or a numeric variable, whose categories are its distinct values from lowest to highest, whatever their spacing. For an Integer variable with labels, the order is that of the integer codes, and when the levels are listed in another order a Notice says that the codes decide it. For a text variable whose three or more levels are in alphabetical order, a Notice says so, since an import sorts text values alphabetically and that is rarely the outcome's order: set the order in the variable's setup. The analysis waits until an outcome is given. An outcome with one category, two categories or more than 100 stops the analysis with a message, and one with more than 20 gives a Notice that it may be a measured quantity better suited to Linear Regression. A category that has no rows among the rows used is left out, with a Notice, and the model has one threshold fewer.
+
+```{r}
+#| label: ordreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Ordered Regression a factor level whose rows all lie in the outcome's lowest category, or all in its highest, would have an infinite coefficient. Such a level is left out with its rows, with a Notice, and the model is estimated on the other rows.
+
+```{r}
+#| label: ordreg-sh-covs2
+#| results: asis
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-ordreg-model-section}
+
+<!-- cover: ordreg/option/modelTerms ordreg/option/transforms -->
+```{r}
+#| label: ordreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Vary across thresholds {#sec-ordreg-vary}
+
+<!-- cover: ordreg/option/vary ordreg/option/varyTerms -->
+```{r}
+#| label: shot-ordreg-vary
+#| results: asis
+rm_shot("ordreg-vary")
+```
+
+The two boxes below the transformations list relax proportional odds for chosen predictors, turning the model into the generalized ordered model of @sec-ordreg-model.
+
+- **Vary across thresholds** takes variables from **Predictors in the model**, the variables in Covariates and Factors. Each variable moved into it gets a coefficient at each threshold for its main effect: a covariate $J - 1$ coefficients, a factor $J - 1$ for each of its indicators. The other predictors keep one coefficient each. The box is empty when the analysis opens, which gives the proportional odds model.
+- **Vary across thresholds (terms)** takes products and squares from **Terms in the model**, the model's terms other than the main effects, and gives each its own coefficient at each threshold. A product can vary while its variables keep one coefficient each, and a Notice then says that the variable's association differs across thresholds only through the product. Main effects go in the first box, terms in the second, and a call in R that mixes them up stops with a message.
+
+With either box in use, the Coefficients and Odds Ratios tables gain a **Threshold** column. With either box in use, the results also gain the Test of the Proportional Odds Constraints (@sec-ordreg-results-po), which compares this model with the proportional odds model and counts the varying products and squares too. Letting a predictor vary uses more coefficients, $J - 2$ more for each one that varies, and it can make the cumulative probabilities cross, so that some rows get a negative probability for a category. A Notice then gives the number of such rows: the estimates are reported, and letting fewer predictors vary usually avoids it. A predictor that sorts the rows perfectly at one threshold can make the generalized model impossible to estimate even when the proportional odds model has no difficulty, and the analysis then stops with a message that names it.
+
+### Link {#sec-ordreg-link}
+
+<!-- cover: ordreg/option/link -->
+**Link** chooses $F$: **Logit**, the default, for the ordered logit model, or **Probit** for the ordered probit model. The two usually give similar probabilities and marginal effects, and their coefficients and thresholds differ mainly in scale, since the standard deviation of the logistic distribution is about 1.8 and that of the standard normal 1. The odds ratios and the Brant test exist only under the logit link.
+
+### Standard errors {#sec-ordreg-se}
+
+<!-- cover: ordreg/option/seType -->
+```{r}
+#| label: ordreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Ordered Regression offers three choices:
+
+- **Model-based (OIM)**, the default: from the observed information matrix, the curvature of the log likelihood at its maximum. It assumes that the model is correct and the rows independent.
+- **Robust:** the sandwich estimator, with the small-sample adjustment $n/(n - 1)$. In an ordered model the category probabilities fix the whole distribution of the outcome, so when the model is correct the robust and model-based standard errors are close. They can differ when it is not, and the coefficients themselves then describe the best-fitting ordered model rather than the true one.
+- **Clustered:** the cluster-robust estimator, with the adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the **Cluster Variable**. The Model Fit table then gains a **Clusters** column.
+
+Every test is a $z$ or $\chi^2$ test and every interval normal-based, as the footnotes say. Under **Model-based (OIM)** the test of the slopes, the tests of terms and the test of the proportional odds constraints are likelihood-ratio tests. Under **Robust** or **Clustered** they are Wald tests with the standard errors chosen. Probability weights are allowed with **Robust** and **Clustered** only, and the Brant test with **Model-based (OIM)** only. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval and odds ratios {#sec-ordreg-ci}
+
+<!-- cover: ordreg/option/ci ordreg/option/ciWidth ordreg/option/oddsRatios -->
+```{r}
+#| label: ordreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Odds ratios (logit only)**, off by default, adds the **Odds Ratios** table, the exponentials of the logit coefficients (@sec-ordreg-results-main). In the ordered logit model each is the factor by which a one-unit higher covariate, or a factor level against its reference level, multiplies the odds of being in a higher category rather than in the same or a lower one. Under proportional odds that factor is the same at every threshold, as the table's footnote says; a term in either Vary across thresholds box has a ratio at each threshold, and the footnote then names that exception. With **Probit** the table is not shown, and the checkbox is not available.
+
+### Marginal Effects {#sec-ordreg-marginal}
+
+<!-- cover: ordreg/option/ame ordreg/option/mem ordreg/option/predMargins ordreg/option/cme ordreg/option/cmeFocal ordreg/option/cmeModerator ordreg/option/cmeValues ordreg/option/cmeDiff ordreg/option/turningPoints ordreg/option/eyex ordreg/option/dyex ordreg/option/eydx ordreg/option/elasAt -->
+```{r}
+#| label: ordreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("ordreg-marginal")
+sh("ame")
+```
+
+In Ordered Regression a covariate has one average marginal effect for each category, and the effects of one covariate sum to zero across the categories. Even with one coefficient per predictor, the effects differ in size from category to category, and a middle category's effect can have either sign: a higher covariate moves rows out of it toward the categories above while moving others into it from the categories below.
+
+```{r}
+#| label: ordreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+```
+
+**Turning points** is in the panel, as in every analysis, but Ordered Regression gives no Turning Points table. A square's turning point is where the linear predictor stops rising and starts falling, and every category's probability is level there: the lowest and the highest categories' probabilities turn only there, one at a minimum and the other at a maximum, but a middle category's probability rises and then falls as the linear predictor grows, so it can turn at other values too. One value therefore does not describe the categories, and ticking the box gives a Notice that says so. The margins plot of the covariate (@sec-ordreg-plots) shows where each category's probability peaks.
+
+```{r}
+#| label: ordreg-sh-marginal3
+#| results: asis
+sh("elasticities")
+```
+
+In Ordered Regression the elasticities are of each category's probability: ey/ex, for example, is the percentage change in the probability of a category for a 1% change in the covariate. Since a category's probability can be small, its ey/ex and ey/dx can be large when the change in probability is small.
+
+### Proportional Odds {#sec-ordreg-po}
+
+<!-- cover: ordreg/option/brant -->
+```{r}
+#| label: shot-ordreg-brant
+#| results: asis
+rm_shot("ordreg-brant")
+```
+
+The **Proportional Odds** section, closed when the analysis opens, has one option. **Brant test (logit, model-based SEs only)**, off by default, adds the Brant Test table (@sec-ordreg-results-po). The test fits a separate binary logit at each threshold, of whether a row is above it, and asks whether the slopes of those $J - 1$ logits differ more than sampling variation would allow if each predictor had one coefficient. It is available only under the logit link with **Model-based (OIM)** standard errors, since its variance assumes independent rows and cannot use robust or clustered standard errors: with **Probit**, **Robust** or **Clustered** the checkbox is not available, and if it is already ticked, a footnote of the Model Fit table says why the table is not shown. The test always concerns the model with every term parallel, whatever is in the Vary across thresholds boxes.
+
+With clustered or weighted data, or under the probit link, the way to test proportional odds is to move a predictor into **Vary across thresholds**: the Test of the Proportional Odds Constraints then compares that model with the proportional odds model, by a likelihood-ratio test under **Model-based (OIM)** standard errors and by a Wald test with the standard errors chosen under **Robust** or **Clustered**.
+
+### Diagnostics {#sec-ordreg-diagnostics}
+
+<!-- cover: ordreg/option/linkTest -->
+```{r}
+#| label: ordreg-sh-diag
+#| results: asis
+sh("link-test")
+```
+
+### Tests {#sec-ordreg-tests}
+
+<!-- cover: ordreg/option/termTests ordreg/option/varTests -->
+```{r}
+#| label: ordreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-ordreg-plots}
+
+<!-- cover: ordreg/option/marginsPlot ordreg/option/mpVar ordreg/option/mpAt ordreg/option/mpRange ordreg/option/mpMin ordreg/option/mpMax ordreg/option/mpBand ordreg/option/mpRug ordreg/option/mpPanels ordreg/option/mpTable ordreg/option/mpOpen ordreg/option/effectPlot ordreg/option/epRange ordreg/option/epMin ordreg/option/epMax ordreg/option/epBand ordreg/option/epTable ordreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: ordreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("ordreg-margins-plot")
+rm_shot("ordreg-margins-plot-results")
+```
+
+For the worked example's logit model (@sec-ordreg-example), the margins plot of `x1` shows the probability of Strongly agree rising from `r jmv(mp_first("Strongly agree"), digits = 3)` at the smallest `x1`, `r jmv(mp_cat("Strongly agree")$x[1], digits = 2)`, to `r jmv(mp_last("Strongly agree"), digits = 3)` at the largest, `r jmv(max(mp_o$x), digits = 2)`, and the probability of Strongly disagree falling from `r jmv(mp_first("Strongly disagree"), digits = 3)` to `r jmv(mp_last("Strongly disagree"), digits = 3)`. The probability of Neutral rises from `r jmv(mp_first("Neutral"), digits = 3)` to a peak of `r jmv(max(mp_neu$est), digits = 3)` near `x1` = `r jmv(mp_neu$x[which.max(mp_neu$est)], digits = 2)` and falls again to `r jmv(mp_last("Neutral"), digits = 3)`, which is why its average marginal effect is close to zero although `x1` has a clear association with the outcome. At every point the five probabilities sum to one.
+
+```{r}
+#| label: ordreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+sh("ep-categories")
+```
+
+### Save {#sec-ordreg-save}
+
+<!-- cover: ordreg/option/probsOV -->
+```{r}
+#| label: ordreg-sh-save
+#| results: asis
+sh("save-common")
+sh("save-probs")
+```
+
+## The results {#sec-ordreg-results}
+
+```{r}
+#| label: shot-ordreg-results
+#| results: asis
+rm_shot("ordreg-results")
+```
+
+### Model Fit, Coefficients, Thresholds and Odds Ratios {#sec-ordreg-results-main}
+
+<!-- cover: ordreg/table/modelFit ordreg/table/coefs ordreg/table/thresholds ordreg/table/oddsRatios -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **Log likelihood**, the maximized log likelihood (the log pseudolikelihood with probability weights);
+- **Pseudo R²**, McFadden's, $1 - \ell/\ell_0$, where $\ell_0$ is the log likelihood of the model with the thresholds only;
+- **LR χ²**, **df** and **p**: the likelihood-ratio test that all the coefficients are zero, against the model with the thresholds only, under model-based standard errors. Under robust or clustered standard errors it is a Wald test with those standard errors, titled **Wald χ²**. Its **df** is the number of coefficients, every threshold's coefficient of a varying term included;
+- **AIC** and **BIC**, $-2\ell + 2k$ and $-2\ell + k\ln n$, where $k$ counts the coefficients and the thresholds, which compare models fitted to the same rows (smaller is better). They are not shown with probability weights, since a pseudolikelihood defines neither, and a footnote says so;
+- **Clusters**, with clustered standard errors.
+
+McFadden's pseudo R² is not a share of explained variance. It says how much smaller the model's deviance is than that of the model with the thresholds only, and values that look small are common for ordered outcomes. The test of the slopes asks whether the predictors are jointly associated with the outcome, not how well the model predicts each row's category.
+
+```{r}
+#| label: shot-ordreg-vary-results
+#| results: asis
+rm_shot("ordreg-vary-results")
+```
+
+**Coefficients** has, for each term, its **Estimate**, **SE**, $z$ statistic, **p** and confidence interval, and a **Threshold** column when a term varies across thresholds. It has no intercept. Its footnotes name the standard errors, say that positive coefficients move probability toward higher categories, and name each factor's reference level. An estimate is the difference in the latent index for a one-unit difference in a covariate, or between a factor level and its reference level, holding the other predictors fixed: under the logit link a difference in the log odds of being above any threshold, under the probit link a difference on the scale of a standard normal variable. A varying term has one estimate per threshold, and at threshold *a*|*b* a positive estimate moves probability from the categories up to *a* to those from *b* up, as a footnote says. $z$ is the estimate divided by its SE, and **p** the probability of a $z$ at least as far from zero if the true coefficient were zero. The coefficient does not say how much the probability of a particular category differs, and for a middle category not even in which direction. The marginal effects do.
+
+**Thresholds** has one row per threshold, named by the two categories it separates, such as *Disagree*|*Neutral*, with its **Estimate**, **SE** and interval. The thresholds are the cut points $\kappa_j$ on the latent index, and their footnote gives the cumulative model they belong to. They have no $z$ test or p-value, as a footnote says, because their values depend on where the latent scale is centered: with no intercept in the model, the scale's zero is set by the covariates' own zeros. Their spacing shows how far apart the categories are on the latent index. A threshold's interval says how precisely it is placed. A last footnote lists the outcome's categories from lowest to highest, the order the model used.
+
+**Odds Ratios** has the same rows as Coefficients, on the odds scale: each estimate is $e^{b}$, with its delta-method standard error, the same $z$ and p as the coefficient, and the interval's endpoints exponentiated. Under the logit link, a ratio above 1 means higher odds of being in a higher category rather than in the same or a lower one, at every threshold for a term that does not vary, as the footnote says. The thresholds are not exponentiated. A varying term has an odds ratio at each threshold. For a product or a square, a footnote says that the ratio is a ratio of ratios, not an effect on its own. An odds ratio is not a ratio of probabilities, and it does not say how the probability of any one category differs.
+
+### Marginal effects and elasticities {#sec-ordreg-results-me}
+
+<!-- cover: ordreg/table/ame ordreg/table/mem ordreg/table/predMargins ordreg/table/cme ordreg/table/cmeDiff ordreg/table/turningPoints ordreg/table/genElas -->
+```{r}
+#| label: shot-ordreg-marginal-results
+#| results: asis
+rm_shot("ordreg-marginal-results")
+```
+
+Each table appears when its option is ticked, the Average Marginal Effects by default, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: ordreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-elasticities")
+sh("tbl-outcome-rows")
+```
+
+The footnote of the Average Marginal Effects and of the Marginal Effects at the Means names the outcome, says how each effect was computed and repeats that each term's effects sum to zero across the categories. The **Turning Points** table is never shown in Ordered Regression (@sec-ordreg-marginal): ticking **Turning points** gives a Notice instead.
+
+### Proportional odds {#sec-ordreg-results-po}
+
+<!-- cover: ordreg/table/brantTest ordreg/table/constraints -->
+**Brant Test** has an **Overall** row, then one row for each coefficient of the model, each with its $\chi^2$ statistic, **df** and **p**. Each coefficient's row tests whether its slopes in the $J - 1$ binary logits are equal, on $J - 2$ degrees of freedom. The overall row tests all the coefficients' equalities together, on $(J - 2)$ times the number of coefficients. Its footnote says that the test assumes independent rows: with grouped data it rejects proportional odds too often even when it holds, and the Test of the Proportional Odds Constraints with clustered standard errors is the alternative. When a binary logit at one threshold cannot be estimated, because the predictors separate the categories on either side of it or the fit does not converge, the table is blank with a footnote naming the threshold; omitted terms are left out of the test, also with a footnote.
+
+A small p-value says that at least one predictor's association with the outcome appears to differ across thresholds by more than sampling variation would explain. It does not say that the generalized ordered model is correct, nor that each predictor with a small p-value should vary: the binary logits are separate models, not the generalized model, and in large samples small departures that matter little for the probabilities give small p-values. A large p-value does not show that proportional odds holds, only that these data do not contradict it. Fitting the generalized model with the predictors in question, and comparing its marginal effects with those of the proportional odds model, shows whether the difference matters.
+
+**Test of the Proportional Odds Constraints** appears when a term is in either Vary across thresholds box. It has one row: the $\chi^2$ statistic, **df** and **p** of the test that each varying term has the same coefficient at every threshold, which is this model against the proportional odds model, on the number of constraints, $J - 2$ for each varying coefficient. Under **Model-based (OIM)** standard errors it is a likelihood-ratio test, titled **LR χ²**, and a footnote warns that it assumes independent rows. Under **Robust** or **Clustered** it is a Wald test with those standard errors, titled **Wald χ²**, and with clustered standard errors a footnote warns that with few clusters it can reject too often. When the proportional odds model cannot be refitted, or the variance of the constraints is not of full rank, the row is blank with a footnote. Its reading is that of the Brant test: a small p-value says that the varying coefficients differ across thresholds by more than chance would explain, not that the generalized model is right.
+
+### Tests {#sec-ordreg-results-tests}
+
+<!-- cover: ordreg/table/termTests ordreg/table/varTests -->
+```{r}
+#| label: ordreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-ordreg-results-diag}
+
+<!-- cover: ordreg/table/linkTest -->
+```{r}
+#| label: ordreg-sh-tbl-diag
+#| results: asis
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-ordreg-results-plots}
+
+<!-- cover: ordreg/plot/marginsPlot ordreg/table/mpTable ordreg/plot/effectPlot ordreg/table/epTable -->
+```{r}
+#| label: ordreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+In Ordered Regression the margins plot has a curve for each category, in one panel or in one panel each with **One panel per category**, and the effect plot a panel for each category. The plotted-values tables name each point's category in their **Outcome** column.
+
+## A worked example {#sec-ordreg-example}
+
+The bundled **Simulated ordinal data** hold `r count(fit_l$n)` responses to a five-point item, `y_ord_f`, from `r cats[1]` to `r cats[length(cats)]`, with `r paste(sprintf("%s %s", count(as.numeric(n_cat)), names(n_cat)), collapse = ", ")`, and the predictors `x1`, `x2` and the income factor `f1`. The outcome is an Ordinal variable whose levels are in the response order; the same responses are coded 1 to 5 in `y_ord`. The example fits the ordered logit model of `y_ord_f` on `x1`, `x2` and `f1`, with the default model-based standard errors, and with the odds ratios, the predictive margins and the Brant test ticked, then the ordered probit model for comparison.
+
+**The ordered logit model.** As jamovi's syntax mode writes it:
+
+```{r}
+#| label: ordreg-call-logit
+#| results: asis
+rm_code(ex_ord$logit$source)
+```
+
+```{r}
+#| label: ordreg-fit-logit
+#| results: asis
+rm_table(data.frame(N = as.character(fit_l$n), `Log likelihood` = jmv(fit_l$ll), `Pseudo R²` = jmv(fit_l$r2p),
+                    `LR χ²` = jmv(fit_l$chi2), df = as.character(fit_l$df), p = pval(fit_l$p),
+                    AIC = jmv(fit_l$aic), BIC = jmv(fit_l$bic), check.names = FALSE),
+         "Model Fit, ordered logit")
+rm_table(rm_coef_cells(co_l, stat = "z"), "Coefficients, ordered logit")
+rm_table(data.frame(Threshold = th_l$threshold, Estimate = jmv_col(th_l$est), SE = jmv_col(th_l$se),
+                    Lower = jmv_col(th_l$lower), Upper = jmv_col(th_l$upper), check.names = FALSE),
+         "Thresholds")
+rm_table(rm_coef_cells(or_l, stat = "z", est = "Odds ratio"), "Odds Ratios")
+```
+
+The likelihood-ratio test compares this model with one that has only the thresholds: $\chi^2 =$ `r jmv(fit_l$chi2)` on `r fit_l$df` degrees of freedom, with p `r pval(fit_l$p)`, so the data are hard to reconcile with coefficients that are all zero. McFadden's pseudo $R^2$ of `r jmv(fit_l$r2p)` says that the model's deviance is about `r round(100 * fit_l$r2p)` percent smaller than that of the thresholds-only model, which is not a share of the outcome's variation.
+
+The coefficient of `x1` is `r jmv(co_l$est, r_(co_l, "x1"))`: among rows with the same `x2` and income level, a one-unit higher `x1` is associated with a latent index `r jmv(co_l$est, r_(co_l, "x1"))` higher, and so with responses toward the agree end of the scale. As an odds ratio, `r jmv(or_l$est, r_(or_l, "x1"))`, it says that the odds of a response above any threshold, rather than at or below it, are `r jmv(or_l$est, r_(or_l, "x1"))` times as large per unit of `x1`, the same factor at all four thresholds, which is what proportional odds means. The coefficient of `x2`, `r jmv(co_l$est, r_(co_l, "x2"))`, has the opposite sign, and the high income group's, `r jmv(co_l$est, r_(co_l, "f1: High income"))`, says that its responses lie toward the agree end compared with the low income group's. The thresholds, from `r jmv(th_l$est, 1)` to `r jmv(th_l$est, nrow(th_l))`, are the cut points on the latent index: the three middle categories occupy intervals from `r jmv(min(diff(th_l$est)), digits = 2)` to `r jmv(max(diff(th_l$est)), digits = 2)` units wide.
+
+```{r}
+#| label: ordreg-ame-logit
+#| results: asis
+ame_cells <- rm_coef_cells(ame_l, stat = "z", est = "Effect")
+rm_table(cbind(Term = ifelse(duplicated(ame_l$term), "", ame_l$term), Outcome = ame_l$outcome, ame_cells[-1]),
+         "Average Marginal Effects, ordered logit", left = 2)
+rm_table(data.frame(Factor = ifelse(duplicated(pm_l$factor), "", pm_l$factor),
+                    Level = ifelse(duplicated(pm_l$level), "", pm_l$level), Outcome = pm_l$outcome,
+                    `Predicted probability` = jmv_col(pm_l$est), SE = jmv_col(pm_l$se),
+                    Lower = jmv_col(pm_l$lower), Upper = jmv_col(pm_l$upper), check.names = FALSE),
+         "Predictive Margins", left = 3)
+```
+
+The average marginal effects put these associations on the probability scale. Averaged over the rows, a one-unit higher `x1` goes with a probability of Agree about `r pp(ame_of(ame_l, "x1", "Agree"))` percentage points higher and of Strongly agree `r pp(ame_of(ame_l, "x1", "Strongly agree"))` points higher, and with probabilities of Disagree and Strongly disagree `r pp(ame_of(ame_l, "x1", "Disagree"))` and `r pp(ame_of(ame_l, "x1", "Strongly disagree"))` points lower. Its effect on Neutral, `r jmv(ame_of(ame_l, "x1", "Neutral"), digits = 4)` with p `r pval(ame_l$p[ame_l$term == "x1" & ame_l$outcome == "Neutral"])`, is close to zero: rows move into Neutral from below as others move out of it above, as the margins plot of @sec-ordreg-plots shows. The five effects of `x1` sum to zero, as they must. The predictive margins compare the income groups directly: with every row set to the high income group, the average probability of Strongly agree is `r jmv(pm_of("High income", "Strongly agree"), digits = 3)`, against `r jmv(pm_of("Low income", "Strongly agree"), digits = 3)` with every row set to the low income group. These are associations in these data, not the effects of changing `x1` or income.
+
+```{r}
+#| label: ordreg-brant-logit
+#| results: asis
+rm_table(data.frame(Term = br_l$term, `χ²` = jmv_col(br_l$chi2), df = as.character(br_l$df), p = pval(br_l$p),
+                    check.names = FALSE), "Brant Test")
+```
+
+The Brant test's overall statistic is `r jmv(br_l$chi2, 1)` on `r br_l$df[1]` degrees of freedom, with p `r pval(br_l$p[1])`, and each coefficient's p-value lies between `r pval(min(br_l$p[-1]))` and `r pval(max(br_l$p[-1]))`. The slopes of the four binary logits do not differ more than sampling variation would explain, so these data do not contradict proportional odds. That is not proof that it holds, only that the test found no departure it could detect with `r count(fit_l$n)` rows.
+
+**The ordered probit model.** Choose **Probit** under **Link**, with the other options at their defaults:
+
+```{r}
+#| label: ordreg-call-probit
+#| results: asis
+rm_code(ex_ord$probit$source)
+```
+
+```{r}
+#| label: ordreg-compare
+#| results: asis
+rm_table(data.frame(Term = co_l$term, `Logit coefficient` = jmv_col(co_l$est), `Probit coefficient` = jmv_col(co_p$est),
+                    check.names = FALSE), "Coefficients, ordered logit and probit")
+ame_cmp <- data.frame(Term = ame_l$term, Outcome = ame_l$outcome, `Logit AME` = jmv_col(ame_l$est),
+                      `Probit AME` = jmv_col(ame_p$est), check.names = FALSE)
+ame_x1 <- ame_cmp[ame_cmp$Term == "x1", ]
+ame_x1$Term[-1] <- ""
+rm_table(ame_x1, "Average marginal effects of x1, ordered logit and probit", left = 2)
+```
+
+The probit coefficients are about `r round(mean(co_p$est / co_l$est), 2)` times the logit ones, since the two links measure the latent index on different scales. The average marginal effects, on the probability scale for both, differ by at most `r jmv(max(abs(ame_l$est - ame_p$est)), digits = 3)` across all terms and categories, and the two log likelihoods, `r jmv(fit_l$ll, digits = 1)` and `r jmv(fit_p$ll, digits = 1)`, are close. On these data the choice of link makes little difference to what the model says about the probabilities of the responses.
+
+```{r}
+#| label: check-ordreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for these models.
+# The reference's terms are x1, x2, 2.f1, 3.f1 and cut1 to cut4; its
+# marginal effects are named <term>:out<j>, j the category's position, and
+# its predictive margins <level>.f1:out<j>
+key <- c("x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+rv <- function(ref, block, quantity, terms = NULL) {
+  r <- ref[ref$case == "main" & ref$block == block & ref$quantity == quantity, ]
+  if (is.null(terms)) return(r$value)
+  r$value[match(terms, r$term)]
+}
+out_key <- function(df) paste0(key[df$term], ":out", match(df$outcome, cats))
+pm_key <- function(df) paste0(match(df$level, levels(d_ord$f1)), ".f1:out", match(df$outcome, cats))
+ref_l <- rm_reference("r_ordreg_ord_po_logit_oim.rds"); ref_p <- rm_reference("r_ordreg_ord_po_probit_oim.rds")
+cut_l <- paste0("cut", seq_len(nrow(th_l)))
+stopifnot(rm_same(co_l$est, rv(ref_l, "coef", "b", key[co_l$term])), rm_same(co_l$se, rv(ref_l, "coef", "se", key[co_l$term])),
+          rm_same(th_l$est, rv(ref_l, "coef", "b", cut_l)), rm_same(th_l$se, rv(ref_l, "coef", "se", cut_l)),
+          fit_l$n == rv(ref_l, "fit", "N"), rm_same(fit_l$ll, rv(ref_l, "fit", "ll")), rm_same(fit_l$chi2, rv(ref_l, "fit", "chi2")),
+          rm_same(fit_l$r2p, rv(ref_l, "fit", "r2_p")), rm_same(fit_l$aic, rv(ref_l, "ic", "AIC")), rm_same(fit_l$bic, rv(ref_l, "ic", "BIC")),
+          rm_same(or_l$est, rv(ref_l, "or", "b", key[or_l$term])), rm_same(or_l$se, rv(ref_l, "or", "se", key[or_l$term])),
+          rm_same(ame_l$est, rv(ref_l, "ame", "b", out_key(ame_l))), rm_same(ame_l$se, rv(ref_l, "ame", "se", out_key(ame_l))),
+          rm_same(pm_l$est, rv(ref_l, "pm", "b", pm_key(pm_l))),
+          rm_same(br_l$chi2, rv(ref_l, "brant", "chi2", c("_all", key[br_l$term[-1]]))),
+          all(br_l$df == rv(ref_l, "brant", "df", c("_all", key[br_l$term[-1]]))),
+          rm_same(br_l$p, rv(ref_l, "brant", "p", c("_all", key[br_l$term[-1]]))),
+          rm_same(co_p$est, rv(ref_p, "coef", "b", key[co_p$term])), rm_same(fit_p$ll, rv(ref_p, "fit", "ll")),
+          rm_same(ame_p$est, rv(ref_p, "ame", "b", out_key(ame_p))))
+# The readings' claims: each term's effects sum to zero across the
+# categories; the margins plot is the logit model's, with 50 points per
+# category over x1's observed range, Strongly agree rising and Strongly
+# disagree falling throughout, and Neutral peaking inside the range
+stopifnot(all(abs(tapply(ame_l$est, ame_l$term, sum)) < 1e-10),
+          identical(ex_ord$margins$results$coefs$asDF$est, co_l$est), all(table(mp_o$eq) == 50),
+          rm_same(range(mp_o$x), range(d_ord$x1)), all(diff(mp_cat("Strongly agree")$est) > 0),
+          all(diff(mp_cat("Strongly disagree")$est) < 0), which.max(mp_neu$est) > 1, which.max(mp_neu$est) < 50,
+          all(abs(tapply(mp_o$est, mp_o$x, sum) - 1) < 1e-10), br_l$p[1] > 0.05)
+```
+
+## Limitations {#sec-ordreg-limitations}
+
+```{r}
+#| label: ordreg-limits
+#| results: asis
+rm_limits("ordreg")
+```
+
+## Messages {#sec-ordreg-messages}
+
+Ordered Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: ordreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_ordinal", "rejection dep_constant", "rejection dep_two_categories",
+              "rejection dep_too_many_categories", "rejection dep_categories_after_levels",
+              "rejection separation_complete", "rejection separation_quasi", "rejection separation_combination",
+              "rejection separation_vary", "rejection separation_vary_combination", "rejection vary_term",
+              "rejection vary_term_main", "rejection vary_term_not_in_model", "rejection not_converged",
+              "rejection cluster_missing", "rejection too_few_clusters", "rejection weights_se_not_allowed",
+              "rejection no_rows", "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection cov_not_numeric", "rejection weights_not_numeric",
+              "rejection variable_not_found", "rejection variable_repeated", "rejection non_finite",
+              "rejection bad_argument"), "ordreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: ordreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note level_predicts_extreme", "note empty_category",
+              "note dep_many_categories", "note factor_single_level", "note levels_absent", "note reference_changed",
+              "note collinear_omitted", "note hierarchy", "note term_variable_missing", "note cell_empty",
+              "note few_clusters", "note no_slopes", "note wald_unavailable_rank"), "ordreg")
+```
+
+**Notices and footnotes of the generalized model and the test of the constraints:**
+
+```{r}
+#| label: ordreg-messages-po
+#| results: asis
+rm_messages(c("note negative_probabilities", "note vary_component_parallel", "note constraint_test_unavailable",
+              "note constraint_test_rank"), "ordreg")
+```
+
+**Notices and footnotes of the odds ratios, marginal effects, tests and elasticities:**
+
+```{r}
+#| label: ordreg-messages-me
+#| results: asis
+rm_messages(c("note ratio_product", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_not_monotone", "note term_test_unavailable",
+              "note wald_rank", "note elas_factors"), "ordreg")
+```
+
+**Footnotes of the link test:**
+
+```{r}
+#| label: ordreg-messages-diag
+#| results: asis
+rm_messages(c("note link_fit_failed", "note diag_no_regressors"), "ordreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: ordreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "ordreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that the outcome's categories are ordered by its numeric codes, or are in alphabetical order, with the order used; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that with no predictors there are no coefficients, odds ratios or marginal effects, only thresholds, or with no factors no predictive margins; that the link test is not available when coefficients vary across thresholds; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi, and that a variable in Vary across thresholds must also be in Covariates or Factors. The Brant Test's own footnotes, on a threshold whose binary logit cannot be estimated and on omitted terms, are described with the table (@sec-ordreg-results-po).

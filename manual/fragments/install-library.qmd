@@ -1,0 +1,2 @@
+<!-- OWNER DECISION (R10): replace this section once the module is accepted into the jamovi library. -->
+jamovi installs most modules from its own library, inside the program, through **Modules** > **jamovi library**. raidermetrics has not yet been submitted to the jamovi library. Once it is listed there, it will install from the **Available** tab like any other module, and this section will say so. Until then, install it from a file, as the next section describes.

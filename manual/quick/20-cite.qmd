@@ -1,0 +1,17 @@
+# How to cite, and the license {#sec-qs-cite .unnumbered}
+
+{{< include /fragments/cite-setup.qmd >}}
+
+{{< include /fragments/cite-intro.qmd >}}
+
+*For more, see @sec-cite.*
+
+## Citing the module {#sec-cite-module .unnumbered}
+
+{{< include /fragments/cite-module.qmd >}}
+
+{{< include /fragments/cite-doi.qmd >}}
+
+## The license {#sec-qs-license .unnumbered}
+
+{{< include /fragments/license-body.qmd >}}

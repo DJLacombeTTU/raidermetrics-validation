@@ -259,6 +259,8 @@ With $\hat\eta_i = x_i'\hat b + \text{off}_i$ the linear prediction **including*
 - **Analyses:** binary, fractional (V0-A, V1-G), Poisson, negative binomial, Tobit, truncated, interval (V1-G), and ordered logit and probit (confirmed in V1, Q-K3), whose refit keeps its thresholds. Not multinomial, zero inflation or panel (Plan).
 - **Not the generalized ordered model** (Vary across thresholds; the owner, 2026-11-22, accepting V3's choice 2): with thresholds that vary there is no single linear predictor to refit on. When the link test is ticked there, V5 shows the INFO `link_vary_thresholds` (Section 8) in place of an empty table.
 - **Table** "Link Test" (`linkTest`): rows `_hat` and `_hatsq` labeled "Linear predictor" and "Linear predictor²"; Estimate, SE, z, p. Footnote: "The model refitted on its linear predictor and its square. A nonzero coefficient on the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."
+
+  *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W7.
 - **Failure:** a refit that separates, does not converge or is rejected by the existence rules blanks both rows with `link_fit_failed` (standing rule 9). An intercept-only model: blank with `diag_no_regressors` ($\hat\eta$ constant).
 - **Option** `linkTest` (Bool, false). **clearWith:** the model list, `seType`, `cluster`, `weights`, `linkTest`.
 
@@ -309,6 +311,8 @@ $$\text{PM}(g) = \frac1W\sum_i w_i\, m\!\left(X_i^{[x = g,\ u = u_0]} b\right), 
 The conditional marginal effect of a focal variable across a moderator (Plan): 1.1.0's Section 3.6 computation at the 50 grid points of a covariate moderator, or at each level of a factor moderator. **It uses 1.1.0's own Focal and Moderator boxes** (`cmeFocal`, `cmeModerator`; Plan: "the same boxes as 1.1.0's Conditional Marginal Effects table"), so the plot and the table always describe the same pair; ticking the plot does not require the table.
 - A focal covariate: one curve with its band; a focal factor: one curve per non-reference level, the discrete change against the reference; a factor moderator: a point and interval per level.
 - A horizontal line at 0. Footnote (in the table and as an INFO when drawn): "The band is pointwise: where it excludes zero, the effect at that value of {moderator} differs from zero. It is not a band for the curve as a whole."
+
+  *Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W21.
 - Ordered and Multinomial: one panel per category.
 - **Options:** `effectPlot` (Bool, false), `epRange` (`data`, `custom`), `epMin`, `epMax`, `epBand` (true), `epStat` (as `mpStat`), `epTable` (false). **clearWith:** the model list, SEs, weights, `ciWidth`, `cmeFocal`, `cmeModerator`, `epRange`, `epMin`, `epMax`, `epStat`. A focal or moderator not in the model: the plot is not drawn, with 1.1.0's `cme_unused`.
 
@@ -453,6 +457,8 @@ Codes reused unchanged: `exact_fit`, `effect_not_identified`, `cme_unused`, `pan
 | `elas_transformed_outcome` | INFO | "With {ln / asinh}({dep}) as the outcome, elasticities are in the {Percentage Effects / Elasticities} table; general elasticities of the transformed outcome are not shown." |
 | `elas_domain` | footnote | (V1-E) "Elasticities that divide by the prediction (ey/ex, ey/dx) are not shown: {k} predictions are at or below 0. dy/ex is shown." |
 | effect plot band | footnote and INFO | Section 5.3 |
+
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W13.
 
 Titles (user-visible): Diagnostics, Heteroskedasticity Tests, Variance Inflation Factors, RESET, Normality of the Residuals, Normal Q-Q Plot, Heteroskedasticity Test, Normality Test, Area Under the ROC Curve, Hosmer–Lemeshow Test, Hosmer–Lemeshow Groups, ROC Curve, Link Test, Plots, Margins Plot, Effect Plot, Observed and Predicted Counts, Average Elasticities, Elasticities at the Means, Plotted Values.
 

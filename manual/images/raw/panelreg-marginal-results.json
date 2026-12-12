@@ -1,0 +1,29 @@
+{
+ "id": "panelreg-marginal-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:21:52Z",
+ "boxes": {
+  "table:ame": {
+   "x": 37.4,
+   "y": 180.8,
+   "width": 545.4,
+   "height": 389.2
+  },
+  "note:ame": {
+   "x": 37.4,
+   "y": 457.2,
+   "width": 545.4,
+   "height": 56.8
+  }
+ }
+}

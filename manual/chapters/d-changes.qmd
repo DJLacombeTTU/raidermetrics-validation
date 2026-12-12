@@ -1,0 +1,53 @@
+# Changes by edition {#sec-changes}
+
+```{r}
+#| label: setup-changes
+source("R/setup.R")
+# The current edition's release date is CITATION.cff's date-released, set at
+# release step 3 to the release tag's date, and used only when CITATION.cff's
+# version is this edition's; otherwise the entry gives no date (the owner,
+# release step 3 of 1.5.0, 2026-12-12; MANUAL_SPEC.md Section 33).
+# jamovi/0000.yaml's date is set at release step 1, before the gate, so it is
+# not the release's date.
+release_date <- local({
+  cff <- file.path(rm_repo, "CITATION.cff")
+  y <- if (file.exists(cff)) yaml::read_yaml(cff) else list()
+  if (identical(as.character(y$version), rm_edition) && !is.null(y[["date-released"]]))
+    as.character(y[["date-released"]]) else NA_character_
+})
+# The editions, oldest first. Each entry names the module version it
+# documents; the current edition's entry leaves `edition` as NA and takes
+# the version from rm-edition in _quarto.yml. At each release, write the
+# version into the current entry and add a new entry, with NA, for the new
+# edition: the check below stops the render unless exactly the last entry is
+# NA and every earlier one is an older version.
+editions <- list(
+  list(edition = NA_character_,
+       changes = c("The first edition: installation, a first analysis and how every analysis works (Part I); a chapter for each of the eleven analyses, each with a quick start (Part II); the features every analysis shares, in more depth (Part III); jamovi's formula syntax, the catalog of every message and the quick reference (Part IV); and these appendices.",
+                   "Every number in a worked example is computed by the module when the book is built, on the data sets bundled with it, and checked against the validation's references or, where none covers a model, an independent computation in R; the other numbers, such as the formula recipes' and the R tools' comparisons, are computed in R on the bundled data, and the appendices' counts are read from the validation files, at the same build. Every screenshot was taken in jamovi 2.7.41.",
+                   "Published with the first edition of the raidermetrics Quick Start Guide, the module's main document for users, written from the same sources, which links to this Reference Manual for the details."))
+)
+eds <- vapply(editions, function(e) e$edition, "")
+cur <- length(editions)
+```
+
+Each edition of this Reference Manual documents one version of the module, and is rebuilt at each release, so that its numbers and screenshots are that version's, even when its text did not change. The colophon in the Preface gives the edition's commit and the date it was built. This appendix lists each edition and what changed in the Reference Manual. The changes to the module itself are in the package's NEWS file.
+
+```{r}
+#| label: changes-list
+#| results: asis
+for (i in rev(seq_along(editions))) {
+  v <- if (is.na(eds[i])) rm_edition else eds[i]
+  head <- if (i == cur) sprintf("## Edition %s {#sec-changes-current}", v) else sprintf("## Edition %s", v)
+  cat("", head, "", if (i == cur && !is.na(release_date)) sprintf("Module version %s, released %s.", v, release_date) else sprintf("Module version %s.", v),
+      "", paste("-", editions[[i]]$changes), "", sep = "\n")
+}
+```
+
+```{r}
+#| label: changes-check
+older <- eds[-cur]
+stopifnot(is.na(eds[cur]), !anyNA(older),
+          all(vapply(older, function(v) utils::compareVersion(v, rm_edition) < 0, TRUE)),
+          !anyDuplicated(c(older, rm_edition)))
+```

@@ -184,7 +184,7 @@ items:
     title: Probability weights
     steps:
       - name: weights with model-based, the default
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
       - name: weighted robust
@@ -335,7 +335,7 @@ items:
         do: [*model, {text: {Lower value: -10, Upper value: 100}}]
         check:
           - {no_error: true}
-          - {notice: "No observation of 'contrib_pct' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of σ, so they are smaller than OLS's by the factor √((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression.", type: info}
+          - {notice: "No observation of 'contrib_pct' is at a censoring limit, so the coefficients equal ordinary least squares. The standard errors use the maximum likelihood estimate of σ, so the Model-based standard errors are smaller than the Classical standard errors of ordinary least squares by the factor √((n - k)/n). If units beyond the limit are missing from the data, rather than recorded at it, use truncated regression.", type: info}
           - numbers: {table: coefs, fit: nocens, from: coefs, rows: [Intercept, x1, x2, "f1: High income"], cols: {Estimate: estimate, SE: se}}
           - numbers: {table: coefs, fit: ols, from: coefs, rows: [Intercept, x1, x2, "f1: Middle income", "f1: High income"], cols: {Estimate: estimate}}
           - {number: {table: censSummary, row: 2, col: N}, source: 'nocens$summary$n[2]'}
@@ -877,3 +877,18 @@ items:
         do: [{close_data: true}]
         check:
           - title_contains: Simulated 401(k) contributions
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

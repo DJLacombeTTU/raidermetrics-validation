@@ -2,7 +2,7 @@
 #
 # The "R equivalent" block of Multinomial Regression (CONVENTIONS 6.4;
 # MULTINOMIAL_SPEC.md, exception 1; RELEASE_1_0_PLAN.md, R2d) reproduces the
-# analysis's tables for the logit. The code is read from README.md,
+# analysis's tables for the logit. The code is read from R_EQUIVALENTS.md,
 # "Multinomial regression in R", between its markers, exactly as a student
 # would copy it; only its four settings (the standard errors, the weights,
 # the confidence level, the base outcome) are set for each case, and for the
@@ -19,7 +19,7 @@
 
 # The README's block between the markers
 mnreg_readme_block <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent-mnreg:begin -->")

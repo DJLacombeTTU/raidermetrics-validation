@@ -1,0 +1,22 @@
+# What raidermetrics is {#sec-qs-about .unnumbered}
+
+```{r}
+#| label: setup-qs-about
+source("R/setup.R")
+```
+
+raidermetrics is a module for [jamovi](https://www.jamovi.org), free statistical software, that adds eleven regression analyses to jamovi's **Analyses** tab, under an **Econometrics** menu. Each has an options panel and results that follow it, and each is also an R function.
+
+**The eleven analyses,** in the order of the menu, each with the kind of outcome it suits:
+
+```{r}
+#| label: qs-about-analyses
+#| results: asis
+rm_guide_analyses()
+```
+
+**This guide and the Reference Manual.** This guide is the place to start, for a reader who knows these models and wants to run one in jamovi now. The **`r rm_manual_name`**, at <`r rm_manual_site`>, is for the details: each model's equation and assumptions, every option, table and message, and a worked example of each analysis, and each section of this guide links to its part.
+
+**This edition** documents raidermetrics `r rm_edition`, as does the Reference Manual's edition of that number. Its numbers are computed by the module on the bundled data sets when the guide is built, so they are what jamovi shows. The guide is on the web at <`r rm_guide_site`>; from version 1.5.0 on, its PDF is attached to each release (@sec-install-sideload).
+
+**Conventions.** Names in jamovi's interface are in bold, such as **Covariates**; variable names and R code are in a fixed-width font, such as `x1`. A screenshot's numbered markers are explained in the list under it.

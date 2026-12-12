@@ -1,0 +1,89 @@
+# Opening plotted values as data {#sec-plotted-values}
+
+```{r}
+#| label: setup-plotted
+source("R/setup.R")
+source("examples/plotted.R")
+d_pv <- bundled("sim_binary")
+ex_pv <- example_plotted(d_pv)
+pv <- ex_pv$table$results$mpTable$asDF
+pv_notice <- notices_of(ex_pv$open$results)
+```
+
+Beside each plot's **Table of plotted values** is a button, **Open plotted values as data**, which opens the plot's values as a new data set in a second jamovi window. Each analysis chapter mentions the button with its plots. This chapter explains what the new data set holds and what it is for.
+
+## The button {#sec-plotted-button}
+
+The button sits below the options of the margins plot, and another below those of the effect plot. It is grayed out while the plot's checkbox is off. It needs its plot drawn: until the plot's variables are chosen, a click opens nothing, and a Notice above the results says what to choose. A click opens the values in under a second, where the table of plotted values can take minutes to fill for a plot with many lines, so the button is the quicker way to get at the numbers of a large plot.
+
+```{r}
+#| label: plotted-shot-button
+#| results: asis
+rm_shot("plotted-values-button")
+```
+
+## The new data set {#sec-plotted-data}
+
+The new window's title names the plot and the analysis, such as "Plotted values: Margins Plot, Binary Regression (Logit/Probit)". Its data set has one row for each point the plot draws, in the order of the table of plotted values, and these columns:
+
+- the **Lines by** variable, or, in the effect plot, the focal variable's level, when the plot has lines;
+- the variable on the horizontal axis;
+- **Outcome**, the category, in Ordered and Multinomial Regression;
+- **Estimate** in the margins plot, or **Effect** in the effect plot, with its delta-method **SE** and the interval's **Lower** and **Upper** bounds at the confidence level. A point that cannot be computed is left empty.
+
+Each column's description says what it holds.
+
+```{r}
+#| label: plotted-shot-window
+#| results: asis
+rm_shot("plotted-values-window")
+```
+
+**The example.** The margins plot of `x1` in the logit of `ybin_f` on `x1`, `x2` and `f1`, the model of the screenshots. The new data set has `r nrow(pv)` rows, one per point of the curve, and its first rows are:
+
+```{r}
+#| label: plotted-tbl-rows
+#| results: asis
+show <- 1:5
+rm_table(data.frame(x1 = jmv_col(pv$x[show], 3), Estimate = jmv_col(pv$est[show], 3), SE = jmv_col(pv$se[show], 3),
+                    Lower = jmv_col(pv$lower[show], 3), Upper = jmv_col(pv$upper[show], 3), check.names = FALSE),
+         "The first five rows of the plotted values, at three decimals as the new window shows them")
+```
+
+The first row says that with every row's `x1` set to `r num(pv$x[1], 3)`, the lowest observed value, and every other predictor as it is, the average predicted probability of Yes is `r num(pv$est[1])`, with a 95% interval of `r num(pv$lower[1])` to `r num(pv$upper[1])`. Each interval is for its own point, as the plot's band is: the rows together are not a joint interval for the curve.
+
+## What it is for {#sec-plotted-uses}
+
+The values are ordinary data in the new window, so anything jamovi does with data it can do with them:
+
+- **Another plot,** for example a scatter plot of the estimate against the axis variable with other settings, or several curves from different analyses copied into one data set;
+- **Descriptives,** such as the range of the estimate along the curve, or the points where the interval excludes a value of interest;
+- **Export,** saving the data set as a file for another program, from the new window's main menu.
+
+The values describe the model's predictions, which follow the form the model imposes, at values of the axis variable that may be far from most rows. A point outside the observed range of a custom range is an extrapolation, as the plot's Notice says.
+
+## In R {#sec-plotted-r}
+
+The button works only in jamovi. After a click, syntax mode writes the button's option as `mpOpen = TRUE` (or `epOpen = TRUE` for the effect plot). Run in R, such a call gives the analysis's results with a Notice:
+
+> `r pv_notice`
+
+and the values are in the table of plotted values, `mpTable = TRUE` (or `epTable = TRUE`), whose data frame, `res$mpTable$asDF`, holds the same rows and values as the new data set, under short column names (`x`, `est`, `se`, `lower`, `upper`, with `line` and `eq` when the plot has lines or categories); `lower` and `upper` are there only while **Confidence interval** is ticked:
+
+```{r}
+#| label: plotted-code-table
+#| results: asis
+rm_code(ex_pv$table$source)
+```
+
+```{r}
+#| label: plotted-check
+# The plotted values against the independent R implementation's committed
+# reference on the bundled data (r_diag_grids, spec bundled, the binary
+# logit with model-based SEs, block mp), and the first row as the
+# screenshot shows it
+gr <- rm_reference("r_diag_grids.rds")
+gr <- gr[gr$family == "binary" & gr$model == "logit" & gr$case == "oim" & gr$spec == "bundled" & gr$block == "mp", ]
+stopifnot(nrow(pv) == 50, rm_same(pv$est, gr$value[gr$quantity == "b"]), rm_same(pv$se, gr$value[gr$quantity == "se"]),
+          rm_same(pv$x[1], min(d_pv$x1)), length(pv_notice) == 1, grepl("mpTable = TRUE", pv_notice, fixed = TRUE))
+```

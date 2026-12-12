@@ -1,0 +1,35 @@
+{
+ "id": "ols-panel",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:33:07Z",
+ "boxes": {
+  "box:Cluster Variable (Clustered SEs only)": {
+   "x": 326.8,
+   "y": 355.7,
+   "width": 242,
+   "height": 27
+  },
+  "box:Probability Weights (HC1 or CR1 only)": {
+   "x": 326.8,
+   "y": 409.8,
+   "width": 242,
+   "height": 27
+  },
+  "field:Outcome transformation": {
+   "x": 180.3,
+   "y": 463.8,
+   "width": 55.2,
+   "height": 23.4
+  }
+ }
+}

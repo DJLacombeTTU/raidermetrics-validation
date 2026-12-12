@@ -1,0 +1,1 @@
+If raidermetrics contributes to published work, cite the module, and the version used, so that a reader can obtain the same software. The version is in jamovi's module list (**Modules** > **jamovi library** > **Installed**), and in R in `packageVersion("raidermetrics")`. This edition of the `r rm_doc_noun()` documents version `r ct$version`.

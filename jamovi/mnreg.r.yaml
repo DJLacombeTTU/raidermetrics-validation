@@ -2,6 +2,9 @@
 name:  mnreg
 title: Multinomial Regression (Logit/Probit)
 jrs:   '1.1'
+refs:
+    - rmguide
+    - rmmanual
 
 # clearWith lists the options that change an element's values (CLAUDE.md).
 # The base outcome changes only the coefficients and the relative risk

@@ -1,0 +1,12 @@
+# Ordered Regression (Logit/Probit) {#sec-qs-ordreg}
+
+```{r}
+#| label: setup-qs-ordreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-ordreg
+#| results: asis
+rm_guide_analysis("ordreg")
+```

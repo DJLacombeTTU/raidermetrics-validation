@@ -1,0 +1,35 @@
+{
+ "id": "install-menu",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:34:12Z",
+ "boxes": {
+  "main-text:Econometrics": {
+   "x": 493,
+   "y": 107.7,
+   "width": 68,
+   "height": 12.7
+  },
+  "main-text:Linear Regression (Robust SE)": {
+   "x": 505,
+   "y": 155.7,
+   "width": 146.3,
+   "height": 12.4
+  },
+  "main-text:Panel Regression": {
+   "x": 505,
+   "y": 439.5,
+   "width": 83.7,
+   "height": 12.4
+  }
+ }
+}

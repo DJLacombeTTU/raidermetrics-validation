@@ -42,6 +42,26 @@ olsClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
 
             # Depend on options only, so they are set here
             coefs$setNote("seType", private$.seTypeNote(), init = TRUE)
+            # the other analyses' footnotes on the marginal effects, the margins
+            # and the conditional effects (INTERACTIONS_SPEC.md, Section 6.3;
+            # D3f-S1-02)
+            for (table in list(r$ame, r$mem, r$predMargins, r$cme))
+                table$setNote("seType", private$.seTypeNote(), init = TRUE)
+            dep <- self$options$dep
+            if (!is.null(dep)) {
+                y <- switch(self$options$depTransform, log = paste0("ln(", dep, ")"), ihs = paste0("asinh(", dep, ")"), dep)
+                r$ame$setNote("effects", jmvcore::format(
+                    .("Effects on the expected value of {}. For a covariate, the average derivative; for a factor level, the average change from the reference level. Delta-method standard errors."),
+                    y), init = TRUE)
+                r$mem$setNote("effects", jmvcore::format(
+                    .("Effects on the expected value of {}. For a covariate, the derivative at the means; for a factor level, the change from the reference level at the means. Delta-method standard errors."),
+                    y), init = TRUE)
+                r$predMargins$setNote("margins", jmvcore::format(
+                    .("The average predicted value of {} with every row set to the given level."), y), init = TRUE)
+            }
+            r$mem$setNote("at",
+                .("Evaluated at the means of the covariates and at the proportions of each factor level in the sample."),
+                init = TRUE)
             self$results$modelFit$setNote("fTest",
                 .("F is a Wald test of the slopes that uses the selected standard errors; with Classical standard errors it equals the usual F test."),
                 init = TRUE)

@@ -1,0 +1,603 @@
+# Panel Regression {#sec-panelreg}
+
+```{r}
+#| label: setup-panelreg
+source("R/setup.R")
+source("examples/panelreg.R")
+d_pb <- bundled("sim_panel")
+d_pu <- bundled("sim_panel_unbal")
+ex_pn <- example_panelreg(d_pb, d_pu)
+fe <- ex_pn$fe$results
+ps_f <- fe$panelSummary$asDF
+fit_f <- fe$modelFit$asDF
+vc_f <- fe$varComp$asDF
+co_f <- fe$coefs$asDF
+st_f <- fe$specTests$asDF
+re <- ex_pn$re$results
+fit_e <- re$modelFit$asDF
+vc_e <- re$varComp$asDF
+co_e <- re$coefs$asDF
+st_e <- re$specTests$asDF
+un <- ex_pn$unbal$results
+ps_u <- un$panelSummary$asDF
+fit_u <- un$modelFit$asDF
+co_u <- un$coefs$asDF
+st_s <- ex_pn$serial$results$specTests$asDF
+r_ <- function(df, term) which(df$term == term)
+num_est <- function(x) suppressWarnings(as.numeric(x))
+# FE's omitted terms hold the text "omitted" in the estimate column
+co_f$est_n <- num_est(co_f$est)
+co_u$est_n <- num_est(co_u$est)
+# The margins plot of income_k under fixed effects
+mp_p <- ex_pn$margins$results$mpTable$asDF
+mp_n <- nrow(mp_p)
+# The slots of the shared text (options/shared.yaml) for Panel Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient",
+  se_rows = "",
+  ame_notes = "Their footnotes name the standard errors and say what each effect is: an effect on the expected value of the outcome (of $\\ln(y)$ or $\\text{asinh}(y)$ under an outcome transformation), for a covariate its average derivative or its derivative at the means, for a factor level the change from the reference level, with delta-method standard errors; Marginal Effects at the Means adds that it is evaluated at the means of the covariates and the proportions of each factor level. A predictor constant within units that fixed effects or first differences cannot estimate reads omitted. With products, squares or transformed covariates, a footnote of Average Marginal Effects says that a covariate's effect includes every term containing it, and one of Marginal Effects at the Means says how such terms are evaluated at the means.",
+  analysis = "Panel Regression",
+  outcome = "the linear prediction of the outcome (of $\\ln(y)$ or $\\text{asinh}(y)$ under an outcome transformation)",
+  prediction = "the prediction",
+  effect_units = "An effect is in the units of the dependent variable, or of its log or inverse hyperbolic sine under an outcome transformation: an effect of 0.5 is a prediction higher by 0.5 units per unit of the covariate, or, for a factor level, than at the reference level.",
+  stat = "$t$ (or $z$ under random effects)",
+  test_stat = "$F$ (or $\\chi^2$ under random effects)",
+  ci_basis = "from the $t$ distribution, with $G - 1$ degrees of freedom under cluster-robust standard errors and the estimator's residual degrees of freedom under model-based ones, or from the standard normal distribution under random effects",
+  ame_default = "off by default",
+  pm_label = "Predictive margins",
+  terms_note = "In Panel Regression a coefficient of a product of two covariates is the change in one covariate's slope for a one-unit difference in the other, estimated from the variation the estimator uses: under fixed effects and first differences, from the changes within units.",
+  test_kind = "In Panel Regression each is a Wald test with the standard errors chosen: an $F$ test with **df**, the number of coefficients tested, and **df2**, its denominator degrees of freedom ($G - 1$ under cluster-robust standard errors), or under random effects a $\\chi^2$ test with **df** alone, as the footnote says.",
+  turning_note = "In Panel Regression the linear predictor is the prediction itself, so this is the value of the covariate at which the predicted outcome peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Linear prediction (savings_pct)**",
+  pm_columns = "the **Predicted value**, its **SE**, $t$ (or $z$), **p** and the interval.",
+  cme_note = "When the focal covariate and the moderator are linked only by their product, untransformed, each difference equals the product's coefficient times the distance between the two moderator values. Without a product that contains both variables, the focal variable's effect is the same at every value of the moderator: each difference is exactly 0, with an SE of 0, and its test statistic and **p** are blank, with a footnote that says why.",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default"
+))
+```
+
+Panel Regression models a continuous outcome observed for the same units at several times, such as households surveyed each year, firms observed each quarter or students tested each term, with the data in long format, one row per unit and time. It fits the linear static panel models: pooled OLS, fixed effects (one-way, or two-way with time effects), random effects with an optional Mundlak correction, between estimation and first differences. Its standard errors are cluster-robust by unit by default, or model-based, with optional probability weights for pooled OLS, fixed effects and first differences. It reports a summary of the panel, the coefficients, the variance components, the specification tests that compare the estimators, and marginal effects on the linear prediction.
+
+*This chapter explains every option, table and plot of Panel Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-panelreg
+#| results: asis
+rm_quickstart("panelreg")
+```
+
+## The model {#sec-panelreg-model}
+
+The model writes the outcome of unit $i$ at time $t$ as a linear function of predictors that vary over time, $x_{it}$, predictors constant within the unit, $z_i$, a **unit effect** $\alpha_i$ that collects everything constant about the unit that the predictors leave out, and an **idiosyncratic error** $\varepsilon_{it}$:
+
+[$$
+y_{it} = x_{it}^{\top}\beta + z_i^{\top}\gamma + \alpha_i + \varepsilon_{it}, \qquad i = 1, \dots, n, \quad t = 1, \dots, T_i,
+$$]{alt="y sub i t equals x sub i t transpose beta plus z sub i transpose gamma plus alpha sub i plus epsilon sub i t, for units i from 1 to n and times t from 1 to T sub i."}
+
+where $x_{it}$ and $z_i$ hold the covariates, the factors' indicator variables and any interaction, square or transformed terms, and the intercept is in $z_i$. The estimators differ in which variation in the data they use and in what they assume about $\alpha_i$:
+
+- **Pooled OLS** fits one regression to every row, with $\alpha_i$ left in the error. It uses the variation both within and between units, and its coefficients describe associations across all rows. Its estimates assume that $\alpha_i$ is unrelated to the predictors, and its cluster-robust standard errors allow the rows of a unit to be correlated.
+- **Fixed effects (within)** subtracts each unit's means from its rows, $\tilde y_{it} = \tilde x_{it}^{\top}\beta + \tilde\varepsilon_{it}$, where a tilde marks a deviation from the unit's mean, such as $\tilde y_{it} = y_{it} - \bar y_i$. That removes $\alpha_i$ and every predictor constant within the unit. It uses only the variation within units over time, so it allows $\alpha_i$ to be correlated with the predictors, and it cannot estimate the coefficient of a predictor that never changes within a unit. Its intercept is the average of the unit intercepts over the rows.
+- **Random effects (GLS)** treats $\alpha_i$ as random with standard deviation $\sigma_u$, uncorrelated with the predictors, and subtracts a share $\theta_i$ of each unit's means: $y_{it} - \theta_i \bar y_i$ on $x_{it} - \theta_i \bar x_i$ and $z_i(1 - \theta_i)$, with $\theta_i = 1 - \sigma_e/\sqrt{T_i\sigma_u^2 + \sigma_e^2}$. It uses both kinds of variation, weighted, and estimates the coefficients of predictors constant within units. When $\alpha_i$ is correlated with the predictors, its estimates are inconsistent.
+- **Random effects with the Mundlak correction** adds the unit means of the time-varying predictors, $\bar x_i$, to the random-effects regression. The coefficients of the time-varying predictors then equal fixed effects', the means' coefficients measure how the unit effect moves with the predictors, and a test of the means checks the random-effects assumption.
+- **Between** fits the regression of the unit means, $\bar y_i$ on $\bar x_i$ and $z_i$, one row per unit. It uses only the variation between units.
+- **First differences** fits the changes between consecutive times, $\Delta y_{it} = \Delta x_{it}^{\top}\beta + \Delta\varepsilon_{it}$, where $\Delta y_{it} = y_{it} - y_{i,t-1}$. That also removes $\alpha_i$ and the constant predictors. Its intercept is the average change per time step, a trend. With time effects it is the average change at the first time with a first difference, and each time effect is the difference in the average change from it, as the Coefficients table's footnote says.
+
+A coefficient of fixed effects or first differences is a **within-unit association**: how the outcome moves, on average, when a predictor moves within the same unit, holding the other predictors fixed. Removing $\alpha_i$ removes the influence of every unit characteristic that does not change over time, measured or not. It does not remove influences that change over time, and a within-unit association is still an association, not the effect of changing the predictor.
+
+**When to use it.** Panel Regression suits a continuous outcome measured repeatedly for the same units, when the aim is to use the repetition: to compare each unit with itself over time, to separate the variation between units from the variation within them, or to allow for unobserved differences between units. Other analyses in the Econometrics menu suit neighboring designs: Linear Regression a continuous outcome measured once per unit, or repeated rows with clustered standard errors and no unit effects; Binary, Poisson and the other analyses outcomes of other kinds, with their own cluster-robust standard errors for repeated units.
+
+## Its assumptions {#sec-panelreg-assumptions}
+
+- **The mean is linear in the terms,** given the predictors and the unit effect. Products, squares and transformed covariates (@sec-panelreg-model-section) relax the straight-line form.
+- **The idiosyncratic error is unrelated to the predictors at every time** (strict exogeneity), for fixed effects, first differences and random effects: a shock to the outcome in one year is not followed by a change in the predictors. A predictor that responds to past outcomes breaks it. Pooled OLS needs less, the idiosyncratic error unrelated to the predictors at the same time, and between estimation the unit's average idiosyncratic error unrelated to the unit means of the predictors. No test of the analysis checks it.
+- **The unit effect is unrelated to the predictors,** for pooled OLS, random effects and between estimation, not for fixed effects, first differences or the Mundlak correction. The Hausman and Mundlak tests (@sec-panelreg-model-options) check it.
+- **The idiosyncratic errors are independent over time,** for the model-based standard errors only. The cluster-robust standard errors, the default, allow any correlation within a unit, and Wooldridge's test checks this assumption.
+- **Constant variance,** for the model-based standard errors only.
+- **Enough variation within units,** for fixed effects and first differences: a predictor that never changes within a unit is omitted, and one that changes rarely is estimated imprecisely.
+
+None of these assumptions turns a coefficient into the effect of changing a predictor. Fixed effects remove the influence of what is constant about each unit, which strengthens a comparison, but a causal reading still needs a design that justifies it.
+
+## The options panel {#sec-panelreg-panel}
+
+```{r}
+#| label: shot-panelreg-panel
+#| results: asis
+rm_shot("panelreg-panel")
+```
+
+The panel has the variable boxes, the **Outcome transformation** menu and the **Model** section of terms, followed by the **Model** options (the estimator and its tests), the standard errors, the confidence interval, the panel summary, the variance components and the specification tests, then the sections **Marginal Effects**, **Tests**, **Plots** and **Save**, which start closed. Panel Regression has no **Diagnostics** section: its test for serial correlation is among the Model options.
+
+### The variables {#sec-panelreg-variables}
+
+<!-- cover: panelreg/option/dep panelreg/option/unit panelreg/option/time panelreg/option/covs panelreg/option/factors panelreg/option/weights -->
+**Dependent Variable** holds the outcome, a numeric variable, and the analysis waits until one is given, as it does until **Unit** and **Time** are given. The box refuses a Text variable; called from R, an outcome that is not numeric stops the analysis with a message. An outcome that takes a single value stops it too, and so does one that never changes within a unit under fixed effects, first differences or random effects, which have nothing to estimate from: pooled OLS and between estimation use the differences between units instead.
+
+**Unit** names the variable that identifies the units, the households or firms, of any type: numeric, Nominal or ID. Every row with the same value belongs to one unit, and the units are the clusters of the cluster-robust standard errors. The panel needs at least two units.
+
+**Time** names the variable that orders each unit's rows: whole numbers, such as years. A Nominal or Ordinal variable with whole-number values is read through its numbers. Text values, which cannot be ordered in time, stop the analysis with a message, and so do values that are not whole numbers. Each unit can have one row per time, and a unit with two rows for the same time stops the analysis with a message that names it. The **time step** is the greatest common divisor of the differences between consecutive times within units, such as 1 for yearly data or 2 for data every other year, and a footnote of the Panel Summary states it. Gaps in a unit's times are allowed. First differences use only pairs one time step apart.
+
+```{r}
+#| label: panelreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Panel Regression a covariate or factor that never changes within a unit, such as years of education fixed for each household, or a region, cannot be estimated by fixed effects or first differences: it is omitted with a Notice that names it, as a term that is collinear with the unit effects. Pooled OLS, random effects and between estimation estimate its coefficient.
+
+**Probability Weights (Pooled, FE or FD only)** names a numeric variable holding each unit's sampling weight, as survey data provide. The weight must be the same in every row of a unit, and a weight that varies within a unit stops the analysis with a message that names it. Weights are accepted by Pooled OLS, Fixed effects and First differences, with **Cluster-robust (by unit)** standard errors only. Random effects and between estimation have no weighted form here and stop with a message, and so does a choice of **Model-based** standard errors. The Hausman test is not shown with weights, with a Notice, and the Mundlak correction and the Hausman test are grayed out while the box holds a variable. Rows with a zero or a negative weight are left out, each kind with a Notice, and a missing weight removes its row like any other missing value. With weights, fixed effects' R² between and R² overall, and $\sigma_u$ and $\rho$, are blank, since they have no consistent weighted form, as footnotes say. jamovi's own **Weights** button on the **Data** tab, which treats a variable as frequency weights, is not used: jamovi says that the analysis does not support those weights, and a Notice points to the **Probability Weights** box.
+
+Panel Regression uses only the rows that have a value in every variable of the model: the dependent variable, the unit, the time, the covariates, the factors and the probability weight when there is one. A row missing any of them is left out of the whole analysis, and a Notice gives the number of rows left out. An infinite value, such as a computed $\ln(0)$, counts as missing, with its own Notice. N in the Model Fit table counts the rows used. Rows removed by a filter in jamovi are not counted as missing, since the analysis never sees them.
+
+### Outcome transformation {#sec-panelreg-transform}
+
+<!-- cover: panelreg/option/depTransform -->
+```{r}
+#| label: panelreg-sh-transform
+#| results: asis
+sh("outcome-transform", transform_sec = "sec-panelreg-results-transform")
+```
+
+Under fixed effects and first differences the transformation is applied first, so the within-unit or first-difference model is one of $\ln(y)$ or $\text{asinh}(y)$. For an outcome with zeros, the effects estimated from the inverse hyperbolic sine can be made almost any size by changing the units in which $y$ is measured, and the Units Check table shows how far they move when $y$ is divided by 100. @sec-terms explains the problem in more depth.
+
+### The Model section {#sec-panelreg-model-section}
+
+<!-- cover: panelreg/option/modelTerms panelreg/option/transforms -->
+```{r}
+#| label: panelreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### The estimator and its tests {#sec-panelreg-model-options}
+
+<!-- cover: panelreg/option/estimator panelreg/option/timeEffects panelreg/option/mundlak panelreg/option/hausman panelreg/option/serialTest -->
+```{r}
+#| label: shot-panelreg-estimator
+#| results: asis
+rm_shot("panelreg-estimator")
+```
+
+Under the label **Model**, below the Model section of terms:
+
+- **Estimator** chooses the estimator (@sec-panelreg-model): **Fixed effects (within)**, the default, **Pooled OLS**, **Random effects (GLS)**, **Between** or **First differences**. Each changes the coefficients, the Model Fit table's columns, the Variance Components and the specification tests that apply.
+- **Time effects (two-way)**, off by default and available with every estimator but between estimation, adds an indicator variable for each time after the first, so that the coefficients are net of anything common to all units in a given time, such as a recession year. With fixed effects the model is the two-way fixed-effects model. The time effects' estimates appear in their own **Time Effects** table, relative to the first time.
+- **Mundlak correction (correlated random effects)**, off by default and enabled with random effects without weights, adds the unit means of the time-varying columns of the model: covariates, factor levels that vary within units and, in an unbalanced panel with time effects, the time indicators to the random-effects regression. Their estimates appear in a **Unit Means (Mundlak)** table, and the Specification Tests table gains the Mundlak test that they are jointly zero. When no covariate varies within units, there are no means to add, and a Notice says so.
+- **Hausman test (fixed vs random effects)**, off by default and enabled with fixed or random effects without weights, adds a comparison of the two estimators to the Specification Tests table: the module fits both on the same rows and compares the coefficients they share. Under **Model-based** standard errors it is the classic Hausman test. Under **Cluster-robust (by unit)** standard errors it is the fully robust form, which is the same test as the Mundlak test with cluster-robust standard errors and appears as one row, **Mundlak test (robust Hausman)**. When the two estimators share no time-varying coefficient, the row is not shown, and a Notice says why; when random effects cannot be fitted, the row is blank, with a footnote that says why.
+- **Wooldridge test for serial correlation**, off by default and enabled while **Specification tests** is ticked, adds a row to that table: a test of the idiosyncratic errors for first-order serial correlation, whatever the estimator (@sec-panelreg-results-tests).
+
+Each option grayed out by another is ignored by the analysis while it is grayed out, even if it stays ticked.
+
+### Standard errors {#sec-panelreg-se}
+
+<!-- cover: panelreg/option/seType -->
+```{r}
+#| label: panelreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Panel Regression offers two choices, in this order in the panel:
+
+- **Cluster-robust (by unit)**, the default and available with every estimator but between estimation: the cluster-robust estimator with the units as clusters, with the adjustment $\frac{G}{G - 1} \cdot \frac{N - 1}{N - K}$, where $G$ is the number of units, $N$ the number of rows and $K$ the number of coefficients. Under fixed effects $K$ counts the slopes and the intercept but not the absorbed unit effects. It allows any correlation among a unit's errors over time and any variance. The $t$ tests and the $F$ test use $G - 1$ degrees of freedom, and under random effects the tests are $z$ and $\chi^2$ tests. With fewer than 30 units a warning says that these standard errors can understate the uncertainty.
+- **Model-based:** from the estimator's own variance formula. It assumes independent errors with a constant variance, or under random effects that the random-effects model holds, and it is grayed out while the Probability Weights box holds a variable. Between estimation has model-based standard errors only, and a Notice says that they are used when cluster-robust ones are chosen.
+
+The footnotes of the Coefficients table name the choice, the units and $G$, the adjustment and the degrees of freedom. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval and the other tables {#sec-panelreg-ci}
+
+<!-- cover: panelreg/option/ci panelreg/option/ciWidth panelreg/option/panelSummary panelreg/option/varComp panelreg/option/specTests -->
+```{r}
+#| label: panelreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Panel summary**, ticked when the analysis opens, adds the **Panel Summary** table: the number of units and rows, how many times each unit is observed, and the units with gaps or a single row. **Variance components**, ticked when the analysis opens and enabled with fixed or random effects, adds the **Variance Components** table: the standard deviations of the unit effects and of the idiosyncratic error, and under random effects $\theta$. **Specification tests**, ticked when the analysis opens, adds the **Specification Tests** table, with the tests that apply to the estimator and the options chosen. Unticking any of the three hides its table without changing anything else (@sec-panelreg-results-main).
+
+### Marginal Effects {#sec-panelreg-marginal}
+
+<!-- cover: panelreg/option/ame panelreg/option/mem panelreg/option/predMargins panelreg/option/cme panelreg/option/cmeFocal panelreg/option/cmeModerator panelreg/option/cmeValues panelreg/option/cmeDiff panelreg/option/turningPoints panelreg/option/eyex panelreg/option/dyex panelreg/option/eydx panelreg/option/elasAt -->
+```{r}
+#| label: panelreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("panelreg-marginal")
+rm_shot("panelreg-marginal-results")
+sh("ame")
+```
+
+In a model of main effects only, a covariate's average marginal effect in Panel Regression equals its coefficient, and so does its marginal effect at the means, since the slope is the same in every row. Under fixed effects and first differences, a predictor constant within units has no coefficient, and its effects are shown as omitted.
+
+```{r}
+#| label: panelreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+```
+
+Under fixed effects the predictions use the intercept that the Coefficients table shows, the average of the unit intercepts over the rows, so a predictive margin is a level for the average unit, as the table's footnote says. A factor that fixed effects omit because it does not vary within units has no effect in the model, so every level's margin would be the same average prediction: the factor reads omitted at every level of Predictive Margins, its reference level included, with the footnote and the Notice its coefficients have. Under first differences the model has no level to predict, since its intercept is a trend: Predictive Margins are not shown, and a Notice says so.
+
+```{r}
+#| label: panelreg-sh-marginal3
+#| results: asis
+sh("cme")
+sh("turning")
+sh("elasticities")
+```
+
+With **Log** or **IHS** under Outcome transformation, the elasticities table is not shown, and a Notice says that the elasticities of the transformed outcome are in the Percentage Effects or Elasticities table instead. Under first differences, ey/ex and ey/dx, which divide by a predicted level, are not shown, and dy/ex is. Under the other estimators, when some predictions are at or below 0, ey/ex and ey/dx are not shown, and a footnote gives the number of such rows. Under fixed effects and first differences a predictor constant within units has no elasticity: its row is blank, with a footnote that says it is not identified. Under fixed effects ey/ex and ey/dx divide by the prediction for the average unit, as for the predictive margins, and the table's footnote says so.
+
+### Tests {#sec-panelreg-tests}
+
+<!-- cover: panelreg/option/termTests panelreg/option/varTests -->
+```{r}
+#| label: panelreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-panelreg-plots}
+
+<!-- cover: panelreg/option/marginsPlot panelreg/option/mpVar panelreg/option/mpLines panelreg/option/mpLineValues panelreg/option/mpAt panelreg/option/mpRange panelreg/option/mpMin panelreg/option/mpMax panelreg/option/mpBand panelreg/option/mpRug panelreg/option/mpTable panelreg/option/mpOpen panelreg/option/effectPlot panelreg/option/epRange panelreg/option/epMin panelreg/option/epMax panelreg/option/epBand panelreg/option/epTable panelreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: panelreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("panelreg-margins-plot")
+```
+
+Under first differences there is no predicted level, so the margins plot is not drawn, and a Notice says so. The effect plot does not depend on the level and is drawn. In a model of main effects only the margins plot is a straight line whose slope is the covariate's coefficient. For the worked example's fixed-effects model (@sec-panelreg-example), the margins plot of `income_k` rises from a predicted saving of `r jmv(mp_p$est[1], digits = 2)` percent at the smallest income in the data, `r jmv(mp_p$x[1], digits = 1)` thousand dollars, to `r jmv(mp_p$est[mp_n], digits = 2)` percent at the largest, `r jmv(mp_p$x[mp_n], digits = 1)`, a slope of `r jmv(co_f$est_n, r_(co_f, "income_k"), digits = 4)`, the coefficient of `income_k`. Its levels are for the average household, since fixed effects' intercept is the average of the household intercepts.
+
+```{r}
+#| label: panelreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+### Save {#sec-panelreg-save}
+
+<!-- cover: panelreg/option/xbOV panelreg/option/residsOV -->
+```{r}
+#| label: panelreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Panel Regression has two such options, saved for the pooled, fixed-effects and random-effects estimators, as a label in the section says. **Linear prediction** writes each row's $x_{it}^{\top}\hat\beta + z_i^{\top}\hat\gamma$, from every coefficient of the Coefficients table, the intercept included (under fixed effects the average of the unit intercepts, with the time-invariant predictors omitted), and **Residuals** writes the outcome minus that prediction, and under fixed and random effects minus the unit's estimated effect as well, so that it is the idiosyncratic residual, as the columns' descriptions say. Both are on the scale fitted under an outcome transformation. Between estimation and first differences have no value per row, so the columns are left empty, with a Notice.
+
+## The results {#sec-panelreg-results}
+
+```{r}
+#| label: shot-panelreg-results
+#| results: asis
+rm_shot("panelreg-results")
+```
+
+### Panel Summary, Model Fit, Variance Components and Coefficients {#sec-panelreg-results-main}
+
+<!-- cover: panelreg/table/panelSummary panelreg/table/modelFit panelreg/table/varComp panelreg/table/coefs -->
+**Panel Summary** has one row: **Units**; **Observations**, the rows used; **Min T**, **Mean T** and **Max T**, the fewest, the average and the most times a unit is observed; **Units with gaps**, the units missing a time between their first and last; and **Singleton units**, the units observed once. Its footnotes give the time step inferred from the time variable, say whether the panel is balanced, every unit observed at every time, and under first differences give the number of pairs of consecutive observations used. A singleton unit counts among the units but contributes nothing to fixed effects, with a Notice, and under first differences a row after a gap has no previous row and gives no difference, also with a Notice.
+
+**Model Fit** has one row, its columns set by the estimator:
+
+- **N**, the number of rows used (under first differences, the number of differences);
+- under fixed effects, random effects and between estimation, **R² within**, **R² between** and **R² overall**; under pooled OLS and first differences one **R²**, of that regression. Under fixed effects, R² within is from the regression on deviations from unit means, and R² between and R² overall are squared correlations of the fitted values, without the unit effects, with the unit means and with the outcome; under random effects and between estimation each is a squared correlation of the fitted values with the outcome, within units, between unit means and overall, as a footnote says;
+- the test that all the slopes are zero, the time effects' included when Time effects is ticked, as the footnote says, with the standard errors chosen: **F**, **df1**, **df2** and **p**, or under random effects **Wald χ²**, **df** and **p**. With the Mundlak correction the test leaves out the unit means, which have their own test, as a footnote says.
+
+There is no Clusters column: the clusters are always the units, which the Panel Summary counts. The test asks whether the slopes are all zero. The three R² describe how much of each kind of variation the fitted values follow. None of them measures whether the model's assumptions hold, and fixed effects' R² within is often low while its between and overall R² are higher, since it is fitted to the within variation alone.
+
+**Variance Components**, under fixed and random effects, has **σu**, the standard deviation of the unit effects, **σe**, that of the idiosyncratic error, **ρ** $= \sigma_u^2/(\sigma_u^2 + \sigma_e^2)$, the share of the error variance due to the unit effects, and under random effects **θ**, the share of each unit's mean removed by the GLS transformation: one value when every unit has the same number of observations, as in a balanced panel, and otherwise **θ minimum**, **θ median** and **θ maximum** over the units. Its footnotes define them, say that under fixed effects σu is the standard deviation of the estimated unit effects, and under random effects that the estimates are Swamy and Arora's. A $\rho$ near 1 says that most of the error variance is in the unit effects, and a $\theta$ near 1 that random effects is close to fixed effects, and a $\theta$ near 0 that it is close to pooled OLS. When the estimate of $\sigma_u^2$ is negative it is set to 0, with a Notice: $\theta$ is then 0 and random effects equals pooled OLS. These components describe the error, not the predictors' associations.
+
+**Coefficients** has one row per term, with its **Estimate**, **SE**, $t$ (or $z$ under random effects), **p** and confidence interval, and an **Intercept** for every estimator. A term that is collinear, or that does not vary within units under fixed effects and first differences, reads "omitted". Its footnotes name the estimator and what it uses, the standard errors with the number of units, and each factor's reference level. A covariate's estimate is the difference in the mean outcome associated with a one-unit difference in it, holding the other predictors fixed, from the variation the estimator uses: within units for fixed effects and first differences, between them for between estimation, and both for pooled OLS and random effects. A small p-value says that the data are hard to reconcile with a zero coefficient, not that the association is large.
+
+### The Mundlak means and the time effects {#sec-panelreg-results-means}
+
+<!-- cover: panelreg/table/unitMeans panelreg/table/timeTable -->
+**Unit Means (Mundlak)**, with the Mundlak correction, has a row "Mean of" each time-varying column, such as "Mean of income_k", "Mean of employment: Full-time" or, in an unbalanced panel with time effects, "Mean of 2020" (the Mundlak test's df counts them all), with its **Estimate**, **SE**, $z$, **p** and interval. Its footnotes say that the means are over each unit's rows in the sample, that with them the coefficients of the time-varying covariates equal fixed effects', that the means' coefficients measure how the unit effect moves with the covariates, and that the correction does not protect the coefficients of time-invariant covariates, which remain biased if those covariates are correlated with the unit effect. A mean's coefficient different from zero says that units with higher average values of the covariate have higher (or lower) unit effects, an association between the unit effect and the covariate.
+
+**Time Effects**, with time effects, has a row for each time after the first, with its **Estimate**, **SE**, $t$ or $z$, **p** and interval: the difference in the mean outcome at that time from the first time, net of the predictors; its footnote names that first time. Under first differences the indicators enter the regression of the changes, so each estimate is the difference between the average change at that time and the average change at the first time with a first difference, net of the predictors, and the intercept is then the average change at that first time.
+
+### Specification Tests {#sec-panelreg-results-tests}
+
+<!-- cover: panelreg/table/specTests -->
+```{r}
+#| label: shot-panelreg-spec-tests
+#| results: asis
+rm_shot("panelreg-spec-tests")
+rm_shot("panelreg-spec-tests-results")
+```
+
+**Specification Tests** has a row for each test that applies, with its **Test**, **Statistic**, **df1**, **df2** (for an $F$ test) and **p**:
+
+- **F test that all unit effects are zero**, under fixed effects with model-based standard errors and no weights: an $F$ test on $n - 1$ and $N - n - k$ degrees of freedom of whether the units' intercepts differ. A rejection says that units differ in their intercepts, so a single intercept, as in pooled OLS, does not describe them. It says nothing about whether the unit effects are correlated with the predictors. Under cluster-robust standard errors or weights the row is not shown, since the test assumes independent errors of constant variance: a footnote of the table says so, or a Notice when the table has no other test.
+- **Breusch–Pagan LM test for random effects**, under random effects: a test of $\sigma_u^2 = 0$ against $\sigma_u^2 > 0$, from the pooled OLS residuals, as its footnote says; since σu² cannot be negative, the p-value is one-sided, half the χ²(1) tail. When σu is estimated at 0, LM is reported as 0 with p = 1, as the footnote also says. LM is set to 0 only then: it is computed from the pooled residuals whatever the sign of their correlation within units. When those residuals are negatively correlated within units, which a poor fit of the pooled model to the within variation can cause, LM can be large although the data do not point to σu² > 0; a warning Notice then says that the test's evidence does not point toward unit effects and that its one-sided p-value does not apply. A rejection says that the unit effects vary, so that the rows of a unit are correlated. It does not say whether random effects or fixed effects suits the data.
+- **Mundlak test: unit means jointly zero**, under random effects with the Mundlak correction and model-based standard errors, and **Hausman test: fixed vs random effects**, with the Hausman test and model-based standard errors: two tests of the random-effects assumption that the unit effects are unrelated to the covariates. The Hausman test compares fixed and random effects over the coefficients they share, both variances scaled to the random-effects $\sigma$, with **df** the rank of the difference of the variances, as its footnote says. When the statistic comes out negative, which can happen only when the difference of the variances is not positive semidefinite, the row is blank, with a footnote that says the classic test is not valid here.
+- **Mundlak test (robust Hausman)**, under cluster-robust standard errors, with the Hausman test or the Mundlak correction: the Wald $\chi^2$ of the unit means in the correlated random-effects regression, with cluster-robust standard errors. Its footnote says that the fully robust Hausman test and the Mundlak test are the same test. It is valid whatever the correlation of a unit's errors over time.
+- **Wooldridge test: no serial correlation**, with the Wooldridge test: from the regression of first differences, the test that the differenced residuals have a first-order correlation of $-0.5$, what independent idiosyncratic errors would give, as an $F$ test on 1 and $G - 1$ degrees of freedom, with $G$ the units that have three consecutive times. Its footnote says that cluster-robust standard errors, the default, are valid whether or not there is serial correlation. A rejection says that the idiosyncratic errors are correlated over time, so model-based standard errors misstate the uncertainty. With fewer than two units with three consecutive times, or with weights, the row is blank with a footnote.
+
+A small p-value in the Hausman or Mundlak test is evidence that the unit effects are correlated with the covariates, so that random effects without the correction is inconsistent, while fixed effects and the correction are consistent either way, as the Mundlak footnote says. It is not proof that fixed effects are right: fixed effects rest on assumptions that neither test checks, such as idiosyncratic errors unrelated to the predictors at every time. A large p-value does not show that the unit effects are unrelated to the covariates, since the test may lack the power to detect it, and the two estimators then differ by less than their uncertainty.
+
+### Marginal effects and elasticities {#sec-panelreg-results-me}
+
+<!-- cover: panelreg/table/ame panelreg/table/mem panelreg/table/predMargins panelreg/table/cme panelreg/table/cmeDiff panelreg/table/turningPoints panelreg/table/genElas -->
+Each table appears when its option is ticked, with delta-method standard errors and $t$ tests that use the standard errors chosen, or $z$ tests under random effects.
+
+```{r}
+#| label: panelreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-elasticities")
+```
+
+### The transformed outcome's tables {#sec-panelreg-results-transform}
+
+<!-- cover: panelreg/table/pctEffects panelreg/table/elasticities panelreg/table/unitsCheck -->
+```{r}
+#| label: panelreg-sh-tbl-transform
+#| results: asis
+sh("tbl-transform")
+```
+
+Under fixed effects these are within-unit associations on the percentage scale, as the coefficients are.
+
+### Tests {#sec-panelreg-results-terms}
+
+<!-- cover: panelreg/table/termTests panelreg/table/varTests -->
+```{r}
+#| label: panelreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Plots and their values {#sec-panelreg-results-plots}
+
+<!-- cover: panelreg/plot/marginsPlot panelreg/table/mpTable panelreg/plot/effectPlot panelreg/table/epTable -->
+```{r}
+#| label: panelreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-panelreg-example}
+
+The bundled **Simulated household panel** holds `r count(ps_f$units)` households observed every year from 2019 to 2024, `r count(ps_f$n)` rows: the percent of income each saves, `savings_pct`, its income in thousands of dollars, `income_k`, and debt ratio, `debt_ratio`, which change from year to year, its employment status, `employment`, which can change, and its years of education, `educ_yrs`, and region, which do not, with a survey weight. The data were simulated with each household's income correlated with its unit effect, the situation in which fixed and random effects disagree. The example fits `savings_pct` on these five predictors by fixed effects, then by random effects, each with the default cluster-robust standard errors and the Hausman test, then by fixed effects on an unbalanced version of the panel, and ends with Wooldridge's test. The panel summary, the variance components and the specification tests are on by default.
+
+**Fixed effects.** As jamovi's syntax mode writes it:
+
+```{r}
+#| label: panelreg-call-fe
+#| results: asis
+rm_code(ex_pn$fe$source)
+```
+
+```{r}
+#| label: panelreg-tables-fe
+#| results: asis
+rm_table(data.frame(Units = as.character(ps_f$units), Observations = as.character(ps_f$n), `Min T` = as.character(ps_f$tmin),
+                    `Mean T` = jmv(ps_f$tmean), `Max T` = as.character(ps_f$tmax), `Units with gaps` = as.character(ps_f$gaps),
+                    `Singleton units` = as.character(ps_f$singletons), check.names = FALSE), "Panel Summary")
+rm_table(data.frame(N = as.character(fit_f$n), `R² within` = jmv(fit_f$r2w), `R² between` = jmv(fit_f$r2b),
+                    `R² overall` = jmv(fit_f$r2o), F = jmv(fit_f$stat), df1 = as.character(fit_f$df1),
+                    df2 = as.character(fit_f$df2), p = pval(fit_f$p), check.names = FALSE), "Model Fit, fixed effects")
+rm_table(data.frame(`σu` = jmv(vc_f$sigmaU), `σe` = jmv(vc_f$sigmaE), `ρ` = jmv(vc_f$rho), check.names = FALSE),
+         "Variance Components, fixed effects")
+cf <- co_f
+cf$est <- cf$est_n
+cells <- rm_coef_cells(transform(cf, t = stat), stat = "t")
+cells[is.na(cf$est), "Estimate"] <- "omitted"
+rm_table(cells, "Coefficients, fixed effects")
+rm_table(data.frame(Test = st_f$test, Statistic = jmv(st_f$stat), df1 = as.character(st_f$df1), p = pval(st_f$p),
+                    check.names = FALSE), "Specification Tests, fixed effects")
+```
+
+Fixed effects use only the changes within each household over the six years. Years of education and region never change within a household, so their coefficients are omitted, with a Notice. Among years of the same household, a year with income higher by one thousand dollars is associated with a savings rate higher by `r jmv(co_f$est_n, r_(co_f, "income_k"), digits = 4)` percentage points, about `r jmv(10 * co_f$est_n[r_(co_f, "income_k")], digits = 2)` points per ten thousand dollars, with the debt ratio and employment status held fixed. A year of full-time employment, against a year unemployed, is associated with a savings rate `r jmv(co_f$est_n, r_(co_f, "employment: Full-time"), digits = 2)` points higher. These are within-household associations: they are not affected by anything constant about a household, but they are still not the effects of raising a household's income. R² within is `r jmv(fit_f$r2w)`: the predictors follow a modest part of the year-to-year variation in savings. The variance components put $\rho =$ `r jmv(vc_f$rho)`, more than half of the error variance, in the differences between households.
+
+With cluster-robust standard errors, the Hausman test is the robust one, **Mundlak test (robust Hausman)**: $\chi^2 =$ `r jmv(st_f$stat)` on `r st_f$df1` degrees of freedom, p `r peq(st_f$p)`. Differences between the fixed-effects and random-effects coefficients this large would be very unusual if the household effects were unrelated to the covariates, the assumption random effects needs. The F test of the household effects is not shown, since it needs model-based standard errors, and a footnote of the table says so.
+
+**Random effects.** With **Estimator** set to **Random effects (GLS)** and the Hausman test ticked:
+
+```{r}
+#| label: panelreg-call-re
+#| results: asis
+rm_code(ex_pn$re$source)
+```
+
+```{r}
+#| label: panelreg-tables-re
+#| results: asis
+rm_table(data.frame(N = as.character(fit_e$n), `R² within` = jmv(fit_e$r2w), `R² between` = jmv(fit_e$r2b),
+                    `R² overall` = jmv(fit_e$r2o), `Wald χ²` = jmv(fit_e$stat), df = as.character(fit_e$df1),
+                    p = pval(fit_e$p), check.names = FALSE), "Model Fit, random effects")
+rm_table(data.frame(`σu` = jmv(vc_e$sigmaU), `σe` = jmv(vc_e$sigmaE), `ρ` = jmv(vc_e$rho), `θ` = jmv(vc_e$theta),
+                    check.names = FALSE), "Variance Components, random effects")
+rm_table(rm_coef_cells(transform(co_e, z = stat), stat = "z"), "Coefficients, random effects")
+rm_table(data.frame(Test = st_e$test, Statistic = jmv_col(st_e$stat), df1 = as.character(st_e$df1), p = pval(st_e$p),
+                    check.names = FALSE), "Specification Tests, random effects")
+```
+
+Random effects estimate the coefficients of years of education and region too, since they also use the differences between households. The coefficient of `income_k` is `r jmv(co_e$est, r_(co_e, "income_k"), digits = 4)`, above fixed effects' `r jmv(co_f$est_n, r_(co_f, "income_k"), digits = 4)`: random effects mixes in the comparison between households, and households with higher incomes also differ in their unit effects in these data. $\theta =$ `r jmv(vc_e$theta)` says that the GLS transformation removes about `r jmv(100 * vc_e$theta, digits = 0)` percent of each household's means, between pooled OLS and fixed effects. The Breusch–Pagan test, LM $=$ `r jmv(st_e$stat, 1)` with a one-sided p-value `r peq(st_e$p[1])`, says that the household effects vary, and the robust Hausman test gives the same statistic as under fixed effects, `r jmv(st_e$stat, 2)`, since it is one test of the same pair of fits. Together they say that the households differ in their unit effects and that those effects are associated with the covariates, so the random-effects coefficients are not to be trusted here, those of years of education and region included, which neither test can check. That does not make the fixed-effects coefficients causal, nor does it show that their other assumptions hold.
+
+**An unbalanced panel.** The bundled **Simulated unbalanced household panel** holds the same variables for `r count(ps_u$units)` households, each year of each kept or not at random, so households are observed between `r ps_u$tmin` and `r ps_u$tmax` times. Fixed effects, every other option at its default:
+
+```{r}
+#| label: panelreg-tables-unbal
+#| results: asis
+rm_table(data.frame(Units = as.character(ps_u$units), Observations = as.character(ps_u$n), `Min T` = as.character(ps_u$tmin),
+                    `Mean T` = jmv(ps_u$tmean, digits = 3), `Max T` = as.character(ps_u$tmax), `Units with gaps` = as.character(ps_u$gaps),
+                    `Singleton units` = as.character(ps_u$singletons), check.names = FALSE), "Panel Summary, unbalanced")
+cu <- co_u
+cu$est <- cu$est_n
+cells <- rm_coef_cells(transform(cu, t = stat), stat = "t")
+cells[is.na(cu$est), "Estimate"] <- "omitted"
+rm_table(cells, "Coefficients, fixed effects, unbalanced")
+```
+
+The Panel Summary shows `r count(ps_u$n)` rows, `r ps_u$gaps` households with a gap in their years and `r ps_u$singletons` observed only once. The singletons count among the units but contribute nothing to fixed effects, and a Notice says so. Fixed effects need no balance: each household contributes the changes among the years it was observed. The coefficient of `income_k`, `r jmv(co_u$est_n, r_(co_u, "income_k"), digits = 4)`, is similar to the balanced panel's.
+
+**Wooldridge's test.** Its committed reference covers the model with the two time-varying covariates `income_k` and `debt_ratio` alone, so the example runs the test on that model, by fixed effects on the balanced panel:
+
+```{r}
+#| label: panelreg-call-serial
+#| results: asis
+rm_code(ex_pn$serial$source)
+```
+
+```{r}
+#| label: panelreg-tables-serial
+#| results: asis
+rm_table(data.frame(Test = st_s$test, Statistic = jmv(st_s$stat), df1 = as.character(st_s$df1), df2 = as.character(st_s$df2),
+                    p = pval(st_s$p), check.names = FALSE), "Specification Tests, Wooldridge test")
+```
+
+The test gives $F =$ `r jmv(st_s$stat)` on `r st_s$df1` and `r st_s$df2` degrees of freedom, p `r peq(st_s$p)`: the test says that the idiosyncratic errors are correlated from one year to the next, so model-based standard errors, which assume independent errors, would misstate the uncertainty. The cluster-robust standard errors used throughout this example allow for that correlation, as the test's footnote says.
+
+```{r}
+#| label: check-panelreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for these models
+# (fixed and random effects on the balanced panel, cluster-robust SEs; fixed
+# effects on the unbalanced panel), the robust Hausman test, the LM test
+# (computed from the pooled residuals, so the model-based case's value) and
+# Wooldridge's test. Terms as the references name them
+key <- c("Intercept" = "_cons", "income_k" = "income_k", "debt_ratio" = "debt_ratio", "educ_yrs" = "educ_yrs",
+         "employment: Part-time" = "2.employment", "employment: Full-time" = "3.employment",
+         "region: Midwest" = "2.region", "region: South" = "3.region", "region: West" = "4.region")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+est_f <- !is.na(co_f$est_n)
+rf <- rm_reference("r_panel_b_fe_cluster.rds")
+stopifnot(rf$data == "b", rf$case == "fe_cluster",
+          rm_same(co_f$est_n[est_f], by(rf$coef, key[co_f$term[est_f]], "b")),
+          rm_same(co_f$se[est_f], by(rf$coef, key[co_f$term[est_f]], "se")),
+          setequal(co_f$term[!est_f], c("educ_yrs", "region: Midwest", "region: South", "region: West")),
+          fit_f$n == rf$fit[["N"]], rm_same(fit_f$stat, rf$fit[["F"]]), rm_same(fit_f$r2w, rf$fit[["r2_w"]]),
+          rm_same(fit_f$r2b, rf$fit[["r2_b"]]), rm_same(fit_f$r2o, rf$fit[["r2_o"]]),
+          rm_same(vc_f$sigmaU, rf$fit[["sigma_u"]]), rm_same(vc_f$sigmaE, rf$fit[["sigma_e"]]), rm_same(vc_f$rho, rf$fit[["rho"]]),
+          ps_f$units == rf$panel[["units"]], ps_f$n == rf$panel[["N"]], ps_f$gaps == rf$panel[["gaps"]])
+re_r <- rm_reference("r_panel_b_re_cluster.rds")
+re_m <- rm_reference("r_panel_b_re_model.rds")
+stopifnot(re_r$case == "re_cluster", rm_same(co_e$est, by(re_r$coef, key[co_e$term], "b")),
+          rm_same(co_e$se, by(re_r$coef, key[co_e$term], "se")), rm_same(fit_e$stat, re_r$fit[["chi2"]]),
+          rm_same(fit_e$r2w, re_r$fit[["r2_w"]]), rm_same(fit_e$r2b, re_r$fit[["r2_b"]]), rm_same(fit_e$r2o, re_r$fit[["r2_o"]]),
+          rm_same(vc_e$sigmaU, re_r$fit[["sigma_u"]]), rm_same(vc_e$theta, re_r$fit[["theta"]]),
+          st_e$test[1] == "Breusch–Pagan LM test for random effects", rm_same(st_e$stat[1], re_m$test[["lm"]]),
+          rm_same(st_e$p[1], re_m$test[["lm_p"]]),
+          rm_same(st_e$stat[2], re_r$test[["hr_chi2"]]), st_e$df1[2] == re_r$test[["hr_df"]],
+          rm_same(st_f$stat, re_r$test[["hr_chi2"]]), st_f$test == "Mundlak test (robust Hausman)")
+ru <- rm_reference("r_panel_u_fe_cluster.rds")
+est_u <- !is.na(co_u$est_n)
+stopifnot(ru$data == "u", rm_same(co_u$est_n[est_u], by(ru$coef, key[co_u$term[est_u]], "b")),
+          rm_same(co_u$se[est_u], by(ru$coef, key[co_u$term[est_u]], "se")), fit_u$n == ru$fit[["N"]],
+          ps_u$units == ru$panel[["units"]], ps_u$n == ru$panel[["N"]], ps_u$tmin == ru$panel[["T_min"]],
+          ps_u$tmax == ru$panel[["T_max"]], rm_same(ps_u$tmean, ru$panel[["T_mean"]]), ps_u$gaps == ru$panel[["gaps"]],
+          ps_u$singletons == ru$panel[["singletons"]])
+dp <- rm_reference("r_diag_panel.rds")
+sq <- function(q) dp$value[dp$model == "serial" & dp$spec == "balanced" & dp$quantity == q]
+stopifnot(st_s$test == "Wooldridge test: no serial correlation", rm_same(st_s$stat, sq("F")), st_s$df1 == sq("df"),
+          st_s$df2 == sq("df_r"), rm_same(st_s$p, sq("p")))
+# The readings' claims: random effects' income coefficient above fixed
+# effects'; rho above one half; theta between 0 and 1; the unbalanced
+# coefficient close to the balanced one; the margins plot is the fixed-effects
+# model's straight line, with the coefficient as its slope
+mp_sl <- diff(mp_p$est) / diff(mp_p$x)
+stopifnot(co_e$est[r_(co_e, "income_k")] > co_f$est_n[r_(co_f, "income_k")], vc_f$rho > 0.5, vc_e$theta > 0, vc_e$theta < 1,
+          abs(co_u$est_n[r_(co_u, "income_k")] - co_f$est_n[r_(co_f, "income_k")]) < 0.02,
+          identical(ex_pn$margins$results$coefs$asDF$est, fe$coefs$asDF$est), mp_n == 50,
+          rm_same(range(mp_p$x), range(d_pb$income_k)), rm_same(mp_sl, rep(co_f$est_n[r_(co_f, "income_k")], mp_n - 1)))
+```
+
+## Limitations {#sec-panelreg-limitations}
+
+```{r}
+#| label: panelreg-limits
+#| results: asis
+rm_limits("panelreg")
+```
+
+## Messages {#sec-panelreg-messages}
+
+Panel Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages about the panel and the estimator that stop the analysis:**
+
+```{r}
+#| label: panelreg-messages-panel
+#| results: asis
+rm_messages(c("rejection time_not_numeric", "rejection time_not_integer", "rejection duplicate_unit_time",
+              "rejection too_few_units", "rejection weights_vary_within_unit", "rejection weights_estimator_not_allowed",
+              "rejection weights_se_not_allowed", "rejection dep_constant", "rejection dep_no_within", "rejection fe_no_df",
+              "rejection fd_no_pairs", "rejection re_no_within_df", "rejection re_too_few_units",
+              "rejection be_too_few_units"), "panelreg")
+```
+
+**Other messages that stop the analysis:**
+
+```{r}
+#| label: panelreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_numeric", "rejection no_rows", "rejection too_few_observations",
+              "rejection log_domain_outcome", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "panelreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: panelreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note factor_single_level", "note levels_absent", "note reference_changed",
+              "note collinear_omitted", "note hierarchy", "note term_variable_missing", "note cell_empty",
+              "note time_invariant_omitted", "note no_time_varying", "note singleton_units",
+              "note fd_rows_without_previous", "note be_model_based", "note sigma_u_zero", "note bp_wrong_sign", "note exact_fit",
+              "note few_clusters"), "panelreg")
+```
+
+**Notices and footnotes of the specification tests:**
+
+```{r}
+#| label: panelreg-messages-tests
+#| results: asis
+rm_messages(c("note mundlak_none", "note hausman_none", "note weights_hausman_not_available", "layer aux_error",
+              "note wald_rank", "note serial_few_units", "note diag_weights", "note diag_exact_fit"), "panelreg")
+```
+
+**Notices and footnotes of the outcome transformation:**
+
+```{r}
+#| label: panelreg-messages-transform
+#| results: asis
+rm_messages(c("note log_outcome_mean", "note ihs_outcome_poisson", "note ihs_units", "note ihs_mean_not_positive",
+              "note units_check_unavailable", "note elas_transformed_outcome"), "panelreg")
+```
+
+**Notices and footnotes of the marginal effects, tests and elasticities:**
+
+```{r}
+#| label: panelreg-messages-me
+#| results: asis
+rm_messages(c("note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank",
+              "note elas_domain", "note elas_factors", "note elas_no_levels"), "panelreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: panelreg-messages-plots
+#| results: asis
+rm_messages(c("note panel_no_levels", "note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"),
+            "panelreg")
+```
+
+Some messages have no code of their own. They say that the F test of the unit effects is shown only with model-based standard errors and no weights; that the classic Hausman statistic is not valid when the difference of the variances is not positive definite; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that the linear prediction and residuals are saved for the pooled, fixed-effects and random-effects estimators only; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

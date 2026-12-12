@@ -1,0 +1,9 @@
+```{r}
+#| label: setup-cite
+source("R/setup.R")
+source("R/cite.R")
+ct <- rm_citation()
+doi_text <- if (is.null(ct$doi)) "" else paste0(" https://doi.org/", ct$doi)
+manual_url <- rm_manual_site
+bib_key <- tolower(paste0(ct$authors[[1]]$family, ct$year, "raidermetrics"))
+```

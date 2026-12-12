@@ -1,0 +1,11 @@
+**The `r rm_doc_noun()`.** The text of this `r rm_doc_noun()` is licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0): it may be shared and adapted for any purpose, provided that its author is credited, a link to the license is given, and any changes are indicated. The license's legal text is at <https://creativecommons.org/licenses/by/4.0/legalcode>.
+
+**The module.** raidermetrics, the jamovi module and R package that this `r rm_doc_noun()` documents, is licensed under the GNU General Public License, version 2 or later (GPL (>= 2)). Its license file is in the package, and the license's text is at <https://www.gnu.org/licenses/old-licenses/gpl-2.0.html>. Its Shapiro–Wilk test above 5,000 observations follows R's own implementation (`swilk.c`, the R Core Team, GPL-2 or later), with attribution, which the module's license allows.
+
+**The code shown in the `r rm_doc_noun()`.** The R code of the examples is part of the `r rm_doc_noun()`'s text, under CC BY 4.0. It calls the module, which keeps its own license.
+
+**The fonts.** The `r rm_doc_noun()` is set in Noto Sans, Noto Sans Mono and Noto Sans Math, © The Noto Project Authors, licensed under the SIL Open Font License, version 1.1, whose text is distributed with the fonts in the sources of the guide and the Reference Manual and is at <https://openfontlicense.org/open-font-license-official-text/>. The fonts are embedded in the PDF and served with the web book, as the license allows.
+
+**jamovi's documentation.** @sec-formula-syntax is written from jamovi's user documentation, in the Reference Manual's own words, and cites it. That documentation is © 2016–2026 its section authors, the jamovi project and Sebastian Jentschke, and licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0), whose legal text is at <https://creativecommons.org/licenses/by-sa/4.0/legalcode>. No text of it is reproduced here.
+
+**The screenshots** show jamovi, © the jamovi project, running the module. jamovi is free software, available at <https://www.jamovi.org>. The data in them are the simulated data sets bundled with the module.

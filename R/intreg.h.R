@@ -687,7 +687,10 @@ intregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Interval Regression")
+                title="Interval Regression",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelFit",
@@ -2263,7 +2266,7 @@ intregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "intreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = intregResults$new(options=options),
                 data = data,
@@ -2290,7 +2293,7 @@ intregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #' \donttest{
 #' intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "f1")
 #' intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "f1", meYstar = TRUE, meLowerOn = TRUE, meLower = 0, meUpperOn = TRUE, meUpper = 15)
-#' intreg(data, boundsMode = "brackets", bracketCode = "contrib_band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, covs = c("x1", "x2"), factors = "f1")
+#' intreg(transform(data, contrib_band = ifelse(is.na(contrib_lo), 1, findInterval(contrib_lo, c(0, 3, 6, 10, 15)) + 1)), boundsMode = "brackets", bracketCode = "contrib_band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, covs = c("x1", "x2"), factors = "f1")
 #'}
 #' @param data the data as a data frame
 #' @param boundsMode \code{'bounds'} (default), the bounds in

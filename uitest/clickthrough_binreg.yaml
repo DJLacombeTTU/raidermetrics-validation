@@ -242,7 +242,7 @@ items:
     title: Probability weights under Model-based (OIM)
     steps:
       - name: weights with OIM
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {error: "Probability weights require Robust or Clustered standard errors."}
 
@@ -252,7 +252,7 @@ items:
       - name: weighted clustered
         do:
           - *model
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
           - expand: Classification
           - checkbox: {Classification table: true, Area under the ROC curve (AUC): true}
@@ -400,7 +400,7 @@ items:
         do:
           - *model
           - syntax_mode: true
-          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust/Clustered only): [w]}
           - radio: {seType: cluster}
         check:
           - {syntax: "raidermetrics::binreg(", contains: "weights = w"}
@@ -702,7 +702,7 @@ items:
           - {number: {table: linkTest, row: "Linear predictor²", col: Estimate}, source: 'stb("link", "b", "_hatsq")'}
           - {number: {table: linkTest, row: "Linear predictor²", col: SE}, source: 'stb("link", "se", "_hatsq")'}
           - {number: {table: linkTest, row: "Linear predictor²", col: z}, source: 'stb("link", "stat", "_hatsq")'}
-          - {note: linkTest, equals: "The model refitted on its linear predictor and its square. A nonzero coefficient on the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."}
+          - {note: linkTest, equals: "The model refitted on its linear predictor and its square. A small p-value for the square suggests a misspecified link or omitted terms; it is a general check, not a test of any one alternative."}
       - name: probit
         do: [{radio: {link: probit}}]
         check:
@@ -750,7 +750,7 @@ items:
     title: 1.2.0, probability weights, the hidden items
     steps:
       - name: weighted and robust, the ROC area, Hosmer-Lemeshow and the ROC curve
-        do: [*model, {radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}, {expand: Diagnostics}, {checkbox: {"Area under the ROC curve, with SE": true, "Hosmer–Lemeshow test": true}}, {expand: Plots}, {checkbox: {ROC curve: true}}]
+        do: [*model, {radio: {seType: robust}}, {assign: {Probability Weights (Robust/Clustered only): [w]}}, {expand: Diagnostics}, {checkbox: {"Area under the ROC curve, with SE": true, "Hosmer–Lemeshow test": true}}, {expand: Plots}, {checkbox: {ROC curve: true}}]
         check:
           - {image_absent: rocPlot}
           - {text: {table: rocArea, row: 1, col: Area}, equals: ""}
@@ -863,3 +863,18 @@ items:
           - {image_changed: rocPlot}
           - {number: {table: modelFit, col: N}, source: u_do$fit$n}
           - {number: {table: rocArea, row: 1, col: SE}, source: u_ro$se}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

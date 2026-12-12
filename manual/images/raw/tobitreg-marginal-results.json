@@ -1,0 +1,29 @@
+{
+ "id": "tobitreg-marginal-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:10:29Z",
+ "boxes": {
+  "table:meYstar": {
+   "x": 37.4,
+   "y": 179.2,
+   "width": 513.1,
+   "height": 293.2
+  },
+  "note:meYstar": {
+   "x": 37.4,
+   "y": 359.6,
+   "width": 513.1,
+   "height": 56.8
+  }
+ }
+}

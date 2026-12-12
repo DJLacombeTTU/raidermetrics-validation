@@ -1,0 +1,22 @@
+# Which analysis? {#sec-qs-which}
+
+```{r}
+#| label: setup-qs-which
+source("R/setup.R")
+```
+
+Each row names a kind of outcome, the analysis that suits it, its quick start in this guide, and the chapter of the Reference Manual that explains it in full. The kind of outcome is a starting point: what each model assumes, given in the Reference Manual's chapter, decides whether the analysis fits the data. *The same table opens @sec-quickref.*
+
+```{=typst}
+#set text(size: 9pt)
+```
+
+```{r}
+#| label: qs-which
+#| results: asis
+rm_quickref_which()
+```
+
+```{=typst}
+#set text(size: 10.5pt)
+```

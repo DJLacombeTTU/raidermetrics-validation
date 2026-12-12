@@ -1,0 +1,125 @@
+# Correspondence with Stata {#sec-correspondence}
+
+```{r}
+#| label: setup-stata
+source("R/setup.R")
+# The independence statement and the trademark notice, word for word, from
+# the validation repository's front page (.github/README.md), checked below
+# against CLAUDE.md's record of them ("Stata in the public text")
+front <- readLines(file.path(rm_repo, ".github", "README.md"), encoding = "UTF-8", warn = FALSE)
+independence <- front[startsWith(front, "raidermetrics is implemented in R")]
+trademark <- front[startsWith(front, "Stata is a registered trademark")]
+vdir <- file.path(rm_repo, "validation")
+sums <- readLines(file.path(vdir, "reference", "SHA256SUMS"), warn = FALSE)
+ref_files <- sub("^[0-9a-f]{64}\\s+\\*?", "", sums[nzchar(sums)])
+n_stata_ref <- sum(grepl("^stata_.*\\.dta$", ref_files))
+dofiles <- list.files(vdir, pattern = "\\.do$")
+n_do_pipe <- sum(grepl("^[0-9]", dofiles))
+```
+
+raidermetrics was validated against Stata 19, and its results match Stata's on the validation designs, within the decision rule of @sec-checking, except where this appendix records a difference. This is the one appendix that names Stata; elsewhere the manual calls it the second package: it gives the Stata commands that correspond to each analysis, where the module follows Stata's conventions and where it departs from them, and what was compared.
+
+## Independence {#sec-corr-independence}
+
+```{r}
+#| label: stata-independence
+#| results: asis
+# Each apostrophe escaped, so that Pandoc keeps it straight, as the front
+# page has it, rather than making it typographic
+cat("", paste(">", gsub("'", "\\\\'", independence)), "", sep = "\n")
+```
+
+## The commands behind each analysis {#sec-corr-commands}
+
+```{r}
+#| label: stata-tbl-commands
+#| results: asis
+rm_table(data.frame(
+  Analysis = c("Linear Regression", "Binary Regression", "Ordered Regression", "Multinomial Regression",
+               "Fractional Regression", "Poisson and Negative Binomial Regression", "the zero-inflated models",
+               "Tobit and Truncated Regression", "Interval Regression", "Panel Regression"),
+  `Stata commands` = c(
+    "regress, with vce(robust), vce(hc3) or vce(cluster g), and [pweight = w]",
+    "logit and probit; margins; estat classification, lroc, roctab, estat gof, linktest",
+    "ologit and oprobit; the generalized model with the user-written gologit2 and its npl(); the Brant test with SPost13's brant",
+    "mlogit and mprobit, with baseoutcome(); test and lrtest for the tests across outcomes",
+    "fracreg logit and fracreg probit; glm with family(binomial) for model-based standard errors",
+    "poisson and nbreg, with exposure() or offset(); estat gof; the score test for zero inflation with the user-written zinbscore",
+    "zip and zinb, with inflate()",
+    "tobit with ll() and ul(); truncreg with ll() and ul()",
+    "intreg with the two bound variables",
+    "xtset; regress; xtreg with fe, re sa, cre sa and be; regress on D. variables; hausman with sigmamore, estat mundlak, xttest0; the user-written xtserial"),
+  check.names = FALSE), "The Stata commands that correspond to each analysis", left = 2)
+```
+
+**Terms and margins, in every analysis.** A product of two covariates corresponds to `c.x1##c.x2`, a factor times a covariate to `i.f1##c.x2`, two factors to `i.f1##i.f2`, and a square to `c.x1##c.x1`, and a log or IHS covariate is a generated variable in Stata. The average marginal effects correspond to `margins, dydx(*)`, the marginal effects at the means to `margins, dydx(*) atmeans`, the predictive margins to `margins f1`, the conditional effects to `margins` with `dydx()` and `at()`, and their differences to its contrasts; the tests of terms to `testparm` or `lrtest`, and the turning points to `nlcom`. The elasticities correspond to `margins` with `eyex()`, `dyex()` and `eydx()`, and the margins and effect plots to `margins` over a grid of values.
+
+**Diagnostics.** Breusch–Pagan corresponds to `estat hettest` with `iid`, White's test to `estat imtest, white`, the variance inflation factors to `estat vif`, RESET to `estat ovtest`, the normality tests to `sktest` and `swilk`, the normal Q-Q plot to `qnorm`, the heteroskedasticity test of the Tobit family to `intreg` with `het()`, its normality test to the user-written `tobcm`, the link test to `linktest`, and Wooldridge's test to `xtserial`.
+
+## Where raidermetrics follows and where it differs {#sec-corr-conventions}
+
+The module follows Stata where Stata and common R practice agree, matches Stata where R has no single default, and departs from both where a default would mislead a student. Where a departure could mislead a student, the module also explains it in a Notice, a footnote or a rejection.
+
+**Conventions it follows.**
+
+- **Finite-sample multipliers.** Robust and clustered standard errors use Stata's multiplier for each estimator: $n/(n - k)$ for HC1 and $\frac{G}{G-1}\frac{n-1}{n-k}$ for clustered errors in linear regression, $n/(n - 1)$ and $G/(G - 1)$ in maximum likelihood, with the observed information as the bread.
+- **Tests.** Linear models use $t$ tests with $n - k$ degrees of freedom, or $G - 1$ when clustered, and a Wald $F$ test of the slopes with the standard errors chosen; Panel Regression's random effects, with or without the Mundlak means, use $z$ tests and a Wald $\chi^2$ test, as `xtreg, re` does. Maximum-likelihood models use $z$ tests, clustered included, and a likelihood-ratio test of the slopes under model-based standard errors, a Wald test otherwise. Fractional Regression, a quasi-likelihood model, uses a Wald test under every standard-error type, as `fracreg` does.
+- **Marginal effects at the means** set each variable to its mean and rebuild every column from the means, a product at the product of the means and each factor level at its share of the sample, as `atmeans` does.
+- **Conditional effects' default values** are the mean and one standard deviation either side. With weights, the standard deviation is the one `summarize` reports with analytic weights. Their differences compare each value with the first, as Stata's `r.` contrasts do.
+- **Panel Regression's random effects** use Swamy and Arora's variance components, as `xtreg, re sa`. Stata's default `xtreg, re` uses another formula on unbalanced panels, and the two agree on balanced ones. Fixed effects' intercept is Stata's `_cons`, the average of the unit intercepts, and its predictive margins are for that average unit.
+
+**Where it departs.**
+
+- **The reference level of a factor** is the first level present in the rows used, not the lowest level, and Stata's `ib#.` chooses another.
+- **Probability weights** have their own box and refuse model-based standard errors, and the information criteria and likelihood-ratio tests are hidden under weights. The fit statistic is labeled a log pseudolikelihood only when weights are set, while Stata labels it so under any robust fit, since without weights it is a true log likelihood.
+- **Estimates the data do not identify,** such as a factor level that predicts the outcome perfectly, are refused, or the level is omitted with its rows, with a message. Stata reports some such cases as converged.
+- **Infinite values** are treated as missing, with a Notice. They cannot arise in Stata, where `ln(0)` is missing, so the result is Stata's.
+- **A factor in a product without its own main effect** keeps the first-level coding, so the reference level's slope is fixed at zero without the covariate's main effect. Stata's `i.f#c.x` without `c.x` estimates a slope for every level. The module's model is Stata's `2bn.f#c.x 3bn.f#c.x`.
+- **A log or IHS covariate at the means** is set to the log of its mean, as R's `marginaleffects` does. Stata's `atmeans` on a generated variable uses the mean of the logs, and a hand-set `at()` reproduces the module.
+- **The effect of a variable absorbed by fixed effects or first differences** is blank, with a warning. Stata's `margins` reports it with the absorbed main effect taken as zero, which leaves only the part through its interactions. **Conditional effects at the values of such a moderator** are identified and reported. Stata's `margins` calls them not estimable unless `noestimcheck` is given.
+- **First differences' margins** average over every row that enters a difference, where Stata's `margins` after `regress D.y …` averages over the differenced rows. First differences have no predictive margins.
+- **The IHS outcome's factor elasticity** uses Bellemare and Wichman's equation (10) with the reference level's prediction at the mean of $y$, and Stata has no built-in.
+- **Turning points in Ordered and Multinomial Regression** are not shown, though `nlcom` can compute $-b_1/(2b_2)$ in any model: there it does not give one turning point for every category's probability.
+- **The diagnostics.** Breusch–Pagan and White are shown under robust standard errors, with the classical fit's values, where `estat hettest` refuses after `vce(robust)`. Under clustered standard errors both are blank, as Stata refuses them. ey/ex and ey/dx are blank when a prediction is at or below 0, where `margins` computes them after `regress` and `tobit` whatever the sign. The link test's refit carries the analysis's standard errors, weights and limits, as `linktest` does only when they are typed on it. The Tobit family's normality test reports a parametric bootstrap p-value and covers upper limits and interval data, where `tobcm` reports critical values for a lower limit at zero.
+
+**Departures in the diagnostic tests, recorded in 1.4.1.**
+
+- **Shapiro–Wilk at 3 observations** uses the exact p-value, as R's `shapiro.test()` does, and `swilk`'s approximation differs from it in the fifth significant digit. **Above 5,000 observations**, where R's `shapiro.test()` stops, the module's Shapiro–Wilk follows R's own implementation (`swilk.c`), with attribution.
+- **The skewness and kurtosis test with probabilities below the smallest normal double precision number** ($2.2 \times 10^{-308}$). For a very large statistic, the adjusted $\chi^2$, its p-value and a single p-value of skewness or kurtosis can be smaller than that number. The module shows the values computed, which are the correct ones, down to about $4.9 \times 10^{-324}$; `sktest` shows a missing value for the adjusted $\chi^2$ and its p-value, and 0 for the single p-value, in those bands. Beyond the bands the two agree, blanks included, and the displayed p-values are the same ("< .001").
+- **The skewness and kurtosis test and the Hosmer–Lemeshow test's groups** were rewritten in 1.4.1 from the published methods, as the independence statement says. Their results agree with 1.4.0's except in the last digits, and with Stata's under the decision rule.
+
+**Analysis by analysis,** the differences a comparison with Stata will meet:
+
+- **Ordered Regression.** gologit2 exponentiates every coefficient with `or`, the thresholds included, while the module never exponentiates thresholds, so they match on the slopes only. With probability weights gologit2 divides its log likelihoods, and so its information criteria, by the mean weight, which `ologit` and the module do not. Products and squares that vary across thresholds correspond to gologit2's `npl()` with the product spelled out level by level, since `npl(i.f1#c.x2)` is refused.
+- **Multinomial Regression.** Stata's default base outcome is the most frequent one, so set `baseoutcome()` to the module's base, the first category. After `mprobit`, Stata's model test is a Wald test even under model-based standard errors, and the module's is a likelihood-ratio test against the intercepts-only model. `mprobit`'s default of 15 integration points approximates the likelihood, which puts its estimates about $1.6 \times 10^{-8}$ from the exact maximum, so the references used 100.
+- **Fractional Regression.** `fracreg` refuses model-based standard errors, which correspond to `glm`'s. `glm` labels a log likelihood that adds a constant of the data, a different number from `fracreg`'s log pseudolikelihood. The module reports the deviance $R^2$, not `fracreg`'s pseudo $R^2$.
+- **Poisson and Negative Binomial Regression.** The test of $\alpha = 0$ is the one in `nbreg`'s output, with half the $\chi^2(1)$ tail as its p-value. `lrtest` comparing `nbreg` with `poisson` refuses, and with `force` doubles the p-value. The Vuong test of zero inflation is not shown, and Stata refuses it too. The user-written `zinbscore` fits `nbreg` at Stata's default tolerances, so its score statistics agree with the module's to about five significant digits, and the reference computes the test from fits at tight tolerances.
+- **Tobit and Truncated Regression.** `tobit` reports $t$ tests on $N$ minus the model's degrees of freedom, and the module reports $z$, as for every maximum-likelihood model. `truncreg`'s model test is a Wald test even under model-based standard errors, and the module's is a likelihood-ratio test then. The module reports $\ln\sigma$ and $\sigma$, and no pseudo $R^2$, which depends on the outcome's units. Its marginal effects use analytic derivatives, where `margins` differentiates numerically.
+- **Interval Regression.** Stata has no bracket codes, so build the two bounds from the code first. The marginal effects on the observed mean and the other statistics need the limits typed in `margins`' `predict()`, as the module's **Limits for the other effects** sets them.
+- **Panel Regression.** Stata's `hausman` refuses clustered fits. Under model-based standard errors the module's classic Hausman test is `hausman fe re, sigmamore`, both variances scaled to the random-effects $\sigma$; Stata's default, without `sigmamore`, gives another statistic, which can be negative. Under cluster-robust standard errors the module's robust Hausman test equals `estat mundlak` after `xtreg, cre`. A time step other than one needs `xtset …, delta()` for `D.`, and the module infers the step.
+
+## The comparisons {#sec-corr-comparisons}
+
+Every analysis, every standard-error type, probability weights, every kind of term, each diagnostic test, the plots' grids, the elasticities and the edge cases with a numeric result were computed in Stata 19 SE from the same simulated data as the R references, and saved at full precision. The repository's `r n_do_pipe` numbered do-files (`validation/*.do`) run the Stata side of the pipelines, and `r n_stata_ref` of its reference files are Stata's (`validation/reference/stata_*.dta`). Where a Stata command stops short of the maximum at its default tolerances (`nbreg`, `zip`, `zinb`, `truncreg`), the references refit the model at tight tolerances or polish it with Stata's `ml` and an analytic evaluator, and where a user-written command's precision falls short of the decision rule, the do-file computes the statistic itself and reports the command beside it. The user-written commands were read from one folder, each checked against its recorded hash before use.
+
+The Stata references and the R references were compared under the decision rule of Appendix B (@sec-checking-rule), and Appendix B gives the counts of values judged and failed (@sec-checking-comparisons). The module itself is tested against both references under the same rule. The bootstrap p-values of the Tobit family's normality test come from different random numbers in Stata and in R, so they were compared within a Monte Carlo bound fixed before the run, and the statistics themselves under the decision rule.
+
+## Trademark {#sec-corr-trademark}
+
+```{r}
+#| label: stata-trademark
+#| results: asis
+cat("", trademark, "", sep = "\n")
+```
+
+```{r}
+#| label: stata-check
+# The two texts word for word: one line each on the front page, equal to
+# CLAUDE.md's record (its quoted statement, and the notice in quotation marks)
+claude <- readLines(file.path(rm_repo, "CLAUDE.md"), encoding = "UTF-8", warn = FALSE)
+claude_stmt <- sub("^\\s*>\\s*", "", claude[grepl("^\\s*> raidermetrics is implemented in R", claude)])
+stopifnot(length(independence) == 1, length(trademark) == 1, length(claude_stmt) == 1,
+          identical(independence, claude_stmt),
+          any(grepl(trademark, claude, fixed = TRUE)),
+          n_stata_ref > 0, n_do_pipe > 0)
+```

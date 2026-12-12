@@ -7,7 +7,11 @@
 #   & "C:\Program Files\R\R-4.5.3\bin\Rscript.exe" validation/27_r_readme_defaults.R
 #
 # Reads  validation/data/sim_binary.csv and validation/data/sim_ordinal.csv
-#        (exact doubles; the bundled datasets' columns), and README.md
+#        (exact doubles; the bundled datasets' columns), and R_EQUIVALENTS.md
+#        (from 1.5.0 the tables are there: D5b moved "Relation to R defaults"
+#        out of the README word for word, so "the README" below means that
+#        section, which now ends at "## For developers"; the output is
+#        unchanged)
 # Writes validation/output/27_r_readme_defaults.csv (LF endings): one row per
 #        entry (table, id, what, value at full precision or the message
 #        text, the text the README shows, and whether it was found in that
@@ -270,14 +274,14 @@ need("level_predicts_extreme" %in% vapply(ordreg_fit(d12, "y_ord", c("x1", "x2")
 
 # ---- The README check -------------------------------------------------------
 
-readme <- paste(readLines("README.md", encoding = "UTF-8"), collapse = "\n")
+readme <- paste(readLines("R_EQUIVALENTS.md", encoding = "UTF-8"), collapse = "\n")
 section <- function(start, end) {
   i <- regexpr(start, readme, fixed = TRUE); j <- regexpr(end, substring(readme, i), fixed = TRUE)
   need(i > 0 && j > 0, paste("README section not found:", start))
   substring(readme, i, i + j - 2)
 }
 tables <- list(binary = section("### Binary regression\n\nEvery entry", "### Ordered regression\n\nEvery entry"),
-               ordered = section("### Ordered regression\n\nEvery entry", "## How it was validated"))
+               ordered = section("### Ordered regression\n\nEvery entry", "## For developers"))
 out <- do.call(rbind, rows)
 out$found <- mapply(function(t, s) grepl(s, tables[[t]], fixed = TRUE), out$table, out$readme)
 refdir <- Sys.getenv("RAIDERMETRICS_REF_DIR")

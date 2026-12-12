@@ -2,7 +2,7 @@
 name:  intreg
 title: Interval Regression
 menuGroup: Econometrics
-version: '1.4.0'
+version: '1.5.0'
 jas: '1.2'
 weightsSupport: none
 
@@ -21,7 +21,7 @@ description:
         usage: |
             intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "f1")
             intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi", covs = c("x1", "x2"), factors = "f1", meYstar = TRUE, meLowerOn = TRUE, meLower = 0, meUpperOn = TRUE, meUpper = 15)
-            intreg(data, boundsMode = "brackets", bracketCode = "contrib_band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, covs = c("x1", "x2"), factors = "f1")
+            intreg(transform(data, contrib_band = ifelse(is.na(contrib_lo), 1, findInterval(contrib_lo, c(0, 3, 6, 10, 15)) + 1)), boundsMode = "brackets", bracketCode = "contrib_band", cutPoints = "0, 3, 6, 10, 15", bracketLowOpen = TRUE, covs = c("x1", "x2"), factors = "f1")
 
 options:
     - name: data

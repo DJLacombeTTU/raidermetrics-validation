@@ -1,0 +1,29 @@
+{
+ "id": "margins-conditional",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:27:19Z",
+ "boxes": {
+  "control:Conditional marginal effects": {
+   "x": 30.8,
+   "y": 270.6,
+   "width": 181.7,
+   "height": 18
+  },
+  "field:Moderator values": {
+   "x": 139.9,
+   "y": 526.7,
+   "width": 428.9,
+   "height": 21.2
+  }
+ }
+}

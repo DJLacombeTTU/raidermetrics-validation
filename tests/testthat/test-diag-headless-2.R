@@ -267,8 +267,8 @@ test_that("the Notices of 1.2.0, word for word", {
   cn$ynn <- cn$late_payments + 0.5
   a <- dh2_run("poissonreg", cn, dep = "ynn", covs = "x1", countsPlot = TRUE)
   expect_true("The plot of observed and predicted counts is not drawn: 'ynn' has values that are not whole numbers." %in% dh2_notices(a))
-  expect_true(paste("The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for",
-                    "the curve as a whole.") %in% dh2_notices(dh2_run("ols", d, dep = "y", covs = c("x1", "x2"), effectPlot = TRUE,
+  expect_true(paste("The band is pointwise: where it excludes zero, a test at that value of x2 rejects a zero effect at the band's level.",
+                    "It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence.") %in% dh2_notices(dh2_run("ols", d, dep = "y", covs = c("x1", "x2"), effectPlot = TRUE,
                                                                          cmeFocal = "x1", cmeModerator = "x2")))
 })
 

@@ -1,0 +1,29 @@
+{
+ "id": "fracreg-panel",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:55:01Z",
+ "boxes": {
+  "radio:link_logit": {
+   "x": 45.8,
+   "y": 373.9,
+   "width": 51.5,
+   "height": 16.8
+  },
+  "radio:seType_robust": {
+   "x": 45.8,
+   "y": 466,
+   "width": 62.3,
+   "height": 16.8
+  }
+ }
+}

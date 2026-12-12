@@ -1,0 +1,100 @@
+# How every analysis works {#sec-how-analyses-work}
+
+```{r}
+#| label: setup-how
+source("R/setup.R")
+```
+
+The eleven analyses share one design. Their panels are laid out the same way, they treat missing values, factors and weights by the same rules, they offer the same kinds of standard errors (Panel Regression two of them), and they report problems in the same three ways. This chapter describes what they have in common, as an overview. Each chapter of Part II explains the same features again, completely and on its own model's scale.
+
+## The options panel {#sec-how-panel}
+
+{{< include /fragments/how-panel.qmd >}}
+
+```{r}
+#| label: shot-anatomy-panel
+#| results: asis
+rm_shot("anatomy-panel")
+```
+
+## The variable boxes {#sec-how-boxes}
+
+{{< include /fragments/how-boxes.qmd >}}
+
+## The Model section {#sec-how-model}
+
+The Model section lists the model's terms. **Predictors** lists the variables in Covariates and Factors, and **Model Terms** lists the terms the model contains. When a variable enters a box, its main effect is added to Model Terms, so a model built only from the boxes contains every main effect and nothing more, and the Model section can be left as it is. Products of two variables (interactions) and squares are added here, and a **Transformations** list beside it takes the logarithm or the inverse hyperbolic sine of a covariate. Chapter 15 explains these terms, and each analysis's marginal effects, margins and tests take them into account (Chapter 16).
+
+## Standard errors {#sec-how-se}
+
+Each analysis offers three kinds of standard errors, except Panel Regression, which offers cluster-robust standard errors by its unit variable and model-based ones. Its chapter gives the exact choices and its default, and Chapter 17 treats them in full.
+
+{{< include /fragments/how-se-kinds.qmd >}}
+
+{{< include /fragments/how-se-change.qmd >}}
+
+{{< include /fragments/how-se-warning.qmd >}}
+
+## Probability weights {#sec-how-weights}
+
+{{< include /fragments/how-weights.qmd >}}
+
+{{< include /fragments/how-weights-jamovi.qmd >}}
+
+## Missing values {#sec-how-missing}
+
+{{< include /fragments/how-missing.qmd >}}
+
+- An infinite value (a computed $\ln(0)$, for example) is treated as missing, with a Notice naming the variable.
+- A filter set in jamovi (Chapter 23) removes rows before the analysis sees them, so filtered rows are not counted as missing.
+- Listwise deletion gives valid results when the rows left out do not differ systematically from the rows used, given the predictors. When values are missing for reasons related to the outcome, the estimates can be biased, and no option of the module corrects that.
+
+## Factors and their reference level {#sec-how-factors}
+
+{{< include /fragments/how-factors.qmd >}}
+
+## The results {#sec-how-results}
+
+An analysis's results begin with its title and continue with its tables and plots, in a fixed order, each with its own title and footnotes. Optional tables appear when their option is ticked and disappear when it is unticked. A click on the results brings back the analysis's options panel, so an analysis can be changed at any time, and its results update as each option changes.
+
+```{r}
+#| label: shot-anatomy-results
+#| results: asis
+rm_shot("anatomy-results")
+```
+
+Every analysis also has a **Confidence interval** checkbox, ticked by default, which shows the Lower and Upper columns of its tables, and a **Confidence level** in percent, 95 by default, which any value from 50 to 99.9 can replace.
+
+## Notices, footnotes and rejections {#sec-how-messages}
+
+{{< include /fragments/how-messages.qmd >}}
+
+Each analysis chapter ends with the messages that analysis can give, and Chapter 24 lists every message of the module word for word.
+
+## Results that are blanked instead of failing {#sec-how-blank}
+
+When one statistic cannot be computed, the module leaves it blank and shows everything else. A diagnostic test that cannot be computed, for example because a refitted model fails or because the test is not defined with the options chosen, blanks only its own row, with a footnote saying why. In Linear and Panel Regression, a model that fits the data exactly keeps its estimates but blanks their standard errors, tests and intervals, with a warning, since with no residual variation they are not defined. A standard error that is zero to numerical precision, as for a margin whose value the model fixes, leaves the test statistic and p-value of its row blank, with a footnote. A blank cell is therefore always explained by a footnote or a Notice next to it.
+
+## Syntax mode {#sec-how-syntax}
+
+jamovi's syntax mode, switched on in the application menu (the button of three vertical dots at the top right of the window), shows above each analysis's results the R call that produces them. The call runs in R with the raidermetrics package installed (@sec-install-r) and gives the same tables. Chapter 22 explains how to use it.
+
+## Limitations every analysis shares {#sec-how-limits}
+
+Each analysis chapter ends its description with the limitations of its own analysis, followed by these, which every analysis shares.
+
+```{r}
+#| label: how-limits
+#| results: asis
+rm_limits_shared()
+```
+
+## Out of scope {#sec-how-scope}
+
+Some models and methods are not offered by any analysis of the module, and some by none of the analyses whose model they extend. Each analysis chapter names those that concern it in its Limitations section.
+
+```{r}
+#| label: how-scope
+#| results: asis
+rm_out_of_scope()
+```

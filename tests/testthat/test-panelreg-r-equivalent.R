@@ -2,7 +2,7 @@
 #
 # Test P-9 (PANEL_SPEC.md, Section 5): the "R equivalent" blocks of Panel
 # Regression (CONVENTIONS 6.4) reproduce the analysis's tables. The code is
-# read from README.md, "Panel regression in R", between its markers, exactly
+# read from R_EQUIVALENTS.md, "Panel regression in R", between its markers, exactly
 # as a student would copy it: the setup block, then one block per estimator
 # (Pooled OLS, fixed effects, random effects, the Mundlak correction,
 # between, first differences) and the classic Hausman test; only the three
@@ -17,7 +17,7 @@
 
 # The README's blocks between the markers: a list of code chunks, in order
 readme_chunks <- function(marker) {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == sprintf("<!-- r-equivalent-%s:begin -->", marker))

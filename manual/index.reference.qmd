@@ -1,0 +1,60 @@
+# Preface {.unnumbered}
+
+```{r}
+#| label: setup
+source("R/setup.R")
+shots_meta <- yaml::read_yaml("shots.yaml")
+min_app <- yaml::read_yaml(file.path(rm_repo, "jamovi", "0000.yaml"))$minApp
+```
+
+raidermetrics is a module for [jamovi](https://www.jamovi.org) that adds eleven econometric analyses to its **Analyses** tab, under an **Econometrics** menu. This is the *`r rm_manual_name`*, for readers who want the details: it explains how to install the module, what each analysis estimates, what every option in its panel does, and how to read every table and plot it produces. It is written for anyone who uses the module, whether in a course or in their own research, and it assumes some familiarity with regression but none with jamovi or R.
+
+**Start with the Quick Start Guide.** The *`r rm_guide_name`*, at <`r rm_guide_site`>, is the module's main document for users and the place to start. It covers installing the module and a first analysis, gives each analysis's quick start with screenshots of its panel and its results, and adds seven common tasks, jamovi's formula syntax, the messages users most often meet, what the module does not do and how to cite the module, each section linking to the chapter of this Reference Manual that goes further. Its PDF, `r rm_guide_pdf`, and this manual's, `r rm_manual_pdf`, are attached to each release from version 1.5.0 on, on the module's Releases page, <https://github.com/DJLacombeTTU/raidermetrics/releases>.
+
+## About this edition {#sec-edition .unnumbered}
+
+This edition documents raidermetrics `r rm_edition`. It was rendered from commit `r if (is.na(rm_commit)) "(unknown)" else rm_commit` on `r trimws(format(Sys.Date(), "%B %e, %Y"))`, with jmvcore `r as.character(packageVersion("jmvcore"))`, the version of jamovi's analysis library that jamovi 2.7.41 runs.
+
+- **Every number in the text is computed when the book is built.** Each worked example runs the module's own R code on a data set bundled with the module, and the tables and the numbers quoted in the text come from those results. A number in this book is therefore what jamovi shows for the same data and options, in the same version.
+- **The screenshots** were taken in jamovi `r shots_meta$jamovi` with raidermetrics `r shots_meta$version`. The module runs in jamovi `r min_app` or later in jamovi's solid series and in jamovi 28.14 in its current series, with the file built for each series, and it has been tested in jamovi 2.7.41 and jamovi 28.14 on Windows.
+- **Each edition belongs to one version of the module** and is rebuilt when a new version is released. Appendix D lists what changed in each edition.
+
+**How its statements were checked.** Each worked example ends with a check that stops the build if its numbers depart from the validation's references or from an independent computation. The book's statements about the module were checked against the module's code in independent reviews by separate AI-assisted sessions that did not write the text, the last in December 2026, and every finding was fixed or decided by the module's author. These checks make errors less likely but do not rule them out.
+
+## How to read this book {#sec-how-to-read .unnumbered}
+
+The book has four parts and five appendices.
+
+- **Part I, Getting started,** installs the module (Chapter 1), walks through a first analysis from opening a data set to reading its results (Chapter 2), and describes what every analysis has in common: its variable boxes, its standard errors, how it handles missing values and factors, and how it reports problems (Chapter 3). The analysis chapters assume only what Part I covers.
+- **Part II, The analyses,** has one chapter per analysis, in the order of the Econometrics menu. Each chapter follows the same plan: what the model is and when it applies, what it assumes, the options panel section by section, the results table by table, a worked example on a bundled data set, and the messages the analysis can give. A quick start at the top of each chapter gives the minimum steps, the defaults and the options most often changed, on one page. Each chapter is complete on its own: it explains every option, table and plot of its analysis, the options every analysis shares included, on that analysis's own scale.
+- **Part III, Features every analysis shares,** goes into more depth across the analyses: the theory behind interactions and transformations, marginal effects and margins, standard errors and weights, diagnostics and plots; how to choose among their variants; how they differ from one analysis to another; the Model section's builder of terms in detail; saving values to the spreadsheet, opening a plot's values as data, and running an analysis in R. No analysis chapter depends on it.
+- **Part IV, Reference,** is a guide to jamovi's own formula language for computed and transformed variables and filters (@sec-formula-syntax), the catalog of every message the module can give (@sec-messages), and a quick reference that collects every analysis's quick start, opening with a table that matches the kind of outcome to the analysis (@sec-quickref).
+- **The appendices** say how to cite the module (Appendix A), how its results were checked (Appendix B), how its analyses correspond to the commands of another statistical package (Appendix C), what changed in each edition (Appendix D), and how each bundled data set was simulated (Appendix E).
+
+**Conventions.** Names that appear in jamovi's interface, such as **Covariates** or **Robust (HC1)**, are in bold. Variable names, values typed into a box and R code are in a fixed-width font, such as `x1`. Numbers in tables are shown as jamovi shows them by default: each column with the same number of decimals, enough to give its smallest value three significant figures, and p-values below .001 as "< .001". Equations write a row's predictors as a column vector $x_i$ and the coefficients as $\beta$, so that the linear predictor is $x_i^{\top}\beta$.
+
+**Annotated screenshots.** Each screenshot carries numbered markers, and the list under it explains each number:
+
+::: {.markers}
+1. A marker on the screenshot has the same number as its line in the list.
+2. Each screenshot shows only the part of jamovi's window that the text discusses.
+:::
+
+**Callouts.** Three kinds of box set information apart from the text:
+
+::: {.callout-note}
+## Note
+A Note gives information that helps you read the output correctly, such as what a footnote means or what a table leaves out.
+:::
+
+::: {.callout-tip}
+## Tip
+A Tip suggests a quicker or more convenient way to do something. The quick start that opens each analysis chapter is a Tip.
+:::
+
+::: {.callout-warning}
+## Warning
+A Warning marks a choice that can give misleading results, or a message that stops an analysis.
+:::
+
+The text of this Reference Manual is licensed under the Creative Commons Attribution 4.0 International License; the module itself is licensed under the GNU General Public License, version 2 or later. The License page at the end of the book gives the details.

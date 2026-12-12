@@ -1,6 +1,6 @@
 Package: raidermetrics
 Title: Applied Econometrics for jamovi
-Version: 1.4.1
+Version: 1.5.0
 Authors@R: person("Donald", "Lacombe", email = "donald.lacombe@ttu.edu", role = c("aut", "cre", "cph"))
 Description: Econometric analyses for research and teaching, under an
     Econometrics menu: linear regression with classical, robust and

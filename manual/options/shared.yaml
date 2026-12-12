@@ -1,0 +1,1033 @@
+# shared.yaml: the one source of the text that explains the options and
+# tables every analysis shares (MANUAL_SPEC.md, MD-22 and Section 16).
+#
+# Each analysis chapter explains every option and every table in full, the
+# shared ones included (the owner's decision 3 on D3a). So that eleven
+# chapters do not drift apart, a shared option's or table's explanation is
+# written once, here, as prose with slots for what varies by analysis, and
+# each chapter renders it with rm_shared(id, slot = "value", ...)
+# (manual/R/shared.R). A slot is written {{name}} in the text. The render
+# stops on an id that is not here, a slot left unfilled, a value given for a
+# slot the text does not have, and a slot not described under `slots`.
+#
+# Where an option or table behaves differently in one analysis, its chapter
+# writes its own paragraph instead of the entry; MANUAL_SPEC.md Section 16
+# lists those overrides. The worked examples are written by hand in each
+# chapter.
+#
+# The facts are the module's: the options' defaults and ranges from
+# jamovi/*.a.yaml, the labels from jamovi/*.u.yaml, the tables and footnotes
+# from jamovi/*.r.yaml and the jamovi layer (R/terms_layer.R,
+# R/diag_layer.R, R/layer_common.R).
+
+# The slots, each described once; an entry may use any of them
+slots:
+  analysis: "The analysis's name in the menu, without its parenthesis: Linear Regression, Binary Regression."
+  outcome: "The quantity the model predicts, as a noun phrase: the expected value of y; the probability of the event."
+  prediction: "The same, short, after the first mention: the prediction; the predicted probability."
+  effect_units: "A sentence on how to read an effect's size in this analysis."
+  stat: "The test statistic of the analysis's tables, in math: $t$ or $z$."
+  test_stat: "The statistic of the Tests of Model Terms and Tests of Each Variable tables, in math: $F$ or $\\chi^2$."
+  ci_basis: "How the interval is built: from the t distribution with the residual degrees of freedom; from the standard normal distribution."
+  ame_default: "Whether Average marginal effects is ticked when the analysis opens: off by default; ticked by default."
+  pm_label: "The checkbox's label for the predictive margins: Predictive margins; Predictive margins by factor level."
+  cluster_choice: "The clustered choice's label in bold: **Clustered (CR1)**; **Clustered**."
+  weights_allowed: "The standard errors weights are allowed with, in bold."
+  weights_refused: "The standard errors weights are refused with, in bold."
+  weights_label: "The weights box's label in bold: **Probability Weights (Robust/Clustered only)**, or Linear Regression's."
+  terms_note: "A sentence on how the analysis's terms are read, or empty."
+  pm_columns: "The Predictive Margins table's columns, a sentence fragment ending the table's first sentence."
+  cme_note: "A sentence on what the differences test in this analysis, or empty."
+  test_kind: "The kind of test of the analysis, a sentence."
+  turning_note: "A sentence on what the turning point of the linear predictor means for the prediction, or empty."
+  save_example: "The name of a Save column, as jamovi writes it, in bold."
+  mp_lines: "The margins plot's curves: @mp-lines-by (Lines by) or @mp-lines-categories (one curve per category of the outcome)."
+  mp_band: "Whether the margins plot's Confidence band is ticked when the analysis opens: ticked by default; off by default."
+  link_eta: "Each row's linear predictor in the link test, in math with any offset named."
+  link_refit: "What the link test's refit estimates again besides the two coefficients, a phrase starting with a comma, or empty."
+  link_unavailable: "A sentence on when the link test is not available in the analysis, or empty."
+  transform_sec: "In Linear and Panel Regression, the id of the chapter's section on the transformed outcome's tables, without the @: sec-ols-results-transform."
+
+  count_integer: "A sentence on whether the count must be a whole number in the analysis."
+  count_model: "The model of the counts that are not excess zeros: the Poisson model; the negative binomial model."
+  count_check: "Which table checks the variance given the predictors, a clause: the Goodness of Fit table checks the variance given the predictors."
+  zi_ignored: "A phrase after 'a Notice says so' on when the inflation predictors are used otherwise, starting with a space or empty."
+  zi_lr_extra: "A sentence on the Zero Inflation table particular to the analysis, or empty."
+  zi_extra: "A sentence on what else zero inflation changes in the analysis, or empty."
+
+  lim_ab: "In the Tobit family, what the limits a and b of the marginal effects are, a noun phrase: the censoring limits; the truncation limits."
+  lim_latent: "In the Tobit family, a sentence on what the latent outcome y* is in the analysis."
+  lim_tests_note: "In the Tobit family, a sentence on which tests check the normal, constant-variance model, or that none does."
+  me_list: "In the Tobit family, the statistics' checkbox labels in bold, in the panel's order, as a list in a sentence."
+  e_label: "In the Tobit family, the checkbox label of the mean between the limits, in bold."
+  e_reading: "In the Tobit family, a sentence on which rows the mean between the limits describes and the question its effect answers."
+  pr_label: "In the Tobit family, the checkbox label of the probability between the limits, in bold."
+  pr_reading: "In the Tobit family, a sentence on what the probability between the limits is in the analysis."
+  ystar_reading: "In the Tobit family, a sentence on the observed mean particular to the analysis, or empty."
+  me_title_example: "In the Tobit family, one marginal-effects table's title as jamovi writes it, in bold."
+  compare_cols: "In the Tobit family, the Comparison of Marginal Effects table's possible column heads, in bold, as a list in a sentence."
+  compare_where: "In the Tobit family, where the part of the distribution lies that the other statistics respond to, a phrase: between the limits; in the sample."
+  coef_reading: "In the Tobit family, a sentence on how a coefficient is read in the analysis."
+  fit_extra: "In the Tobit family, a sentence on the Model Fit table particular to the analysis, or empty."
+  stat_choices: "In the Tobit family, the plots' Statistic choices in bold, as a list in a sentence."
+  cm_draws: "In the Tobit family, a sentence on how each bootstrap draw becomes an observation in the analysis."
+  model_note: "In the Tobit family, what the model footnote names, a phrase starting with with."
+  missing_vars: "The variables whose missing values leave a row out, then the start of the next sentence, ending with: A row missing any of them."
+  cov_coefs: "How many coefficients a covariate has in the analysis, a noun phrase: one coefficient; one coefficient in the equation of each outcome other than the base outcome."
+  se_rows: "A clause on the rows clustered standard errors leave out, starting with a comma, or empty."
+  ame_notes: "A sentence or two on the footnotes of the Average Marginal Effects and Marginal Effects at the Means tables in the analysis."
+  freq_whole: "In the count analyses, a sentence on what values that are not whole numbers do to the frequency table, or empty."
+  plot_whole: "In the count analyses, a sentence on what values that are not whole numbers do to the counts plot, or empty."
+
+# Fragments: passages written once that only some analyses use, given as a
+# slot's value "@name" (R/shared.R). A fragment has no slots.
+fragments:
+  mp-lines-by: >-
+    **Lines by** draws one curve for each level of a factor, or for several
+    values of another covariate: its mean and one standard deviation either
+    side, or the numbers typed in **Line values**, separated by commas or
+    spaces (a value that is not a number stops the analysis with a message).
+  mp-lines-categories: >-
+    The plot has one curve for each category of the outcome, named in the
+    legend below it, so the curves show how the probability is shared out
+    among the categories along the axis. **One panel per category**, off by
+    default, draws each category's curve in a panel of its own instead,
+    which helps when the curves cross or lie close together.
+
+entries:
+
+  # ------------------------------------------------------------ the variables
+
+  covariates:
+    text: >-
+      **Covariates** holds the numeric predictors. Each covariate enters the model with {{cov_coefs}}. A product or a square added in the Model section adds coefficients of its own, and a Log or IHS transformation there replaces the covariate by $\ln(x)$ or $\text{asinh}(x)$ without adding one. A covariate must be numeric: the box
+      refuses a Text variable, and a categorical variable whose values happen
+      to be numbers belongs in Factors instead, where each of its values gets
+      its own coefficient. The box is empty when the analysis opens.
+
+  factors:
+    text: >-
+      **Factors** holds the categorical predictors, Nominal or Ordinal
+      variables. A factor with $L$ levels enters the model as $L - 1$
+      indicator variables, one for each level except the first in jamovi's
+      order of the levels, the **reference level**. Each indicator's
+      coefficient compares its level with the reference level, holding the
+      other predictors fixed, and a footnote of the Coefficients table names
+      each factor's reference level. Ordinal factors are coded the same way as
+      Nominal ones. A level with no rows among the rows used is shown as
+      omitted, and a factor left with one level adds no coefficient, each with
+      a Notice. When the first level has no rows, the next level present
+      becomes the reference level, also with a Notice.
+
+  missing:
+    text: >-
+      {{analysis}} uses only the rows that have a value in every variable of
+      the model: {{missing_vars}} is left out of
+      the whole analysis, and a Notice gives the number of rows left out. An
+      infinite value, such as a computed $\ln(0)$, counts as missing, with its
+      own Notice. N in the Model Fit table counts the rows used. Rows removed
+      by a filter in jamovi are not counted as missing, since the analysis
+      never sees them.
+
+  cluster:
+    text: >-
+      **Cluster Variable (Clustered SEs only)** names the variable that
+      identifies the clusters: groups of rows whose errors may be correlated,
+      such as the members of one household or the years of one firm. It can
+      be a numeric, Nominal or ID variable. It is used only when the standard
+      errors are {{cluster_choice}}. With any other choice a Notice says that
+      it is not used, and its missing values do not remove rows. With
+      {{cluster_choice}} chosen and no cluster variable, the analysis stops
+      with a message, as it does when the rows used fall in fewer than two
+      clusters. With fewer than 30 clusters a Notice warns that clustered
+      standard errors can understate the uncertainty.
+
+  weights:
+    text: >-
+      {{weights_label}} names a numeric
+      variable holding each row's sampling weight, the inverse of its
+      probability of being sampled, as survey data provide. With weights the
+      estimates describe the population the weights represent rather than the
+      sample. They are allowed with {{weights_allowed}} standard errors, which
+      account for the weighting. With {{weights_refused}} the analysis stops
+      with a message. Rows with a zero or a negative weight are left out, each
+      kind with a Notice, and a missing weight removes its row like any other
+      missing value. A footnote of the Model Fit table gives the sum of the
+      weights. A variable can be in only one box of the panel, so the weight
+      variable cannot also be a predictor. jamovi's own
+      **Weights** button on the **Data** tab, which treats a variable as
+      frequency weights, is not used: jamovi says that the analysis does not
+      support those weights, and a Notice points to the **Probability
+      Weights** box.
+
+  # ------------------------------------------------------------ the model
+
+  model-section:
+    text: >-
+      The **Model** section is open when the analysis starts. **Model Terms**
+      lists the terms of the model, and **Predictors** beside it lists the
+      variables in Covariates and Factors. When a variable enters its box, its
+      main effect is added to Model Terms, so a model of main effects only
+      needs nothing here. A product of two variables (an interaction) is added
+      by selecting both in Predictors, the second with Ctrl held, and choosing
+      **Interaction** from the menu of the button between the two lists. The
+      square of a covariate is added by raising the covariate's power to 2 in
+      its small number box in Predictors and choosing **Main Effects** from
+      the same menu. The list below them, headed **Covariate** and **Transformation**, sets each covariate's transformation: **None** (the default), **Log** for
+      $\ln(x)$, which needs every value used to be above 0, or **IHS** for the
+      inverse hyperbolic sine, $\text{asinh}(x) = \ln(x + \sqrt{x^2 + 1})$,
+      which accepts any value. A transformation applies everywhere the
+      covariate appears in the model, products and squares included. A term
+      that appears twice, or a log of a covariate with values at or below 0,
+      stops the analysis with a message. A product without one of its main
+      effects gives a warning, since its coefficient then also carries that
+      variable's own effect. The marginal effects, margins, turning points,
+      tests and plots below all take every term into account.
+      {{terms_note}}
+
+  # ---------------------------------------------------- standard errors, CI
+
+  se-common:
+    text: >-
+      **Standard Errors** chooses how the uncertainty of the estimates is measured. The estimates are the same under every choice{{se_rows}}. The standard errors change the SE, test statistic, p-value and interval of every table, marginal effects and tests included, and a footnote of the Coefficients table, and of each table of marginal effects, margins and conditional effects, names the choice. The choice is best made from how the data were
+      collected, not from the results: robust standard errors when the rows
+      are independent, clustered ones when rows come in groups whose errors
+      may be correlated. A choice made after seeing which standard errors
+      give smaller p-values makes those p-values invalid.
+
+  ci:
+    text: >-
+      **Confidence interval**, ticked when the analysis opens, shows the confidence limits, the **Lower** and **Upper** columns, of every table that has them, at the
+      **Confidence level** in percent: 95 by default, any value from 50 to
+      99.9. The intervals are built {{ci_basis}}, with the standard errors
+      chosen. A 95% interval comes from a procedure that covers the true value
+      in 95% of samples. It is not a range that holds the true value with 95%
+      probability, and values just outside it are not sharply different from
+      values just inside. Unticking the box hides the columns without
+      changing anything else.
+
+  # ---------------------------------------------------- marginal effects
+
+  marginal-intro:
+    text: >-
+      The **Marginal Effects** section, closed when the analysis opens,
+      expresses the model's results on the scale of {{outcome}}.
+      {{effect_units}} Every quantity here is computed from the estimates and
+      gets a delta-method standard error, with tests and intervals from the
+      standard errors chosen. An "effect" in these tables is a derivative or a
+      difference of {{prediction}} between rows that differ in one predictor:
+      it describes an association in the data, and it is the effect of
+      changing the predictor only when the design of the study justifies that
+      reading.
+
+  ame:
+    text: >-
+      **Average marginal effects**, {{ame_default}}, adds the Average Marginal
+      Effects table. For a covariate it is the derivative of {{prediction}}
+      with respect to that covariate, computed for each row used and averaged
+      over the rows. For a factor level it is the average change in
+      {{prediction}} when every row is moved from the reference level to that
+      level, the other predictors kept at their values. A covariate's effect
+      includes every term that contains it: its products, its square and its
+      transformation.
+
+  mem:
+    text: >-
+      **Marginal effects at the means** adds the Marginal Effects at the Means
+      table: the same effects, computed once, at a single row whose covariates
+      are at their sample means and whose factor indicators are at their
+      shares of the sample. Such a row may resemble no actual row, a household
+      that is 40% in each of two income groups, for example, and in a
+      nonlinear model the effect at the means can differ from the average
+      effect. Products are evaluated at the product of the means, and a log or
+      IHS covariate at the log or IHS of its mean.
+
+  pm:
+    text: >-
+      **{{pm_label}}** adds the Predictive Margins table: for each level of
+      each factor, {{prediction}} averaged over the rows used with every row
+      set to that level and its other predictors kept as they are. Each margin
+      is a level of {{prediction}}, not a difference, so the margins of one
+      factor can be compared directly. With no factor in the model there is
+      nothing to show, and a Notice says so.
+
+  cme:
+    text: >-
+      **Conditional marginal effects** gives the effect of one variable at
+      chosen values of another. **Focal variable** and **Moderator** are each
+      chosen from **Variables in the model**, which lists every variable in the boxes of predictors; each must also be in a term of Model Terms, and the two must differ. The focal variable's effect, on {{prediction}},
+      is computed with every row set to each value of the moderator in turn
+      and averaged over the rows. **Moderator values** takes those values,
+      separated by commas or spaces. Left empty, as it is when the analysis
+      opens, it gives the moderator's mean and one standard deviation either
+      side, both values of a moderator with only two, or every level of a factor moderator. With a factor moderator the box is not used: whatever is typed there is ignored, with a Notice, and the levels are used. For a covariate moderator, a value that is not a number stops the analysis with a message, a value outside the moderator's observed range gives a Notice
+      that the effect there extrapolates beyond the data, and for a moderator
+      entered as $\ln(x)$ a value at or below 0 is left out with a Notice.
+      **Differences between them** adds the difference between the effect at
+      each value and the effect at the first value, with its standard error
+      and test: whether, in these data, the focal variable's association with
+      {{prediction}} differs across the moderator's values. Without both a
+      focal variable and a moderator from the model, a Notice says what is
+      missing.
+
+  turning:
+    text: >-
+      **Turning points** adds the Turning Points table, for each covariate
+      that enters the model together with its square: the value of the
+      covariate at which the linear predictor stops rising and starts falling,
+      or the reverse, $-b_1 / (2 b_2)$, where $b_1$ is the coefficient of the
+      covariate and $b_2$ that of its square. {{turning_note}} Without a
+      squared covariate in the model, a Notice says that there is nothing to
+      compute, and a covariate whose square is joined by another term
+      containing it, such as a product with another variable, has no single
+      turning point and is left out with a Notice.
+
+  elasticities:
+    text: >-
+      **Elasticities** adds a table of three kinds of proportional effect of
+      each covariate on {{prediction}}, each with its own checkbox:
+      **Elasticity (ey/ex)**, the percentage change in {{prediction}} for a 1%
+      change in the covariate; **Semi-elasticity (dy/ex)**, the derivative times the covariate, so that dy/ex divided by 100 is the change in {{prediction}} for a 1% change in the covariate; and **Semi-elasticity (ey/dx)**, the derivative divided by {{prediction}}, the proportional change for a one-unit change in the covariate, so that ey/dx times 100 is the percentage change, as the table's footnote says. **Other variables** chooses whether each is **Averaged over
+      the rows** (the default) or computed **At the means**, and the table's
+      title follows: Average Elasticities or Elasticities at the Means. All
+      three are off by default. Factors have no elasticity and are not listed,
+      and with factors only, a Notice says so.
+
+  # ------------------------------------------------------------ tests
+
+  tests:
+    text: >-
+      The **Tests** section, closed when the analysis opens, has two
+      checkboxes, both off by default. **Tests of each term** adds the Tests
+      of Model Terms table: for each term of the model, a joint test that all
+      of its coefficients are zero, a factor's indicators together. **Tests of
+      each variable with all its terms** adds the Tests of Each Variable
+      table: for each variable, a joint test of its main effect and of every
+      product or square that contains it, which asks whether the variable is
+      associated with the outcome at all in this model. {{test_kind}}
+
+  # ------------------------------------------------------------ plots
+
+  margins-plot:
+    text: >-
+      **Margins plot** draws {{outcome}} against a covariate. **Horizontal
+      axis** takes the covariate, chosen from **Variables in the model**.
+      Until one is chosen, a Notice asks for it and nothing is drawn. The
+      curve has 50 equally spaced points across the covariate's range, and at
+      each point {{prediction}} is averaged over the rows used with the
+      covariate set to that value, or, with **Other variables** set to **At
+      the means**, computed at the means of the other predictors. {{mp_lines}} **Range**
+      is the covariate's **Observed range**, or a **Custom** range **From** one
+      value **To** another (0 and 1 until changed).
+      A custom range that goes beyond the observed values gives a Notice that
+      the curve there extrapolates beyond the data, and for a covariate entered
+      as $\ln(x)$ the points at or below 0 are left out. **Confidence band**, {{mp_band}},
+      shades the pointwise confidence interval at the confidence
+      level. **Rug of observed values** marks the covariate's observed values
+      along the axis, which shows where the curve rests on data. **Table of
+      plotted values** lists every point drawn, and **Open plotted values as
+      data** opens those points as a new data set in jamovi, with the line,
+      the axis value, the estimate, its standard error and its interval as
+      columns.
+
+  effect-plot:
+    text: >-
+      **Effect plot** draws the conditional marginal effect of the **Focal
+      variable** on {{prediction}} across the values of the **Moderator**, the two variables chosen under Marginal Effects.
+      Until both are chosen, a Notice says so and nothing is drawn. A covariate moderator gives a curve
+      over 50 points of its range, a factor moderator a point for each level,
+      and a factor as the focal variable one curve for each level against the
+      reference level. **Range**, **From** and **To** set the moderator's range
+      as for the margins plot. **Confidence band**, ticked by default, shades the pointwise confidence interval, **Table of plotted values**, off by default, lists every point drawn, and **Open plotted values as data** opens those points as a new data set. A dashed
+      line marks zero.
+
+  ep-categories:
+    text: >-
+      In {{analysis}} the effect plot has one panel for each category of the
+      outcome, each showing the focal variable's effect on the probability of
+      that category, and the panels' effects sum to zero at every point of
+      the axis, since the probabilities sum to one.
+
+  link-test:
+    text: >-
+      **Link test**, in the **Diagnostics** section and off by default,
+      checks the form of the model in a general way. It computes each row's
+      linear predictor, {{link_eta}}, and refits the model on that predictor
+      and its square alone, with the same rows, weights, standard errors and
+      cluster variable{{link_refit}}. When the form of the model is right,
+      the square adds nothing, so the test is of the square's coefficient
+      against zero. {{link_unavailable}} When the refit cannot be estimated,
+      the table's rows are blank with a footnote that says so, and the rest of
+      the results are unaffected. A model with no predictors has a constant
+      linear predictor, and the table says that the test needs at least one
+      predictor.
+
+  save-common:
+    text: >-
+      Each option of the **Save** section, closed and unticked when the
+      analysis opens, writes a new column to the spreadsheet, named after its
+      content and the dependent variable, such as {{save_example}}. Each value
+      is placed in its own row of the spreadsheet. Rows the model did not use,
+      because of a missing value, a zero or negative weight or a filter, or because their factor level predicts the outcome perfectly and was left out, are left empty.
+
+  # ------------------------------------------- the outcome transformation
+  # Linear and Panel Regression (D3d; the owner's decision 3 on D3c). A list
+  # needs its line breaks, so these two entries are literal blocks.
+
+  outcome-transform:
+    text: |-
+      **Outcome transformation** fits the model to a transformation of the dependent variable: **None** (the default), **Log** or **IHS**.
+
+      - **Log** fits $\ln(y)$. Every row used must have $y$ above 0. A zero or negative value stops the analysis with a message that gives the number of such rows. The coefficients are then differences in $\ln(y)$, and a **Percentage Effects** table expresses each effect as a percentage of $y$ (@{{transform_sec}}). The predictions and margins stay on the log scale, and a Notice says that effects on the mean of $y$ in its own units are not estimated.
+      - **IHS** fits the inverse hyperbolic sine, $\text{asinh}(y) = \ln\left(y + \sqrt{y^2 + 1}\right)$, which accepts any value, zero and negative ones included. An **Elasticities** table and a **Units Check** table go with it (@{{transform_sec}}), and a Notice says that its results depend on the units of $y$.
+
+  tbl-transform:
+    text: |-
+      - **Percentage Effects** (with Log): each effect as a percentage of $y$, with its **Kind**, **Effect**, **SE**, {{stat}}, **p** and interval. For a covariate in levels it is 100 times its average marginal effect, the approximate percentage change in $y$ per unit; for a factor level it is the exact percentage change, $100(e^{b} - 1)$ in a model without products; for a covariate that enters only as $\ln(x)$ it is the elasticity, its coefficient. The footnote states the three readings.
+      - **Elasticities** (with IHS): the elasticities of $y$ with respect to each covariate at the means of $y$ and $x$, following Bellemare and Wichman (2020), and for each factor level the percentage change from the mean of $y$, with the same columns.
+      - **Units Check** (with IHS): the model refitted with $y$ divided by 100, with each elasticity **As given**, **In hundreds** and its **Change (%)**. When any moves by more than 10% or changes sign, a warning says so: the elasticity then depends on the units of $y$ as much as on the data.
+
+  save-probs:
+    text: >-
+      **Predicted probabilities** writes one column for each category of the
+      outcome, titled with the category and the dependent variable, such as
+      {{save_example}}: each row's predicted probability of that category. In
+      every row the columns sum to one.
+
+  # ------------------------------------------------------------ the tables
+
+  tbl-ame-mem:
+    text: >-
+      **Average Marginal Effects** and **Marginal Effects at the Means** have
+      one row for each covariate of the model and one for each factor level
+      after the reference level, with the **Effect**, its **SE**, the
+      {{stat}} statistic, **p** and the interval (**Lower**, **Upper**). {{ame_notes}} {{effect_units}} An effect measures how {{prediction}} differs between
+      rows that differ in one predictor, holding the others fixed, averaged
+      over the rows or at the means. It does not say whether the model's
+      predictions are accurate, and a small p-value says only that the data
+      are hard to reconcile with an effect of zero, not that the effect is
+      large.
+
+  tbl-pm:
+    text: >-
+      **Predictive Margins** has one row for each level of each factor, with
+      {{pm_columns}} The margins of a factor's levels describe how
+      {{prediction}} differs across its levels with the other predictors as
+      they are in the data. The difference between a level's margin and the reference level's margin is that level's average marginal effect, and the difference between two other levels' margins is the difference between their average marginal effects.
+
+  tbl-cme:
+    text: >-
+      **Conditional Marginal Effects** has a row for each value of the
+      moderator, and for a factor focal variable a row for each of its levels
+      at each value: the **Effect of** column names the focal variable, **At**
+      the moderator's value, then the **Effect**, its **SE**, {{stat}}, **p**
+      and the interval. Its footnotes name the standard errors, and say which values were used and that each effect
+      is averaged over the sample with the moderator set to that value.
+      **Differences Between Conditional Effects** has a row for each value
+      after the first, its **Difference** column naming the two values
+      compared, with the difference, its **SE**, {{stat}}, **p** and the
+      interval. A difference whose interval excludes zero says that the focal
+      variable's association with {{prediction}} differs at those two values
+      of the moderator, in these data. It does not say why. {{cme_note}}
+
+  tbl-turning:
+    text: >-
+      **Turning Points** has one row per squared covariate: its **Kind**,
+      **Maximum** or **Minimum**; the **Turning point**, on the covariate's
+      scale in the model, with its delta-method **SE**, {{stat}}, **p** and
+      interval; and **In units of x**, the turning point in the covariate's
+      own units when the covariate enters as $\ln(x)$ or $\text{asinh}(x)$,
+      blank otherwise. The footnote warns that the interval is unreliable when
+      the square's coefficient is close to zero, since the turning point then
+      moves far with small changes in it. A turning point outside the
+      covariate's observed range gets a footnote: the curve does not turn
+      within the data, and the value is an extrapolation. The test of a turning point against zero is rarely of interest, and its
+      interval is the useful part.
+
+  tbl-tests:
+    text: >-
+      **Tests of Model Terms** has one row per term and **Tests of Each
+      Variable** one row per variable, each with its test statistic
+      ({{test_stat}}), its degrees of freedom and **p**, and a footnote that names
+      the kind of test. {{test_kind}} A row whose test cannot be computed is
+      blank, with a footnote that says why. A small p-value says that the
+      data are hard to reconcile with all of the tested coefficients being
+      zero. It does not say how large the variable's association is, which
+      the marginal effects show, and a large p-value does not show that the
+      variable has no association.
+
+  tbl-elasticities:
+    text: >-
+      **Average Elasticities** (or **Elasticities at the Means**) has a row
+      for each covariate and kind ticked: **Variable**, **Kind** (ey/ex, dy/ex
+      or ey/dx), the **Estimate**, its **SE**, {{stat}}, **p** and the
+      interval. Its footnotes define the three kinds and say whether they are
+      averaged over the rows or computed at the means. An elasticity
+      describes a proportional association at the covariate's values in the
+      data. Averaged over the rows it is not the elasticity at the averages,
+      and neither says what would happen if the covariate were changed.
+
+  tbl-plots:
+    text: >-
+      The **Margins Plot** draws {{outcome}} against the covariate on the
+      horizontal axis, with its confidence band when **Confidence band** is ticked, and its vertical axis is labeled with what is
+      plotted. The **Effect Plot** draws the focal variable's
+      effect across the moderator, with a dashed line at zero. Each has a
+      **Plotted Values** table under it when **Table of plotted values** is
+      ticked, with one row per point drawn: the line (when there are lines),
+      the value on the horizontal axis, the estimate (the effect, in the
+      effect plot), its standard error and its interval. The bands are
+      pointwise: at each point they cover the value there with the confidence
+      level chosen, and they are not bands for the curve as a whole, as the
+      effect plot's footnote says. A curve shows the model's predictions,
+      which follow the form the model imposes, so a straight or S-shaped curve
+      is the model's shape, not evidence about the shape in the data.
+
+  tbl-outcome-rows:
+    text: >-
+      In {{analysis}} each effect and each margin is a probability of one
+      category of the outcome, so these tables have an **Outcome** column:
+      each covariate, factor level or moderator value has one row for every
+      category. The probabilities of the categories sum to one in every row,
+      so a term's effects on them sum to zero across the categories: a
+      predictor associated with a higher probability of some categories is
+      associated with a lower probability of the others by the same total. For
+      the same reason, a factor level's predictive margins sum to one across
+      the categories. The elasticities tables show the variable and the kind
+      in one column, such as *x1, ey/ex*, beside **Outcome**, and the
+      **Plotted Values** tables name each point's category in their
+      **Outcome** column.
+
+  tbl-link-test:
+    text: >-
+      **Link Test** has two rows, **Linear predictor** and **Linear
+      predictor²**, each with its **Estimate**, **SE**, $z$ and **p** from the
+      refit, with the standard errors chosen. The first estimate is close to 1
+      when the model fits, since the refit then reproduces the model. The row
+      to read is the square's: the null hypothesis is that its coefficient is
+      zero. A coefficient far from zero, with a small p-value, suggests a
+      wrong link or missing terms, such as a product or a square, without
+      saying which, as the footnote says. A large p-value does not show that
+      the form is right: the test detects only the departures that the square
+      of the linear predictor can capture.
+
+  # ------------------------------------------------- counts (Chapters 9, 10)
+
+  count-dep:
+    text: >-
+      **Dependent Variable (a count)** holds the outcome, a number of events
+      such as the late payments a customer makes, which must be 0 or a
+      positive number in every row used. {{count_integer}} A negative value
+      stops the analysis with a message that gives how many values are below
+      0, and so does an outcome that is 0 in every row used. A variable set to
+      Nominal or Ordinal in jamovi is read through its numeric codes, with a
+      Notice. The analysis waits until an outcome is given.
+
+  exposure:
+    text: >-
+      **Exposure (or Offset, not both)** names a numeric variable that
+      measures how long, or over how large a base, each row's count was
+      observed, such as the months a customer was observed or the number of
+      accounts held. Every value must be above 0, and a value at or below 0
+      stops the analysis with a message. The model then describes the rate of
+      events per unit of exposure: the expected count is the exposure times
+      $\exp(x_i^{\top}\beta)$, so that a row observed twice as long is
+      expected to have twice as many events, the predictors being equal. The
+      exposure's coefficient is fixed at 1, not estimated. **Offset (or
+      Exposure, not both)** names a variable that enters the linear predictor
+      with its coefficient fixed at 1, so that an offset of $\ln(e)$ is the
+      same as an exposure of $e$. It can take any value. Both boxes are empty
+      when the analysis opens, and filling both stops the analysis with a
+      message. The exposure or offset counts as a variable of the model for
+      missing values, and the marginal effects and margins keep each row's
+      own exposure or offset, as their footnotes say.
+
+  irr:
+    text: >-
+      **Incidence-rate ratios**, ticked when the analysis opens, adds the
+      **Incidence-Rate Ratios** table, the exponentials of the count
+      equation's coefficients: the factor by which a one-unit higher
+      covariate, or a factor level against its reference level, multiplies
+      the expected count, or the expected count per unit of exposure, the
+      other predictors held fixed. With a zero-inflated model the ratios are
+      the count part's, for the rows that are not excess zeros.
+
+  count-summary:
+    text: >-
+      **Outcome summary**, ticked when the analysis opens, adds the **Outcome
+      Summary** table, which describes the outcome among the rows used: its
+      zeros, its mean, its variance and its largest value.
+      **Observed and predicted frequencies**, off by default, adds the
+      **Observed and Predicted Frequencies** table, which sets the observed
+      share of rows at each count against the share the model predicts. Both tables use the rows the model used. {{freq_whole}}
+
+  counts-plot:
+    text: >-
+      **Observed and predicted counts**, at the end of the **Plots** section
+      and off by default, draws the comparison of the frequency table as a
+      plot: for each count, a bar for the observed share of rows and a point
+      for the share the model predicts. {{plot_whole}}
+
+  zi-section:
+    text: >-
+      The **Zero Inflation** section, closed when the analysis opens, turns
+      the model into its zero-inflated form. **Zero-inflated model**, off by
+      default, adds a second equation, the **inflation equation**, for the
+      probability $\pi_i$ that a row is an **excess zero**: a row that is
+      always 0, whatever its count-equation predictors, such as a customer
+      who never pays late because every payment is automatic. The other rows
+      follow the {{count_model}}, which can also give 0, so a count of 0 can
+      come from either source. The zero-inflated model needs whole numbers,
+      and at least one 0 among the rows used, and stops with a message
+      otherwise.
+
+  zi-options:
+    text: >-
+      **Inflation covariates** and **Inflation factors** take the inflation
+      equation's numeric and categorical predictors from the data set's
+      variables. They may be the count equation's predictors or others. Both
+      are empty when the analysis opens, which gives an inflation equation
+      with an intercept only, one probability of an excess zero for every row. Once **Zero-inflated model** is ticked, the inflation predictors count as variables of the model for missing values: a row missing one is left out of both equations. Predictors given while **Zero-inflated model** is unticked are not
+      used, and a Notice says so{{zi_ignored}}. **Inflation Model Terms**,
+      under **Inflation model**, lists the inflation equation's terms, built
+      from **Inflation predictors** as the Model section builds the count
+      equation's: each variable's main effect is added when it enters its
+      box, and products and squares are added the same way. A covariate's
+      transformation in the transformations list applies in both equations,
+      wherever the covariate appears. **Inflation link** chooses the function
+      that turns the inflation equation's linear predictor into $\pi_i$:
+      **Logit**, the default, or **Probit**. **Zero inflation comparison**,
+      ticked by default, adds the **Zero Inflation** table, which compares
+      the model with the same model without zero inflation. The inflation
+      link and the comparison take effect only once **Zero-inflated model**
+      is ticked.
+
+  zi-effects:
+    text: >-
+      With a zero-inflated model the expected count is $(1 - \pi_i)\mu_i$,
+      where $\mu_i$ is the count part's mean, and every quantity of the
+      Marginal Effects and Plots sections uses it: an average marginal
+      effect, a margin or a point of a plot includes the change in $\pi_i$ as
+      well as in $\mu_i$, as the footnotes say, so a predictor in both
+      equations has one effect that combines them. A factor level is set in
+      both equations at once. The incidence-rate ratios remain the count
+      part's. **Tests of each term** adds the inflation equation's terms, and
+      the table gains an **Equation** column. **Tests of each variable with
+      all its terms** tests a variable's coefficients in both equations
+      jointly, as a footnote says, and a variable in the inflation equation
+      only has a row that tests its inflation coefficients. **Turning
+      points** are given for squares in the count equation only. The link
+      test is not available, since the model has two equations, not a single
+      linear predictor, and a Notice says so. The predicted share of 0 in the
+      Observed and Predicted Frequencies includes the excess zeros, and
+      **Predicted mean** under Save writes $(1 - \pi_i)\mu_i$. {{zi_extra}}
+
+  # ------------------------------------------------- counts: the tables
+
+  tbl-irr:
+    text: >-
+      **Incidence-Rate Ratios** has one row for each term of the count
+      equation, the intercept included, with the **IRR**, its delta-method
+      **SE**, the same $z$ and **p** as the coefficient, and the interval's
+      endpoints exponentiated. A ratio of 1.20 means an expected count 20
+      percent higher per unit of the covariate, or at the factor level than
+      at the reference level, and a ratio below 1 a lower one, as the
+      footnote says. The intercept's row is the expected count when every covariate is 0 and every factor is at its reference level: per unit of exposure when there is an exposure, and at an offset of 0 when there is an offset. For a product or a square, a footnote says
+      that the ratio is a ratio of ratios, not an effect on its own. A ratio
+      is proportional: the same ratio is a larger difference in counts where
+      the expected count is large, which the marginal effects give in counts.
+
+  tbl-count-summary:
+    text: >-
+      **Outcome Summary** has one row, for the rows used, with **N**, the number of **Zeros** and **Zeros %**, the **Mean**, the **Variance**, **Variance/mean** and the **Maximum**, and with an exposure the **Count per unit of** the exposure, the sum of the counts over the sum of the exposure. With probability weights it gains a second row, **Weighted**, and a first column that labels the two rows **Rows used** and **Weighted**. Its
+      footnotes say that it describes the rows used and, with weights, that
+      N, Zeros and Maximum are not weighted. A variance much larger than the
+      mean suggests overdispersion, but these figures are unconditional: part
+      of the variation goes with the predictors, and {{count_check}}, as a
+      footnote says.
+
+  tbl-freq:
+    text: >-
+      **Observed and Predicted Frequencies** has one row for each count from
+      0 to $K - 1$ and a last row for $K$ or more, where $K$ is the smallest
+      count with at most 5% of the rows at or above it (at most the largest
+      count, and at most 20), as a footnote says. Each row gives the **Observed N**, the **Observed %**, or with weights the **Weighted %** in its place, and the **Predicted %**, the average over the rows of the model's
+      probability of that count. With zero inflation the predicted share of 0
+      includes the excess zeros. Predicted shares that fall short of the
+      observed ones at 0 and in the upper tail, while exceeding them in
+      between, are the mark of overdispersion or of excess zeros. The table
+      compares shares only: a close match does not show that the model's
+      mean is right, and a poor match does not say which part of the model
+      is wrong.
+
+  plot-counts:
+    text: >-
+      The **Observed and Predicted Counts** plot has the counts on its
+      horizontal axis, with the last category for $K$ or more as in the
+      frequency table, and the share of rows on its vertical axis: a bar for
+      each count's observed share, **Observed** in the legend, and a dashed
+      line through points for the model's predicted shares, **Predicted**. Its
+      reading is the frequency table's: where the bars rise above the points
+      at 0 and in the tail, the model predicts too few zeros and too few
+      large counts.
+
+  tbl-zi-coefs:
+    text: >-
+      With a zero-inflated model the **Coefficients** table gains an
+      **Equation** column. The **Count** rows are the count equation's
+      coefficients, read as in the model without zero inflation but for the
+      rows that are not excess zeros. The **Inflation** rows are the
+      inflation equation's, on the scale of the logit or probit of $\pi_i$: a
+      positive inflation coefficient goes with a higher probability of an
+      excess zero, as a footnote says, and a footnote names each factor's
+      reference level in the inflation equation. An inflation coefficient
+      does not say how the expected count differs, since a predictor in both
+      equations moves the count through both, which the marginal effects
+      combine.
+
+  tbl-zi:
+    text: >-
+      **Zero Inflation** has three rows. **Observed** gives the share of rows
+      at 0, its **Zeros %**. **Zero-inflated** and **Without zero inflation**
+      give each model's **Log likelihood**, **AIC** and **BIC**, its **Zeros
+      %**, the average over the rows of its predicted probability of 0, and,
+      for the zero-inflated model, **Average π**, the average probability of
+      an excess zero. Both models are fitted to the same rows, as the
+      footnote says. The **LR χ²** and **p** of the zero-inflated row compare
+      the two by a likelihood-ratio test, shown only with **Model-based
+      (OIM)** standard errors and without weights, since the test assumes
+      that the model holds exactly: with robust or clustered standard errors
+      a footnote says so, and with weights AIC and BIC are not shown either.
+      The p-value is given only when the inflation equation has the
+      intercept alone. No zero inflation then means $\pi = 0$, the edge of
+      its possible values, and the p-value is half the upper tail of the
+      $\chi^2$ distribution with 1 degree of freedom, as a footnote says.
+      With inflation predictors, their coefficients are not identified
+      without zero inflation, the statistic has no standard distribution, and
+      the p-value is blank, with a footnote that suggests comparing AIC and
+      BIC. {{zi_lr_extra}} A zero-inflated model whose predicted share of
+      zeros matches the observed share where the model without it falls
+      short, and whose AIC and BIC are lower, fits the zeros better. That does
+      not show that some rows are always 0: the same pattern can come from a
+      count model with a wrong mean or too little variance, or from a group
+      of rows with low counts that another predictor would capture. Average
+      π is the model's estimate, not an observed share of rows that can never
+      have an event.
+
+  # ------------------------------------- the Tobit family (Chapters 11 to 13)
+
+  lim-se:
+    text: >-
+      {{analysis}} offers three choices, in this order in the panel.
+      **Model-based (OIM)**, the default, takes the standard errors from the
+      observed information of the coefficients and $\ln\sigma$ together. It
+      assumes that the model holds, with a normal latent error of constant
+      variance. **Robust** is the sandwich estimator, with the small-sample
+      adjustment $n/(n - 1)$. It does not assume that the observed information
+      measures the variance of the estimates, and it assumes independent
+      rows. **Clustered** is the cluster-robust estimator, with the
+      adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the
+      **Cluster Variable**. It allows any correlation within clusters and
+      assumes that the clusters are independent. The Model Fit table then
+      gains a **Clusters** column. Every test is a $z$ or $\chi^2$ test and
+      every interval normal-based, as the footnotes say. Probability weights
+      are allowed with **Robust** and **Clustered** only. Unlike in Linear Regression, where a non-normal error or a changing variance affects only the standard errors, the estimates themselves rely on the normal latent error with a constant variance: if the error is not normal, or its variance changes with the predictors, the coefficients, $\sigma$ and every marginal effect are inconsistent, whichever standard errors are chosen.
+      Robust and clustered standard errors measure the uncertainty of the
+      fitted model's estimates without that model's variance, but they do not
+      correct the estimates, as their footnotes say. {{lim_tests_note}}
+
+  lim-scale:
+    text: >-
+      **Scale (σ)**, ticked when the analysis opens, adds the **Scale**
+      table: the standard deviation $\sigma$ of the latent error and its
+      logarithm, which the model estimates together with the coefficients.
+      Unticking it hides the table without changing anything else.
+
+  lim-me-section:
+    text: >-
+      The **Marginal Effects** section, closed when the analysis opens,
+      expresses the model's results as effects on statistics of the latent
+      outcome and of the outcome itself. It offers {{me_list}}, each with its own
+      checkbox, all off by default. Each statistic ticked adds its own table
+      of marginal effects: for a covariate, the derivative of the statistic
+      with respect to that covariate; for a factor level, the change in the
+      statistic when a row is moved from the reference level to that level,
+      its other predictors kept at their values. A covariate's effect
+      includes every term that contains it: its products, its square and its
+      transformation. **Evaluated** chooses how the effects are computed.
+      **Averaged over the rows (AME)**, the default, computes each effect for
+      every row used and averages them. **At the means (MEM)** computes it
+      once, at a row whose covariates are at their sample means and whose
+      factor indicators are at their shares of the sample, a row that may
+      resemble no actual row. Every effect gets a delta-method standard
+      error, with $z$ tests and normal-based intervals from the standard
+      errors chosen. An effect is a derivative or a difference between rows
+      that differ in one predictor: it describes an association in the data,
+      and it is the effect of changing the predictor only when the design of
+      the study justifies that reading. In what follows, $\mu_i =
+      x_i^{\top}\beta$ is row $i$'s latent mean, $a$ and $b$ are {{lim_ab}},
+      $\alpha_{ai} = (a - \mu_i)/\sigma$ and $\alpha_{bi} = (b -
+      \mu_i)/\sigma$, $P_i = \Phi(\alpha_{bi}) - \Phi(\alpha_{ai})$ is the
+      probability that the latent outcome lies between them, and $\lambda_i
+      = [\phi(\alpha_{ai}) - \phi(\alpha_{bi})]/P_i$, with $\phi$ and $\Phi$
+      the standard normal density and distribution function. A limit that is not set is $a = -\infty$ or $b = +\infty$: its $\Phi$ is then 0 or 1, and its density and its limit-times-probability terms vanish.
+
+  lim-me-xb:
+    text: >-
+      **Latent mean, E(y\*)** gives the effects on the latent mean,
+      $E(y_i^*) = \mu_i = x_i^{\top}\beta$. Its derivative with respect to a
+      covariate is that covariate's coefficient, so in a model of main effects only these effects equal the coefficients, and the average effects equal the effects at the means. The table's footnote says so for that case. With a product, a square or a transformation it says instead that each effect is the derivative of $x^{\top}\beta$, which combines the coefficients of every term containing the covariate, and a second footnote says that a covariate's effect includes every term containing it; the effects then differ from the coefficients.
+      They answer the question: how does the mean of the latent outcome
+      differ between rows one unit apart in the covariate? {{lim_latent}}
+
+  lim-me-ystar:
+    text: >-
+      **Observed mean, E(y)** gives the effects on the mean of the outcome
+      with a value at or below $a$ counted as $a$ and a value at or above $b$
+      counted as $b$: $E(y_i) = a\,\Phi(\alpha_{ai}) + b\,[1 -
+      \Phi(\alpha_{bi})] + P_i\,(\mu_i + \sigma\lambda_i)$. Its derivative
+      with respect to $\mu_i$ is $P_i$, so a covariate's effect is its
+      coefficient times the probability that the latent outcome lies between
+      the limits, averaged over the rows. The effect is smaller than the coefficient, the more so the larger the probability of a latent value beyond the limits. It answers the question: how does the average of the outcome, with values beyond the limits counted at those limits, differ between rows one unit apart in
+      the covariate? {{ystar_reading}}
+
+  lim-me-e:
+    text: >-
+      {{e_label}} gives the effects on $E(y_i \mid a < y_i^* < b) = \mu_i +
+      \sigma\lambda_i$, the mean of the latent outcome among the values that
+      fall between the limits. Its derivative with respect to $\mu_i$ is $1 +
+      [\alpha_{ai}\phi(\alpha_{ai}) - \alpha_{bi}\phi(\alpha_{bi})]/P_i -
+      \lambda_i^2$, which for a normal error always lies between 0 and 1, so
+      these effects are smaller in size than the coefficients: when the
+      latent mean is higher, part of the difference moves values across the
+      limits rather than within them. {{e_reading}}
+
+  lim-me-pr:
+    text: >-
+      {{pr_label}} gives the effects on $P_i = \Phi(\alpha_{bi}) -
+      \Phi(\alpha_{ai})$, the probability that the latent outcome lies
+      between the limits. Its derivative with respect to $\mu_i$ is
+      $[\phi(\alpha_{ai}) - \phi(\alpha_{bi})]/\sigma$, so an effect is in
+      probability units: an effect of 0.04 is a probability higher by 4
+      percentage points per unit of the covariate. With two limits, a higher
+      latent mean moves rows away from the lower limit and toward the upper
+      one, so the effect is the balance of the two and can be small even
+      when the coefficient is large. {{pr_reading}}
+
+  lim-pm:
+    text: >-
+      **Predictive margins**, off by default, adds the Predictive Margins
+      table: for each level of each factor and for each statistic ticked
+      above, the statistic averaged over the rows used with every row set to
+      that level and its other predictors kept as they are. Each margin is a
+      level of the statistic, not a difference, so the margins of one
+      factor's levels can be compared directly. With no statistic ticked, or
+      with no factor in the model, there is nothing to show, and a Notice
+      says so.
+
+  lim-cme-scale:
+    text: >-
+      In {{analysis}} the conditional effects are computed for each
+      statistic ticked above, or for the latent mean when none is, and both
+      tables gain a **Scale** column that names each row's statistic. On the
+      latent mean, in a model without a product of the two variables, the focal variable's effect is the same at every value of the moderator, so each difference on it is exactly 0, with an SE of 0 and its $z$ and **p** blank, with a footnote that says why.
+      On the other statistics it differs from one value to another even
+      without a product, since the share of the distribution between the
+      limits changes with the moderator. So a difference between conditional
+      effects on those statistics, not the coefficient of a product, says
+      whether the focal variable's association with the statistic changes
+      with the moderator.
+
+  lim-elasticities:
+    text: >-
+      **Elasticities** gives three kinds of proportional effect of each
+      covariate on each statistic ticked above, each kind with its own
+      checkbox: **Elasticity (ey/ex)**, the percentage change in the
+      statistic for a 1% change in the covariate; **Semi-elasticity (dy/ex)**, the derivative times the covariate, so that dy/ex divided by 100 is the change in the statistic for a 1% change in the covariate; and **Semi-elasticity (ey/dx)**, the derivative divided by the statistic, the proportional change for a one-unit change in the covariate, so that ey/dx times 100 is the percentage change, as the table's footnote says. All three are off by default.
+      **Other variables** chooses whether each is **Averaged over the rows**
+      (the default) or computed **At the means**. Each statistic ticked gets
+      its own table, titled with the statistic and with how the elasticities
+      were computed, such as **Average Elasticities of the Latent Mean**,
+      and a statistic that is not ticked gets none: the elasticities need at
+      least one statistic ticked as well as one kind. Factors have no
+      elasticity and are not listed, and with factors only, a Notice says so.
+      For a statistic that is at or below 0 in some rows, such as a latent
+      mean below a lower limit of 0, the two kinds that divide by the
+      statistic, ey/ex and ey/dx, are not shown, and a footnote gives the
+      number of such rows.
+
+  lim-plot-stat:
+    text: >-
+      **Statistic**, below **Other variables**, chooses what the margins plot
+      draws: {{stat_choices}}, the latent mean by default. The statistic need
+      not be ticked under Marginal Effects. The effect plot has its own
+      **Statistic**, with the same choices, and draws the focal variable's
+      effect on it.
+
+  lim-het:
+    text: >-
+      **Heteroskedasticity test**, off by default, tests the assumption that
+      the latent error has the same variance in every row. It fits a second
+      model, with the same rows, limits or bounds, weights and convergence rule, in
+      which the standard deviation of the latent error varies with the
+      predictors, $\sigma_i = \sigma\exp(z_i^{\top}\gamma)$, where $z_i$ holds
+      the model's columns other than the intercept, products, squares and
+      transformed covariates included. It then tests $\gamma = 0$: by a
+      likelihood-ratio test under **Model-based (OIM)** standard errors
+      without weights, and otherwise by a Wald test with the second model's
+      own robust or clustered variance. The second model serves the test
+      only and is never offered as an estimator. When it cannot be fitted,
+      the row is blank with a footnote that says so, and the rest of the
+      results stand. A model without predictors has nothing to test, and the
+      row says so.
+
+  lim-cm:
+    text: >-
+      **Normality test (conditional moment)**, off by default, tests the
+      assumption that the latent error is normal, through its third and
+      fourth moments, which measure skewness and heavy tails. For each row it
+      computes what the normal model implies for those moments, given what
+      the row shows (a value, or only an interval), and forms the statistic
+      $\text{CM} = nR^2_u$ from the regression of a column of ones on the
+      rows' scores and those two moment terms. Its large-sample $\chi^2(2)$
+      distribution rejects too often in samples of ordinary size, so the
+      p-value comes from a parametric bootstrap: the module draws new latent
+      outcomes from the fitted model, {{cm_draws}} It refits the model to
+      each draw, computes CM again, and gives $p = (1 + \text{the number of
+      draws with a CM at least as large})/(B_{ok} + 1)$, where $B_{ok}$
+      counts the refits that converged. **Bootstrap replicates**, 499 by
+      default and from 99 to 9,999, sets the number of draws, and **Seed**,
+      12345 by default, starts the random numbers, so the same seed and
+      replicates always give the same p-value, and another seed a slightly
+      different one. More replicates make the p-value less variable and take
+      longer. The two boxes take effect once the test is ticked. Under
+      **Clustered** standard errors and with probability weights the row is
+      blank, with a footnote: the bootstrap draws each row independently,
+      which a clustered design denies, and the test is defined for
+      unweighted data. Failed refits are counted in a footnote, and when
+      more than 5% fail, the p-value is blank.
+
+  tbl-lim-fit:
+    text: >-
+      **Model Fit** has one row: **N**, the number of rows used; **Log
+      likelihood**, the maximized log likelihood, titled **Log
+      pseudolikelihood** with probability weights, when it is not a true
+      likelihood; **AIC** and **BIC**, $-2\ell + 2p$ and $-2\ell + p\ln N$,
+      where $p$ counts the coefficients and $\sigma$, which compare models
+      fitted to the same rows (smaller is better) and are not shown with probability weights, as a footnote says; $\chi^2$, **df** and **p**, the test that all the
+      slopes are zero; and **Clusters**, with clustered standard errors. The
+      test is titled **LR χ²** under **Model-based (OIM)** standard errors
+      without weights, a likelihood-ratio test against the model with the
+      intercept only, $\sigma$ estimated again, and **Wald χ²** otherwise, a
+      Wald test with the standard errors chosen, as a footnote says. Under
+      clustered standard errors a footnote adds that with few clusters, or
+      clusters of very different sizes, the test can reject too often. The
+      table has no pseudo $R^2$. {{fit_extra}} The test shows whether the
+      predictors are jointly associated with the latent outcome, not how well
+      the model predicts each row, and it relies on the normal model with a
+      constant variance like every other result.
+
+  tbl-lim-coefs:
+    text: >-
+      **Coefficients** has one row per term, with its **Estimate**, **SE**,
+      $z$ statistic, **p** and confidence interval (**Lower** and **Upper**).
+      A term dropped as collinear, or a factor level left out, reads
+      "omitted", with a footnote that says why. The table's footnotes write out the model, {{model_note}}, name
+      the standard errors and give each factor's reference level.
+      {{coef_reading}} $z$ is the estimate divided by its SE, and **p** the
+      probability of a $z$ at least as far from zero if the true coefficient
+      were zero. A small p-value says that the data are hard to reconcile
+      with a zero coefficient, not that the association is large.
+
+  tbl-lim-scale:
+    text: >-
+      **Scale** has two rows, **ln σ** and **σ**, each with its
+      **Estimate**, **SE** and interval, and no test, since $\sigma$ is
+      always above 0. The model estimates $\ln\sigma$. The SE of $\sigma$
+      comes from the delta method, and its interval is the exponential of
+      $\ln\sigma$'s, as a footnote says, so it is not symmetric. $\sigma$ is
+      the standard deviation of the latent error, in the outcome's units: the
+      spread of the latent outcome around its mean among rows with the same
+      predictors. It enters every marginal effect other than the latent
+      mean's, since it sets how much of the distribution lies beyond each
+      limit. It does not measure how well the model fits, and it is the
+      latent error's spread, not the spread of the outcome as recorded.
+
+  tbl-lim-me:
+    text: >-
+      Each marginal-effects table is titled with its statistic, written with the dependent variable, or $y$ in Interval Regression, and, where they apply, the limits, such as {{me_title_example}}. It
+      has one row for each covariate and each factor level after the
+      reference level, and no intercept, with the **Effect**, its **SE**,
+      $z$, **p** and the interval. Its footnotes say whether the effects are
+      averaged over the rows or computed at the means, what the statistic
+      is, and which standard errors were used. Each effect is in the units of
+      its statistic: the latent mean's and the other means' in the outcome's
+      units, the probability's in probability units. An effect measures how
+      the statistic differs between rows that differ in one predictor, the
+      others held fixed. A small p-value says only that the data are hard to
+      reconcile with an effect of zero, not that the effect is large.
+
+  tbl-lim-compare:
+    text: >-
+      **Comparison of Marginal Effects**, shown when two or more statistics
+      are ticked, puts each term's effects side by side, one column for each
+      statistic ticked, headed by its short name: {{compare_cols}}. It holds
+      the effects only, and their standard errors and tests are in each
+      statistic's own table. Its footnotes say that each column answers a
+      different question about the same model, and whether the effects are
+      averaged over the rows or at the means. The columns are in different
+      units, so a size compares only within a column. In a model of main
+      effects only, the latent mean's column equals the coefficients, and the columns of the other means are smaller in size, because only part of the distribution lies {{compare_where}}. The probability's column is in probability units and does not compare with a coefficient. None of the columns is the right
+      one in general: the right one is the one that answers the question
+      being asked.
+
+  tbl-lim-pm:
+    text: >-
+      **Predictive Margins** has one row for each factor level and statistic,
+      with the level in **Term** and the statistic in **Scale**, written as
+      the marginal-effects tables' titles write it, then the **Predicted
+      value**, its **SE**, $z$, **p** and the interval. The margins of a
+      factor's levels on one statistic describe how that statistic differs
+      across the levels with the other predictors as they are in the data,
+      and the difference between a level's margin and the reference level's is that level's average marginal effect on that statistic. The test of a margin against zero is rarely
+      of interest.
+
+  tbl-lim-elasticities:
+    text: >-
+      Each elasticities table has a row for each covariate and kind ticked:
+      **Variable**, **Kind** (ey/ex, dy/ex or ey/dx), the **Estimate**, its
+      **SE**, $z$, **p** and the interval. Its footnotes define the three
+      kinds, say whether they are averaged over the rows or computed at the
+      means, and say that factors are not listed. An elasticity describes a
+      proportional association at the covariate's values in the data. Since
+      a covariate's values can be of either sign, an elasticity averaged over
+      the rows can even have the opposite sign to the covariate's marginal
+      effect, and it is not the elasticity at the averages. Neither says what
+      would happen if the covariate were changed.
+
+  tbl-lim-het:
+    text: >-
+      **Heteroskedasticity Test** has one row: **Test**, **Likelihood ratio**
+      or **Wald**; $\chi^2$; **df**, the number of columns in $z_i$; and
+      **p**. Its footnote states the alternative, $\sigma_i =
+      \sigma\exp(z_i^{\top}\gamma)$, and says that, unlike in Linear Regression, where a changing variance would affect only the standard errors, the estimates of {{analysis}} are inconsistent when $\sigma$ is not constant. So a
+      rejection bears on the estimates themselves, not only on their
+      standard errors: the coefficients, $\sigma$ and the marginal effects
+      may not estimate what they claim, and robust or clustered standard
+      errors do not repair that. The test does not say how large the bias is.
+      It checks one form of changing variance, an exponential function of the
+      predictors, so a large p-value does not show that the variance is
+      constant, and in a large sample it can reject a variation in $\sigma$
+      too small to matter.
+
+  tbl-lim-cm:
+    text: >-
+      **Normality Test** has one row: **Test**, **Conditional moment:
+      skewness and kurtosis**; **CM**; **B**, the replicates; and **p
+      (bootstrap)**. Its footnotes give the replicates and the seed, say that
+      the large-sample $\chi^2$ p-value rejects too often in samples of
+      ordinary size, which is why none is shown, and say that, unlike in Linear Regression, where non-normal errors would affect only the standard errors, the estimates of {{analysis}} are inconsistent when the errors are not normal. The null hypothesis is that the latent error
+      is normal. As for heteroskedasticity, a rejection bears on the
+      estimates, not only on the standard errors. A large p-value does not
+      show that the error is normal: the test looks at two moments only, and
+      in a small sample it has little power.

@@ -217,7 +217,7 @@ test_that("the footnotes, word for word", {
     "Thresholds have no z test or p-value, because their values depend on where the latent scale is centered.",
     "Categories of y_ord_f, from lowest to highest: Strongly disagree, Disagree, Neutral, Agree, Strongly agree."))
   expect_identical(table_notes(res$oddsRatios), c(se_oim,
-    "Odds ratios for a higher category against a lower or equal one, the same at every threshold. Thresholds are not exponentiated.",
+    "Odds ratios for a higher category against a lower or equal one, the same at every threshold except for terms in Vary across thresholds. Thresholds are not exponentiated.",
     "For a term in Vary across thresholds, the odds ratio at each threshold."))
   expect_identical(table_notes(res$ame), c(se_oim, effects(
     "the average derivative; for a factor level, the average change in probability from the reference level.")))
@@ -456,7 +456,8 @@ test_that("the rejection messages, word for word", {
   expect_identical(rej(e, dep = "y_ord", covs = c("x_quasi", "x2"), factors = "f1"), paste(
     "x_quasi predicts the outcome perfectly except at x_quasi = 25: apart from rows at that value, each category's values",
     "of x_quasi are all greater than those of the category below it. Its coefficient would be infinite, so the model",
-    "cannot be estimated. Remove x_quasi, or, if it is a 0/1 indicator, move it to Factors."))
+    "cannot be estimated. Remove x_quasi, or, if it is a 0/1 indicator whose rows at one of its two values are all in the",
+    "lowest or all in the highest category, move it to Factors."))
   ec$x_quasi_neg <- -e$x_quasi
   expect_match(rej(ec, dep = "y_ord", covs = c("x_quasi_neg", "x2")),
     "except at x_quasi_neg = -25: apart from rows at that value, each category's values of x_quasi_neg are all less than", fixed = TRUE)

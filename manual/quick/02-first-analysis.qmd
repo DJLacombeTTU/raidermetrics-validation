@@ -1,0 +1,63 @@
+# Your first analysis {#sec-qs-first}
+
+{{< include /fragments/first-setup.qmd >}}
+
+This chapter opens a data set bundled with the module, fits a linear regression, reads its coefficients and its messages, and saves the work. *For more, see @sec-first-analysis.*
+
+## Opening a bundled data set {#sec-first-open}
+
+{{< include /fragments/first-open.qmd >}}
+
+```{r}
+#| label: qs-shot-first-library
+#| results: asis
+rm_shot("first-library")
+```
+
+{{< include /fragments/first-data.qmd >}}
+
+## Variables and their measure types {#sec-first-types}
+
+{{< include /fragments/first-types.qmd >}}
+
+```{r}
+#| label: qs-shot-first-spreadsheet
+#| results: asis
+rm_shot("first-spreadsheet")
+```
+
+{{< include /fragments/first-types-why.qmd >}}
+
+## Running Linear Regression {#sec-first-run}
+
+{{< include /fragments/first-run.qmd >}}
+
+```{r}
+#| label: qs-shot-first-analysis
+#| results: asis
+rm_shot("first-analysis")
+```
+
+## Reading the coefficients {#sec-first-read}
+
+The results open with **Model Fit**, which describes the model as a whole, and then **Coefficients**, the table to read first. The table below is the one jamovi shows, computed by the module from the same data and options.
+
+{{< include /fragments/first-coefs.qmd >}}
+
+## Footnotes, Notices and rejections {#sec-how-messages}
+
+{{< include /fragments/first-footnotes.qmd >}}
+
+{{< include /fragments/how-messages.qmd >}}
+
+The messages users most often meet are listed, each with what to do, in @sec-qs-problems.
+
+```{r}
+#| label: qs-shot-first-footnote-notice
+#| results: asis
+rm_shot("first-footnote-notice")
+```
+
+## Saving and reopening {#sec-first-save}
+
+{{< include /fragments/first-save.qmd >}}

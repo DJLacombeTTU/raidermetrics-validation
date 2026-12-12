@@ -1,0 +1,12 @@
+# Interval Regression {#sec-qs-intreg}
+
+```{r}
+#| label: setup-qs-intreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-intreg
+#| results: asis
+rm_guide_analysis("intreg")
+```

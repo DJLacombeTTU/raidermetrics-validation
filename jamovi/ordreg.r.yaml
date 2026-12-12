@@ -2,6 +2,9 @@
 name:  ordreg
 title: Ordered Regression (Logit/Probit)
 jrs:   '1.1'
+refs:
+    - rmguide
+    - rmmanual
 
 items:
     - name: modelFit

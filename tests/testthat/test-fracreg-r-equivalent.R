@@ -2,7 +2,7 @@
 #
 # Test 7 (FRACTIONAL_SPEC.md, Section 5): the "R equivalent" block
 # (CONVENTIONS 6.4), base R only, reproduces the analysis's tables. The code
-# is read from README.md, "Fractional regression in base R", between its
+# is read from R_EQUIVALENTS.md, "Fractional regression in base R", between its
 # markers, exactly as a student would copy it; only its three settings (the
 # link, the standard errors, the weights) are set for each case. The README
 # holds the only copy (it moved there from FRACTIONAL_SPEC.md at F7), so the
@@ -13,7 +13,7 @@
 # CONVENTIONS 7).
 
 r_equivalent_code <- function() {
-  readme <- testthat::test_path("..", "..", "README.md")
+  readme <- testthat::test_path("..", "..", "R_EQUIVALENTS.md")
   expect_true(file.exists(readme))
   lines <- sub("\r$", "", readLines(readme, warn = FALSE, encoding = "UTF-8"))
   begin <- which(lines == "<!-- r-equivalent:begin -->")

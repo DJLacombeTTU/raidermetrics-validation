@@ -1,0 +1,29 @@
+{
+ "id": "intreg-panel-brackets",
+ "size": {
+  "width": 1280,
+  "height": 860
+ },
+ "png": {
+  "width": 1600,
+  "height": 1075
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:38:09Z",
+ "boxes": {
+  "field:Outcome entered as": {
+   "x": 155.8,
+   "y": 224.6,
+   "width": 196,
+   "height": 23.4
+  },
+  "box:Bracket Code (Bracket codes with cut points)": {
+   "x": 326.8,
+   "y": 393.2,
+   "width": 242,
+   "height": 27
+  }
+ }
+}

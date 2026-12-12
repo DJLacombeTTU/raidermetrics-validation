@@ -19,6 +19,14 @@
 ^IMPROVEMENTS_SPEC\.md$
 ^PATCH_1_4_1_SPEC\.md$
 ^PATCH_1_4_1_INTERFACE\.md$
+^MANUAL_SPEC\.md$
+^MODULE_1_5_0_SPEC\.md$
+^manual$
+^R_EQUIVALENTS\.md$
+^CITATION\.cff$
+^tests/testthat/test-manual-examples\.R$
+^tests/testthat/test-[a-z-]+-r-equivalent\.R$
+^tests/testthat/helper-readme-(terms|grids)\.R$
 ^REVIEWERS\.md$
 ^validation$
 ^uitest$

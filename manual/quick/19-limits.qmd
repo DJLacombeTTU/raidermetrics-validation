@@ -1,0 +1,19 @@
+# Limits, and what is out of scope {#sec-qs-limits}
+
+```{r}
+#| label: setup-qs-limits
+source("R/setup.R")
+```
+
+What to keep in mind with every analysis and with each one, and what the module does not offer. Each paragraph ends with a link to its place in the Reference Manual, which explains it in full.
+
+```{r}
+#| label: qs-limits
+#| results: asis
+# One page in the PDF: the paragraphs at 9 pt, as the quick starts are set
+# smaller than the text (R/guide.R)
+typst <- rm_format() == "typst"
+if (typst) cat("", "```{=typst}", "#set text(size: 9pt)", "```", sep = "\n")
+rm_guide_limits()
+if (typst) cat("", "```{=typst}", "#set text(size: 10.5pt)", "```", "", sep = "\n")
+```

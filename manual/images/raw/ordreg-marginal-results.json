@@ -1,0 +1,23 @@
+{
+ "id": "ordreg-marginal-results",
+ "size": {
+  "width": 1280,
+  "height": 860
+ },
+ "png": {
+  "width": 1600,
+  "height": 1075
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T18:15:41Z",
+ "boxes": {
+  "table:ame": {
+   "x": 37.4,
+   "y": 179.7,
+   "width": 650.3,
+   "height": 641.2
+  }
+ }
+}

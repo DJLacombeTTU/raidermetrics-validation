@@ -1,0 +1,29 @@
+{
+ "id": "truncatedreg-marginal-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:13:58Z",
+ "boxes": {
+  "table:meE": {
+   "x": 37.4,
+   "y": 179.2,
+   "width": 512.4,
+   "height": 293.2
+  },
+  "note:meE": {
+   "x": 37.4,
+   "y": 359.6,
+   "width": 512.4,
+   "height": 56.8
+  }
+ }
+}

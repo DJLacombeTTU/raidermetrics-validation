@@ -81,7 +81,7 @@ fracregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                     jmvcore::format(.("The model is for the mean of '{}': E({} | predictors) = F(xb), where F is the standard normal distribution function, so every predicted mean lies between 0 and 1."), dep, dep),
                 init = TRUE)
             seNote <- private$.seTypeNote(dep)
-            for (table in list(results$coefs, results$oddsRatios, results$ame, results$mem, results$predMargins))
+            for (table in list(results$coefs, results$oddsRatios, results$ame, results$mem, results$predMargins, results$cme))
                 table$setNote("seType", seNote, init = TRUE)
             results$oddsRatios$setNote("oddsRatios",
                 jmvcore::format(.("Odds ratios, exp(coefficient): the factor by which a one-unit increase multiplies the odds of the mean of '{}', E/(1 - E), with E its predicted mean."), dep),
@@ -235,6 +235,7 @@ fracregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                     table$setRow(rowKey = key, values = list(
                         est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                         p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+                    layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
                 }
             }
         },

@@ -292,7 +292,7 @@ items:
     title: Probability weights
     steps:
       - name: weighted robust
-        do: [*model, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [*model, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - numbers: {table: coefs, fit: pw_robust, from: coefs, rows: [Intercept, x1, x2], cols: {Estimate: estimate, SE: se}}
           - {number: {table: modelFit, col: Log pseudolikelihood}, source: pw_robust$fit$ll}
@@ -423,7 +423,7 @@ items:
           - {note: freqTable, equals: "Rows 0 to K - 1 and a last row for K or more, where K is the smallest count with at most 5% of rows at or above it (at most the largest count, and at most 20)."}
           - {note: freqTable, equals: "Predicted %: the average over the rows of the model's probability of each count."}
       - name: weighted
-        do: [{assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {column_visible: {table: freqTable, col: Weighted %}}
           - {column_hidden: {table: freqTable, col: Observed %}}
@@ -442,9 +442,9 @@ items:
           - {number: {table: gof, row: Deviance, col: Value}, source: oim$fit$deviance}
           - {number: {table: gof, row: Deviance, col: p}, source: oim$fit$deviance_p}
           - {number: {table: gof, row: "Pearson χ²", col: Value/df}, source: oim$fit$pearson / oim$fit$gof_df}
-          - {note: gof, equals: "Tests of the Poisson assumption that the variance of 'late_payments' given the predictors equals its mean, on N - k degrees of freedom. Value/df well above 1 indicates overdispersion; robust standard errors, the default, do not depend on that assumption."}
+          - {note: gof, equals: "Tests of the Poisson assumption that the variance of 'late_payments' given the predictors equals its mean, on N - k degrees of freedom. Value/df well above 1 is consistent with overdispersion, and also with a misspecified mean or excess zeros; robust standard errors, the default, do not depend on that assumption."}
       - name: robust with weights
-        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - {text: {table: gof, row: Deviance, col: Value}, equals: ""}
           - {text: {table: gof, row: "Pearson χ²", col: p}, equals: ""}
@@ -587,7 +587,7 @@ items:
         do:
           - *model
           - syntax_mode: true
-          - assign: {Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Probability Weights (Robust/Clustered only): [w]}
         check:
           - {syntax: "raidermetrics::poissonreg(", contains: 'seType = "robust"'}
           - {syntax: "raidermetrics::poissonreg(", contains: "exposure = months_observed"}
@@ -797,7 +797,7 @@ items:
           - {text: {table: zeroInflation, row: 2, col: p}, equals: ""}
           - {note: zeroInflation, text_source: 'fnote(rz_oim$zeroInflation, "No p-value")'}
       - name: robust with weights
-        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{radio: {seType: robust}}, {assign: {Probability Weights (Robust/Clustered only): [w]}}]
         check:
           - numbers: {table: coefs, fit: zi_pw, from: coefs, outcome_first: true, rows: [[Count, x1], [Inflation, x2]], cols: {Estimate: estimate, SE: se}}
           - {number: {table: zeroInflation, row: 2, col: Log pseudolikelihood}, source: zi_pw$fit$ll}
@@ -1503,3 +1503,18 @@ items:
           - {number: {table: freqTable, row: 1, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[1]'}
           - {number: {table: freqTable, row: 2, col: Predicted %}, source: '100 * u_f4$freq$table$predicted[2]'}
           - {number: {table: freqTable, row: last, col: Predicted %}, source: '100 * tail(u_f4$freq$table$predicted, 1)'}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

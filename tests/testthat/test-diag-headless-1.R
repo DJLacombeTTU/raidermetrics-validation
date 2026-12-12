@@ -122,7 +122,7 @@ test_that("Linear Regression: an exact fit, an intercept-only model, small sampl
   expect_identical(dh_cell(a2$results$normTable, "sk", "chi2"), "The skewness and kurtosis test needs at least 8 observations; this model has 6.")
   a6 <- dh_run("ols", dh_data("sim_ols")[1:3, ], dep = "y", normTests = TRUE)
   expect_identical(dh_cell(a6$results$normTable, "sw", "w"),
-                   "The normal approximation behind the Shapiro\u2013Wilk p-value is reliable for 4 to 2,000 observations; this model has 3.")
+                   "The normal approximation behind the Shapiro\u2013Wilk p-value is most reliable for 4 to 2,000 observations and is stated for up to 5,000; this model has 3.")
   d3 <- dh_data("sim_ols")
   d3$b <- as.numeric(d3$x1 > 0)
   a3 <- dh_run("ols", d3, dep = "y", covs = "b", reset = TRUE)
@@ -153,7 +153,7 @@ test_that("Binary Regression: the ROC area, Hosmer-Lemeshow and its groups, the 
   expect_identical(r$linkTest$asDF$term, c("Linear predictor", "Linear predictor\u00b2"))
   expect_equal(r$linkTest$asDF$est, lk$rows$estimate, tolerance = 0)
   expect_identical(dh_notes(r$linkTest), paste(
-    "The model refitted on its linear predictor and its square. A nonzero coefficient on the square suggests a misspecified link",
+    "The model refitted on its linear predictor and its square. A small p-value for the square suggests a misspecified link",
     "or omitted terms; it is a general check, not a test of any one alternative."))
   # weights: the ROC area and Hosmer-Lemeshow blank
   aw <- dh_run("binreg", b, dep = "ybin_f", eventLevel = "Yes", covs = c("x1", "x2"), seType = "robust", weights = "w", rocArea = TRUE,
@@ -360,7 +360,7 @@ test_that("the plotted-values tables are the plots' states, with their footnotes
   expect_equal(r$epTable$asDF$est, se$rows$estimate, tolerance = 0)
   expect_identical(se$ylab, "Effect of x1 on E(y)")
   expect_false(r$epTable$getColumn("line")$visible)
-  expect_identical(dh_notes(r$epTable), "The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for the curve as a whole.")
+  expect_identical(dh_notes(r$epTable), "The band is pointwise: where it excludes zero, a test at that value of x2 rejects a zero effect at the band's level. It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence.")
   # a log axis with a range reaching 0: the points left out, the footnote
   tm <- dh_run("ols", d, dep = "y", covs = c("x1", "x2"), transforms = list(list(var = "x2", fn = "none"), list(var = "x1", fn = "ihs")),
                marginsPlot = TRUE, mpVar = "x1", mpTable = TRUE)

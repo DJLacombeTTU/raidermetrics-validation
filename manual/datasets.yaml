@@ -1,0 +1,339 @@
+# datasets.yaml: the Reference Manual's appendix "The bundled data sets"
+# (chapters/e-datasets.qmd; MD-24 and Section 26.11; phase D5c). For each data
+# set in jamovi/0000.yaml's datasets list, in that order:
+#   file      the bundled file in data/ (must be 0000.yaml's path)
+#   about     what the data set is for and what it holds, in words, with no
+#             number: every number the appendix prints is read when the book
+#             is built, from the data (rows, clusters, units, ranges, levels)
+#             or from the simulation script's own lines. The one exception is
+#             a {name} placed by `numbers`, read from a script line at build
+#   numbers   optional: each name's value, as `script`, `line` (one of the
+#             lines below, found once) and `pattern`, a regular expression
+#             whose one group is the number; the render stops if any part is
+#             missing (the truncation point, D5e-F-32, the owner's choice)
+#   columns   each column's meaning, in the file's order; the render stops
+#             if the file's columns differ (a name that YAML 1.1 reads as a
+#             boolean, such as y, is quoted)
+#   drawn     how the values were drawn, in words, with no number
+#   lines     the lines of the simulation script that set those numbers, each
+#             found in the script (fixed text, exactly once) and printed as
+#             the script has it; the render stops if one is missing
+# Written from the simulation scripts and checked against them at D5c (a
+# read-only agent's survey of the scripts; MANUAL_SPEC.md Section 28).
+
+datasets:
+  - file: sim_ols.omv
+    about: >-
+      The linear outcome of Linear Regression's examples, with predictors that
+      every other cross-sectional data set shares.
+    columns:
+      "y": the outcome
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+    drawn: >-
+      The clusters have unequal sizes, each at least a minimum. x1 is standard
+      normal; x2 adds a normal cluster component to a normal draw; the income
+      group is drawn independently of both. The error has a standard deviation
+      that grows with the size of x1, so it is heteroskedastic, and a normal
+      cluster effect is added to it. The weight is the inverse of an inclusion
+      probability that falls as x1 rises, so the weight rises with x1. The values were drawn by two scripts and
+      the file was then saved in jamovi.
+    lines:
+      - script: 00_simulate_data.R
+        text:
+          - "n <- 2000"
+          - "G <- 40"
+          - "min_size <- 10"
+          - "c_g <- rnorm(G)"
+          - "a_g <- rnorm(G, sd = 0.5)"
+          - "x1 <- rnorm(n)"
+          - "x2 <- c_g[cluster_id] + rnorm(n)"
+          - "f1_code <- sample(1:3, n, replace = TRUE, prob = c(0.40, 0.35, 0.25))"
+          - "e <- rnorm(n, sd = 0.5 + abs(x1))"
+          - "u <- a_g[cluster_id] + e"
+          - "y <- 1 + 0.5 * x1 - 0.3 * x2 + 0.4 * (f1_code == 2) + 0.8 * (f1_code == 3) + u"
+      - script: 07_simulate_pweights.R
+        text:
+          - "v <- rnorm(n)"
+          - "p_incl <- 0.1 + 0.8 * plogis(-base$x1 + 0.5 * v)"
+          - "w <- 1 / p_incl"
+
+  - file: sim_binary.omv
+    about: >-
+      A binary outcome, for Binary Regression, in two forms, with the
+      predictors, clusters and weight of the Simulated OLS data.
+    columns:
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+      ybin: the event, coded 0 and 1
+      ybin_f: the same event as a factor, No and Yes
+    drawn: >-
+      A latent logit index: fixed slopes on the predictors, a normal cluster
+      effect, an intercept solved so that the expected share of events has a
+      set value, and a standard logistic error; the event occurs when the
+      index is positive.
+    lines:
+      - script: 14_simulate_binary.R
+        text:
+          - "beta <- c(x1 = 0.45, x2 = -0.33, Middle = 0.40, High = 0.95)"
+          - "a_g <- rnorm(G, sd = 0.5)"
+          - "b0 <- uniroot(function(b) mean(plogis(b + index)) - 0.30, c(-10, 10), tol = 1e-12)$root"
+          - "e <- rlogis(n)"
+          - "list(ybin = as.integer(b0 + index + e > 0), b0 = b0)"
+
+  - file: sim_ordinal.omv
+    about: >-
+      An ordered outcome of five categories of agreement, for Ordered
+      Regression, with the predictors, clusters and weight of the Simulated
+      OLS data.
+    columns:
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+      y_ord: the category, as its code
+      y_ord_f: the same category as an ordered factor
+    drawn: >-
+      An ordered logit with proportional odds: the slopes are the same at
+      every threshold, and the thresholds are solved so that the expected
+      cumulative shares of the categories have set values. Rows of a cluster
+      are correlated through a Gaussian copula: a normal cluster effect and a
+      normal error combined with a set correlation.
+    lines:
+      - script: 20_simulate_ordinal.R
+        text:
+          - "rho <- 0.3"
+          - "cum_shares <- c(0.10, 0.30, 0.65, 0.90)"
+          - "beta <- c(x1 = 0.45, x2 = -0.33, Middle = 0.40, High = 0.95)"
+          - "U <- pnorm(sqrt(rho) * a_g[base$cluster_id] + sqrt(1 - rho) * e)"
+          - "1L + as.integer(rowSums(U > cum_prob(kappa, B)))"
+
+  - file: sim_multinomial.omv
+    about: >-
+      A travel mode among four, for Multinomial Regression, with the
+      predictors, clusters and weight of the Simulated OLS data.
+    columns:
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+      mode: the travel mode, a factor
+      mode_code: the same mode, as a factor of codes
+    drawn: >-
+      A multinomial logit with Car as the base outcome: a set of slopes for
+      each other mode, and intercepts solved so that the modes' average
+      probabilities have set values. Rows of a cluster are correlated through
+      a Gaussian copula, as in the Simulated ordinal data.
+    lines:
+      - script: 29_simulate_multinomial.R
+        text:
+          - "rho <- 0.3"
+          - "target <- c(0.40, 0.25, 0.20, 0.15)"
+          - "B <- cbind(Bus = c(0.50, -0.40, 0.30, 0.60), Train = c(-0.30, 0.50, 0.50, -0.40), Walk = c(0.80, 0.30, -0.30, 0.40))"
+          - "U <- pnorm(sqrt(rho) * a_g[base$cluster_id] + sqrt(1 - rho) * e)"
+
+  - file: sim_fractional.omv
+    about: >-
+      The share of a household's financial assets held in stocks, for
+      Fractional Regression, with exact zeros and ones, and the predictors,
+      clusters and weight of the Simulated OLS data.
+    columns:
+      stock_share: the share held in stocks, from 0 to 1
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+    drawn: >-
+      The mean is a logit of the predictors, with an intercept solved so that
+      the average mean has a set value. Each row is drawn from one of two
+      branches: with a set probability, a 0 or 1 whose probability of 1 is
+      the mean, which gives the exact zeros and ones; otherwise a beta value
+      with that mean and a set precision. Each branch's draws are correlated
+      within clusters through a Gaussian copula. The expected value of every
+      row is the mean, so the fractional logit model is correct.
+    lines:
+      - script: 37_simulate_fractional.R
+        text:
+          - "rho <- 0.3"
+          - "pi_b <- 0.2"
+          - "phi <- 6"
+          - "slopes <- c(x1 = 0.5, x2 = -0.4, Middle = 0.3, High = 0.6)"
+          - "stopifnot(abs(mean(plogis(a + eta_s)) - 0.25) < 1e-15, abs(a - (-1.5253981433)) < 1e-9)"
+          - "yb <- qbeta(U2, phi * mu, phi * (1 - mu))"
+          - "ifelse(M < pi_b, as.numeric(U1 <= mu), yb)"
+
+  - file: sim_count.omv
+    about: >-
+      Counts of late payments over a varying number of months observed, for
+      Poisson and Negative Binomial Regression, in two forms, without and
+      with excess zeros, and the predictors, clusters and weight of the
+      Simulated OLS data.
+    columns:
+      late_payments: the count of late payments
+      late_payments_zi: the same count with excess zeros
+      months_observed: the months each household was observed, the exposure
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+    drawn: >-
+      The months observed are whole numbers drawn uniformly over a range. The
+      expected count is the months times the exponential of a linear index,
+      with an intercept set from the average rate. The count is Poisson with
+      that mean times a gamma factor, which makes it negative binomial
+      (NB2) given the cluster, and times a lognormal cluster factor of mean 1,
+      which adds further overdispersion. The second form
+      sets a count to zero with a probability that follows a logit of x2 and
+      the High income group.
+    lines:
+      - script: 44_simulate_count.R
+        text:
+          - "alpha <- 1"
+          - "sigma_c <- 0.3"
+          - "slopes <- c(x1 = 0.5, x2 = -0.4, Middle = 0.3, High = 0.6)"
+          - "zi_coef <- c(`(Intercept)` = -1.2, x2 = 0.6, High = -0.5)"
+          - "a <- log(2 / (21 * mean(es)))"
+          - "months <- sample.int(31, n, replace = TRUE) + 5L"
+          - "g <- qgamma(runif(n), shape = 1 / alpha, scale = alpha)"
+          - "cg <- exp(sigma_c * a_g[base$cluster_id] - sigma_c^2 / 2)"
+          - "y <- qpois(U, mu * g * cg)"
+          - "list(months = months, mu = mu, y = as.integer(y), y_zi = as.integer(ifelse(M < pi_zi, 0, y)))"
+
+  - file: sim_tobit.omv
+    about: >-
+      Employees' 401(k) contributions as a percentage of salary, for Tobit
+      Regression, censored at both ends of the allowed range, and the same
+      contributions as survey bands, for Interval Regression, with the
+      predictors, clusters and weight of the Simulated OLS data.
+    columns:
+      contrib_pct: the contribution, percent of salary
+      contrib_lo: the band's lower bound, missing when the contribution is at the lower limit
+      contrib_hi: the band's upper bound, missing when the contribution is at the upper limit
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+    drawn: >-
+      A latent normal outcome with fixed slopes, an intercept and a standard
+      deviation solved so that the expected shares of rows at each limit have
+      set values, and
+      an error that combines a cluster effect with a row's own draw. The
+      contribution is the latent value clipped at the two limits. The bands
+      come from the contribution itself, with set cut points; a row at a limit
+      has a bound on one side only.
+    lines:
+      - script: 56_simulate_tobit.R
+        text:
+          - "slopes_t <- c(x1 = 2.0, x2 = -1.6, Middle = 1.2, High = 2.4)"
+          - "sol <- optim(c(5, 6), function(p) sum((shares(p) - c(0.25, 0.10))^2), method = \"Nelder-Mead\", control = list(reltol = 1e-16, maxit = 5000))"
+          - "ys <- mu_t + sigma_t * (0.5 * a_g[base$cluster_id] + sqrt(0.75) * u)"
+          - "y <- pmin(pmax(ys, 0), 15)"
+          - "lo <- ifelse(y <= 0, NA, ifelse(y >= 15, 15, ifelse(y <= 3, 0, ifelse(y <= 6, 3, ifelse(y <= 10, 6, 10)))))"
+          - "hi <- ifelse(y <= 0, 0, ifelse(y >= 15, NA, ifelse(y <= 3, 3, ifelse(y <= 6, 6, ifelse(y <= 10, 10, 15)))))"
+
+  - file: sim_truncated.omv
+    about: >-
+      The investable assets of an advisory firm's clients, in thousands of
+      dollars, for Truncated Regression: the firm takes only clients above a
+      minimum of {minimum} thousand dollars, so no row lies below it. The
+      predictors, clusters and weight are those of the Simulated OLS data.
+    numbers:
+      minimum:
+        script: 56_simulate_tobit.R
+        line: "c_r <- uniroot(function(cc) mean(pnorm((250 - cc - lin_r) / tau)) - 0.35, c(-2000, 2000), tol = 1e-13)$root"
+        pattern: "pnorm\\(\\(([0-9]+) - cc"
+    columns:
+      assets_k: the client's assets, thousands of dollars
+      x1: a continuous predictor
+      x2: a continuous predictor that varies partly between clusters
+      f1: income group, a factor
+      cluster_id: the cluster each row belongs to
+      w: a probability weight
+    drawn: >-
+      A normal outcome with fixed slopes and standard deviation, and an
+      intercept solved so that a set share of the population falls below the
+      minimum; each row is drawn from that normal distribution truncated below
+      at the minimum, by the inverse of its distribution function. It has no
+      cluster effect.
+    lines:
+      - script: 56_simulate_tobit.R
+        text:
+          - "slopes_r <- c(x1 = 60, x2 = -48, Middle = 36, High = 72)"
+          - "tau <- 150"
+          - "c_r <- uniroot(function(cc) mean(pnorm((250 - cc - lin_r) / tau)) - 0.35, c(-2000, 2000), tol = 1e-13)$root"
+          - "assets <- mu_r + tau * qnorm(pnorm(al) + ut * pnorm(al, lower.tail = FALSE))"
+
+  - file: sim_panel.omv
+    about: >-
+      A balanced panel of households surveyed each year, for Panel
+      Regression: one row per household and year.
+    columns:
+      household: the household, a factor
+      year: the survey year
+      savings_pct: the outcome, savings as a percentage of income
+      income_k: income, thousands of dollars
+      debt_ratio: the ratio of debt to income
+      educ_yrs: years of education, fixed within a household
+      employment: employment status, a factor that can change from year to year
+      region: the region, a factor fixed within a household
+      hh_weight: a survey weight, constant within a household
+    drawn: >-
+      Each household has a normal unit effect, which enters both the outcome
+      and income, so that fixed and random effects differ. The error follows
+      a first-order autoregression within each household, and the outcome has
+      a common trend over the years. Region and the weight are drawn once per
+      household; employment comes from a latent value that depends on the
+      unit effect.
+    lines:
+      - script: 68_simulate_panel.R
+        text:
+          - "years <- 2019:2024"
+          - "draw_panel <- function(n, yrs = years, keep = 1, sd_a = 3, unit_effect = TRUE) {"
+          - "region <- sample.int(4, n, replace = TRUE)"
+          - "w <- runif(n, 0.5, 3)"
+          - "d$income_k <- 50 + 2 * ai + 12 * v"
+          - "d$debt_ratio <- pmin(pmax(0.3 + 0.1 * u, 0), 1)"
+          - "d$educ_yrs <- (14 + round(0.3 * a + 2 * g))[d$household]"
+          - "d$employment <- ifelse(s < -1.2, 1L, ifelse(s < -0.2, 2L, 3L))"
+          - "for (r in seq_len(N)) e[r] <- if (d$year[r] == yrs[1]) 4 * m[r] else 0.5 * e[r - 1] + 4 * sqrt(0.75) * m[r]"
+          - "d$savings_pct <- 6 + 0.08 * d$income_k - 5 * d$debt_ratio + 0.3 * d$educ_yrs + 1.5 * (d$employment == 2) +"
+          - "3 * (d$employment == 3) + c(0, 0.5, -0.5, 1)[d$region] + 0.3 * (d$year - 2019) + (if (unit_effect) ai else 0) + e"
+          - "list(b = draw_panel(150), u = draw_panel(200, keep = 0.7))"
+
+  - file: sim_panel_unbal.omv
+    about: >-
+      An unbalanced panel with the columns of the Simulated household panel,
+      some households with gaps or a single year, for Panel Regression's
+      unbalanced examples.
+    columns:
+      household: the household, a factor
+      year: the survey year
+      savings_pct: the outcome, savings as a percentage of income
+      income_k: income, thousands of dollars
+      debt_ratio: the ratio of debt to income
+      educ_yrs: years of education, fixed within a household
+      employment: employment status, a factor that can change from year to year
+      region: the region, a factor fixed within a household
+      hh_weight: a survey weight, constant within a household
+    drawn: >-
+      Drawn as the balanced panel, right after it from the same random
+      stream, for more households, and then each row is kept with a set
+      probability, which leaves gaps and households observed once. Income is
+      normal around each household's mean, so it can fall below zero, as it
+      does in this file.
+    lines:
+      - script: 68_simulate_panel.R
+        text:
+          - "if (keep < 1) d <- d[runif(N) < keep, ]"
+          - "list(b = draw_panel(150), u = draw_panel(200, keep = 0.7))"

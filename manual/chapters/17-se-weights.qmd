@@ -1,0 +1,276 @@
+# Standard errors and weights {#sec-se-weights}
+
+```{r}
+#| label: setup-se
+source("R/setup.R")
+source("examples/se.R")
+d_so <- bundled("sim_ols"); d_sb <- bundled("sim_binary")
+ex_se <- example_se(d_so, d_sb)
+co_ <- function(name) ex_se[[name]]$results$coefs$asDF
+fit_ <- function(name) ex_se[[name]]$results$modelFit$asDF
+# The footnote of the Coefficients table that names the standard errors
+se_note <- function(name) {
+  n <- vapply(ex_se[[name]]$results$coefs$notes, function(z) z$note, "")
+  n <- n[grepl("standard errors", n, fixed = TRUE)]
+  if (length(n) < 1) stop("No standard-error footnote for ", name, ".")
+  n[1]
+}
+ols_types <- c(classical = "Classical", hc1 = "Robust (HC1)", hc3 = "Robust (HC3)", cluster = "Clustered (CR1)")
+se_tab <- do.call(cbind, lapply(names(ols_types), function(k) co_(k)$se))
+G <- length(unique(d_so$cluster_id))
+csize <- range(table(d_so$cluster_id))
+```
+
+Every analysis offers a choice of standard errors, and most accept probability weights. Each analysis chapter lists its choices, its default and what they change in that analysis. This chapter explains what each kind of standard error assumes, how to choose among them, why few clusters call for care, what probability weights change, and how the choices differ from one analysis to another.
+
+The examples use the bundled Simulated OLS data with Linear Regression, `y` on `x1`, `x2` and `f1`, which has the most choices, and the Simulated binary data with Binary Regression for the comparison across analyses.
+
+## What a standard error measures {#sec-se-what}
+
+A coefficient's standard error estimates how much the coefficient would vary from one sample to another drawn the same way. It is the basis of every $t$ or $z$ statistic, p-value and confidence interval in the results. The estimates themselves do not depend on the choice of standard errors: in every analysis, changing **Standard Errors** leaves every coefficient, marginal effect and margin as it was and changes only their standard errors, tests and intervals. The exceptions are probability weights (@sec-se-weights-pw), which change the estimates too, and a cluster variable with missing values: with clustered standard errors its rows are left out, so the estimates are those of fewer rows.
+
+The choices differ in what they assume about the errors, the parts of the outcome the model does not explain:
+
+- **Classical**, or **Model-based**, standard errors assume that the model's distribution holds exactly: in Linear Regression, errors with the same variance in every row and independent of one another; in the maximum-likelihood analyses, that the outcome has the distribution the model names, row by row and independently.
+- **Robust** standard errors drop the assumption of constant variance, or of the exact distribution, but keep the rows independent.
+- **Clustered** standard errors also drop independence within groups of rows, the clusters, such as students in schools, households in villages, or the years of one household. Rows in different clusters are still assumed independent.
+
+Each step gives up an assumption and so holds in more situations. None of them repairs a model whose mean is wrong: a robust standard error describes the uncertainty of the estimate the model gives, not whether that estimate measures what was intended.
+
+## The kinds of standard errors {#sec-se-kinds}
+
+### Classical and model-based
+
+In Linear Regression the **Classical** variance is
+
+[$$
+\hat V = s^2 (X^{\top}X)^{-1}, \qquad s^2 = \frac{1}{n - k}\sum_{i=1}^{n} \hat u_i^2 ,
+$$]{alt="V hat equals s squared times the inverse of X transpose X, where s squared equals one over n minus k times the sum over the rows of the squared residuals u hat i."}
+
+with $n$ the rows used, $k$ the coefficients, intercept included, and $\hat u_i$ the residuals. In the analyses estimated by maximum likelihood, **Model-based (OIM)** standard errors come from the inverse of the observed information, the negative of the second derivatives of the log likelihood at the estimates. "OIM" names that choice: the observed rather than the expected information, which differ in some models, such as the probit.
+
+### Robust
+
+The robust variance is a sandwich: on each side the inverse of the information, $(X^{\top}X)^{-1}$ in Linear Regression and the inverse of the observed information in the maximum-likelihood analyses, and in the middle the spread of each row's contribution to the estimating equations. In Linear Regression, **Robust (HC1)** is
+
+[$$
+\hat V_{\text{HC1}} = \frac{n}{n - k}\,(X^{\top}X)^{-1}\Big(\sum_{i=1}^{n} \hat u_i^2\, x_i x_i^{\top}\Big)(X^{\top}X)^{-1},
+$$]{alt="V hat HC1 equals n over n minus k times the inverse of X transpose X, times the sum over the rows of u hat i squared times x i times x i transpose, times the inverse of X transpose X."}
+
+so each row's squared residual stands in for its own variance. **Robust (HC3)** divides each squared residual by $(1 - h_{ii})^2$, with $h_{ii}$ the row's leverage, its diagonal element of $X(X^{\top}X)^{-1}X^{\top}$, instead of multiplying by $n/(n - k)$. High-leverage rows, whose residuals are pulled toward zero by the fit, get more weight, so HC3 standard errors are larger than HC1's when some rows have high leverage, and close to them otherwise. HC3 is the more cautious choice in small samples.
+
+In the maximum-likelihood analyses, **Robust** is the same sandwich with the inverse of the observed information as the bread and each row's score in the middle, multiplied by $n/(n - 1)$.
+
+### Clustered
+
+The clustered variance replaces the rows' contributions by the clusters' sums, so that rows within a cluster may be correlated in any way:
+
+[$$
+\hat V_{\text{CR1}} = \frac{G}{G - 1}\,\frac{n - 1}{n - k}\,(X^{\top}X)^{-1}\Big(\sum_{g=1}^{G} X_g^{\top}\hat u_g\, \hat u_g^{\top} X_g\Big)(X^{\top}X)^{-1}
+$$]{alt="V hat CR1 equals G over G minus 1 times n minus 1 over n minus k, times the inverse of X transpose X, times the sum over the G clusters of X g transpose u hat g u hat g transpose X g, times the inverse of X transpose X."}
+
+in Linear Regression, with $G$ clusters, and with the multiplier $G/(G - 1)$ alone in the maximum-likelihood analyses. The variable that identifies the clusters goes in the **Cluster Variable** box, except in Panel Regression, which clusters by its unit variable. A cluster variable given while the standard errors are not clustered is not used, and a Notice says so.
+
+Clustered standard errors are justified by how the data were collected or by what the errors share, not by how many clusters there are. The data must have enough clusters, and the clusters, not the rows, are what the variance learns from (@sec-se-few).
+
+### What the footnotes say
+
+Every table that reports a test states the standard errors it uses in a footnote. In the example, each choice gives:
+
+```{r}
+#| label: se-notes
+#| results: asis
+cat("", paste0("- **", ols_types, ":** ", vapply(names(ols_types), se_note, "")), "", sep = "\n")
+```
+
+```{r}
+#| label: se-shot-choices
+#| results: asis
+rm_shot("se-choices")
+rm_shot("se-choices-results")
+```
+
+## The example: four standard errors for one model {#sec-se-example}
+
+The model `y` on `x1`, `x2` and `f1`, under each of Linear Regression's four choices, with the cluster variable `cluster_id`, `r G` clusters of `r csize[1]` to `r csize[2]` rows. The call for the clustered model:
+
+```{r}
+#| label: se-code-cluster
+#| results: asis
+rm_code(ex_se$cluster$source)
+```
+
+The estimates are the same under all four. Their standard errors:
+
+```{r}
+#| label: se-tbl-compare
+#| results: asis
+rm_table(data.frame(Term = co_("hc1")$term, Estimate = jmv_col(co_("hc1")$est),
+                    setNames(lapply(seq_along(ols_types), function(j) jmv_col(se_tab[, j], 4)), ols_types),
+                    check.names = FALSE), "Standard errors of the same estimates under each choice")
+```
+
+```{r}
+#| label: se-values
+r_ <- function(df, term) which(df$term == term)
+ix2 <- r_(co_("hc1"), "x2")
+ratio_x2 <- se_tab[ix2, 4] / se_tab[ix2, 2]
+ratio_x1 <- se_tab[r_(co_("hc1"), "x1"), 4] / se_tab[r_(co_("hc1"), "x1"), 2]
+# The share of each covariate's variance that lies between clusters
+between_share <- function(x) stats::var(ave(x, d_so$cluster_id)) / stats::var(x)
+hc_gap <- max(abs(se_tab[, 3] / se_tab[, 2] - 1))
+ix1 <- r_(co_("hc1"), "x1")
+```
+
+Three things stand out. The two robust choices agree with each other to within `r num(100 * hc_gap, 1)`% for every coefficient, since few rows have high leverage. Both differ from the classical standard errors mostly for `x1`, whose robust standard error is `r num(100 * (se_tab[ix1, 2] / se_tab[ix1, 1] - 1), 0)`% larger: the squared residuals are larger, on average, in rows where `x1` is far from its mean, and the classical formula, which gives every row the same variance, understates the uncertainty about `x1`'s coefficient. And the clustered standard error of `x2` is `r num(ratio_x2, 1)` times its robust (HC1) one, while that of `x1` is `r num(ratio_x1, 1)` times. `r num(100 * between_share(d_so$x2), 0)`% of the variance of `x2` lies between clusters, against `r num(100 * between_share(d_so$x1), 0)`% of `x1`'s, so rows within a cluster share much of their value of `x2` and, through the cluster, part of their errors: the robust variance, which treats the rows as independent, counts each cluster's rows as separate evidence about `x2` when they are largely one piece of evidence. The coefficient of `x2` is the same in every column. Only the uncertainty about it differs.
+
+The $t$ tests change with the choice too. Under the first three they use $n - k$ degrees of freedom. Clustered, they use $G - 1 =$ `r G - 1`, and the Model Fit table's $F$ test of the slopes uses the clustered variance, `r jmv(fit_("cluster")$f, digits = 2)` against `r jmv(fit_("hc1")$f, digits = 2)` with HC1 and `r jmv(fit_("classical")$f, digits = 2)` with classical standard errors.
+
+## Choosing among them {#sec-se-choosing}
+
+**Choose by the design, before looking at the results.** The question is how the data were collected and what the rows have in common: whether the rows come in groups (schools, villages, firms, the years of one household), and whether the variance of the outcome can differ across rows. If the rows come in groups that share unobserved influences, cluster by the group. If not, robust standard errors are the default in Linear, Fractional and Poisson Regression because they hold whether or not the variance changes.
+
+**Do not choose the standard errors by a test.** Testing for heteroskedasticity first, and switching to classical standard errors when the test does not reject, makes the later inference depend on the pre-test, and the intervals then cover less often than they claim. The tests in the Diagnostics sections describe the data. They are not a step before the standard errors (@sec-diagnostics).
+
+**Robust standard errors do not repair a model whose distribution matters for the estimates.** In Linear, Fractional and Poisson Regression, the estimates stay consistent when the variance is misspecified, as long as the mean is right, so robust standard errors give valid inference for them. In the Tobit family, and in the zero-inflated and negative binomial models, the estimates themselves rely on the distribution: a robust standard error describes the uncertainty of an estimate that may not be measuring what was intended. The footnotes of those analyses say so.
+
+**Model-based standard errors are the default in most maximum-likelihood analyses** because the likelihood-ratio tests, the overdispersion test and the Brant test need them. Under robust or clustered standard errors those analyses switch to Wald tests, and some tests are not shown, each with a footnote.
+
+## Few clusters {#sec-se-few}
+
+The clustered variance learns about the errors from the variation between clusters, so its quality depends on the number of clusters, not on the number of rows. With few clusters it tends to be too small, and the intervals cover less often than they claim. When the standard errors are clustered and there are fewer than 30 clusters, every analysis gives a warning that the clustered standard errors may understate the uncertainty.
+
+Two further consequences of few clusters:
+
+- In Linear Regression the $t$ tests under clustering use $G - 1$ degrees of freedom, so a small $G$ widens the intervals. The $F$ test of the slopes is blank when the clustered variance of all the coefficients, the intercept's included, has rank below their number, which happens whenever there are at least $G - 1$ slopes, and a footnote says so.
+- In the maximum-likelihood analyses the tests stay $z$ tests under clustering, without a correction for the number of clusters, so with few clusters their intervals run narrow.
+
+The validation's Monte Carlo study of Linear Regression shows the size of the problem:
+
+```{r}
+#| label: se-few-coverage
+# The coverage of the 95% intervals in script 04's Monte Carlo study
+# (validation/output/04_coverage_mc_summary.csv), read, not typed
+cov4 <- read.csv(file.path(rm_repo, "validation", "output", "04_coverage_mc_summary.csv"))
+cov4 <- cov4[cov4$slope == "x2", ]
+cov_x2 <- setNames(cov4$package_coverage, cov4$se_type)
+stopifnot(length(unique(cov4$replications)) == 1, cov_x2[["hc1"]] < 0.9, cov_x2[["cluster"]] > cov_x2[["hc1"]])
+```
+
+in `r count(cov4$replications[1])` simulated samples with errors correlated within clusters, the 95% intervals for `x2`, a predictor that varies mostly between clusters, covered its true value in `r sprintf("%.1f", 100 * cov_x2[["hc1"]])`% of the samples with Robust (HC1) standard errors and in `r sprintf("%.1f", 100 * cov_x2[["cluster"]])`% with Clustered (CR1). @sec-checking says where the studies are.
+
+## Probability weights {#sec-se-weights-pw}
+
+A **probability weight** is the inverse of a row's probability of being sampled, or a weight that makes the sample represent a population. It goes in the analysis's own **Probability Weights** box. jamovi's own data weights, set with **Data** > **Weights**, are frequency weights. The analyses do not use them, and a Notice points to the Probability Weights box.
+
+Probability weights change the estimates as well as the standard errors:
+
+- **The estimates are weighted.** In Linear Regression, weighted least squares, $\hat\beta = (X^{\top}WX)^{-1}X^{\top}Wy$ with $W$ the diagonal matrix of weights. In the maximum-likelihood analyses, each row's contribution to the log likelihood is multiplied by its weight, which makes it a pseudo-likelihood, labeled **Log pseudolikelihood** in the Model Fit table.
+- **The standard errors must be robust or clustered.** A model-based variance treats the weights as counts of identical rows, which they are not, so the analyses refuse it with weights: model-based standard errors in every analysis, and Classical and Robust (HC3) in Linear Regression.
+- **Statistics that need a true likelihood are hidden**, each with a footnote: the information criteria and the likelihood-ratio tests. Descriptive ratios, such as a pseudo $R^2$, are shown, with a footnote that they are computed from the pseudo-likelihood.
+- **The degrees of freedom count rows, not the sum of the weights.** Rows with a zero or negative weight are left out, with a Notice giving the number, and so are rows with a missing weight.
+- **Weighted means and shares** replace the unweighted ones in the marginal effects, margins and elasticities, and the moderator values of the conditional effects use the weighted mean and standard deviation.
+
+In Panel Regression the weights must be the same for every row of a unit, and they are allowed with pooled OLS, fixed effects and first differences, with cluster-robust standard errors. Some diagnostics are not computed with weights, each with a footnote (@sec-diagnostics).
+
+**The example.** The same model weighted by `w`, with robust (HC1) and clustered standard errors:
+
+```{r}
+#| label: se-code-weights
+#| results: asis
+rm_code(ex_se$pw_hc1$source)
+```
+
+```{r}
+#| label: se-tbl-weights
+#| results: asis
+rm_table(data.frame(Term = co_("hc1")$term, Unweighted = jmv_col(co_("hc1")$est), Weighted = jmv_col(co_("pw_hc1")$est),
+                    `SE, weighted, HC1` = jmv_col(co_("pw_hc1")$se), `SE, weighted, CR1` = jmv_col(co_("pw_cluster")$se),
+                    check.names = FALSE), "Estimates without and with the weights w, and the weighted standard errors")
+```
+
+The weighted estimates differ from the unweighted ones, by up to `r num(max(abs(co_("pw_hc1")$est - co_("hc1")$est)), 3)` here, because rows with larger weights count for more. When the model's mean is right for every row, weighted and unweighted estimates estimate the same coefficients and differ only by sampling error, and a large difference suggests that the model's associations differ across the kinds of rows the weights emphasize. With weights, the Model Fit table's root mean squared error rescales the weights to sum to $n$, and its $R^2$ is computed from weighted sums.
+
+## How the choices differ across the analyses {#sec-se-compared}
+
+```{r}
+#| label: se-tbl-analyses
+#| results: asis
+rm_table(data.frame(
+  Analysis = c("Linear Regression", "Binary, Ordered and Multinomial Regression", "Fractional Regression",
+               "Poisson Regression", "Negative Binomial Regression", "Tobit, Truncated and Interval Regression",
+               "Panel Regression"),
+  Choices = c("Classical, Robust (HC1), Robust (HC3), Clustered (CR1)", "Model-based (OIM), Robust, Clustered",
+              "Robust, Clustered, Model-based (OIM)", "Robust, Clustered, Model-based (OIM)",
+              "Model-based (OIM), Robust, Clustered", "Model-based (OIM), Robust, Clustered",
+              "Cluster-robust (by unit), Model-based"),
+  Default = c("Robust (HC1)", "Model-based (OIM)", "Robust", "Robust", "Model-based (OIM)", "Model-based (OIM)",
+              "Cluster-robust (by unit)"),
+  Tests = c("t on n - k, or G - 1 clustered", "z", "z", "z", "z", "z", "t, or z under random effects"),
+  `With weights` = c("HC1 or CR1", "Robust or Clustered", "Robust or Clustered", "Robust or Clustered",
+                     "Robust or Clustered", "Robust or Clustered", "cluster-robust; pooled, fixed effects, first differences"),
+  check.names = FALSE), "The standard errors of each analysis", left = 2)
+```
+
+The multipliers follow each estimator's convention: $n/(n - k)$ for HC1 and $\frac{G}{G-1}\frac{n-1}{n-k}$ for CR1 in the linear models, and $n/(n - 1)$ for robust and $G/(G - 1)$ for clustered standard errors in the maximum-likelihood analyses, always with the inverse of the observed information as the bread. Between estimation in Panel Regression, a regression on one mean per unit, has model-based standard errors only.
+
+The defaults follow what each analysis's estimates rely on. Linear, Fractional and Poisson Regression estimate a mean that stays consistent when the variance is wrong, so their defaults are robust. Fractional Regression's model-based variance assumes the variance of a binary outcome, which a share between 0 and 1 rarely has. The other maximum-likelihood analyses default to model-based standard errors, which their likelihood-ratio tests need. Panel Regression defaults to clustering by unit, since a unit's errors are rarely independent from one time to the next.
+
+**The example, in Binary Regression.** The logit of `ybin_f` on `x1`, `x2` and `f1` under its three choices:
+
+```{r}
+#| label: se-tbl-binreg
+#| results: asis
+b_tab <- data.frame(Term = co_("bin_oim")$term, Estimate = jmv_col(co_("bin_oim")$est),
+                    `Model-based (OIM)` = jmv_col(co_("bin_oim")$se, 4), Robust = jmv_col(co_("bin_robust")$se, 4),
+                    Clustered = jmv_col(co_("bin_cluster")$se, 4), check.names = FALSE)
+rm_table(b_tab, "Standard errors of the logit's estimates under each choice")
+ixb <- which(co_("bin_oim")$term == "x2")
+```
+
+As in Linear Regression, the estimates do not move. The robust standard errors are within `r num(100 * max(abs(co_("bin_robust")$se / co_("bin_oim")$se - 1)), 0)`% of the model-based ones, and the clustered ones are larger for every slope of a covariate, `r num(co_("bin_cluster")$se[ixb] / co_("bin_oim")$se[ixb], 2)` times the model-based one for `x2`, and the intercept's most of all. The Model Fit table's test of the slopes is a likelihood-ratio test under model-based standard errors and a Wald test under the other two, as its footnote says.
+
+```{r}
+#| label: se-check
+# The examples against the independent R implementation's committed
+# references for these models: Linear Regression under each standard error,
+# weighted and unweighted (r_ols_*), and the logit under each
+# (r_binreg_logit_oim, _robust, _cluster)
+ref <- function(f) rm_reference(f)
+stopifnot(
+  rm_same(co_("classical")$se, sqrt(diag(ref("r_ols_classical.rds")$V))),
+  rm_same(co_("hc1")$se, sqrt(diag(ref("r_ols_hc1.rds")$V))),
+  rm_same(co_("hc3")$se, sqrt(diag(ref("r_ols_hc3.rds")$V))),
+  rm_same(co_("cluster")$se, sqrt(diag(ref("r_ols_cluster.rds")$V))),
+  rm_same(co_("hc1")$est, ref("r_ols_hc1.rds")$b), rm_same(co_("cluster")$est, ref("r_ols_hc1.rds")$b),
+  rm_same(co_("pw_hc1")$est, ref("r_ols_pw_hc1.rds")$b), rm_same(co_("pw_hc1")$se, sqrt(diag(ref("r_ols_pw_hc1.rds")$V))),
+  rm_same(co_("pw_cluster")$se, sqrt(diag(ref("r_ols_pw_cluster.rds")$V))),
+  rm_same(fit_("cluster")$f, ref("r_ols_cluster.rds")$scalars[["F"]]),
+  rm_same(fit_("hc1")$f, ref("r_ols_hc1.rds")$scalars[["F"]]),
+  rm_same(fit_("classical")$f, ref("r_ols_classical.rds")$scalars[["F"]]),
+  fit_("cluster")$nclust == G, fit_("cluster")$df2 == G - 1
+)
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+for (cs in c("oim", "robust", "cluster")) {
+  r <- ref(paste0("r_binreg_logit_", cs, ".rds"))
+  r <- r[r$case == "main" & r$block == "coef" & r$quantity == "se", ]
+  stopifnot(rm_same(co_(paste0("bin_", cs))$se, r$value[match(key[co_("bin_oim")$term], r$term)]))
+}
+# The readings: HC1 and HC3 close; the robust SEs apart from the classical
+# one mostly for x1, whose squared residuals grow away from its mean (the
+# residuals from base R's least squares); x2's clustered SE inflated more
+# than x1's, x2 varying more between clusters; the estimates the same under
+# every choice; in the logit, the robust SEs close to the model-based ones,
+# the clustered ones larger for every covariate's slope and the most for
+# the intercept
+e_ls <- stats::lm.fit(stats::model.matrix(~ x1 + x2 + f1, d_so), d_so$y)$residuals
+dev_rel <- se_tab[, 2] / se_tab[, 1] - 1
+bin_rat <- co_("bin_cluster")$se / co_("bin_oim")$se
+stopifnot(hc_gap < 0.01, which.max(abs(dev_rel)) == ix1, abs(dev_rel[-ix1]) < 0.05,
+          stats::cor(e_ls^2, (d_so$x1 - mean(d_so$x1))^2) > 0,
+          ratio_x2 > ratio_x1, ratio_x2 > 1.5,
+          between_share(d_so$x2) > between_share(d_so$x1),
+          identical(co_("classical")$est, co_("hc3")$est),
+          max(abs(co_("bin_robust")$se / co_("bin_oim")$se - 1)) < 0.05,
+          all(bin_rat[co_("bin_oim")$term %in% c("x1", "x2")] > 1), which.max(bin_rat) == 1)
+```

@@ -1,0 +1,595 @@
+# Poisson Regression {#sec-poissonreg}
+
+```{r}
+#| label: setup-poissonreg
+source("R/setup.R")
+source("examples/poissonreg.R")
+d_ct <- bundled("sim_count")
+ex_po <- example_poissonreg(d_ct)
+po <- ex_po$poisson$results
+zp <- ex_po$zip$results
+fit_o <- po$modelFit$asDF
+os_o <- po$outcomeSummary$asDF
+co_o <- po$coefs$asDF
+gof_o <- po$gof$asDF
+irr_o <- po$irr$asDF
+ame_o <- po$ame$asDF
+fq_o <- po$freqTable$asDF
+fit_z <- zp$modelFit$asDF
+co_z <- zp$coefs$asDF
+zt_z <- zp$zeroInflation$asDF
+ame_z <- zp$ame$asDF
+r_ <- function(df, term) which(df$term == term)
+zrow <- function(eq, term) which(co_z$eq == eq & co_z$term == term)
+pct <- function(x) formatC(100 * x, format = "f", digits = 1)
+# The margins plot of x1: the expected count at the 50 points of x1's range,
+# and the slope of the curve over its first and its last step
+mp_o <- ex_po$margins$results$mpTable$asDF
+mp_n <- nrow(mp_o)
+mp_slope_lo <- (mp_o$est[2] - mp_o$est[1]) / (mp_o$x[2] - mp_o$x[1])
+mp_slope_hi <- (mp_o$est[mp_n] - mp_o$est[mp_n - 1]) / (mp_o$x[mp_n] - mp_o$x[mp_n - 1])
+# The slots of the shared text (options/shared.yaml) for Poisson Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the dependent variable, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered. A row missing any of them",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  freq_whole = "The frequency table needs whole numbers: with values that are not, it is not shown, and a Notice says so; with a zero-inflated model such values stop the analysis.",
+  plot_whole = "It needs whole numbers, and with values that are not, it is not drawn and a Notice says so.",
+  analysis = "Poisson Regression",
+  outcome = "the expected count",
+  prediction = "the predicted count",
+  effect_units = "An effect is a difference in the expected count, in events: an effect of 0.5 is half an event more per row, over the row's own exposure when there is one.",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  ame_default = "ticked by default",
+  pm_label = "Predictive margins by factor level",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Poisson Regression the coefficient of a product describes how one variable's coefficient changes with the other on the scale of the log of the expected count, and its incidence-rate ratio how one variable's ratio is multiplied. How the expected count changes with one variable at different values of another is read from the conditional marginal effects.",
+  test_kind = "In Poisson Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors, which compares the model with the model refitted without the tested coefficients, and a Wald $\\chi^2$ test with the standard errors chosen under **Robust**, the default, or **Clustered**, as the footnote says. Its **df** is the number of coefficients tested.",
+  turning_note = "The expected count rises and falls with the linear predictor, so this is also the value of the covariate at which the expected count peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Predicted mean (late_payments)**",
+  pm_columns = "**Factor** and **Level** naming it, the **Predicted count**, its **SE** and the interval, and no test.",
+  cme_note = "In Poisson Regression this difference, not the coefficient of a product term, describes whether one variable's association with the expected count depends on the other's value. It can differ from zero even with no product in the model, because the slope of the expected count grows with the count itself.",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$ plus the log of the exposure or the offset",
+  link_refit = ", without the exposure or offset, which the linear predictor already holds",
+  link_unavailable = "With a zero-inflated model the test is not available, since the model has two equations, and a Notice says so in place of the table.",
+  count_integer = "It need not be a whole number: values that are not, such as amounts or rates, are fitted by Poisson pseudo-maximum likelihood, with a Notice that the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests then assume counts; the frequency table and the plot of counts are then not shown. The zero-inflated model needs whole numbers, and stops with a message otherwise.",
+  count_model = "Poisson model",
+  count_check = "the Goodness of Fit table checks the variance given the predictors (with a zero-inflated model, the Zero Inflation table checks the zeros)",
+  zi_ignored = "",
+  zi_lr_extra = "A last footnote adds that excess zeros against the Poisson model can also come from overdispersion, which Negative Binomial Regression with a zero-inflated model separates from zero inflation.",
+  zi_extra = "The Goodness of Fit table tests the Poisson model without zero inflation, so it is not shown with a zero-inflated model, and a Notice says so."
+))
+```
+
+Poisson Regression models a count, such as the number of late payments a customer makes, the number of trades in an account or the number of visits to a financial adviser, or any other outcome that is zero or positive, as a function of covariates and factors. It fits the Poisson model for the expected count by maximum likelihood, with an optional exposure or offset, robust standard errors by default, cluster-robust or model-based ones, and optional probability weights. It reports the coefficients, incidence-rate ratios, marginal effects on the expected count, a summary of the outcome, tests of the Poisson variance assumption and a comparison of the observed and predicted shares of each count. A zero-inflated model adds an equation for zeros that come from a separate source.
+
+*This chapter explains every option, table and plot of Poisson Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-poissonreg
+#| results: asis
+rm_quickstart("poissonreg")
+```
+
+## The model {#sec-poissonreg-model}
+
+The model writes the expected count of row $i$ as the exponential of its linear predictor, so that every prediction is positive:
+
+[$$
+E(y_i \mid x_i) = \mu_i = \exp(x_i^{\top}\beta + o_i), \qquad \Pr(y_i = k \mid x_i) = \frac{e^{-\mu_i}\mu_i^{k}}{k!}, \quad k = 0, 1, 2, \dots,
+$$]{alt="The expected value of y sub i given x sub i equals mu sub i, the exponential of x sub i transpose beta plus o sub i; and the probability that y sub i equals k given x sub i equals e to the minus mu sub i, times mu sub i to the k, over k factorial, for k equal to 0, 1, 2 and so on."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, and $o_i$ is the log of the row's exposure, its offset, or 0 when there is neither. The second part, the Poisson distribution, implies that the variance of the count equals its mean. A coefficient is a difference in the log of the expected count, so its exponential is an **incidence-rate ratio**: the factor by which the expected count is multiplied for a one-unit difference in the predictor.
+
+The estimates maximize the Poisson log likelihood. They estimate $\beta$ consistently whenever the mean is correctly specified, whether or not the counts follow a Poisson distribution, and even when the outcome is not a count at all. This is why the default standard errors are robust ones, which rest on the mean alone: counts usually vary more than their mean, **overdispersion**, and the Poisson estimates of the mean remain valid while model-based standard errors would be too small.
+
+**The zero-inflated model** (@sec-poissonreg-zi) adds the probability $\pi_i$ that row $i$ is an excess zero, a row that is always 0, with its own linear predictor $z_i^{\top}\gamma$ and a logit or probit link $F$:
+
+[$$
+\Pr(y_i = 0) = \pi_i + (1 - \pi_i)\,e^{-\mu_i}, \qquad \Pr(y_i = k) = (1 - \pi_i)\,\frac{e^{-\mu_i}\mu_i^{k}}{k!} \ \ (k \ge 1), \qquad \pi_i = F(z_i^{\top}\gamma),
+$$]{alt="The probability that y sub i equals 0 is pi sub i plus one minus pi sub i times e to the minus mu sub i; the probability that y sub i equals k, for k at least 1, is one minus pi sub i times the Poisson probability of k; and pi sub i equals F of z sub i transpose gamma."}
+
+so the expected count is $(1 - \pi_i)\mu_i$. A zero can come from either part: an excess zero, or a Poisson count that happens to be 0. Unlike the Poisson model's, the zero-inflated model's estimates need the whole model to be right, not only the mean.
+
+**When to use it.** Poisson Regression suits a count of events, and any outcome that is zero or positive whose mean is plausibly the exponential of a linear predictor, such as an amount spent or a rate. With an exposure, it describes a rate: events per month, per account, per thousand people. It is the usual first model for counts, and with robust standard errors it remains valid under overdispersion. Other analyses in the Econometrics menu suit neighboring outcomes: Negative Binomial Regression a count whose variance grows faster than its mean, with a parameter that measures it, Linear Regression a continuous outcome, and Fractional Regression a share between 0 and 1.
+
+## Its assumptions {#sec-poissonreg-assumptions}
+
+- **The mean follows the model:** the expected count is $\exp(x_i^{\top}\beta + o_i)$. This is the assumption the coefficients rest on. The link test (@sec-poissonreg-diagnostics) checks the form of the model in a general way.
+- **The variance equals the mean (model-based inference only):** the model-based standard errors, the likelihood-ratio tests and the goodness-of-fit tests assume the Poisson distribution, whose variance equals its mean. The goodness-of-fit tests (@sec-poissonreg-results-main) check it. The robust and clustered standard errors do not need it.
+- **Zeros:** the Poisson model's zeros follow from its mean. When there are more zeros than the model predicts, the frequency table, the plot of counts and the zero-inflated model show it. The zero-inflated model assumes that the excess zeros come from a separate process, which its inflation equation describes.
+- **Independent rows, or independent clusters:** the robust and model-based standard errors assume independent rows, and clustered standard errors assume only that the clusters are independent.
+- **No perfect prediction:** no predictor, or combination of predictors, predicts the zeros perfectly. When one does, its coefficient would be minus infinity. A covariate that does so, or a combination of predictors, stops the analysis with a message; a factor level whose rows are all 0 is left out with its rows, with a Notice that names it, and the rest of the model is estimated (@sec-poissonreg-messages).
+
+As in every regression, the coefficients describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-poissonreg-panel}
+
+```{r}
+#| label: shot-poissonreg-panel
+#| results: asis
+rm_shot("poissonreg-panel")
+```
+
+The panel has the variable boxes, the exposure and offset among them, and the **Model** section, followed by the standard errors, the confidence interval, the incidence-rate ratios, the outcome summary, the goodness-of-fit tests and the frequency table, then the sections **Zero Inflation**, **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The variables {#sec-poissonreg-variables}
+
+<!-- cover: poissonreg/option/dep poissonreg/option/covs poissonreg/option/factors poissonreg/option/exposure poissonreg/option/offset poissonreg/option/cluster poissonreg/option/weights -->
+```{r}
+#| label: poissonreg-sh-covs
+#| results: asis
+sh("count-dep")
+sh("covariates")
+sh("factors")
+```
+
+In Poisson Regression a factor level whose rows all have a count of 0 would have a coefficient of minus infinity. Such a level is left out with its rows, with a Notice, and the model is estimated on the other rows.
+
+```{r}
+#| label: poissonreg-sh-covs2
+#| results: asis
+sh("exposure")
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+### The Model section {#sec-poissonreg-model-section}
+
+<!-- cover: poissonreg/option/modelTerms poissonreg/option/transforms -->
+```{r}
+#| label: poissonreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Standard errors {#sec-poissonreg-se}
+
+<!-- cover: poissonreg/option/seType -->
+```{r}
+#| label: poissonreg-sh-se
+#| results: asis
+sh("se-common")
+```
+
+Poisson Regression offers three choices, in this order in the panel:
+
+- **Robust**, the default: the sandwich estimator, with the small-sample adjustment $n/(n - 1)$. It allows any variance of the count given the predictors, overdispersion included, and assumes only that the rows are independent.
+- **Clustered:** the cluster-robust estimator, with the adjustment $G/(G - 1)$, where $G$ is the number of clusters, by the **Cluster Variable**. It allows any variance and any correlation within clusters, and assumes that the clusters are independent. The Model Fit table then gains a **Clusters** column.
+- **Model-based (OIM):** from the observed information. It assumes that the variance of the count equals its predicted mean. Counts often vary more than that, and then these standard errors are too small, as their footnote says.
+
+Every test is a $z$ or $\chi^2$ test and every interval normal-based, as the footnotes say. Under **Model-based (OIM)** the test of the slopes, the tests of terms and the test of zero inflation are likelihood-ratio tests. Under **Robust** or **Clustered** the first two are Wald tests with the standard errors chosen, and the test of zero inflation is not shown. With a zero-inflated model, the footnote adds that its estimates, unlike the Poisson model's, need the whole model to be right: robust standard errors protect the inference about the fitted model, not the model itself. Probability weights are allowed with **Robust** and **Clustered** only. @sec-se-weights compares the choices across the analyses.
+
+### Confidence interval and the other tables {#sec-poissonreg-ci}
+
+<!-- cover: poissonreg/option/ci poissonreg/option/ciWidth poissonreg/option/irr poissonreg/option/outcomeSummary poissonreg/option/gof poissonreg/option/freqTable -->
+```{r}
+#| label: poissonreg-sh-ci
+#| results: asis
+sh("ci")
+sh("irr")
+sh("count-summary")
+```
+
+**Goodness of fit (deviance and Pearson)**, ticked when the analysis opens, adds the **Goodness of Fit** table, two tests of the Poisson assumption that the variance of the count given the predictors equals its mean (@sec-poissonreg-results-main). With probability weights its rows are blank, with a footnote, since the statistics need a true likelihood; it is not shown with a zero-inflated model, whose comparison the Zero Inflation table makes instead.
+
+### Zero Inflation {#sec-poissonreg-zi}
+
+<!-- cover: poissonreg/option/zeroInflated poissonreg/option/inflCovs poissonreg/option/inflFactors poissonreg/option/inflModelTerms poissonreg/option/inflLink poissonreg/option/ziTable -->
+```{r}
+#| label: poissonreg-sh-zi
+#| results: asis
+sh("zi-section")
+rm_shot("poissonreg-zi")
+sh("zi-options")
+sh("zi-effects")
+```
+
+### Marginal Effects {#sec-poissonreg-marginal}
+
+<!-- cover: poissonreg/option/ame poissonreg/option/mem poissonreg/option/predMargins poissonreg/option/cme poissonreg/option/cmeFocal poissonreg/option/cmeModerator poissonreg/option/cmeValues poissonreg/option/cmeDiff poissonreg/option/turningPoints poissonreg/option/eyex poissonreg/option/dyex poissonreg/option/eydx poissonreg/option/elasAt -->
+```{r}
+#| label: poissonreg-sh-marginal
+#| results: asis
+sh("marginal-intro")
+rm_shot("poissonreg-marginal")
+rm_shot("poissonreg-marginal-results")
+sh("ame")
+```
+
+Unlike a coefficient, the effect of a covariate on the expected count differs from row to row even in a model of main effects only: the derivative of $\exp(x_i^{\top}\beta + o_i)$ with respect to a covariate is its coefficient times the row's expected count, so rows with larger expected counts, or longer exposures, have larger effects. The average marginal effect averages them.
+
+```{r}
+#| label: poissonreg-sh-marginal2
+#| results: asis
+sh("mem")
+sh("pm")
+sh("cme")
+sh("turning")
+sh("elasticities")
+```
+
+In Poisson Regression, without zero inflation, the ey/dx of a covariate that enters as a main effect only is its coefficient, the same for every row (times 100, the percentage difference in the expected count per unit), since the log of the expected count is linear in it, and its ey/ex is the coefficient times the covariate's value.
+
+### Diagnostics {#sec-poissonreg-diagnostics}
+
+<!-- cover: poissonreg/option/linkTest -->
+```{r}
+#| label: poissonreg-sh-diag
+#| results: asis
+sh("link-test")
+```
+
+### Tests {#sec-poissonreg-tests}
+
+<!-- cover: poissonreg/option/termTests poissonreg/option/varTests -->
+```{r}
+#| label: poissonreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-poissonreg-plots}
+
+<!-- cover: poissonreg/option/marginsPlot poissonreg/option/mpVar poissonreg/option/mpLines poissonreg/option/mpLineValues poissonreg/option/mpAt poissonreg/option/mpRange poissonreg/option/mpMin poissonreg/option/mpMax poissonreg/option/mpBand poissonreg/option/mpRug poissonreg/option/mpTable poissonreg/option/mpOpen poissonreg/option/effectPlot poissonreg/option/epRange poissonreg/option/epMin poissonreg/option/epMax poissonreg/option/epBand poissonreg/option/epTable poissonreg/option/epOpen poissonreg/option/countsPlot -->
+The **Plots** section, closed when the analysis opens, has three plots, each off by default.
+
+```{r}
+#| label: poissonreg-sh-plots
+#| results: asis
+sh("margins-plot")
+rm_shot("poissonreg-margins-plot")
+```
+
+For the worked example's Poisson model (@sec-poissonreg-example), the margins plot of `x1` shows the expected number of late payments, averaged over the customers at their own months observed, rising from `r jmv(mp_o$est[1], digits = 2)` at the smallest `x1`, `r jmv(mp_o$x[1], digits = 2)`, to `r jmv(mp_o$est[mp_n], digits = 2)` at the largest, `r jmv(mp_o$x[mp_n], digits = 2)`. The curve grows steeper as it rises, from about `r jmv(mp_slope_lo, digits = 2)` payments per unit of `x1` at the left end to `r jmv(mp_slope_hi, digits = 2)` at the right, since the exponential's slope is proportional to its height.
+
+```{r}
+#| label: poissonreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+sh("counts-plot")
+rm_shot("poissonreg-counts-plot")
+```
+
+### Save {#sec-poissonreg-save}
+
+<!-- cover: poissonreg/option/meanOV -->
+```{r}
+#| label: poissonreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Poisson Regression has one such option. **Predicted mean** writes each row's expected count: $\exp(x_i^{\top}\hat\beta)$ times the row's exposure when there is one, $\exp(x_i^{\top}\hat\beta + o_i)$ with an offset, and $(1 - \hat\pi_i)\hat\mu_i$ with a zero-inflated model, as the column's description says.
+
+## The results {#sec-poissonreg-results}
+
+```{r}
+#| label: shot-poissonreg-results
+#| results: asis
+rm_shot("poissonreg-results")
+```
+
+### Model Fit, Outcome Summary, Coefficients, Goodness of Fit and Incidence-Rate Ratios {#sec-poissonreg-results-main}
+
+<!-- cover: poissonreg/table/modelFit poissonreg/table/outcomeSummary poissonreg/table/coefs poissonreg/table/gof poissonreg/table/irr -->
+**Model Fit** has one row:
+
+- **N**, the number of rows used;
+- **Log likelihood**, the maximized log likelihood (the log pseudolikelihood with probability weights);
+- **McFadden R²**, $1 - \ell/\ell_0$, where $\ell_0$ is the log likelihood of the model with the intercept only, with the same exposure or offset (with zero inflation, with the count equation's intercept only and the same inflation equation), as a footnote says;
+- **AIC** and **BIC**, $-2\ell + 2p$ and $-2\ell + p\ln N$, where $p$ counts the coefficients (of both equations with zero inflation), which compare models fitted to the same rows (smaller is better). They are not shown with probability weights, and a footnote says so;
+- **χ²**, **df** and **p**: the test that all the slopes of the count equation are zero, titled **LR χ²** under model-based standard errors, a likelihood-ratio test against the model with the intercept only, and **Wald χ²** under robust or clustered standard errors, a Wald test with those standard errors, as a footnote says;
+- **Clusters**, with clustered standard errors.
+
+McFadden's R² is not a share of explained variance. It says how much higher the model's log likelihood is than the intercept-only model's, relative to the latter. The test of the slopes asks whether the predictors are jointly associated with the expected count, not how well the model predicts each row.
+
+```{r}
+#| label: shot-poissonreg-summary
+#| results: asis
+rm_shot("poissonreg-summary")
+```
+
+```{r}
+#| label: poissonreg-sh-tbl-summary
+#| results: asis
+sh("tbl-count-summary")
+```
+
+**Coefficients** has, for each term, its **Estimate**, **SE**, $z$ statistic, **p** and confidence interval. Its footnotes give the model's mean function, name the standard errors and name each factor's reference level. An estimate is the difference in the log of the expected count for a one-unit difference in a covariate, or between a factor level and its reference level, holding the other predictors fixed. A small coefficient $b$ is close to a proportional difference: 0.05 is about 5 percent more events per unit. $z$ is the estimate divided by its SE, and **p** the probability of a $z$ at least as far from zero if the true coefficient were zero.
+
+```{r}
+#| label: poissonreg-sh-tbl-zicoefs
+#| results: asis
+sh("tbl-zi-coefs")
+```
+
+**Goodness of Fit** has two rows, **Deviance** and **Pearson χ²**, each with its **Value**, its **df**, $N - k$ where $k$ counts the coefficients, **Value/df** and **p**. The deviance is $2\sum_i [\,y_i \ln(y_i/\hat\mu_i) - (y_i - \hat\mu_i)\,]$ and the Pearson statistic $\sum_i (y_i - \hat\mu_i)^2/\hat\mu_i$. If the counts given the predictors had the Poisson variance, the Pearson statistic would be close to its degrees of freedom, a Value/df close to 1. The deviance behaves so only when most expected counts are large: with small expected counts, as in most count data, a correct Poisson model can give a deviance Value/df below or above 1, and its p-value can then be far too small or too large, so the Pearson row is the steadier guide. A Value/df well above 1, with a small p-value, shows that the counts vary more than the Poisson model allows given the predictors, or that the mean is misspecified, or that there are excess zeros: the tests do not say which, as the table's footnote also says. A rejection does not make the coefficients wrong, and the robust standard errors, the default, do not rely on the variance. It does say that the model-based standard errors, the likelihood-ratio tests and the Poisson probabilities of each count, as in the frequency table, are not to be trusted.
+
+```{r}
+#| label: poissonreg-sh-tbl-irr
+#| results: asis
+sh("tbl-irr")
+```
+
+### Zero inflation {#sec-poissonreg-results-zi}
+
+<!-- cover: poissonreg/table/zeroInflation -->
+```{r}
+#| label: shot-poissonreg-zi-results
+#| results: asis
+rm_shot("poissonreg-zi-results")
+```
+
+```{r}
+#| label: poissonreg-sh-tbl-zi
+#| results: asis
+sh("tbl-zi")
+```
+
+### Marginal effects and elasticities {#sec-poissonreg-results-me}
+
+<!-- cover: poissonreg/table/ame poissonreg/table/mem poissonreg/table/predMargins poissonreg/table/cme poissonreg/table/cmeDiff poissonreg/table/turningPoints poissonreg/table/genElas -->
+Each table appears when its option is ticked, the Average Marginal Effects by default, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: poissonreg-sh-tbl-me
+#| results: asis
+sh("tbl-ame-mem")
+sh("tbl-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-elasticities")
+```
+
+With an exposure, the footnotes say that each effect is computed at each row's own exposure, and that the marginal effects at the means keep each row's exposure and average over it.
+
+### Observed and predicted frequencies {#sec-poissonreg-results-freq}
+
+<!-- cover: poissonreg/table/freqTable -->
+```{r}
+#| label: poissonreg-sh-tbl-freq
+#| results: asis
+sh("tbl-freq")
+```
+
+### Tests {#sec-poissonreg-results-tests}
+
+<!-- cover: poissonreg/table/termTests poissonreg/table/varTests -->
+```{r}
+#| label: poissonreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-poissonreg-results-diag}
+
+<!-- cover: poissonreg/table/linkTest -->
+```{r}
+#| label: poissonreg-sh-tbl-diag
+#| results: asis
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-poissonreg-results-plots}
+
+<!-- cover: poissonreg/plot/marginsPlot poissonreg/table/mpTable poissonreg/plot/effectPlot poissonreg/table/epTable poissonreg/plot/countsPlot -->
+```{r}
+#| label: poissonreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+sh("plot-counts")
+```
+
+## A worked example {#sec-poissonreg-example}
+
+The bundled **Simulated late payments** hold, for `r count(fit_o$n)` customers, the number of late payments over the months each was observed, `late_payments`, the months observed, `months_observed`, and the predictors `x1`, `x2` and the income factor `f1`. A second count, `late_payments_zi`, adds customers who never pay late. The example fits the Poisson model of `late_payments` on `x1`, `x2` and `f1` with `months_observed` as the exposure and the default robust standard errors, with the observed and predicted frequencies ticked; the outcome summary, the goodness-of-fit tests, the incidence-rate ratios and the average marginal effects are on by default. It then fits the zero-inflated Poisson model of `late_payments_zi`, with `x2` and `f1` in the inflation equation.
+
+**The Poisson model.** As jamovi's syntax mode writes it:
+
+```{r}
+#| label: poissonreg-call-poisson
+#| results: asis
+rm_code(ex_po$poisson$source)
+```
+
+Some of the tables below, the fit statistics above all, carry one more digit than jamovi shows, so that the differences the text gives can be checked against them.
+
+```{r}
+#| label: poissonreg-tables-poisson
+#| results: asis
+rm_table(data.frame(N = as.character(fit_o$n), `Log likelihood` = jmv(fit_o$ll), `McFadden R²` = jmv(fit_o$r2),
+                    AIC = jmv(fit_o$aic), BIC = jmv(fit_o$bic), `Wald χ²` = jmv(fit_o$chi2), df = as.character(fit_o$df),
+                    p = pval(fit_o$p), check.names = FALSE), "Model Fit, Poisson")
+rm_table(data.frame(N = as.character(os_o$n), Zeros = as.character(os_o$zeros),
+                    `Zeros %` = jmv(os_o$zerosPct, digits = 1), Mean = jmv(os_o$mean, digits = 3),
+                    Variance = jmv(os_o$variance, digits = 2), `Variance/mean` = jmv(os_o$varMean, digits = 2),
+                    Maximum = as.character(os_o$max), `Count per unit of months_observed` = jmv(os_o$rate, digits = 4),
+                    check.names = FALSE), "Outcome Summary")
+rm_table(rm_coef_cells(co_o, stat = "z"), "Coefficients, Poisson")
+rm_table(data.frame(Statistic = gof_o$statistic, Value = jmv_col(gof_o$value, digits = 1), df = as.character(gof_o$df),
+                    `Value/df` = jmv_col(gof_o$ratio, digits = 2), p = pval(gof_o$p), check.names = FALSE),
+         "Goodness of Fit")
+rm_table(rm_coef_cells(irr_o, stat = "z", est = "IRR"), "Incidence-Rate Ratios")
+rm_table(rm_coef_cells(ame_o, stat = "z", est = "Effect"), "Average Marginal Effects, Poisson")
+```
+
+The Outcome Summary describes the counts before any model: `r jmv(os_o$zerosPct, digits = 1)` percent of the customers made no late payment, the mean is `r jmv(os_o$mean, digits = 2)` and the variance `r jmv(os_o$variance, digits = 1)`, `r jmv(os_o$varMean, digits = 1)` times the mean. Over all customers there were `r jmv(os_o$rate, digits = 3)` late payments per month observed. The Wald test of the four slopes, $\chi^2 =$ `r jmv(fit_o$chi2)` on `r fit_o$df` degrees of freedom with p `r pval(fit_o$p)`, shows that the predictors are jointly associated with the rate of late payments.
+
+The coefficient of `x1` is `r jmv(co_o$est, r_(co_o, "x1"))`, and its incidence-rate ratio `r jmv(irr_o$est, r_(irr_o, "x1"))`: among customers with the same `x2`, income level and months observed, a one-unit higher `x1` is associated with an expected rate of late payments about `r pct(irr_o$est[r_(irr_o, "x1")] - 1)` percent higher. In payments, the average marginal effect of `x1`, `r jmv(ame_o$est, r_(ame_o, "x1"))`, is the average slope of the expected count in `x1`, over the customers' own months observed: for a small difference in `x1`, about that many late payments per unit of `x1`. Over a whole unit the exponential mean curves upward, so a one-unit difference is better read from the ratio. The high income group's ratio, `r jmv(irr_o$est, r_(irr_o, "f1: High income"))`, says that its expected rate is that many times the low income group's, other things equal. These are associations in these data, not the effects of changing `x1` or income.
+
+The goodness-of-fit tests reject the Poisson variance clearly: the deviance is `r jmv(gof_o$ratio, 1, digits = 2)` times its degrees of freedom and the Pearson statistic `r jmv(gof_o$ratio, 2, digits = 2)` times, with p `r pval(gof_o$p[1])`. Together with the outcome summary's variance and the frequency table below, the rejections fit counts that vary more than the Poisson model allows given the predictors, although the tests alone do not rule out a misspecified mean or excess zeros. The coefficients and the robust standard errors used here do not depend on that variance, but the Poisson probabilities of each count do:
+
+```{r}
+#| label: poissonreg-freq-poisson
+#| results: asis
+rm_table(data.frame(Count = fq_o$count, `Observed N` = as.character(fq_o$n), `Observed %` = jmv_col(fq_o$pct, digits = 1),
+                    `Predicted %` = jmv_col(fq_o$pred, digits = 1), check.names = FALSE),
+         "Observed and Predicted Frequencies")
+```
+
+The model predicts `r jmv(fq_o$pred, 1, digits = 1)` percent of customers with no late payment, where `r jmv(fq_o$pct, 1, digits = 1)` percent have none, and `r jmv(fq_o$pred, nrow(fq_o), digits = 1)` percent in the last row, `r fq_o$count[nrow(fq_o)]`, where `r jmv(fq_o$pct, nrow(fq_o), digits = 1)` percent are, while overpredicting the counts from 1 to 7: the pattern of overdispersion, or of excess zeros, which the plot of observed and predicted counts (@sec-poissonreg-plots) draws. Negative Binomial Regression models the overdispersion directly, and the zero-inflated model below models the zeros.
+
+**The zero-inflated Poisson model.** The second outcome, `late_payments_zi`, has `r jmv(zt_z$zerosPct, 1, digits = 1)` percent zeros. Choose it as the dependent variable, and under **Zero Inflation** tick **Zero-inflated model** and move `x2` into **Inflation covariates** and `f1` into **Inflation factors**:
+
+```{r}
+#| label: poissonreg-call-zip
+#| results: asis
+rm_code(ex_po$zip$source)
+```
+
+```{r}
+#| label: poissonreg-tables-zip
+#| results: asis
+zcells <- rm_coef_cells(co_z, stat = "z")
+rm_table(cbind(Equation = ifelse(duplicated(co_z$eq), "", co_z$eq), zcells), "Coefficients, zero-inflated Poisson", left = 2)
+rm_table(data.frame(Model = zt_z$model, `Log likelihood` = jmv_col(zt_z$ll, digits = 0), AIC = jmv_col(zt_z$aic, digits = 0),
+                    BIC = jmv_col(zt_z$bic, digits = 0), `Zeros %` = jmv_col(zt_z$zerosPct, digits = 1),
+                    `Average π` = jmv_col(zt_z$piBar, digits = 3), check.names = FALSE), "Zero Inflation")
+rm_table(rm_coef_cells(ame_z, stat = "z", est = "Effect"), "Average Marginal Effects, zero-inflated Poisson")
+```
+
+The Zero Inflation table compares the two models fitted to these rows. Without zero inflation the Poisson model predicts `r jmv(zt_z$zerosPct, 3, digits = 1)` percent zeros, and the zero-inflated model predicts `r jmv(zt_z$zerosPct, 2, digits = 1)` percent, close to the observed `r jmv(zt_z$zerosPct, 1, digits = 1)`, and its AIC and BIC are lower by about `r count(round(zt_z$aic[3] - zt_z$aic[2]))` and `r count(round(zt_z$bic[3] - zt_z$bic[2]))`. With robust standard errors the likelihood-ratio test is not shown, as the footnote says, and with inflation predictors it would have no p-value. The average probability of an excess zero is `r jmv(zt_z$piBar, 2, digits = 3)`.
+
+In the inflation equation, the coefficient of `x2`, `r jmv(co_z$est, zrow("Inflation", "x2"))`, says that customers with higher `x2` are more likely to be excess zeros, and the high income group's, `r jmv(co_z$est, zrow("Inflation", "f1: High income"))`, that it is less likely to be. The average marginal effect of `x2` on the expected count, `r jmv(ame_z$est, r_(ame_z, "x2"))`, combines its two roles: a lower count among customers who can pay late, and a higher chance of never paying late. Both point the same way here. These are the model's readings of the zeros, not evidence that some customers cannot pay late: the same pattern could come from a count model with too little variance, which Negative Binomial Regression would show.
+
+```{r}
+#| label: check-poissonreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for these models
+# (robust SEs, exposure months_observed). Terms _cons, x1, x2, 2.f1, 3.f1;
+# the inflation equation's inflate:<term>; the frequency table's rows by
+# count, 9+ for the last
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+ref <- rm_reference("r_countreg_poisson_robust.rds")
+f <- ref$fit
+stopifnot(ref$model == "poisson", ref$case == "robust",
+          rm_same(co_o$est, by(ref$coef, key[co_o$term], "b")), rm_same(co_o$se, by(ref$coef, key[co_o$term], "se")),
+          fit_o$n == f[["N"]], rm_same(fit_o$ll, f[["ll"]]), rm_same(fit_o$r2, f[["r2_mcfadden"]]),
+          rm_same(fit_o$chi2, f[["test_chi2"]]), rm_same(fit_o$aic, f[["aic"]]), rm_same(fit_o$bic, f[["bic"]]),
+          rm_same(gof_o$value, c(f[["gof_chi2_d"]], f[["gof_chi2_p"]])), all(gof_o$df == f[["gof_df"]]),
+          rm_same(irr_o$est, by(ref$irr, key[irr_o$term], "b")),
+          rm_same(ame_o$est, by(ref$ame$est, key[ame_o$term], "b")), rm_same(ame_o$se, by(ref$ame$est, key[ame_o$term], "se")),
+          rm_same(fq_o$pred / 100, by(ref$prk, sub(" or more", "+", fq_o$count), "b")),
+          rm_same(fq_o$pct / 100, by(ref$prk, sub(" or more", "+", fq_o$count), "observed")),
+          os_o$zeros == sum(d_ct$late_payments == 0), rm_same(os_o$mean, mean(d_ct$late_payments)))
+refz <- rm_reference("r_zi_zip_robust.rds")
+fz <- refz$fit
+zkey <- ifelse(co_z$eq == "Inflation", paste0("inflate:", key[co_z$term]), key[co_z$term])
+stopifnot(refz$model == "zip", refz$case == "robust",
+          rm_same(co_z$est, by(refz$coef, zkey, "b")), rm_same(co_z$se, by(refz$coef, zkey, "se")),
+          rm_same(fit_z$ll, fz[["ll"]]), rm_same(fit_z$chi2, fz[["test_chi2"]]),
+          rm_same(zt_z$ll[2:3], c(fz[["ll"]], fz[["ll_plain"]])), rm_same(zt_z$aic[2:3], c(fz[["aic"]], fz[["aic_plain"]])),
+          rm_same(zt_z$bic[2:3], c(fz[["bic"]], fz[["bic_plain"]])),
+          rm_same(zt_z$zerosPct / 100, c(fz[["zeros_obs"]], fz[["zeros_zi"]], fz[["zeros_plain"]])),
+          rm_same(zt_z$piBar[2], refz$pibar[["b"]]),
+          rm_same(ame_z$est, by(refz$ame$est, key[ame_z$term], "b")))
+# The readings' claims: the margins plot is the Poisson model's, with 50
+# points over x1's observed range, rising and steeper at the right end; the
+# Poisson model underpredicts zeros and the last row; the zero-inflated
+# model's predicted zeros are closer to the observed share, with lower AIC
+# and BIC; x2's inflation coefficient is positive and its effect negative
+stopifnot(identical(ex_po$margins$results$coefs$asDF$est, co_o$est), mp_n == 50,
+          rm_same(range(mp_o$x), range(d_ct$x1)), all(diff(mp_o$est) > 0), mp_slope_hi > mp_slope_lo,
+          fq_o$pred[1] < fq_o$pct[1], fq_o$pred[nrow(fq_o)] < fq_o$pct[nrow(fq_o)], all(gof_o$ratio > 2),
+          abs(zt_z$zerosPct[2] - zt_z$zerosPct[1]) < abs(zt_z$zerosPct[3] - zt_z$zerosPct[1]),
+          zt_z$aic[2] < zt_z$aic[3], zt_z$bic[2] < zt_z$bic[3],
+          co_z$est[zrow("Inflation", "x2")] > 0, co_z$est[zrow("Count", "x2")] < 0, ame_z$est[r_(ame_z, "x2")] < 0)
+```
+
+## Limitations {#sec-poissonreg-limitations}
+
+```{r}
+#| label: poissonreg-limits
+#| results: asis
+rm_limits("poissonreg")
+```
+
+## Messages {#sec-poissonreg-messages}
+
+Poisson Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages that stop the analysis:**
+
+```{r}
+#| label: poissonreg-messages-reject
+#| results: asis
+rm_messages(c("rejection dep_not_numeric", "rejection dep_negative", "rejection dep_all_zero",
+              "rejection exposure_not_positive", "rejection exposure_and_offset", "rejection separation_split",
+              "rejection separation_combination", "rejection not_converged", "rejection cluster_missing",
+              "rejection too_few_clusters", "rejection weights_se_not_allowed", "rejection no_rows",
+              "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "poissonreg")
+```
+
+**Messages of the zero-inflated model that stop the analysis:**
+
+```{r}
+#| label: poissonreg-messages-zi-reject
+#| results: asis
+rm_messages(c("rejection zi_no_zeros", "rejection inflate_level_all_positive", "layer inflate_separation_split",
+              "rejection inflation_not_identified"), "poissonreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: poissonreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note dep_not_integer", "note level_predicts_perfectly",
+              "note factor_single_level", "note levels_absent", "note reference_changed", "note collinear_omitted",
+              "note hierarchy", "note term_variable_missing", "note cell_empty", "note few_clusters",
+              "note no_slopes", "note wald_unavailable_rank", "note ll0_unavailable"), "poissonreg")
+```
+
+**Notices and footnotes of the zero-inflated model:**
+
+```{r}
+#| label: poissonreg-messages-zi
+#| results: asis
+rm_messages(c("note inflation_ignored", "note inflate_level_all_zero", "note inflation_boundary", "note starts_differ",
+              "note zi_lr_unavailable", "note var_tests_both_equations", "note var_tests_inflation_only",
+              "note turning_point_inflation"), "poissonreg")
+```
+
+**Notices and footnotes of the incidence-rate ratios, marginal effects, tests and elasticities:**
+
+```{r}
+#| label: poissonreg-messages-me
+#| results: asis
+rm_messages(c("note ratio_product", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored", "note moderator_value_dropped",
+              "note effect_not_identified", "note turning_point_none", "note turning_point_depends",
+              "note turning_point_outside", "note turning_point_units_blank", "note term_test_unavailable",
+              "note wald_rank", "note elas_factors"), "poissonreg")
+```
+
+**Footnotes of the link test:**
+
+```{r}
+#| label: poissonreg-messages-diag
+#| results: asis
+rm_messages(c("note link_fit_failed", "note diag_no_regressors"), "poissonreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: poissonreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "poissonreg")
+```
+
+Some messages have no code of their own. They say that the cluster variable is not used because the standard errors are not clustered; that a dependent variable set to Nominal or Ordinal was read through its numeric codes; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that the Goodness of Fit table is not shown with a zero-inflated model, and the link test not available with one; that the frequency table and the plot of counts are not shown for an outcome with values that are not whole numbers; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

@@ -1,0 +1,319 @@
+# mc_studies.yaml: the Monte Carlo studies of Appendix B, one sentence each
+# (chapters/b-checking.qmd; MANUAL_SPEC.md, MD-24 and Section 26.11; phases
+# D5c and its revision). The words are here, with no number: every figure the
+# sentence prints is read from the study's committed files in
+# validation/output/ when the book is built:
+#   - the replications, from the indicator files (the distinct replication
+#     numbers);
+#   - the indicators that compare the module with the R reference, and how
+#     many disagree (Appendix B's own count);
+#   - for kind coverage, the coverage of the 95% intervals in the summary
+#     file (rows matching `filter`), in clauses:
+#       lead   the standard errors (and estimators) that match the design,
+#              first;
+#       short  the choices that fall short, each with its reason, from the
+#              study's design (its script's header and specification);
+#       also   other designs of the study, reported as they are.
+#     Each clause selects rows by `fits` (a regular expression on the fit
+#     column), optionally `designs` (the design column), `terms` and
+#     `exclude` (regular expressions on the term column), and prints {range}
+#     ("62.8% to 95.8%"), {min} or {max} of their coverage. `min_term` and
+#     `min_fit`, where given, must match the row of the clause's lowest
+#     coverage, so that a reason that names it stays true. The render stops
+#     if a row below 90% is in no clause: a low coverage that the sentence
+#     does not explain;
+#   - for kind size_power: the rejection rates under the null hypotheses (the
+#     tests judged against the binomial band) and under the alternatives,
+#     and the coverage of the interval of the area under the ROC curve;
+#   - for kind guard: the score test's size at 5% with the chosen guard, in
+#     the designs where the size could be judged, and on clustered data.
+# Each study names its script number; its files are those whose names start
+# with it. The reasons were checked against each script's header and its
+# specification at D5c's revision (MANUAL_SPEC.md Section 28); the study's
+# specification in the validation repository gives the design in full.
+
+studies:
+  - script: "04"
+    title: Linear Regression
+    design: linear data whose errors are correlated within clusters and grow in spread with the size of x1, with a predictor, x2, that varies between clusters, fitted with every kind of standard error
+    kind: coverage
+    summary: [04_coverage_mc_summary.csv]
+    coverage: package_coverage
+    fit: se_type
+    term: slope
+    lead:
+      fits: "^cluster$"
+      text: Clustered standard errors, which allow for the correlation within clusters, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(classical|hc1|hc3)$"
+        terms: "^x2$"
+        text: classical, HC1 and HC3 intervals, which treat the rows as independent, covered x2 in as little as {min}
+      - fits: "^classical$"
+        terms: "^x1$"
+        text: and classical intervals, which also assume a constant variance, covered x1 in {min}
+  - script: "11"
+    title: Linear Regression with probability weights
+    design: the same design, with probability weights, under HC1 and clustered standard errors
+    kind: coverage
+    summary: [11_coverage_mc_pw_summary.csv]
+    coverage: package_coverage
+    fit: se_type
+    term: slope
+    lead:
+      fits: "^cluster$"
+      text: Clustered standard errors gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^hc1$"
+        terms: "^x2$"
+        text: HC1 intervals, which treat the rows as independent, covered x2, which varies between clusters, in as little as {min}
+  - script: "18"
+    title: Binary Regression
+    design: logit and probit data whose outcomes are correlated within clusters, fitted with model-based, robust and clustered standard errors, unweighted and with probability weights, for the slopes and the average marginal effects
+    kind: coverage
+    summary: [18_coverage_mc_binary_summary.csv]
+    coverage: package_coverage
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust|pw_robust)$"
+        min_term: "^x2$"
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}, the lowest for x2, which varies between clusters
+  - script: "25"
+    title: Ordered Regression, proportional odds
+    design: ordered logit and probit data with proportional odds, whose outcomes are correlated within clusters, under model-based, robust and clustered standard errors, unweighted and with probability weights
+    kind: coverage
+    summary: [25_coverage_mc_ordinal_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust|pw_robust)$"
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+  - script: "26"
+    title: Ordered Regression, generalized model
+    design: generalized ordered logit and probit data whose outcomes are correlated within clusters, with a predictor whose effect varies across the thresholds
+    kind: coverage
+    summary: [26_mc_ordinal_npo_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust|pw_robust)$"
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+  - script: "34"
+    title: Multinomial Regression, logit
+    design: multinomial logit data whose outcomes are correlated within clusters, for the coefficients and the marginal effects on every outcome
+    kind: coverage
+    summary: [34_coverage_mc_multinomial_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust|pw_robust)$"
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+  - script: "35"
+    title: Multinomial Regression, probit
+    design: multinomial probit data correlated within clusters in the same way, for the same quantities
+    kind: coverage
+    summary: [35_mc_multinomial_probit_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust|pw_robust)$"
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+  - script: "42"
+    title: Fractional Regression, logit
+    design: fractional data drawn as the Simulated stock shares are, with exact zeros and ones and rows correlated within clusters, fitted by the fractional logit
+    kind: coverage
+    summary: [42_coverage_mc_fractional_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(robust|pw_robust)$"
+        text: robust intervals, which treat the rows as independent, covered as little as {min}
+      - fits: "^oim$"
+        text: and model-based intervals, which assume the larger variance of a 0/1 outcome but also treat the rows as independent, covered {min} to {max}
+  - script: "43"
+    title: Fractional Regression, probit
+    design: the same kind of data, fitted by the fractional probit
+    kind: coverage
+    summary: [43_mc_fractional_probit_summary.csv]
+    coverage: package
+    fit: fit
+    term: term
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      text: Clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(robust|pw_robust)$"
+        text: robust intervals, which treat the rows as independent, covered as little as {min}
+      - fits: "^oim$"
+        text: and model-based intervals, which assume the larger variance of a 0/1 outcome but also treat the rows as independent, covered {min} to {max}
+  - script: "49"
+    title: Poisson and Negative Binomial Regression
+    design: overdispersed counts correlated within clusters, fitted by Poisson Regression (design A), and negative binomial counts with independent rows, fitted by Negative Binomial Regression (design B)
+    kind: coverage
+    summary: [49_coverage_mc_count_summary.csv]
+    coverage: coverage_pkg
+    fit: fit
+    term: quantity
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      designs: [A]
+      text: On design A, Poisson Regression's clustered intervals, unweighted and weighted, covered the true values in {range} of replications
+    short:
+      - fits: "^oim$"
+        designs: [A]
+        text: its model-based intervals, which assume that the variance equals the mean and that the rows are independent, covered as little as {min}
+      - fits: "^(robust|pw_robust)$"
+        designs: [A]
+        text: its robust intervals, which allow for the overdispersion but not for the clustering, covered as little as {min}
+    also:
+      - fits: "."
+        designs: [B]
+        text: and on design B Negative Binomial Regression's model-based and robust intervals covered {range}
+  - script: "54"
+    title: Zero-inflated models
+    design: zero-inflated Poisson counts with a cluster factor in the count equation (design A), and zero-inflated negative binomial counts with independent rows (design B), fitted with the inflation equation's logit link and, deliberately, with the probit link as well
+    kind: coverage
+    summary: [54_coverage_mc_zi_summary.csv]
+    coverage: pkg
+    filter: {part: coverage}
+    fit: fit
+    term: quantity
+    lead:
+      fits: "^logit_(oim|robust)_$"
+      designs: [B]
+      text: On design B the logit fits, whose model is the one the data were drawn from, gave model-based and robust intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^probit_"
+        designs: [B]
+        text: the probit fits of the same data, whose inflation link is not the data's, so that the design's coefficients are not the values they estimate, covered as little as {min}
+      - fits: "^logit_cluster_"
+        designs: [A]
+        min_term: "^inflate:_cons$"
+        text: on design A the zero-inflated Poisson model has no term for the cluster factor, so the design's values are not what it estimates, and its clustered intervals covered {min} to {max}, the lowest for the inflation intercept
+      - fits: "^logit_robust_$"
+        designs: [A]
+        text: and its robust intervals, which also treat the rows as independent, covered as little as {min}
+  - script: "61"
+    title: Tobit and Truncated Regression
+    design: Tobit data whose errors are correlated within clusters (design A), and truncated data with independent rows (design B)
+    kind: coverage
+    summary: [61_coverage_mc_tobit_summary.csv]
+    coverage: pkg_coverage
+    filter: {kind: coverage}
+    fit: fit
+    term: quantity
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      designs: [A]
+      text: On design A clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust)$"
+        designs: [A]
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+    also:
+      - fits: "."
+        designs: [B]
+        text: and on design B every kind of standard error gave intervals that covered {range}
+  - script: "67"
+    title: Interval Regression
+    design: the latent data of the Tobit study recorded in survey bands, with errors correlated within clusters (design A); current-status data with independent rows (design C); and bands on only 15 rows (design D)
+    kind: coverage
+    summary: [67_coverage_mc_interval_summary.csv]
+    coverage: pkg_coverage
+    filter: {kind: coverage}
+    fit: fit
+    term: quantity
+    lead:
+      fits: "^(cluster|pw_cluster)$"
+      designs: [A]
+      text: On design A clustered standard errors, unweighted and weighted, gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(oim|robust)$"
+        designs: [A]
+        text: model-based and robust intervals, which treat the rows as independent, covered as little as {min}
+      - fits: "."
+        designs: [D]
+        text: on design D, whose 15 rows are too few for intervals based on large samples to be accurate, the intervals covered {min} to {max}
+    also:
+      - fits: "."
+        designs: [C]
+        text: and on design C model-based and robust intervals covered {range}
+  - script: "73"
+    title: Panel Regression
+    design: panel data in which the unit effect is correlated with the covariates (designs A to D, balanced, unbalanced, weighted and with time effects) or independent of them, with errors correlated over time within units (design E), under every estimator
+    kind: coverage
+    summary: [73_coverage_mc_panel_summary.csv]
+    coverage: pkg_coverage
+    fit: fit
+    term: term
+    lead:
+      fits: "^(fe|fd)_cluster$"
+      text: Fixed effects and first differences with cluster-robust standard errors gave intervals that covered the true values in {range} of replications
+    short:
+      - fits: "^(pooled|be|re)_"
+        designs: [A, B, C, D]
+        text: pooled OLS, between and random-effects estimates, which are inconsistent when the unit effect is correlated with the covariates, covered as little as {min}
+      - fits: "^cre_"
+        terms: "educ_yrs"
+        text: the Mundlak correction, which removes that bias for covariates that vary over time but not for a time-invariant one, covered educ_yrs, time-invariant and correlated with the unit effect, in as little as {min}
+      - fits: "^fd_model$"
+        text: first differences with model-based standard errors, which treat the differenced errors as independent though differencing correlates neighboring ones, covered as little as {min}
+      - fits: "^pooled_model$"
+        designs: [E]
+        text: and on design E pooled OLS, consistent there, had model-based intervals, which ignore the errors' correlation within units, that covered as little as {min}
+  - script: "86"
+    title: Interactions (1.1.0)
+    design: logit and Poisson data with an interaction of a predictor with a continuous or a factor moderator, the rows independent given the predictors and the predictor sharing a component within each of 50 clusters, for the conditional effects and their differences
+    kind: coverage
+    summary: [86_coverage_mc_terms_summary.csv]
+    coverage: pkg_coverage
+    fit: fit
+    term: item
+    lead:
+      fits: "."
+      text: Every kind of standard error gave intervals that covered the true values in {range} of replications
+  - script: "94"
+    title: Diagnostic tests (1.2.0)
+    design: data drawn under each new test's null hypothesis and under an alternative, in the linear, Tobit, logit, Poisson and panel models
+    kind: size_power
+    summary: [94_mc_diag_size_power_summary.csv]
+  - script: "98"
+    title: The guard of the score test for zero inflation (1.3.0)
+    design: negative binomial counts without zero inflation, in designs that vary the mean, the dispersion, the number of rows, of candidate predictors and of zeros, with NB1 data and with clustered data
+    kind: guard
+    summary: [98_mc_zi_score_guard_guards.csv]
+    guard: "n0<10"
+  - script: "99"
+    title: Inflation-equation terms and varying products (1.3.0)
+    design: zero-inflated Poisson and negative binomial counts with a product or a square in the inflation equation, or a covariate's inverse hyperbolic sine in both equations, and generalized ordered logit data with a product that varies across the thresholds
+    kind: coverage
+    summary: [99_coverage_mc_zi_summary.csv, 99_coverage_mc_ord_summary.csv]
+    coverage: pkg_coverage
+    fit: fit
+    term: item
+    lead:
+      fits: "."
+      text: Model-based and robust standard errors gave intervals that covered the true values in {range} of replications

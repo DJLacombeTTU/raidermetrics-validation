@@ -1,0 +1,1 @@
+Syntax mode is switched on in jamovi's application menu, opened with the button of three vertical dots at the top right of the window: under **Results**, tick **Syntax mode**. The setting applies to every analysis of the session, and the same menu turns it off.

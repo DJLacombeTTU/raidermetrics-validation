@@ -1,0 +1,268 @@
+# quickstart.yaml: the quick start of every analysis (MANUAL_SPEC.md,
+# Section 16, "The quick start"), written once and inserted by
+# rm_quickstart() (R/quickstart.R) in two places: at the top of the
+# analysis's own chapter, after its opening line, and in the Quick reference
+# chapter of Part IV, one PDF page each (the owner, 2026-12-06).
+#
+# Nothing the module's YAML holds is typed here. The helper reads the menu
+# path from the analysis's .a.yaml (menuGroup, title), each option's label
+# and the panel section it sits in from the .u.yaml, its default from the
+# .a.yaml, and each table's title from the .r.yaml. In the text:
+#   {opt:name}    the option's place and label, "**Section** > **Label**",
+#                 or "**Label**" for an option outside the closed sections
+#   {label:name}  the option's label alone
+#   {table:name}  the results table's title
+#   @sec-...      a cross-reference, which must name a section of the book
+# The render stops on an option, table or section that does not exist, on
+# an analysis whose YAML is missing, and on an R call that fails on the
+# bundled data set named under `data`.
+#
+# Each analysis has:
+#   outcome      the outcome it suits, for the "Which analysis?" table
+#   chapter      its chapter's file, whose first heading holds its id
+#   status       "ready", or "to come" while its chapter is a stub
+# and, when ready:
+#   steps        the minimum steps, in order
+#   defaults     the options whose defaults are listed; the closed sections'
+#                checkboxes are summarized after them, from the YAML
+#   often        the options most often changed: `text` holds {opt:...} and
+#                the @sec- link to the chapter's section on it
+#   read_first   the table to read first, and why
+#   r_call       the call in R, run at build time on `data`
+#   r_note       a sentence after the call
+#   avoid        one common misreading, in the writing standard's terms
+#                (Section 12)
+
+analyses:
+  ols:
+    outcome: "A continuous outcome, such as income or a test score"
+    chapter: chapters/04-ols.qmd
+    status: ready
+    data: sim_ols
+    steps:
+      - "Move the outcome into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [seType, ci, ciWidth, depTransform]
+    often:
+      - text: "{opt:seType}: **Clustered (CR1)**, with a {opt:cluster}, when rows are grouped (@sec-ols-se)."
+      - text: "{opt:modelTerms}: products and squares of predictors (@sec-ols-model-section)."
+      - text: "{opt:depTransform}: the log or IHS of the outcome (@sec-ols-transform)."
+      - text: "{opt:ame}: each predictor's average marginal effect (@sec-ols-marginal)."
+      - text: "{opt:varTests}: one joint test per variable (@sec-ols-tests)."
+    read_first: "{table:coefs}: each coefficient with its SE, *t*, *p* and interval (@sec-ols-results-main)."
+    r_call: 'ols(data, dep = "y", covs = c("x1", "x2"), factors = "f1")'
+    r_note: "Here `data` is a data frame, such as the bundled `sim_ols`."
+    avoid: "A coefficient is an association: rows one unit apart in a covariate differ by it in their mean outcome, the other predictors held fixed."
+
+  binreg:
+    outcome: "An outcome with two categories, such as yes and no"
+    chapter: chapters/05-binreg.qmd
+    status: ready
+    data: sim_binary
+    steps:
+      - "Move the outcome, with exactly two values, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [link, seType, ci, ciWidth, oddsRatios]
+    often:
+      - text: "{opt:eventLevel}: which value counts as the event (@sec-binreg-event)."
+      - text: "{opt:link}: **Probit** in place of **Logit** (@sec-binreg-event)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-binreg-se)."
+      - text: "{opt:oddsRatios}: the logit's coefficients as odds ratios (@sec-binreg-ci)."
+      - text: "{opt:classTable}: predicted against observed outcomes (@sec-binreg-classification)."
+    read_first: "{table:ame}: each predictor's association with the probability of the event, in probability units (@sec-binreg-results-me)."
+    r_call: |-
+      binreg(data, dep = "ybin_f", eventLevel = NULL,
+             covs = c("x1", "x2"), factors = "f1")
+    r_note: "Here `data` is a data frame, such as the bundled `sim_binary`. `eventLevel = NULL` asks for the default event. The argument has no default."
+    avoid: "A logit coefficient is a difference in log odds, not in the probability. The average marginal effects give differences in the probability, and they too are associations."
+
+  ordreg:
+    outcome: "Ordered categories, more than two, such as a rating from low to high"
+    chapter: chapters/06-ordreg.qmd
+    status: ready
+    data: sim_ordinal
+    steps:
+      - "Move the outcome, with three or more ordered categories, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [link, seType, ci, ciWidth, oddsRatios]
+    often:
+      - text: "{opt:link}: **Probit** in place of **Logit** (@sec-ordreg-link)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-ordreg-se)."
+      - text: "{opt:oddsRatios}: the logit's coefficients as odds ratios (@sec-ordreg-ci)."
+      - text: "{opt:brant}: a test of proportional odds (@sec-ordreg-po)."
+      - text: "{opt:vary}: coefficients that differ across thresholds (@sec-ordreg-vary)."
+    read_first: "{table:ame}: each predictor's association with the probability of each category (@sec-ordreg-results-me)."
+    r_call: 'ordreg(data, dep = "y_ord_f", covs = c("x1", "x2"), factors = "f1")'
+    r_note: "Here `data` is a data frame, such as the bundled `sim_ordinal`."
+    avoid: "A positive coefficient says that higher categories are more likely, not that every category's probability is higher: a middle category's probability can be lower. The average marginal effects give the differences in each category's probability, and they too are associations."
+  mnreg:
+    outcome: "Unordered categories, three or more, such as a mode of travel"
+    chapter: chapters/07-mnreg.qmd
+    status: ready
+    data: sim_multinomial
+    steps:
+      - "Move the outcome, with three or more categories, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [baseLevel, link, seType, ci, ciWidth, rrr]
+    often:
+      - text: "{opt:baseLevel}: the outcome the others are compared with (@sec-mnreg-base)."
+      - text: "{opt:link}: **Probit** in place of **Logit** (@sec-mnreg-base)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-mnreg-se)."
+      - text: "{opt:rrr}: the logit's coefficients as relative risk ratios (@sec-mnreg-ci)."
+      - text: "{opt:combineTests}: whether two outcomes could be merged (@sec-mnreg-tests)."
+    read_first: "{table:ame}: each predictor's association with the probability of every outcome, the base included (@sec-mnreg-results-me)."
+    r_call: |-
+      mnreg(data, dep = "mode", baseLevel = NULL,
+            covs = c("x1", "x2"), factors = "f1")
+    r_note: "Here `data` is a data frame, such as the bundled `sim_multinomial`. `baseLevel = NULL` asks for the default base outcome. The argument has no default."
+    avoid: "A coefficient compares one outcome with the base outcome only. A positive coefficient does not mean that the outcome's probability is higher, since that probability depends on every outcome's coefficients. The average marginal effects give the differences in each outcome's probability, and they too are associations."
+  fracreg:
+    outcome: "A proportion between 0 and 1, exact zeros and ones included"
+    chapter: chapters/08-fracreg.qmd
+    status: ready
+    data: sim_fractional
+    steps:
+      - "Move the outcome, a share between 0 and 1, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [link, seType, ci, ciWidth, oddsRatios, outcomeSummary]
+    often:
+      - text: "{opt:link}: **Probit** in place of **Logit** (@sec-fracreg-link)."
+      - text: "{opt:seType}: **Clustered**, with a {opt:cluster}, when rows are grouped (@sec-fracreg-se)."
+      - text: "{opt:oddsRatios}: the logit's coefficients as odds ratios (@sec-fracreg-ci)."
+      - text: "{opt:predMargins}: the predicted mean at each level of a factor (@sec-fracreg-marginal)."
+      - text: "{opt:marginsPlot}: the predicted mean across a covariate (@sec-fracreg-plots)."
+    read_first: "{table:ame}: each predictor's association with the mean of the outcome, in its own units (@sec-fracreg-results-me)."
+    r_call: 'fracreg(data, dep = "stock_share", covs = c("x1", "x2"), factors = "f1")'
+    r_note: "Here `data` is a data frame, such as the bundled `sim_fractional`."
+    avoid: "A coefficient is a difference on the scale of the linear predictor, not in the share itself, and the model describes only the mean share: it does not say how many rows are at exactly 0 or 1. The average marginal effects give differences in the mean share, and they too are associations."
+  poissonreg:
+    outcome: "A count, or any outcome that is zero or positive"
+    chapter: chapters/09-poissonreg.qmd
+    status: ready
+    data: sim_count
+    steps:
+      - "Move the outcome, a count or another outcome that is zero or positive, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [seType, ci, ciWidth, irr, outcomeSummary, gof, freqTable]
+    often:
+      - text: "{opt:exposure}: the time or base over which each count was observed (@sec-poissonreg-variables)."
+      - text: "{opt:seType}: **Clustered**, with a {opt:cluster}, when rows are grouped (@sec-poissonreg-se)."
+      - text: "{opt:zeroInflated}: a separate equation for excess zeros (@sec-poissonreg-zi)."
+      - text: "{opt:freqTable}: the observed and predicted share of each count (@sec-poissonreg-ci)."
+      - text: "{opt:countsPlot}: the same comparison as a plot (@sec-poissonreg-plots)."
+    read_first: "{table:irr}: the factor by which each predictor multiplies the expected count (@sec-poissonreg-results-main)."
+    r_call: |-
+      poissonreg(data, dep = "late_payments", covs = c("x1", "x2"),
+                 factors = "f1")
+    r_note: "Here `data` is a data frame, such as the bundled `sim_count`."
+    avoid: "A goodness-of-fit test that rejects says that the Poisson model does not describe these counts: they may vary more than it allows, its mean may be misspecified, or there may be excess zeros, and the test does not say which. If only the variance is wrong, the coefficients and the default robust standard errors still hold; if the mean is wrong, they do not. An incidence-rate ratio, like every result here, is an association."
+  nbreg:
+    outcome: "A count that varies more than a Poisson model allows (overdispersed)"
+    chapter: chapters/10-nbreg.qmd
+    status: ready
+    data: sim_count
+    steps:
+      - "Move the outcome, a count, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [seType, ci, ciWidth, irr, outcomeSummary, freqTable]
+    often:
+      - text: "{opt:exposure}: the time or base over which each count was observed (@sec-nbreg-variables)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-nbreg-se)."
+      - text: "{opt:zeroInflated}: a separate equation for excess zeros (@sec-nbreg-zi)."
+      - text: "{opt:ziScore}: a test for excess zeros without fitting that model (@sec-nbreg-zi)."
+      - text: "{opt:freqTable}: the observed and predicted share of each count (@sec-nbreg-ci)."
+    read_first: "{table:irr}, the factor by which each predictor multiplies the expected count, then {table:dispersion} and {table:odTest}, how much more the counts vary than a Poisson model allows (@sec-nbreg-results-main)."
+    r_call: |-
+      nbreg(data, dep = "late_payments", covs = c("x1", "x2"),
+            factors = "f1")
+    r_note: "Here `data` is a data frame, such as the bundled `sim_count`."
+    avoid: "A test of α = 0 that rejects shows that the counts vary more than a Poisson model allows, given the predictors; it does not show that the negative binomial variance is the right one, nor that some rows are always 0. The incidence-rate ratios, like every result here, are associations."
+  tobitreg:
+    outcome: "A continuous outcome piled up at a lower limit, an upper limit or both (censored)"
+    chapter: chapters/11-tobitreg.qmd
+    status: ready
+    data: sim_tobit
+    steps:
+      - "Move the outcome, with its values at a limit recorded at the limit, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+      - "Set the limits under Limits: {opt:lowerOn} with its value, {opt:upperOn} with its value, or both."
+    defaults: [lowerOn, lower, upperOn, seType, ci, ciWidth, censSummary, scale]
+    often:
+      - text: "{opt:upperOn}: a second limit, such as a cap (@sec-tobitreg-limits)."
+      - text: "{opt:meYstar}: effects on the outcome as recorded, the values at the limits included (@sec-tobitreg-marginal)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-tobitreg-se)."
+      - text: "{opt:hetTest} and {opt:cmTest}: the two assumptions the estimates rely on (@sec-tobitreg-diagnostics)."
+      - text: "{opt:marginsPlot}: one statistic across a covariate (@sec-tobitreg-plots)."
+    read_first: "{table:coefs}, for the latent outcome, then, once ticked under **Marginal Effects**, the marginal effects on the statistic that answers the question (@sec-tobitreg-results-me)."
+    r_call: |-
+      tobitreg(data, dep = "contrib_pct", covs = c("x1", "x2"),
+               factors = "f1", lowerOn = TRUE, lower = 0,
+               upperOn = TRUE, upper = 15)
+    r_note: "Here `data` is a data frame, such as the bundled `sim_tobit`."
+    avoid: "A coefficient is a difference in the latent outcome, not in the outcome as recorded, whose values the limits bound. The marginal effects on the observed mean describe the recorded outcome. Robust standard errors do not protect the estimates when the latent error is not normal or its variance changes, and every result here is an association."
+  truncatedreg:
+    outcome: "A continuous outcome observed only between limits, rows beyond them absent (truncated)"
+    chapter: chapters/12-truncatedreg.qmd
+    status: ready
+    data: sim_truncated
+    steps:
+      - "Move the outcome, every value strictly inside the truncation limits, into {opt:dep}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+      - "Set the truncation point under Truncation Limits: {opt:lowerOn} with its value, {opt:upperOn} with its value, or both."
+    defaults: [lowerOn, lower, upperOn, seType, ci, ciWidth, outcomeSummary, scale]
+    often:
+      - text: "{opt:lower}: the value at which units were selected into the sample (@sec-truncatedreg-limits)."
+      - text: "{opt:meE}: effects among units like those sampled (@sec-truncatedreg-marginal)."
+      - text: "{opt:mePr}: effects on the chance of being in the sample (@sec-truncatedreg-marginal)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-truncatedreg-se)."
+      - text: "{opt:marginsPlot}: one statistic across a covariate (@sec-truncatedreg-plots)."
+    read_first: "{table:coefs}, for the whole population, then, once ticked under **Marginal Effects**, the marginal effects on the statistic that answers the question (@sec-truncatedreg-results-me)."
+    r_call: |-
+      truncatedreg(data, dep = "assets_k", covs = c("x1", "x2"),
+                   factors = "f1", lowerOn = TRUE, lower = 250)
+    r_note: "Here `data` is a data frame, such as the bundled `sim_truncated`."
+    avoid: "A coefficient describes the whole population, the units below the truncation point included, not the units in the data: the mean in the truncated population gives the differences among units like those sampled. The estimates rely on a normal error of constant variance, which robust standard errors do not repair, and every result here is an association."
+  intreg:
+    outcome: "An outcome known only to lie between a lower and an upper bound in each row"
+    chapter: chapters/13-intreg.qmd
+    status: ready
+    data: sim_tobit
+    steps:
+      - "Move the variable of lower bounds into {opt:lowerBound} and that of upper bounds into {opt:upperBound}; a missing bound means no bound on that side."
+      - "Or choose **Bracket codes with cut points** under {opt:boundsMode}, move the code into {opt:bracketCode} and type the {opt:cutPoints}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [boundsMode, bracketHighOpen, seType, ci, ciWidth, boundSummary, scale]
+    often:
+      - text: "{opt:meLowerOn} and {opt:meUpperOn}: the limits that the effects on the observed mean and the probability need (@sec-intreg-me-limits)."
+      - text: "{opt:meYstar}: effects on the outcome censored at those limits (@sec-intreg-marginal)."
+      - text: "{opt:seType}: **Robust** or **Clustered** (@sec-intreg-se)."
+      - text: "{opt:hetTest} and {opt:cmTest}: the two assumptions the estimates rely on (@sec-intreg-diagnostics)."
+      - text: "{opt:bracketLowOpen}: an open lowest bracket, with bracket codes (@sec-intreg-outcome)."
+    read_first: "{table:boundSummary}, for the kinds of interval in the data, then {table:coefs} (@sec-intreg-results-main)."
+    r_call: |-
+      intreg(data, lowerBound = "contrib_lo", upperBound = "contrib_hi",
+             covs = c("x1", "x2"), factors = "f1")
+    r_note: "Here `data` is a data frame, such as the bundled `sim_tobit`."
+    avoid: "A row's bounds say what is known about that row, not a limit on the outcome: the observed mean and the probability use limits set under Marginal Effects, and other limits give other effects from the same coefficients. The estimates rely on a normal error of constant variance, which robust standard errors do not repair, and every result here is an association."
+  panelreg:
+    outcome: "A continuous outcome observed for the same units over time (panel data)"
+    chapter: chapters/14-panelreg.qmd
+    status: ready
+    data: sim_panel
+    steps:
+      - "Move the outcome into {opt:dep}, the variable that identifies the units into {opt:unit}, and the time, in whole numbers such as years, into {opt:time}."
+      - "Move numeric predictors into {opt:covs} and categorical ones into {opt:factors}."
+    defaults: [estimator, timeEffects, seType, ci, ciWidth, panelSummary, varComp, specTests, depTransform]
+    often:
+      - text: "{opt:estimator}: fixed effects, random effects, pooled OLS, between or first differences (@sec-panelreg-model-options)."
+      - text: "{opt:hausman}: a test of random effects' assumption that the unit effects are unrelated to the covariates (@sec-panelreg-model-options)."
+      - text: "{opt:timeEffects}: one indicator per time after the first (@sec-panelreg-model-options)."
+      - text: "{opt:mundlak}: random effects with the unit means of the covariates (@sec-panelreg-model-options)."
+      - text: "{opt:serialTest}: correlation of the errors over time (@sec-panelreg-results-tests)."
+    read_first: "{table:coefs}, from the variation the estimator uses (@sec-panelreg-results-main), then {table:specTests}, shown under fixed effects once {opt:hausman} is ticked (@sec-panelreg-results-tests)."
+    r_call: |-
+      panelreg(data, dep = "savings_pct", unit = "household", time = "year",
+               covs = c("income_k", "debt_ratio", "educ_yrs"),
+               factors = c("employment", "region"))
+    r_note: "Here `data` is a data frame in long format, one row per unit and time, such as the bundled `sim_panel`."
+    avoid: "A Hausman or Mundlak test that rejects shows that the unit effects are associated with the covariates, so random effects is not to be trusted; it does not show that fixed effects are right. A fixed-effects coefficient is a within-unit association."

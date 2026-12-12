@@ -1,0 +1,82 @@
+# Installing raidermetrics {#sec-installing}
+
+```{r}
+#| label: setup-installing
+source("R/setup.R")
+rel <- rm_release()
+```
+
+raidermetrics is a jamovi module: a package of analyses that jamovi installs and then lists in its menus. This chapter installs it, finds its menu, updates and removes it, and installs the same analyses as an R package for use outside jamovi.
+
+## Requirements {#sec-install-requirements}
+
+{{< include /fragments/install-requirements.qmd >}}
+
+## From the jamovi library {#sec-install-library}
+
+{{< include /fragments/install-library.qmd >}}
+
+```{r}
+#| label: shot-install-library
+#| results: asis
+rm_shot("install-library")
+```
+
+## From a file (side-loading) {#sec-install-sideload}
+
+{{< include /fragments/install-sideload.qmd >}}
+
+```{r}
+#| label: shot-install-sideload
+#| results: asis
+rm_shot("install-sideload")
+```
+
+::: {.callout-note}
+## Note
+The Releases page offers files for Windows only, the platform on which the module has been tested.
+:::
+
+## The Econometrics menu {#sec-install-menu}
+
+Once installed, the module adds an **Econometrics** button to the **Analyses** tab. Its menu lists the eleven analyses in the order of Part II of this book, from **Linear Regression (Robust SE)** to **Panel Regression**. Choosing one opens its options panel beside the spreadsheet, as Chapter 2 shows.
+
+```{r}
+#| label: shot-install-menu
+#| results: asis
+rm_shot("install-menu")
+```
+
+The module also adds ten simulated data sets to jamovi's Data Library. Chapter 2 opens the first of them, and every worked example in this book uses one of them.
+
+## Updating and removing {#sec-install-update}
+
+{{< include /fragments/install-installed.qmd >}}
+
+```{r}
+#| label: shot-install-installed
+#| results: asis
+rm_shot("install-installed")
+```
+
+{{< include /fragments/install-update.qmd >}}
+
+## The R package {#sec-install-r}
+
+Every analysis is also an R function, and jamovi's syntax mode shows the R call behind each analysis (Chapter 22). To run the analyses in R, install the package from its repository with the `remotes` package:
+
+```{r}
+#| label: install-r-code
+#| results: asis
+rm_code(c('install.packages("remotes")',
+          sprintf('remotes::install_github("DJLacombeTTU/raidermetrics@%s", upgrade = "never")', rel)))
+```
+
+The tag `` `r rel` `` installs the version this edition documents. The package needs R 4.1 or later and two packages besides R's own: `jmvcore`, jamovi's analysis library, and `R6`, which the installation brings in.
+
+::: {.callout-warning}
+## Warning
+The module was checked in R with jmvcore 2.7.35, the version that jamovi 2.7.41 runs. Installing the package from R installs the current release of jmvcore, which is newer and has not been checked with this module. The results in jamovi are the reference.
+:::
+
+Chapter 22 explains how to copy a call from jamovi, load the same data in R with the right factor levels, and read the results as data frames.

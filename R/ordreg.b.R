@@ -158,7 +158,7 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
 
             seNote <- private$.seTypeNote()
             for (table in list(results$coefs, results$thresholds, results$oddsRatios, results$ame, results$mem,
-                               results$predMargins))
+                               results$predMargins, results$cme))
                 table$setNote("seType", seNote, init = TRUE)
             results$coefs$setNote("direction", .("Positive coefficients move probability toward higher categories."),
                 init = TRUE)
@@ -177,7 +177,10 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                 .("Thresholds have no z test or p-value, because their values depend on where the latent scale is centered."),
                 init = TRUE)
             results$oddsRatios$setNote("odds",
-                .("Odds ratios for a higher category against a lower or equal one, the same at every threshold. Thresholds are not exponentiated."),
+                if (vary || length(tl_vary_terms(self)) > 0)
+                    .("Odds ratios for a higher category against a lower or equal one, the same at every threshold except for terms in Vary across thresholds. Thresholds are not exponentiated.")
+                else
+                    .("Odds ratios for a higher category against a lower or equal one, the same at every threshold. Thresholds are not exponentiated."),
                 init = TRUE)
             if (vary)
                 results$oddsRatios$setNote("vary", .("For a term in Vary across thresholds, the odds ratio at each threshold."),
@@ -212,6 +215,11 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
             # The constraint test: LR under model-based SEs (a weighted
             # model-based fit is rejected), Wald otherwise
             constraints <- results$constraints
+            # shown with either box in use: the r.yaml's visible: names only
+            # Vary across thresholds, and setVisible() replaces it (jmvcore
+            # 2.7.35's ResultsElement; D3f-S1-07)
+            if (length(model$vary) == 0 && !is.null(tl_vary_terms(self)))
+                constraints$setVisible(TRUE)
             constraints$getColumn("chi2")$setTitle(if (lr) .("LR \u03c7\u00b2") else .("Wald \u03c7\u00b2"))
             if (lr) {
                 constraints$setNote("test",
@@ -486,6 +494,7 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                     table$setRow(rowKey = key, values = list(
                         est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                         p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+                    layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
                 }
             }
         },
@@ -526,7 +535,7 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
 
         # The test of the proportional odds constraints (Vary not empty)
         .fillConstraints = function(fit) {
-            if (length(private$.model()$vary) == 0)
+            if (length(private$.model()$vary) == 0 && is.null(tl_vary_terms(self)))
                 return()
             table <- self$results$constraints
             ct <- fit$fit$constraint_test
@@ -672,9 +681,9 @@ ordregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                         d$variable, d$variable, d$variable),
                     separation_quasi = jmvcore::format(
                         if (d$direction == "above")
-                            .("{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all greater than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors.")
+                            .("{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all greater than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator whose rows at one of its two values are all in the lowest or all in the highest category, move it to Factors.")
                         else
-                            .("{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all less than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator, move it to Factors."),
+                            .("{} predicts the outcome perfectly except at {} = {}: apart from rows at that value, each category's values of {} are all less than those of the category below it. Its coefficient would be infinite, so the model cannot be estimated. Remove {}, or, if it is a 0/1 indicator whose rows at one of its two values are all in the lowest or all in the highest category, move it to Factors."),
                         d$variable, d$variable, format(d$value, digits = 7), d$variable, d$variable),
                     separation_combination = jmvcore::format(
                         .("A combination of the predictors predicts the outcome perfectly for {} rows (their predicted probabilities are 0 or 1), so the coefficients would be infinite. Remove one or more of the predictors."),

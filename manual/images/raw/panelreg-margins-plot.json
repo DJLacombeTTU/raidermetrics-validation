@@ -1,0 +1,29 @@
+{
+ "id": "panelreg-margins-plot",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T06:22:22Z",
+ "boxes": {
+  "control:Margins plot": {
+   "x": 30.8,
+   "y": 292.9,
+   "width": 94.7,
+   "height": 18
+  },
+  "image:marginsPlot": {
+   "x": 636.4,
+   "y": 180.8,
+   "width": 500,
+   "height": 426.8
+  }
+ }
+}

@@ -95,7 +95,7 @@ binregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
             }
 
             seNote <- private$.seTypeNote()
-            for (table in list(results$coefs, results$oddsRatios, results$ame, results$mem, results$predMargins))
+            for (table in list(results$coefs, results$oddsRatios, results$ame, results$mem, results$predMargins, results$cme))
                 table$setNote("seType", seNote, init = TRUE)
             results$oddsRatios$setNote("intercept",
                 .("The intercept row is the odds of the event when every covariate is 0 and every factor is at its reference level."),
@@ -234,6 +234,7 @@ binregClass <- if (requireNamespace('jmvcore', quietly = TRUE)) R6::R6Class(
                     table$setRow(rowKey = key, values = list(
                         est = tab$estimate[i], se = blank_cell(tab$se[i]), z = blank_cell(tab$z[i]),
                         p = blank_cell(tab$p[i]), lower = blank_cell(tab$lower[i]), upper = blank_cell(tab$upper[i])))
+                    layer_se_zero_note(self, table, key, tab$estimate[i], tab$se[i], tab$z[i])
                 }
             }
         },

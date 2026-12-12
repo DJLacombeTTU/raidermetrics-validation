@@ -499,7 +499,10 @@ mnregResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 options=options,
                 name="",
-                title="Multinomial Regression (Logit/Probit)")
+                title="Multinomial Regression (Logit/Probit)",
+                refs=list(
+                    "rmguide",
+                    "rmmanual"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelFit",
@@ -1392,7 +1395,7 @@ mnregBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             super$initialize(
                 package = "raidermetrics",
                 name = "mnreg",
-                version = c(1,4,0),
+                version = c(1,5,0),
                 options = options,
                 results = mnregResults$new(options=options),
                 data = data,

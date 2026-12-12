@@ -1,0 +1,170 @@
+# Plots {#sec-plots}
+
+```{r}
+#| label: setup-plots
+source("R/setup.R")
+source("examples/plots.R")
+d_p <- bundled("sim_binary")
+ex_p <- example_plots(d_p)
+mp_a <- ex_p$average$results$mpTable$asDF
+mp_m <- ex_p$means$results$mpTable$asDF
+ep_m <- ex_p$effect$results$epTable$asDF
+ep_i <- ex_p$interaction$results$epTable$asDF
+i_pk <- which.max(ep_m$est)
+i_zero <- which(ep_i$lower < 0)[1]
+```
+
+Every analysis has a **Plots** section, closed when the analysis starts, with two plots that every analysis shares, the margins plot and the effect plot, and some analyses have plots of their own. Each analysis chapter explains its plots for its analysis. This chapter explains what the two shared plots show and what they do not, how they differ across the analyses, how to resize a plot, and how to read the tables of plotted values.
+
+The examples use the bundled Simulated binary data and the logit of Binary Regression's chapter, `ybin_f` on `x1`, `x2` and `f1`, where the prediction is the probability that `ybin_f` is Yes.
+
+## The margins plot {#sec-plots-margins}
+
+{{< include /fragments/plots-margins-intro.qmd >}}
+
+```{r}
+#| label: plots-shot-margins
+#| results: asis
+rm_shot("plots-margins")
+```
+
+**The example.** The margins plot of `x1`, averaged over the rows and at the means:
+
+```{r}
+#| label: plots-code-average
+#| results: asis
+rm_code(ex_p$average$source)
+```
+
+The averaged curve rises from `r num(mp_a$est[1])` at the lowest `x1`, `r num(mp_a$x[1], 2)`, to `r num(mp_a$est[50])` at the highest, `r num(mp_a$x[50], 2)`, and at the means from `r num(mp_m$est[1])` to `r num(mp_m$est[50])`. The two curves differ because the average of the rows' logistic curves is not the logistic curve at the average row: averaging over rows whose other predictors differ spreads the curve out. Each describes a different thing, the average probability in the sample if every row had that value of `x1`, or the probability of one row of average characteristics.
+
+{{< include /fragments/plots-margins-reading.qmd >}}
+
+**Lines by** (in every analysis but Ordered and Multinomial Regression) draws one curve per level of a factor, or for several values of another covariate (its mean and one standard deviation either side, or its two values if it has only two, or the values typed in **Line values**). When the plotted covariate enters a product with the Lines by variable, the curves can differ in slope. Without a product, in a nonlinear model they still differ in level and in slope on the probability scale, for the reasons @sec-margins-conditional explains.
+
+## The effect plot {#sec-plots-effect}
+
+**Effect plot** draws the conditional marginal effect of the **Focal variable** across the values of the **Moderator**, the two variables chosen under **Marginal Effects**, so that the plot and the Conditional Marginal Effects table always describe the same pair. A covariate moderator gives a curve over 50 values of its range, a factor moderator a point and an interval for each level, and a factor as the focal variable one curve per level other than the reference. A dashed line marks zero.
+
+**The example without a product.** The effect of `x1` across `x2` in the logit of main effects:
+
+```{r}
+#| label: plots-code-effect
+#| results: asis
+rm_code(ex_p$effect$source)
+```
+
+The effect of `x1` on the probability of Yes is largest, `r num(ep_m$est[i_pk], 4)`, at `x2` $=$ `r num(ep_m$x[i_pk], 2)`, and falls to `r num(ep_m$est[50], 4)` at the highest `x2`. The model has no product, so this change comes entirely from the logistic curve: as `x2` rises the predicted probabilities fall, and the curve's slope with them.
+
+**The example with a product.** With `x1` × `x2` in the model, the plot of the screenshot:
+
+```{r}
+#| label: plots-shot-effect
+#| results: asis
+rm_shot("plots-effect")
+```
+
+The effect falls from `r num(ep_i$est[1], 3)` at the lowest `x2` to `r num(ep_i$est[50], 3)` at the highest, and its band includes zero from `x2` $\approx$ `r num(ep_i$x[i_zero], 1)` onward. The product and the curve both contribute to the fall, and the plot shows their combined result on the probability scale.
+
+## Pointwise bands {#sec-plots-bands}
+
+**Confidence band** shades, at each point, the interval for the value there, at the confidence level chosen, from the delta-method standard error. The band is pointwise: at each value of the axis it covers the value there with the stated probability, but it is not a band for the whole curve, which would be wider. So where the effect plot's band excludes zero, the test at that value of the moderator rejects a zero effect at the chosen level, but a scan of the 50 points for such places overstates the evidence, and a curve, or zero, that leaves the band at some points is not thereby rejected for the curve as a whole. A Notice shown with the effect plot, and a footnote of its table of plotted values, says that the band is pointwise and that points found by scanning the curve overstate the evidence.
+
+## The other plots {#sec-plots-other}
+
+Some analyses have plots of their own, each explained in its chapter:
+
+```{r}
+#| label: plots-tbl-other
+#| results: asis
+rm_table(data.frame(
+  Plot = c("Residuals vs fitted", "Normal Q-Q plot", "ROC curve", "Observed and predicted counts"),
+  Analysis = c("Linear Regression", "Linear Regression", "Binary Regression",
+               "Poisson and Negative Binomial Regression, with or without zero inflation"),
+  `What it draws` = c("each row's residual against its fitted value, with a dashed line at zero",
+                      "the sorted residuals against the quantiles of a normal distribution with their mean and standard deviation",
+                      "the true positive rate against the false positive rate at every cutoff",
+                      "the share of rows at each count, observed and predicted, as the Observed and Predicted Frequencies table does"),
+  check.names = FALSE), "The plots particular to an analysis", left = 2)
+```
+
+The plots take their colors from jamovi's plot theme and color palette, set in jamovi's application menu, so they match the other analyses' plots, except Linear Regression's Residuals vs fitted plot, which is drawn in fixed colors. That plot's checkbox is not in the Plots section but in the analysis's first options, below **Confidence interval**.
+
+## Across the analyses {#sec-plots-compared}
+
+The margins plot draws each analysis's prediction, and the effect plot the effect on it:
+
+- **Linear and Panel Regression:** the expected outcome. In a model of main effects the margins plot is a straight line and the effect plot is flat. In Panel Regression under fixed effects the margins plot is for the average unit, with the average of the unit intercepts, and under first differences, which have no level, there is no margins plot.
+- **Binary and Fractional Regression:** the probability of the event, or the expected share.
+- **Ordered and Multinomial Regression:** one curve per category of the outcome in the margins plot, or, with **One panel per category**, one panel per category on a shared vertical scale, which helps when the curves cross or lie close together; the effect plot always has one panel per category. These two analyses have no **Lines by**. The margins plot's **Confidence band** starts unticked in them, the effect plot's ticked.
+- **Poisson and Negative Binomial Regression:** the expected count, with each row's exposure (at the means, the mean exposure), and in the zero-inflated models $(1 - \pi)\mu$.
+- **Tobit, Truncated and Interval Regression:** the statistic chosen in the plot's **Statistic** menu: the latent mean, a straight line in a model of main effects, or statistics that bend at the limits: in Tobit and Interval Regression the observed mean, the mean between the limits or the probability between them, and in Truncated Regression the mean in the truncated population or the probability of being in the sample. In Interval Regression the statistics other than the latent mean need a limit ticked under Marginal Effects; without one the plot is not drawn, and a Notice says so.
+
+For a covariate entered as its log, the points at or below 0 of a custom range are left out.
+
+## Resizing a plot {#sec-plots-resize}
+
+A plot can be made larger or smaller in the results: select it and drag its bottom-right corner, or use Ctrl and the arrow keys. The plot's panels grow or shrink, and its legend strip, where it has one, keeps its height, so the legend stays readable. A plot starts 500 pixels wide, and tall enough for its panels.
+
+```{r}
+#| label: plots-shot-resize
+#| results: asis
+rm_shot("plots-resize")
+```
+
+A resize runs the analysis again, so for an analysis that takes a while to fit, the resized plot takes as long to appear. Ticking **Confidence band**, **Rug of observed values** or **One panel per category** also computes the plot again, which takes as long as drawing it did: seconds for most models, longer for the multinomial probit.
+
+## The tables of plotted values {#sec-plots-tables}
+
+**Table of plotted values**, under each plot's options, adds a table with one row for every point the plot draws: the line or category when there is one, the value on the horizontal axis, the estimate (the effect, in the effect plot), its standard error and the interval's **Lower** and **Upper** bounds (while **Confidence interval** is ticked). A point that cannot be computed is left empty.
+
+Each curve has 50 points, so the table grows with the number of lines: **Lines by** a factor of many levels gives 50 rows per level, and 50 lines give 2,500 rows, which jamovi can take minutes to fill while the plot itself takes seconds. Leave the table off while exploring. **Open plotted values as data**, the button beside it, opens the same values as a new data set in under a second (@sec-plotted-values).
+
+```{r}
+#| label: plots-tbl-values
+#| results: asis
+show <- c(1:3, 48:50)
+rm_table(data.frame(x1 = jmv_col(mp_a$x[show], 3), Estimate = jmv_col(mp_a$est[show], 4), SE = jmv_col(mp_a$se[show], 4),
+                    Lower = jmv_col(mp_a$lower[show], 4), Upper = jmv_col(mp_a$upper[show], 4), check.names = FALSE),
+         "The first and last three rows of the margins plot's Plotted Values table")
+```
+
+The band is narrowest near the middle of `x1` and wider toward both ends, where few rows lie and the prediction leans on the model's form. It is widest at the right, where the probability, `r num(mp_a$est[50], 2)`, is closer to one half than at the left, and the logistic curve steeper: the standard error at the highest `x1`, `r num(mp_a$se[50], 4)`, is `r num(mp_a$se[50] / min(mp_a$se), 1)` times its smallest value, at `x1` near `r num(mp_a$x[which.min(mp_a$se)], 2)`, while at the lowest `x1`, where the probability is near `r num(mp_a$est[1], 2)`, it is `r num(mp_a$se[1], 4)`.
+
+```{r}
+#| label: plots-check
+# The plotted values against the independent R implementation's committed
+# reference on the bundled data (r_diag_grids, spec bundled, the binary
+# logit with model-based SEs: blocks mp, mpm and ep), and the effect plot
+# with the product against base R (the logit refitted with glm() at a tight
+# tolerance; each point the average density times the slope of the index)
+gr <- rm_reference("r_diag_grids.rds")
+gr <- gr[gr$family == "binary" & gr$model == "logit" & gr$case == "oim" & gr$spec == "bundled", ]
+gv <- function(block, q) gr$value[gr$block == block & gr$quantity == q]
+y01 <- as.numeric(d_p$ybin_f == "Yes")
+f <- y01 ~ x1 + x2 + f1 + x1:x2
+b <- stats::coef(stats::glm(f, family = stats::binomial(), data = cbind(d_p, y01 = y01),
+                            control = stats::glm.control(epsilon = 1e-14, maxit = 100)))
+ep_glm <- vapply(ep_i$x, function(v) {
+  dv <- d_p; dv$x2 <- v
+  eta <- drop(stats::model.matrix(f, cbind(dv, y01 = y01)) %*% b)
+  mean(stats::dlogis(eta) * (b[["x1"]] + b[["x1:x2"]] * v))
+}, 0)
+stopifnot(
+  nrow(mp_a) == 50, nrow(mp_m) == 50, nrow(ep_m) == 50, nrow(ep_i) == 50,
+  rm_same(mp_a$est, gv("mp", "b")), rm_same(mp_a$se, gv("mp", "se")),
+  rm_same(mp_m$est, gv("mpm", "b")), rm_same(mp_m$se, gv("mpm", "se")),
+  rm_same(ep_m$est, gv("ep", "b")), rm_same(ep_m$se, gv("ep", "se")),
+  rm_same(ep_i$est, ep_glm),
+  rm_same(range(mp_a$x), range(d_p$x1)), rm_same(range(ep_i$x), range(d_p$x2)),
+  # the readings: both margins curves rise; they differ; the effect without
+  # a product peaks inside the range and falls to its right end; the effect
+  # with the product falls, its band includes zero from some x2 onward and
+  # not at the left; the SE largest at the right end of x1
+  all(diff(mp_a$est) > 0), all(diff(mp_m$est) > 0), max(abs(mp_a$est - mp_m$est)) > 0.005,
+  i_pk > 1, i_pk < 50, all(diff(ep_m$est[i_pk:50]) < 0),
+  all(diff(ep_i$est) < 0), !is.na(i_zero), i_zero > 1, all(ep_i$lower[i_zero:50] < 0),
+  which.max(mp_a$se) == 50, which.min(mp_a$se) > 1, which.min(mp_a$se) < 50, mp_a$se[1] < mp_a$se[50],
+  abs(mp_a$est[50] - 0.5) < abs(mp_a$est[1] - 0.5)
+)
+```

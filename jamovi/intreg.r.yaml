@@ -2,6 +2,9 @@
 name:  intreg
 title: Interval Regression
 jrs:   '1.1'
+refs:
+    - rmguide
+    - rmmanual
 
 items:
     - name: modelFit

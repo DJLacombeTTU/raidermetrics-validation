@@ -1,0 +1,439 @@
+# limits.yaml: the module's limitations and what is out of scope, written
+# once (MANUAL_SPEC.md, MD-24 and Section 26.11; phase D5c). R/limits.R
+# renders them in three places:
+#   - the Reference Manual's analysis chapters: a "Limitations" paragraph
+#     near the end of each (rm_limits("<analysis>")), with the limitations of
+#     every analysis and of that one, and a sentence naming what that
+#     analysis does not offer (MD-22: each chapter stands alone);
+#   - the Reference Manual's Chapter 3: the limitations every analysis shares
+#     (rm_limits_shared()) and the whole out-of-scope list (rm_out_of_scope());
+#   - the Quick Start Guide's page "Limits, and what is out of scope"
+#     (rm_guide_limits()), grouped, each group linking to its place in the
+#     Reference Manual.
+#
+# Each entry:
+#   id        a short name, unique in the file
+#   analyses  "all", or a list of analyses (the .a.yaml names)
+#   text      for a limitation: one or two sentences, which the Reference
+#             Manual prints; for an out-of-scope item: a noun phrase that
+#             completes "No analysis offers ..." or "... does not offer ...",
+#             which both documents print, with no comma, semicolon or
+#             parenthesis (the render stops otherwise): a list of them reads
+#             "A, B and C", or is bulleted when an item holds "and"
+#   note      optional, for an out-of-scope item: a sentence printed after
+#             the list that holds it, for what would otherwise be an aside
+#   short     for a limitation: the same point in one short sentence, which
+#             the Quick Start Guide prints, so that its page fits about one
+#             page
+#   codes     optional: the messages that implement it, as the catalog's keys
+#             ("<kind> <code>"); the render stops if one is not in
+#             messages/catalog.json, so that a limitation backed by a message
+#             cannot outlive it
+#   options   optional: the analyses' options it names (`<analysis>/<option>`);
+#             the render stops if one is missing from the analysis's .a.yaml
+#
+# Every statement was checked against the code at D5c (the read-only audit,
+# MANUAL_SPEC.md Section 28): what 1.4.1's README said and no longer holds is
+# left out and listed there.
+
+limitations:
+  - id: level-order
+    analyses: all
+    short: 'Importing can reorder a factor''s levels: check the reference level that the coefficients'' footnote names, and the order of a factor outcome''s categories.'
+    text: >-
+      jamovi's importers can change the order of a factor's levels: a CSV
+      file's text levels are sorted alphabetically, and a column of whole
+      numbers set to Nominal may list its levels from highest to lowest. The
+      reference level is the first level present among the rows used, which
+      the coefficient table's footnote names; check it, and reorder the levels
+      in the variable's setup if needed. For a factor outcome the same order
+      sets Ordered Regression's order of the categories, and it can change
+      Binary Regression's default event and Multinomial Regression's default
+      base outcome.
+    codes: [note reference_changed]
+  - id: computed-terms
+    analyses: all
+    short: 'Build squares, products and logs in the Model section or the Transformations list, not as new columns, or the margins and tests leave them out.'
+    text: >-
+      A square, product or log computed as a new column of the data set is a
+      variable of its own to the analysis, so the marginal effects, margins
+      and tests of the original variable leave it out. Build squares and
+      products in the Model section and logs and inverse hyperbolic sines in
+      the Transformations list, which the analysis accounts for.
+    options: [ols/transforms, binreg/transforms, ordreg/transforms, mnreg/transforms, fracreg/transforms,
+              poissonreg/transforms, nbreg/transforms, tobitreg/transforms, truncatedreg/transforms,
+              intreg/transforms, panelreg/transforms]
+  - id: two-variable-terms
+    analyses: all
+    short: 'A term holds at most two variables.'
+    text: >-
+      A term holds at most two variables: a product of two variables, or a
+      covariate's square. The Model section's builder can make a product of
+      three variables or a higher power, but a model with such a term stops
+      with a message that names the term, and a factor's square stops with a
+      message of its own.
+    codes: [rejection term_too_many, rejection factor_square]
+  - id: weights-se
+    analyses: all
+    short: 'Probability weights need robust or clustered standard errors.'
+    text: >-
+      Probability weights need robust or clustered standard errors: with
+      model-based standard errors the analysis stops.
+    codes: [rejection weights_se_not_allowed]
+  - id: syntax-colon
+    analyses: all
+    short: 'When an analysis is run from R with a formula for its terms (`modelTerms`), write an interaction as `x1:x2`: written `x1*x2`, it is silently lost.'
+    text: >-
+      When an analysis is run from R with a formula for its terms
+      (`modelTerms`), write an interaction with a colon, as in
+      `~ x1 + x2 + x1:x2`: a formula written with an asterisk, such as
+      `~ x1*x2`, silently loses the interaction.
+  - id: ols-weights-hc
+    analyses: [ols]
+    short: 'Weights need **Robust (HC1)** or **Clustered (CR1)** standard errors.'
+    text: >-
+      Probability weights are accepted only with **Robust (HC1)** or
+      **Clustered (CR1)** standard errors: with **Classical** or **Robust
+      (HC3)** standard errors and weights the analysis stops.
+  - id: exact-fit
+    analyses: [ols, panelreg]
+    short: 'An exact fit leaves the standard errors blank.'
+    text: >-
+      When the outcome is an exact linear function of the predictors, the
+      estimates are shown and the standard errors, tests and intervals are
+      left blank, with a warning.
+    codes: [note exact_fit]
+  - id: outcome-scale
+    analyses: [ols, panelreg]
+    short: 'With a log or inverse hyperbolic sine of the outcome, the results stay on that scale.'
+    text: >-
+      With a log or inverse hyperbolic sine of the outcome, the coefficients,
+      margins and saved predictions are on that scale, and nothing is
+      converted back to the outcome's own units; the Percentage Effects (log)
+      and Elasticities (inverse hyperbolic sine) tables give effects in
+      percent instead.
+    codes: [note log_outcome_mean]
+    options: [ols/depTransform, panelreg/depTransform]
+  - id: binreg-outcome
+    analyses: [binreg]
+    short: 'The outcome must be 0 and 1, or a factor with two levels.'
+    text: >-
+      The outcome is used as it is: numeric 0 and 1, or a factor with two
+      levels. A numeric outcome with other codes, such as 1 and 2, stops the
+      analysis; set such a variable to Nominal to use it as a factor.
+    codes: [rejection dep_not_binary]
+  - id: binreg-separation
+    analyses: [binreg]
+    short: 'Separation stops the analysis.'
+    text: >-
+      Separation stops the analysis, whether by one covariate, complete or
+      quasi-complete, or by a combination of covariates, since the estimates
+      then do not exist; a factor level that predicts the outcome perfectly is
+      dropped with its rows, with a warning.
+    codes: [rejection separation_complete, rejection separation_quasi, rejection separation_combination,
+            note level_predicts_perfectly]
+  - id: binreg-weights
+    analyses: [binreg]
+    short: 'Weights hide AIC, BIC, the classification table and the area under the ROC curve.'
+    text: >-
+      With probability weights, AIC and BIC are not shown, since the log
+      likelihood is then a pseudo-likelihood, and neither are the
+      classification table and the area under the ROC curve, which describe
+      the unweighted sample, not the population the weights represent.
+  - id: ordreg-categories
+    analyses: [ordreg]
+    short: 'The outcome needs three to 100 categories.'
+    text: >-
+      The outcome needs three to 100 categories among the rows used: two stop
+      the analysis, which points to Binary Regression, and more than 20 bring
+      a warning.
+    codes: [rejection dep_two_categories, rejection dep_too_many_categories, note dep_many_categories]
+  - id: ordreg-brant
+    analyses: [ordreg]
+    short: 'The Brant test needs the logit, model-based standard errors and no weights.'
+    text: >-
+      The Brant test is offered only for the logit with model-based standard
+      errors and no weights, since its variance assumes independent,
+      unweighted rows.
+    options: [ordreg/brant]
+  - id: ordreg-negative
+    analyses: [ordreg]
+    short: 'The generalized model can predict negative probabilities, with a warning.'
+    text: >-
+      The generalized model does not keep every predicted probability
+      positive: a warning gives the number of rows with a negative one, which
+      letting fewer predictors vary can avoid.
+    codes: [note negative_probabilities]
+  - id: mnreg-categories
+    analyses: [mnreg]
+    short: 'The outcome needs three to 30 categories.'
+    text: >-
+      The outcome needs three to 30 categories among the rows used: two stop
+      the analysis, which points to Binary Regression, and more than 10 bring
+      a warning.
+    codes: [rejection dep_two_categories, rejection dep_too_many_categories, note dep_many_categories]
+  - id: mnreg-probit
+    analyses: [mnreg]
+    short: 'The probit assumes independent errors and is slower than the logit.'
+    text: >-
+      The probit assumes errors independent across the outcomes, and its fits
+      take noticeably longer than the logit's.
+  - id: fracreg-range
+    analyses: [fracreg]
+    short: 'The outcome must lie between 0 and 1.'
+    text: >-
+      The outcome must lie between 0 and 1, checked exactly: a value outside
+      that range stops the analysis.
+    codes: [rejection dep_out_of_range]
+  - id: fracreg-se
+    analyses: [fracreg]
+    short: 'Model-based standard errors assume the variance μ(1 − μ); the default robust ones do not.'
+    text: >-
+      Model-based standard errors assume the variance of a 0/1 outcome,
+      μ(1 − μ), which a fractional outcome need not have; robust standard
+      errors, the default, do not assume it.
+  - id: separation
+    analyses: [ordreg, mnreg, fracreg, poissonreg, nbreg, tobitreg, intreg]
+    short: 'Separation, which makes some estimates infinite, stops the analysis.'
+    text: >-
+      When a predictor, or a combination of predictors, separates the data so
+      that some estimates would be infinite, the analysis stops, with a
+      message that names them.
+    codes: [rejection separation_combination]
+  - id: exposure
+    analyses: [poissonreg, nbreg]
+    short: 'The exposure must be positive.'
+    text: >-
+      The exposure must be positive in every row used: a value at or below 0
+      stops the analysis. In jamovi's panel the exposure variable cannot also
+      be a covariate of the count equation.
+    codes: [rejection exposure_not_positive]
+  - id: count-weights-fit
+    analyses: [poissonreg]
+    short: 'Weights leave the goodness-of-fit statistics blank.'
+    text: >-
+      With probability weights, the goodness-of-fit statistics are left blank,
+      since they need a true likelihood.
+  - id: nbreg-overdispersion
+    analyses: [nbreg]
+    short: 'The overdispersion test needs model-based standard errors and no weights.'
+    text: >-
+      The overdispersion test is shown only with model-based standard errors
+      and no weights, since it assumes that the negative binomial model holds
+      exactly.
+  - id: weights-ic
+    analyses: [ordreg, mnreg, poissonreg, nbreg, tobitreg, truncatedreg, intreg]
+    short: 'Weights hide AIC and BIC.'
+    text: >-
+      With probability weights, AIC and BIC are not shown, since the log
+      likelihood is then a pseudo-likelihood.
+  - id: poisson-noninteger
+    analyses: [poissonreg]
+    short: 'An outcome that is not a whole number is fitted with a Notice, except with zero inflation.'
+    text: >-
+      An outcome that is not a whole number is fitted with a Notice, except
+      in the zero-inflated model, which stops.
+    codes: [note dep_not_integer]
+  - id: nbreg-noninteger
+    analyses: [nbreg]
+    short: 'The outcome must be whole numbers.'
+    text: >-
+      An outcome that is not a whole number stops the analysis, since the
+      negative binomial likelihood is for counts.
+    codes: [rejection dep_not_integer]
+  - id: zip-overdispersion
+    analyses: [poissonreg]
+    short: 'On overdispersed counts, test zero inflation with Negative Binomial Regression.'
+    text: >-
+      On overdispersed counts the zero-inflated Poisson model takes the extra
+      variance for zero inflation, so a test of zero inflation is best made
+      with Negative Binomial Regression.
+  - id: zi-square
+    analyses: [poissonreg, nbreg]
+    short: 'A square in the inflation equation slows each fit.'
+    text: >-
+      A square in the inflation equation can make each fit of the
+      zero-inflated model much slower; set the other options first.
+  - id: ziscore
+    analyses: [nbreg]
+    short: 'The score test needs model-based standard errors and no weights.'
+    text: >-
+      The score test for zero inflation is shown only with model-based
+      standard errors and no weights, and it assumes independent rows.
+    codes: [note ziscore_se, note ziscore_weights]
+  - id: tobit-limits
+    analyses: [tobitreg]
+    short: 'The limits are the same for every row; for limits that vary by row, use Interval Regression.'
+    text: >-
+      The limits are numbers set in the panel, the same for every row.
+      Censoring limits that vary from row to row are fitted by Interval
+      Regression, with each row's own bounds.
+    options: [tobitreg/lower, tobitreg/upper]
+  - id: trunc-limits
+    analyses: [truncatedreg]
+    short: 'The truncation limits are numbers, the same for every row.'
+    text: >-
+      The truncation limits are numbers set in the panel; limits that vary
+      from row to row are not offered.
+    options: [truncatedreg/lower, truncatedreg/upper]
+  - id: normal-model
+    analyses: [tobitreg, intreg]
+    short: 'The errors are assumed normal, with a constant variance.'
+    text: >-
+      The model assumes normal errors with a constant variance. The
+      heteroskedasticity and normality tests can reject those assumptions but
+      not confirm them; no model that relaxes them is offered.
+    options: [tobitreg/hetTest, tobitreg/cmTest, intreg/hetTest, intreg/cmTest]
+  - id: normal-model-trunc
+    analyses: [truncatedreg]
+    short: 'The errors are assumed normal, with a constant variance.'
+    text: >-
+      The model assumes normal errors with a constant variance, on which its
+      estimates depend; no model that relaxes them is offered.
+  - id: heavy-truncation
+    analyses: [truncatedreg]
+    short: 'Heavy truncation brings a warning that the estimates are imprecise.'
+    text: >-
+      When the fitted model puts on average less than a tenth of the
+      population within the truncation limits, a warning says that the
+      estimates are imprecise and depend heavily on the normal model.
+    codes: [note heavy_truncation]
+  - id: intreg-limits
+    analyses: [intreg]
+    short: 'The marginal effects'' limits are numbers, the same for every row.'
+    text: >-
+      The marginal effects' limits are numbers set under Marginal Effects, not
+      each row's own bounds.
+  - id: intreg-one-side
+    analyses: [intreg]
+    short: 'Data in which every row is open on the same side stop the analysis.'
+    text: >-
+      Rows with both bounds missing are dropped, and data in which every row
+      is open on the same side stop the analysis, since the likelihood then
+      has no maximum.
+    codes: [note rows_dropped, rejection bounds_one_side]
+  - id: panel-weights
+    analyses: [panelreg]
+    short: 'Weights are refused under random effects and between estimation, and must be constant within units.'
+    text: >-
+      Probability weights are refused under random effects and between
+      estimation, and must be constant within each unit.
+    codes: [rejection weights_estimator_not_allowed, rejection weights_vary_within_unit]
+  - id: panel-time
+    analyses: [panelreg]
+    short: 'Times must be whole numbers, with no unit-time pair repeated.'
+    text: >-
+      Times must be whole numbers, and the time step is inferred as the
+      greatest common divisor of the steps within units; repeated unit-time
+      pairs stop the analysis.
+    codes: [rejection time_not_integer, rejection duplicate_unit_time]
+  - id: panel-gaps
+    analyses: [panelreg]
+    short: 'First differences skip gaps, and a unit observed once adds nothing to fixed effects or first differences.'
+    text: >-
+      First differences skip gaps: a row whose previous time is missing has no
+      difference, and a Notice counts such rows. A unit observed once counts
+      among the units but adds nothing to fixed effects or first differences.
+    codes: [note fd_rows_without_previous, note singleton_units]
+  - id: panel-absorbed
+    analyses: [panelreg]
+    short: 'Under fixed effects or first differences a variable constant within units is absorbed.'
+    text: >-
+      Under fixed effects or first differences a variable that does not vary
+      within units is absorbed, and as a plot's focal or axis variable it is
+      drawn blank; first differences give no predictive margins and no
+      margins plot.
+    codes: [note effect_not_identified, note panel_no_levels]
+
+out_of_scope:
+  - id: survey
+    analyses: all
+    text: survey designs with strata and primary sampling units
+  - id: other-weights
+    analyses: all
+    text: frequency and analytic weights
+    note: The **Weights** button on jamovi's **Data** tab is ignored.
+  - id: multiway
+    analyses: all
+    text: clustering on more than one variable
+  - id: bootstrap
+    analyses: all
+    text: bootstrap standard errors
+  - id: iv
+    analyses: all
+    text: instrumental variables
+  - id: intreg-truncation
+    analyses: [intreg]
+    text: models for truncated samples
+  - id: penalized
+    analyses: [binreg, ordreg, mnreg, fracreg, poissonreg, nbreg, tobitreg, intreg]
+    text: penalized estimation for data with separation
+    note: Firth's method is one form of penalized estimation.
+  - id: links
+    analyses: [binreg, ordreg, fracreg]
+    text: links other than the logit and the probit
+    note: The complementary log-log is one such link.
+  - id: smearing
+    analyses: [ols, panelreg]
+    text: predictions of a log outcome in its own units
+  - id: ordreg-latent-tests
+    analyses: [ordreg]
+    text: tests of heteroskedasticity and normality of the latent errors
+  - id: iia
+    analyses: [mnreg]
+    text: tests of the independence of irrelevant alternatives
+  - id: mnprobit-correlated
+    analyses: [mnreg]
+    text: a multinomial probit with correlated errors
+  - id: alternative-specific
+    analyses: [mnreg]
+    text: models with alternative-specific variables
+    note: The conditional, mixed and nested logit are such models.
+  - id: frac-probit-het
+    analyses: [fracreg]
+    text: the heteroskedastic fractional probit
+  - id: frac-beta
+    analyses: [fracreg]
+    text: beta regression
+  - id: frac-two-part
+    analyses: [fracreg]
+    text: two-part models
+  - id: frac-reset
+    analyses: [fracreg]
+    text: the functional-form tests of Papke and Wooldridge
+    note: The link test is offered.
+  - id: hurdle
+    analyses: [poissonreg, nbreg]
+    text: hurdle models
+  - id: infl-offset
+    analyses: [poissonreg, nbreg]
+    text: an offset in the inflation equation
+  - id: vuong
+    analyses: [poissonreg, nbreg]
+    text: Vuong's test of a zero-inflated model against the model without inflation
+  - id: nb1
+    analyses: [nbreg]
+    text: the NB1 negative binomial model
+    note: NB1 is the negative binomial model with a constant dispersion.
+  - id: tobit-relaxed
+    analyses: [tobitreg]
+    text: Tobit models with heteroskedastic errors
+  - id: tobit-nonnormal
+    analyses: [tobitreg]
+    text: Tobit models with non-normal errors
+  - id: two-part-test
+    analyses: [tobitreg]
+    text: a test of Tobit against a two-part model
+  - id: heckman
+    analyses: [tobitreg]
+    text: sample-selection models
+  - id: trunc-tests
+    analyses: [truncatedreg]
+    text: tests of heteroskedasticity and normality
+    note: The link test is offered.
+  - id: panel-nonlinear
+    analyses: [panelreg]
+    text: nonlinear panel models
+  - id: panel-dynamic
+    analyses: [panelreg]
+    text: dynamic panel models

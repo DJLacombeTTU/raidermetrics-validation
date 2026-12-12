@@ -1,0 +1,12 @@
+# Poisson Regression {#sec-qs-poissonreg}
+
+```{r}
+#| label: setup-qs-poissonreg
+source("R/setup.R")
+```
+
+```{r}
+#| label: qs-poissonreg
+#| results: asis
+rm_guide_analysis("poissonreg")
+```

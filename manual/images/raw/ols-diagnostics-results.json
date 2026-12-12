@@ -1,0 +1,29 @@
+{
+ "id": "ols-diagnostics-results",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-09T05:39:34Z",
+ "boxes": {
+  "table:hetTests": {
+   "x": 37.4,
+   "y": 181.3,
+   "width": 287.9,
+   "height": 180.4
+  },
+  "image:qqPlot": {
+   "x": 37.4,
+   "y": 385.6,
+   "width": 500,
+   "height": 426.8
+  }
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "id": "ols-weights",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:33:57Z",
+ "boxes": {
+  "box:Probability Weights (HC1 or CR1 only)": {
+   "x": 326.8,
+   "y": 291.4,
+   "width": 242,
+   "height": 27
+  },
+  "radio:seType_hc1": {
+   "x": 45.8,
+   "y": 476.5,
+   "width": 97.5,
+   "height": 16.8
+  }
+ }
+}

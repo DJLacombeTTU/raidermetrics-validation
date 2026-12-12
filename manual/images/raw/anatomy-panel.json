@@ -1,0 +1,47 @@
+{
+ "id": "anatomy-panel",
+ "size": {
+  "width": 1280,
+  "height": 800
+ },
+ "png": {
+  "width": 1600,
+  "height": 1000
+ },
+ "scale": 1.25,
+ "jamovi": "2.7.41",
+ "raidermetrics": "1.5.0",
+ "taken": "2026-12-10T18:32:42Z",
+ "boxes": {
+  "panel-text:Linear Regression (Robust SE)": {
+   "x": 30.8,
+   "y": 177.6,
+   "width": 249.3,
+   "height": 21.1
+  },
+  "panel:jmv-selectgrid.silky-variable-supplier": {
+   "x": 30.8,
+   "y": 234.2,
+   "width": 242,
+   "height": 425.4
+  },
+  "panel:button.jmv-variable-transfer >> nth=1": {
+   "x": 282.8,
+   "y": 304.4,
+   "width": 34,
+   "height": 28
+  },
+  "box:Covariates": {
+   "x": 326.8,
+   "y": 304.4,
+   "width": 242,
+   "height": 113
+  },
+  "section:Model": {
+   "x": 30.8,
+   "y": 723,
+   "width": 538,
+   "height": 26
+  }
+ }
+}

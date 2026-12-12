@@ -1,0 +1,77 @@
+# A first analysis {#sec-first-analysis}
+
+{{< include /fragments/first-setup.qmd >}}
+
+This chapter runs one analysis from start to finish: it opens a data set bundled with the module, looks at how jamovi describes its variables, fits a linear regression, reads the results, and saves the work. Chapter 3 then describes what every analysis has in common, and Chapter 4 describes Linear Regression in full.
+
+## Opening a bundled data set {#sec-first-open}
+
+{{< include /fragments/first-open.qmd >}}
+
+```{r}
+#| label: shot-first-library
+#| results: asis
+rm_shot("first-library")
+```
+
+{{< include /fragments/first-data.qmd >}}
+
+## Variables and their measure types {#sec-first-types}
+
+{{< include /fragments/first-types.qmd >}}
+
+```{r}
+#| label: shot-first-spreadsheet
+#| results: asis
+rm_shot("first-spreadsheet")
+```
+
+{{< include /fragments/first-types-why.qmd >}}
+
+## Running Linear Regression {#sec-first-run}
+
+{{< include /fragments/first-run.qmd >}}
+
+```{r}
+#| label: shot-first-analysis
+#| results: asis
+rm_shot("first-analysis")
+```
+
+## Reading the results {#sec-first-read}
+
+<!-- cover: ols/table/modelFit ols/table/coefs -->
+The results have two tables. The numbers below are computed by the module from the same data and options, and match what jamovi shows.
+
+```{r}
+#| label: first-fit-table
+#| results: asis
+rm_table(data.frame(N = as.character(fit_first$n), `R²` = jmv(fit_first$r2), `Adjusted R²` = jmv(fit_first$r2adj),
+                    `Root MSE` = jmv(fit_first$rmse), F = jmv(fit_first$f), df1 = as.character(fit_first$df1),
+                    df2 = as.character(fit_first$df2), p = pval(fit_first$p), check.names = FALSE),
+         "Model Fit")
+```
+
+**Model Fit** describes the model as a whole. N is the number of rows used, here every row. $R^2$ is the share of the sample variance of `y` that the fitted values account for: `r jmv(fit_first$r2)`, about `r round(100 * fit_first$r2)` percent. It describes how closely the fitted line follows these data. It does not say whether the coefficients are estimated well, or whether the model is the right one. The root MSE, `r jmv(fit_first$rmse)`, is the typical size of a residual, in the units of `y`. The $F$ test asks whether the four slopes are all zero: $F =$ `r jmv(fit_first$f)` on `r fit_first$df1` and `r count(fit_first$df2)` degrees of freedom, with p `r pval(fit_first$p)`. A statistic this large would be very unlikely if all four slopes were zero, so the data are hard to reconcile with slopes that are all zero. It does not say which slopes differ from zero, or by how much.
+
+{{< include /fragments/first-coefs.qmd >}}
+
+## Footnotes and Notices {#sec-first-notes}
+
+{{< include /fragments/first-footnotes.qmd >}}
+
+A **Notice** is a message in a box above the results. It tells you something about the analysis as it ran, and the analysis still runs. For example, put `cluster_id` in the **Cluster Variable** box while the standard errors are still the default HC1: a Notice says that `cluster_id` is not used, because the standard errors are not clustered, and the tables do not change. Chapter 3 describes the kinds of message (@sec-how-messages).
+
+```{r}
+#| label: shot-first-footnote-notice
+#| results: asis
+rm_shot("first-footnote-notice")
+```
+
+## Saving and reopening {#sec-first-save}
+
+{{< include /fragments/first-save.qmd >}}
+
+## Copying results {#sec-first-copy}
+
+A table or plot can be copied into another program: right-click it in the results and choose **Copy** from the menu that opens, then paste it into a word processor or a spreadsheet. The same menu exports a single table or plot to a file. **Export** in the main menu exports all the results, for example as a PDF or an HTML file. When you report a table, report its footnotes with it, since they say which standard errors and tests it uses.

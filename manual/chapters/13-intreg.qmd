@@ -1,0 +1,571 @@
+# Interval Regression {#sec-intreg}
+
+```{r}
+#| label: setup-intreg
+source("R/setup.R")
+source("examples/intreg.R")
+d_iv <- bundled("sim_tobit")
+ex_iv <- example_intreg(d_iv)
+iv <- ex_iv$bounds$results
+fit_i <- iv$modelFit$asDF
+bs_i <- iv$boundSummary$asDF
+co_i <- iv$coefs$asDF
+sc_i <- iv$scale$asDF
+mxb_i <- iv$meXb$asDF
+mys_i <- iv$meYstar$asDF
+me_i <- iv$meE$asDF
+mpr_i <- iv$mePr$asDF
+cmp_i <- iv$meCompare$asDF
+het_i <- iv$hetTest$asDF
+cm_i <- iv$cmTest$asDF
+lk_i <- iv$linkTest$asDF
+bk <- ex_iv$brackets$results
+br_b <- bk$brackets$asDF
+co_b <- bk$coefs$asDF
+r_ <- function(df, term) which(df$term == term)
+# The margins plot of x1 on the observed mean at the limits 0 and 15: 50
+# points of x1's range, and the slope of the curve over its first, steepest
+# and last steps
+mp_i <- ex_iv$margins$results$mpTable$asDF
+mp_n <- nrow(mp_i)
+mp_slope <- function(i) (mp_i$est[i + 1] - mp_i$est[i]) / (mp_i$x[i + 1] - mp_i$x[i])
+mp_lo <- mp_slope(1)
+mp_hi <- mp_slope(mp_n - 1)
+mp_mid <- max(vapply(seq_len(mp_n - 1), mp_slope, 0))
+# The slots of the shared text (options/shared.yaml) for Interval Regression
+sh <- rm_shared_for(list(
+  missing_vars = "the two bounds, or the bracket code, the covariates, the factors, the probability weight when there is one, and the cluster variable when the standard errors are clustered; a row with one bound missing is kept, open on that side. A row missing both bounds, or any of the others,",
+  model_note = "with $y^*$ and the two bound variables, or the bracket code, that say where each row's $y^*$ lies",
+  cov_coefs = "one coefficient",
+  se_rows = ", except that with clustered standard errors, rows missing the cluster variable are left out, which can change them",
+  ame_notes = "The footnotes say how each effect was computed and on which scale.",
+  analysis = "Interval Regression",
+  outcome = "the statistic chosen under **Statistic**",
+  prediction = "the statistic",
+  stat = "$z$",
+  test_stat = "$\\chi^2$",
+  ci_basis = "from the standard normal distribution",
+  cluster_choice = "**Clustered**",
+  weights_label = "**Probability Weights (Robust/Clustered only)**",
+  weights_allowed = "**Robust** and **Clustered**",
+  weights_refused = "**Model-based (OIM)**",
+  terms_note = "In Interval Regression the coefficient of a product describes how one variable's coefficient on the latent outcome changes with the other. How a statistic at the limits set under Marginal Effects changes with one variable at different values of another is read from the conditional marginal effects.",
+  test_kind = "In Interval Regression each is a likelihood-ratio $\\chi^2$ test under **Model-based (OIM)** standard errors without weights, which compares the model with the model refitted without the tested coefficients, and otherwise a Wald $\\chi^2$ test with the standard errors chosen, as the footnote says. Its **df** is the number of coefficients tested.",
+  turning_note = "In Interval Regression the linear predictor is the latent mean, so this is the value at which the latent mean peaks or bottoms out, the other predictors held fixed.",
+  save_example = "**Linear prediction (contrib_lo, contrib_hi)**",
+  cme_note = "",
+  mp_lines = "@mp-lines-by",
+  mp_band = "ticked by default",
+  link_eta = "$x_i^{\\top}\\hat\\beta$",
+  link_refit = ", and with the same bounds",
+  link_unavailable = "",
+  lim_ab = "the limits set under **Limits for the other effects**",
+  lim_latent = "In Interval Regression the latent outcome is the quantity each row's bounds enclose, such as the exact contribution that a survey recorded only as a band.",
+  lim_tests_note = "The heteroskedasticity and normality tests of the Diagnostics section check these two assumptions (@sec-intreg-diagnostics).",
+  me_list = "four statistics, **Latent mean, E(y\\*)**, **Observed mean, E(y)**, **Mean between the limits, E(y | a < y < b)** and **Probability between the limits, Pr(a < y < b)**",
+  e_label = "**Mean between the limits, E(y | a < y < b)**",
+  e_reading = "In Interval Regression the limits are those set under Marginal Effects, not the rows' bounds, so the effect answers the question: among latent values between those limits, how does the mean differ between rows one unit apart in the covariate?",
+  pr_label = "**Probability between the limits, Pr(a < y < b)**",
+  pr_reading = "In Interval Regression it is the probability that the latent outcome lies between the limits set under Marginal Effects, as the table's footnote says.",
+  ystar_reading = "In Interval Regression the limits are those set under Marginal Effects, so this is the mean of the latent outcome as it would be recorded if it were censored at those limits, as the table's footnote says.",
+  me_title_example = "**Marginal Effects on the Observed Mean, E(y)**",
+  compare_cols = "**Latent mean**, **E(y)**, **E(y | a < y < b)** and **Pr(a < y < b)**",
+  compare_where = "within the limits set",
+  coef_reading = "A coefficient is a difference in the latent mean, $E(y_i^*)$: a covariate's estimate is the difference in the mean of the quantity the bounds enclose between rows one unit apart in that covariate, and a factor level's the difference from the reference level, holding the other predictors fixed, as the model footnote says.",
+  fit_extra = "Its footnotes define AIC and BIC, name the test, and with probability weights say that the log likelihood is a pseudolikelihood.",
+  stat_choices = "**Latent mean**, **Observed mean**, **Mean between the limits** or **Probability between the limits**",
+  cm_draws = "and turns each draw into an interval of the same grid as the data: the band between cut points that the draw falls in, an open band beyond the outermost cut points, and an exact value where the data have exact values. With two bound variables this needs every row's interval to be one cell of the grid that all the finite bounds form, and otherwise the row is blank with a footnote."
+))
+```
+
+Interval Regression models an outcome known only to lie between a lower and an upper bound in each row: a contribution reported as a band on a survey, an income given as a bracket, a willingness to pay known only to lie above one price and below another, or a mix of exact values, finite intervals and intervals open on one side. The analysis fits the normal regression model to such data by maximum likelihood, with the bounds in two variables or as bracket codes with cut points, model-based standard errors by default, robust or cluster-robust ones, and optional probability weights. It reports the coefficients of the latent outcome, the scale of its error, a summary of the kinds of interval in the data, marginal effects on four statistics at limits the user sets, and tests of the normal, constant-variance model the estimates rely on.
+
+*This chapter explains every option, table and plot of Interval Regression, and assumes only Part I: installing the module, opening a data set and running an analysis.*
+
+```{r}
+#| label: quickstart-intreg
+#| results: asis
+rm_quickstart("intreg")
+```
+
+## The model {#sec-intreg-model}
+
+The model writes the outcome as a **latent outcome** $y_i^*$, a linear function of the predictors plus a normal error, of which each row shows only an interval:
+
+[$$
+y_i^* = x_i^{\top}\beta + \varepsilon_i, \quad \varepsilon_i \sim N(0, \sigma^2), \qquad
+l_i \le y_i^* \le u_i ,
+$$]{alt="y star sub i equals x sub i transpose beta plus epsilon sub i, with epsilon sub i normal with mean 0 and variance sigma squared; and l sub i is at most y star sub i, which is at most u sub i."}
+
+where $x_i$ holds a 1 for the intercept, the covariates, the factors' indicator variables and any interaction, square or transformed terms, $\sigma$ is the standard deviation of the latent error, and $l_i$ and $u_i$ are row $i$'s lower and upper bounds. A missing lower bound means $l_i = -\infty$, **no lower bound**, and a missing upper bound $u_i = \infty$, **no upper bound**. Equal bounds make an **exact value**. So a row can be an exact value, a finite interval, or a half-line open below or above.
+
+The estimates of $\beta$ and $\sigma$ maximize the log likelihood: an exact value contributes its normal density, and an interval the probability that the latent outcome lies within it, $\Phi((u_i - x_i^{\top}\beta)/\sigma) - \Phi((l_i - x_i^{\top}\beta)/\sigma)$, with a missing bound's term dropped. Tobit Regression is the special case in which every interval is either an exact value or a half-line beyond a fixed limit. Before fitting, the analysis checks that the maximum exists: that no predictor separates the open rows from the others, that no linear function of the predictors fits inside every row's bounds, and, when every row is open on one side, that the bounds vary enough to estimate $\sigma$ (@sec-intreg-messages).
+
+A coefficient is a difference in the latent mean, $E(y_i^*) = x_i^{\top}\beta$, between rows one unit apart in its predictor. The bounds describe what is known about each row, not a limit on the outcome, so the analysis has no limits of its own. Its other three statistics, the **observed mean**, the **mean between the limits** and the **probability between the limits**, use limits that the user sets under Marginal Effects, such as a floor of 0 and a cap of 15, so that they answer a question about those limits (@sec-intreg-marginal).
+
+**When to use it.** Interval Regression suits a continuous outcome recorded as intervals that differ from row to row: survey bands, brackets, ranges, thresholds crossed or not. Other analyses in the Econometrics menu suit neighboring outcomes: Tobit Regression an outcome seen exactly except at fixed limits, Truncated Regression an outcome whose rows beyond a limit are missing from the data, Ordered Regression ordered categories whose cut points are unknown and estimated, and Linear Regression an outcome seen exactly. When the bands' boundaries are known, as here, Interval Regression uses them and estimates $\sigma$, where Ordered Regression would estimate the boundaries instead.
+
+## Its assumptions {#sec-intreg-assumptions}
+
+- **The latent mean is linear in the terms:** $E(y_i^* \mid x_i) = x_i^{\top}\beta$. Products, squares and transformed covariates (@sec-intreg-model-section) relax the straight-line form. The link test (@sec-intreg-diagnostics) checks the form in a general way.
+- **The latent error is normal, with a constant variance:** the estimates use the normal distribution to say where within each interval the value lies, so unlike in Linear Regression they are inconsistent when the error is not normal or its variance changes with the predictors. The normality and heteroskedasticity tests check these. Robust standard errors do not repair either failure (@sec-intreg-se).
+- **The bounds are correct and unrelated to the error:** each row's value truly lies within its bounds, and how the bounds were drawn, such as the bands a survey offered, does not depend on the latent outcome beyond containing it.
+- **Independent rows, or independent clusters:** the model-based and robust standard errors assume independent rows, and clustered standard errors assume only that the clusters are independent.
+- **The maximum exists:** no predictor separates the open rows from the others, the bounds are narrow enough that no linear function of the predictors fits inside all of them, and with only half-lines the bounds vary enough with the outcome to estimate $\sigma$. Each failure stops the analysis with a message.
+
+As in every regression, the coefficients and marginal effects describe associations. A causal reading needs a design that justifies it.
+
+## The options panel {#sec-intreg-panel}
+
+```{r}
+#| label: shot-intreg-panel-bounds
+#| results: asis
+rm_shot("intreg-panel-bounds")
+```
+
+The panel opens with **Outcome entered as**, then the variable boxes, the **Model** section, a note that a missing bound means no bound on that side, the **Brackets** options, the standard errors, the confidence interval, the bound summary and the scale, and the sections **Marginal Effects**, **Diagnostics**, **Tests**, **Plots** and **Save**, which start closed.
+
+### The outcome: bounds or bracket codes {#sec-intreg-outcome}
+
+<!-- cover: intreg/option/boundsMode intreg/option/lowerBound intreg/option/upperBound intreg/option/bracketCode intreg/option/cutPoints intreg/option/bracketLowOpen intreg/option/bracketHighOpen -->
+**Outcome entered as** chooses how the intervals are given: **Bounds in two variables**, the default, or **Bracket codes with cut points**. Each choice uses its own boxes, labeled with the choice they serve, and a variable left in the other choice's boxes is not used, with a Notice. The analysis waits until the boxes its choice needs are filled.
+
+- **Lower Bound (Bounds in two variables)** and **Upper Bound (Bounds in two variables)** each name a numeric variable: each row's lower and upper bound. A missing value means no bound on that side, as the note under the boxes says, and a row with both bounds missing is left out with the other rows that have a missing value. Equal bounds make an exact value. A lower bound above the upper bound in any row stops the analysis with a message that gives the number of such rows and the first of them, since the two variables may be in the wrong boxes. A $+\infty$ in a lower bound or a $-\infty$ in an upper bound stops it too. A $-\infty$ in a lower bound or a $+\infty$ in an upper bound is read as no bound on that side, as an empty cell is, with a Notice. A bound variable set to Nominal or Ordinal is read through its numeric codes, with a Notice.
+- **Bracket Code (Bracket codes with cut points)** names a variable whose values are the brackets, the lowest first: numeric codes in increasing order, or a Nominal or Ordinal variable's levels in their order. Under **Brackets**, **Cut points** takes the boundaries between brackets, numbers in increasing order separated by commas, such as `0, 3, 6, 10, 15`: $m$ cut points make $m - 1$ closed brackets. **Lowest bracket has no lower bound**, off by default, adds a bracket below the first cut point, and **Highest bracket has no upper bound**, ticked by default, adds one above the last. These three options take effect only with bracket codes. The number of the code's values must equal the number of brackets the cut points and the open ends give, or the analysis stops with a message: a code such as "don't know" must be set as missing in the data. Cut points that are not numbers, that do not increase, or fewer than two stop the analysis too, each with its message. A text code's levels follow the order set in jamovi's variable setup, which by default is alphabetical, so a Notice asks to check the order in the Brackets table.
+
+```{r}
+#| label: shot-intreg-panel-brackets
+#| results: asis
+rm_shot("intreg-panel-brackets")
+```
+
+The two ways describe the same intervals. A bracket code with its cut points is a compact form of the two bounds, and when they describe the same intervals they give the same estimates, as the worked example shows (@sec-intreg-example).
+
+### The predictors {#sec-intreg-variables}
+
+<!-- cover: intreg/option/covs intreg/option/factors intreg/option/cluster intreg/option/weights -->
+```{r}
+#| label: intreg-sh-covs
+#| results: asis
+sh("covariates")
+sh("factors")
+```
+
+In Interval Regression a factor level whose rows are all open on the same side, all without a lower bound or all without an upper bound, would have a coefficient of minus or plus infinity. Such a level is left out with its rows, with a Notice that names the level and the number of rows, and the model is estimated on the other rows. The check is repeated until no such level is left. When it is the first level, the next level present becomes the reference level, with its own Notice.
+
+```{r}
+#| label: intreg-sh-covs2
+#| results: asis
+sh("cluster")
+sh("weights")
+sh("missing")
+```
+
+In Interval Regression one missing bound is not a missing value: it is an interval open on that side. A row is left out only when both bounds are missing, or, with bracket codes, when the code is missing.
+
+### The Model section {#sec-intreg-model-section}
+
+<!-- cover: intreg/option/modelTerms intreg/option/transforms -->
+```{r}
+#| label: intreg-sh-model
+#| results: asis
+sh("model-section")
+```
+
+### Standard errors {#sec-intreg-se}
+
+<!-- cover: intreg/option/seType -->
+```{r}
+#| label: intreg-sh-se
+#| results: asis
+sh("se-common")
+sh("lim-se")
+```
+
+@sec-se-weights compares the choices across the analyses.
+
+### Confidence interval, bound summary and scale {#sec-intreg-ci}
+
+<!-- cover: intreg/option/ci intreg/option/ciWidth intreg/option/boundSummary intreg/option/scale -->
+```{r}
+#| label: intreg-sh-ci
+#| results: asis
+sh("ci")
+```
+
+**Bound summary**, ticked when the analysis opens, adds the **Bound Summary** table: how many rows are exact values, finite intervals, and intervals open below or above (@sec-intreg-results-main). Unticking it hides the table without changing anything else.
+
+```{r}
+#| label: intreg-sh-scale
+#| results: asis
+sh("lim-scale")
+```
+
+### Marginal Effects {#sec-intreg-marginal}
+
+<!-- cover: intreg/option/meXb intreg/option/meYstar intreg/option/meE intreg/option/mePr intreg/option/meType intreg/option/predMargins intreg/option/cme intreg/option/cmeFocal intreg/option/cmeModerator intreg/option/cmeValues intreg/option/cmeDiff intreg/option/turningPoints intreg/option/eyex intreg/option/dyex intreg/option/eydx intreg/option/elasAt -->
+```{r}
+#| label: intreg-sh-marginal
+#| results: asis
+sh("lim-me-section")
+rm_shot("intreg-marginal")
+rm_shot("intreg-marginal-results")
+sh("lim-me-xb")
+```
+
+#### Limits for the other effects {#sec-intreg-me-limits}
+
+<!-- cover: intreg/option/meLowerOn intreg/option/meLower intreg/option/meUpperOn intreg/option/meUpper -->
+Under **Limits for the other effects**, between the latent mean and the other three statistics, **Lower limit** and **Upper limit**, both unticked when the analysis opens, set the limits $a$ and $b$ of those three statistics, with the values in their **Lower value** and **Upper value** boxes, 0 and 1 until changed. The three statistics are enabled once a limit is ticked. Ticked without a limit, they show nothing, and a Notice asks for one. A lower limit at or above the upper limit leaves them out, with a warning. These limits change only the three statistics' tables, the comparison, their margins, elasticities and plots: the model, its coefficients and every other table stay as they are. The limits describe a question, not the data: each row's bounds say what is known about that row, as a footnote of each table says, while the limits say at which values the statistics count the outcome as censored, such as the 0 and 15 of a plan that admits no negative contribution and caps it at 15 percent of pay.
+
+```{r}
+#| label: intreg-sh-marginal-stats
+#| results: asis
+sh("lim-me-ystar")
+sh("lim-me-e")
+sh("lim-me-pr")
+sh("lim-pm")
+sh("cme")
+sh("lim-cme-scale")
+sh("turning")
+sh("lim-elasticities")
+```
+
+### Diagnostics {#sec-intreg-diagnostics}
+
+<!-- cover: intreg/option/hetTest intreg/option/cmTest intreg/option/cmReps intreg/option/cmSeed intreg/option/linkTest -->
+The **Diagnostics** section, closed when the analysis opens, has three tests, each off by default. The first two check the assumptions that the estimates rely on for their consistency, not only for their standard errors.
+
+```{r}
+#| label: intreg-sh-diag
+#| results: asis
+sh("lim-het")
+sh("lim-cm")
+sh("link-test")
+```
+
+::: {.callout-warning}
+## Warning
+In Linear Regression a changing variance affects only the standard errors. In Interval Regression it biases the coefficients themselves, and so does an error that is not normal, because the model uses the normal distribution to place each value within its interval. Wide or open intervals make the estimates lean on that assumption more. A rejection by either test is a reason to question the estimates, and robust standard errors do not answer it.
+:::
+
+### Tests {#sec-intreg-tests}
+
+<!-- cover: intreg/option/termTests intreg/option/varTests -->
+```{r}
+#| label: intreg-sh-tests
+#| results: asis
+sh("tests")
+```
+
+### Plots {#sec-intreg-plots}
+
+<!-- cover: intreg/option/marginsPlot intreg/option/mpVar intreg/option/mpLines intreg/option/mpLineValues intreg/option/mpAt intreg/option/mpStat intreg/option/mpRange intreg/option/mpMin intreg/option/mpMax intreg/option/mpBand intreg/option/mpRug intreg/option/mpTable intreg/option/mpOpen intreg/option/effectPlot intreg/option/epStat intreg/option/epRange intreg/option/epMin intreg/option/epMax intreg/option/epBand intreg/option/epTable intreg/option/epOpen -->
+The **Plots** section, closed when the analysis opens, has two plots, each off by default.
+
+```{r}
+#| label: intreg-sh-plots
+#| results: asis
+sh("margins-plot")
+sh("lim-plot-stat")
+rm_shot("intreg-margins-plot")
+```
+
+In Interval Regression the observed mean, the mean between the limits and the probability between the limits need a limit set under Marginal Effects: without one, a plot whose Statistic is one of them is not drawn, and a Notice asks for a limit; the latent mean, the default, needs none. On the latent mean the margins plot is a straight line in a model of main effects only. For the worked example's model (@sec-intreg-example) with the limits 0 and 15, the margins plot of `x1` on the observed mean rises from `r jmv(mp_i$est[1], digits = 2)` at the smallest `x1`, `r jmv(mp_i$x[1], digits = 2)`, to `r jmv(mp_i$est[mp_n], digits = 2)` at the largest, `r jmv(mp_i$x[mp_n], digits = 2)`, with a slope of about `r jmv(mp_lo, digits = 2)` at the left end, up to `r jmv(mp_mid, digits = 2)` inside the range and `r jmv(mp_hi, digits = 2)` at the right end, each below the coefficient of `x1`, `r jmv(co_i$est, r_(co_i, "x1"))`.
+
+```{r}
+#| label: intreg-sh-plots2
+#| results: asis
+sh("effect-plot")
+```
+
+### Save {#sec-intreg-save}
+
+<!-- cover: intreg/option/xbOV -->
+```{r}
+#| label: intreg-sh-save
+#| results: asis
+sh("save-common")
+```
+
+Interval Regression has one such option. **Linear prediction** writes each row's latent mean, $x_i^{\top}\hat\beta$, as the column's description says, the column named after the two bound variables, or after the bracket code with bracket codes. It is a prediction of the latent outcome, and it can lie outside the row's own bounds.
+
+## The results {#sec-intreg-results}
+
+```{r}
+#| label: shot-intreg-results
+#| results: asis
+rm_shot("intreg-results")
+```
+
+### Model Fit, Brackets, Bound Summary, Coefficients and Scale {#sec-intreg-results-main}
+
+<!-- cover: intreg/table/modelFit intreg/table/brackets intreg/table/boundSummary intreg/table/coefs intreg/table/scale -->
+```{r}
+#| label: intreg-sh-tbl-fit
+#| results: asis
+sh("tbl-lim-fit")
+```
+
+**Brackets**, shown with bracket codes, has one row per bracket: its **Code**, a **Label** where the code's label differs from the code, its **Lower** and **Upper** bound, a blank meaning no bound on that side, its **N** and **%** of the rows used, and with weights a **Weighted %**. Its footnote says that each value of the code is one bracket, taken in increasing order of the codes, or for a text variable in the order of its levels, so that the first is the lowest, and it asks to check that the order matches the brackets. The table is the place to confirm that each code got the bounds intended, before reading anything else.
+
+```{r}
+#| label: shot-intreg-brackets-table
+#| results: asis
+rm_shot("intreg-brackets-table")
+```
+
+**Bound Summary** has four rows, always: **Exact value (lower = upper)**, **Interval (both bounds)**, **No lower bound** and **No upper bound**, each with its **N** and **%** of the rows used, and with weights a **Weighted %**. Its footnote says that each row's latent value lies between the two bound variables, or within its bracket, and which rows are left out. The table describes the data: the more rows are open or wide, the less the data say about where each value lies, and the more the estimates rest on the normal model. When every row is an exact value, the coefficients equal those of ordinary least squares, and a Notice says so.
+
+```{r}
+#| label: intreg-sh-tbl-coefs
+#| results: asis
+sh("tbl-lim-coefs")
+sh("tbl-lim-scale")
+```
+
+### Marginal effects and elasticities {#sec-intreg-results-me}
+
+<!-- cover: intreg/table/meXb intreg/table/meYstar intreg/table/meE intreg/table/mePr intreg/table/meCompare intreg/table/predMargins intreg/table/cme intreg/table/cmeDiff intreg/table/turningPoints intreg/table/elXb intreg/table/elYstar intreg/table/elE intreg/table/elPr -->
+Each table appears when its option is ticked, the last three statistics' only once a limit is set, with delta-method standard errors and $z$ tests that use the standard errors chosen.
+
+```{r}
+#| label: intreg-sh-tbl-me
+#| results: asis
+sh("tbl-lim-me")
+```
+
+In Interval Regression the tables of the observed mean, the mean between the limits and the probability add a footnote: the limits are those set under Marginal Effects, not the bounds of the data, since each row's bounds describe what is known about that row, not a limit on the latent outcome.
+
+```{r}
+#| label: intreg-sh-tbl-me2
+#| results: asis
+sh("tbl-lim-compare")
+sh("tbl-lim-pm")
+sh("tbl-cme")
+sh("tbl-turning")
+sh("tbl-lim-elasticities")
+```
+
+### Tests {#sec-intreg-results-tests}
+
+<!-- cover: intreg/table/termTests intreg/table/varTests -->
+```{r}
+#| label: intreg-sh-tbl-tests
+#| results: asis
+sh("tbl-tests")
+```
+
+### Diagnostics {#sec-intreg-results-diag}
+
+<!-- cover: intreg/table/hetTest intreg/table/cmTest intreg/table/linkTest -->
+```{r}
+#| label: intreg-sh-tbl-diag
+#| results: asis
+sh("tbl-lim-het")
+sh("tbl-lim-cm")
+sh("tbl-link-test")
+```
+
+### Plots and their values {#sec-intreg-results-plots}
+
+<!-- cover: intreg/plot/marginsPlot intreg/table/mpTable intreg/plot/effectPlot intreg/table/epTable -->
+```{r}
+#| label: intreg-sh-tbl-plots
+#| results: asis
+sh("tbl-plots")
+```
+
+## A worked example {#sec-intreg-example}
+
+The bundled **Simulated 401(k) contributions** hold, besides each employee's exact contribution, the same contribution as a survey would record it, in bands: `contrib_lo` and `contrib_hi` are the band's bounds, for the bands 0, up to 3, 3 to 6, 6 to 10, 10 to 15, and 15, the plan's cap. A contribution of 0 has no lower bound and an upper bound of 0, and one at the cap a lower bound of 15 and no upper bound, so those rows say only that the contribution was at or beyond the floor or the cap. The example fits the bands on `x1`, `x2` and the income factor `f1`, with the default model-based standard errors, the four marginal effects at the limits 0 and 15, averaged over the rows, and the three diagnostic tests at their defaults. The bound summary and the scale are on by default. As jamovi's syntax mode writes it:
+
+```{r}
+#| label: intreg-call
+#| results: asis
+rm_code(ex_iv$bounds$source)
+```
+
+```{r}
+#| label: intreg-tables
+#| results: asis
+rm_table(data.frame(N = as.character(fit_i$n), `Log likelihood` = jmv(fit_i$ll), AIC = jmv(fit_i$aic), BIC = jmv(fit_i$bic),
+                    `LR χ²` = jmv(fit_i$chi2), df = as.character(fit_i$df), p = pval(fit_i$p), check.names = FALSE), "Model Fit")
+rm_table(data.frame(Observations = bs_i$group, N = as.character(bs_i$n), `%` = jmv_col(bs_i$pct),
+                    check.names = FALSE), "Bound Summary")
+rm_table(rm_coef_cells(co_i, stat = "z"), "Coefficients")
+rm_table(data.frame(Parameter = sc_i$param, Estimate = jmv_col(sc_i$est), SE = jmv_col(sc_i$se), Lower = jmv_col(sc_i$lower),
+                    Upper = jmv_col(sc_i$upper), check.names = FALSE), "Scale")
+```
+
+No row is an exact value: `r count(bs_i$n[2])` rows, `r jmv(bs_i$pct, 2)` percent, lie in a finite band, `r count(bs_i$n[3])` have no lower bound and `r count(bs_i$n[4])` no upper bound. The likelihood-ratio test of the four slopes, $\chi^2 =$ `r jmv(fit_i$chi2)` on `r fit_i$df` degrees of freedom with p `r peq(fit_i$p)`, shows that the predictors are jointly associated with the latent contribution. The coefficient of `x1`, `r jmv(co_i$est, r_(co_i, "x1"))`, says that among employees with the same `x2` and income group, a one-unit higher `x1` is associated with a latent contribution higher by about `r jmv(co_i$est, r_(co_i, "x1"), digits = 2)` percentage points of pay, and $\sigma =$ `r jmv(sc_i$est, 2)` is the latent contribution's standard deviation among employees with the same predictors. Because the rows without a lower bound end at 0 and those without an upper bound start at 15, this model treats the zeros and the capped contributions as Tobit Regression treats censored values, and differs from a Tobit model of the exact contribution only in knowing the other contributions within a band rather than exactly.
+
+**The marginal effects at the limits 0 and 15.**
+
+```{r}
+#| label: intreg-tables-me
+#| results: asis
+rm_table(rm_coef_cells(mys_i, stat = "z", est = "Effect"), "Marginal Effects on the Observed Mean, E(y)")
+rm_table(data.frame(Term = cmp_i$term, `Latent mean` = jmv_col(cmp_i$xb), `E(y)` = jmv_col(cmp_i$ystar),
+                    `E(y | a < y < b)` = jmv_col(cmp_i$e), `Pr(a < y < b)` = jmv_col(cmp_i$pr), check.names = FALSE),
+         "Comparison of Marginal Effects")
+```
+
+With the limits at the plan's floor and cap, the observed mean is the average contribution with values below 0 counted as 0 and above 15 as 15, and its effect of `x1`, `r jmv(cmp_i$ystar, r_(cmp_i, "x1"))` percentage points per unit, is smaller than the coefficient because more than a third of the employees lie in the open bands below 0 or above 15. Among contributions between 0 and 15, the mean differs by `r jmv(cmp_i$e, r_(cmp_i, "x1"))` per unit of `x1`, and the probability of a contribution between the limits by `r jmv(cmp_i$pr, r_(cmp_i, "x1"))`. Other limits would give other effects from the same coefficients: the limits choose the question. These are associations in these data, not the effects of changing `x1`.
+
+**The diagnostics.**
+
+```{r}
+#| label: intreg-tables-diag
+#| results: asis
+rm_table(data.frame(Test = het_i$test, `χ²` = jmv(het_i$chi2), df = as.character(het_i$df), p = pval(het_i$p),
+                    check.names = FALSE), "Heteroskedasticity Test")
+rm_table(data.frame(Test = cm_i$test, CM = jmv(cm_i$cm), B = as.character(cm_i$reps), `p (bootstrap)` = pval(cm_i$p),
+                    check.names = FALSE), "Normality Test")
+rm_table(rm_coef_cells(lk_i, stat = "z", ci = FALSE), "Link Test")
+```
+
+The heteroskedasticity test gives $\chi^2 =$ `r jmv(het_i$chi2)` on `r het_i$df` degrees of freedom, p `r peq(het_i$p)`. The data were simulated with a constant $\sigma$, but with rows correlated within 40 clusters, which the likelihood-ratio test does not allow for, and a test at the 5% level also rejects a true hypothesis in one sample in twenty. The normality test's CM, `r jmv(cm_i$cm)`, with a bootstrap p of `r pval(cm_i$p)` from `r cm_i$reps` replicates, shows no departure from normality that the test can detect. The bands of these data form one grid of cut points, so the bootstrap can turn each draw into a band. In the link test the square of the linear predictor has a coefficient of `r jmv(lk_i$est, 2)` with p `r peq(lk_i$p[2])`, no sign of a missing term or a wrong form that the test can detect.
+
+**The same bands as bracket codes.** The bundled data hold no bracket code, but one can be computed in jamovi as a new variable, `band`, with the formula `IF(contrib_pct <= 0, 1, IF(contrib_pct <= 3, 2, IF(contrib_pct <= 6, 3, IF(contrib_pct <= 10, 4, IF(contrib_pct < 15, 5, 6)))))`, which numbers the six bands from 1 to 6. @sec-formula-syntax explains computed variables. Choose **Bracket codes with cut points**, move `band` into **Bracket Code**, type the cut points `0, 3, 6, 10, 15` and tick **Lowest bracket has no lower bound**, the highest being open above by default:
+
+```{r}
+#| label: intreg-call-brackets
+#| results: asis
+rm_code(ex_iv$brackets$source)
+```
+
+```{r}
+#| label: intreg-tables-brackets
+#| results: asis
+rm_table(data.frame(Code = as.character(br_b$code), Lower = jmv_col(br_b$lower, digits = 2), Upper = jmv_col(br_b$upper, digits = 2),
+                    N = as.character(br_b$n), `%` = jmv_col(br_b$pct), check.names = FALSE), "Brackets")
+```
+
+The Brackets table confirms that code 1 stands for no lower bound up to 0, code 6 for 15 and above, and the others for the bands between. Each bracket holds the same rows as the bounds `contrib_lo` and `contrib_hi`, so the estimates, their standard errors and the log likelihood are the same as above, to the last digit.
+
+```{r}
+#| label: check-intreg
+# The build stops if the example's numbers move: the module against the
+# independent R implementation's committed references for this model (the
+# bands, model-based SEs), its marginal effects at the limits 0 and 15
+# averaged over the rows, its diagnostics and its link test. Terms _cons, x1,
+# x2, 2.f1, 3.f1
+key <- c("Intercept" = "_cons", "x1" = "x1", "x2" = "x2", "f1: Middle income" = "2.f1", "f1: High income" = "3.f1")
+by <- function(tab, terms, col) tab[[col]][match(terms, tab$term)]
+ref <- rm_reference("r_limreg_interval_band_oim.rds")
+f <- ref$fit
+mg <- function(s) ref$margins[[paste0("two_", s, "_ame")]]$est
+stopifnot(ref$data == "band", ref$case == "oim",
+          rm_same(co_i$est, by(ref$coef, key[co_i$term], "b")), rm_same(co_i$se, by(ref$coef, key[co_i$term], "se")),
+          fit_i$n == f[["N"]], rm_same(fit_i$ll, f[["ll"]]), rm_same(fit_i$chi2, f[["test_chi2"]]), fit_i$df == f[["test_df"]],
+          rm_same(fit_i$aic, f[["aic"]]), rm_same(fit_i$bic, f[["bic"]]),
+          all(bs_i$n == ref$summary[c("exact_n", "interval_n", "no_lower_n", "no_upper_n")]),
+          rm_same(sc_i$est[2], ref$scale[["b"]]), rm_same(sc_i$se[2], ref$scale[["se"]]),
+          rm_same(mxb_i$est, by(mg("xb"), key[mxb_i$term], "b")), rm_same(mys_i$est, by(mg("ystar"), key[mys_i$term], "b")),
+          rm_same(mys_i$se, by(mg("ystar"), key[mys_i$term], "se")), rm_same(me_i$est, by(mg("e"), key[me_i$term], "b")),
+          rm_same(me_i$se, by(mg("e"), key[me_i$term], "se")), rm_same(mpr_i$est, by(mg("pr"), key[mpr_i$term], "b")),
+          rm_same(mpr_i$se, by(mg("pr"), key[mpr_i$term], "se")))
+dg <- rm_reference("r_diag_limreg.rds")
+dq <- function(block, q) dg$value[dg$model == "interval" & dg$case == "oim" & dg$spec == "band" & dg$block == block & dg$quantity == q]
+lk <- rm_reference("r_diag_linktest.rds")
+lq <- function(term, q) lk$value[lk$model == "interval" & lk$case == "oim" & lk$term == term & lk$quantity == q]
+stopifnot(rm_same(het_i$chi2, dq("het", "lr")), het_i$df == dq("het", "df"), rm_same(het_i$p, dq("het", "p")),
+          rm_same(cm_i$cm, dq("cm", "cm")),
+          rm_same(lk_i$est, c(lq("_hat", "b"), lq("_hatsq", "b"))), rm_same(lk_i$se, c(lq("_hat", "se"), lq("_hatsq", "se"))))
+# The readings' claims: the bracket codes give the same bounds and the same
+# estimates as the two bound variables; the brackets' counts are the bands'
+# counts; no exact value; more than a third in the open bands; the effects shrink
+# from the latent mean to the mean between the limits; the margins plot is
+# this model's at the limits 0 and 15, 50 points over x1's range, rising,
+# steepest inside the range, each slope below the coefficient
+bd <- intreg_band(d_iv)
+stopifnot(identical(co_b$est, co_i$est), identical(co_b$se, co_i$se), identical(bk$modelFit$asDF$ll, fit_i$ll), nrow(br_b) == 6,
+          all(br_b$n == as.vector(table(bd$band))), identical(is.na(c(NA, 0, 3, 6, 10, 15)[bd$band]), is.na(d_iv$contrib_lo)),
+          all(c(NA, 0, 3, 6, 10, 15)[bd$band] == d_iv$contrib_lo, na.rm = TRUE),
+          all(c(0, 3, 6, 10, 15, NA)[bd$band] == d_iv$contrib_hi, na.rm = TRUE), is.na(br_b$lower[1]), is.na(br_b$upper[6]),
+          bs_i$n[1] == 0, sum(bs_i$pct[3:4]) > 100 / 3,
+          all(abs(cmp_i$xb) > abs(cmp_i$ystar)), all(abs(cmp_i$ystar) > abs(cmp_i$e)),
+          identical(ex_iv$margins$results$coefs$asDF$est, co_i$est), mp_n == 50, rm_same(range(mp_i$x), range(d_iv$x1)),
+          all(diff(mp_i$est) > 0), mp_mid > mp_lo, mp_mid > mp_hi, mp_mid < co_i$est[r_(co_i, "x1")],
+          het_i$test == "Likelihood ratio", cm_i$reps == 499)
+```
+
+## Limitations {#sec-intreg-limitations}
+
+```{r}
+#| label: intreg-limits
+#| results: asis
+rm_limits("intreg")
+```
+
+## Messages {#sec-intreg-messages}
+
+Interval Regression can give the messages below, the shared features' included. Each entry gives the message as jamovi shows it, with a description in italics where the message names a variable, a value or a count, then what it means and what to do.
+
+**Messages about the bounds and the brackets that stop the analysis:**
+
+```{r}
+#| label: intreg-messages-bounds
+#| results: asis
+rm_messages(c("rejection bounds_not_numeric", "rejection bounds_order", "rejection interval_bound_infinite",
+              "rejection bounds_one_side", "rejection cuts_not_numeric", "rejection cuts_not_increasing",
+              "rejection cuts_too_few", "rejection brackets_mismatch"), "intreg")
+```
+
+**Other messages that stop the analysis:**
+
+```{r}
+#| label: intreg-messages-reject
+#| results: asis
+rm_messages(c("rejection separation_split", "rejection separation_combination", "rejection perfect_fit",
+              "layer interval_fit", "rejection scale_not_identified", "rejection maximum_near_boundary",
+              "rejection information_singular", "rejection not_converged", "rejection cluster_missing",
+              "rejection too_few_clusters", "rejection weights_se_not_allowed", "rejection no_rows",
+              "rejection too_few_observations", "rejection log_domain", "rejection term_repeated",
+              "rejection factor_square", "rejection term_too_many", "rejection cme_value_unreadable", "rejection mp_value_unreadable", "rejection cov_not_numeric",
+              "rejection weights_not_numeric", "rejection variable_not_found", "rejection variable_repeated",
+              "rejection non_finite", "rejection bad_argument"), "intreg")
+```
+
+**Notices and footnotes about the sample and the model:**
+
+```{r}
+#| label: intreg-messages-notes
+#| results: asis
+rm_messages(c("note rows_dropped", "note infinite_as_missing", "note negative_weights_dropped",
+              "note zero_weights_dropped", "note bracket_text_order", "note level_open", "note factor_single_level",
+              "note levels_absent", "note reference_changed", "note collinear_omitted", "note hierarchy",
+              "note term_variable_missing", "note cell_empty", "note all_exact", "note ll0_no_maximum", "note ll0_not_converged", "note few_clusters", "note no_slopes",
+              "note wald_unavailable_rank"), "intreg")
+```
+
+**Notices and footnotes of the marginal effects, tests and elasticities:**
+
+```{r}
+#| label: intreg-messages-me
+#| results: asis
+rm_messages(c("note me_limits_none", "note me_limits_order", "note cme_unused", "note moderator_extrapolates", "note moderator_values_ignored",
+              "note moderator_value_dropped", "note effect_not_identified", "note turning_point_none",
+              "note turning_point_depends", "note turning_point_outside", "note turning_point_units_blank",
+              "note term_test_unavailable", "note wald_rank", "note elas_factors", "note elas_domain"), "intreg")
+```
+
+**Footnotes of the diagnostics:**
+
+```{r}
+#| label: intreg-messages-diag
+#| results: asis
+rm_messages(c("note het_fit_failed", "note het_rank", "note cm_cluster", "note diag_weights", "note cm_no_grid", "note cm_failures",
+              "note link_fit_failed", "note diag_no_regressors"), "intreg")
+```
+
+**Notices and footnotes of the plots:**
+
+```{r}
+#| label: intreg-messages-plots
+#| results: asis
+rm_messages(c("note grid_extrapolates", "note grid_log_domain", "note effect_band_pointwise"), "intreg")
+```
+
+Some messages have no code of their own. They say that a variable in the Lower Bound, Upper Bound or Bracket Code box is not used because the outcome is entered the other way; that a bound set to Nominal or Ordinal was read through its numeric codes; that the cluster variable is not used because the standard errors are not clustered; that probability weights go in the **Probability Weights** box, when jamovi's own weights are set; that predictive margins need a statistic ticked under Marginal Effects; that with no predictors there are no marginal effects, or with no factors no predictive margins; that the margins plot needs a covariate on its horizontal axis; and, in R only, that plotted values open as a new data set only in jamovi.

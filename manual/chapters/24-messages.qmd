@@ -1,0 +1,94 @@
+# Messages {#sec-messages}
+
+```{r}
+#| label: setup-messages
+source("R/setup.R")
+cat_m <- rm_catalog()
+listings <- rm_msg_listings()
+all_keys <- cat_m$keys
+# Each key's families of analyses and its topic: the topic its listings
+# name most often, the first in the chapter's order on a tie
+fam_of <- function(k) unique(unname(rm_msg_families[listings$analysis[listings$key == k]]))
+topic_of <- function(k) {
+  t <- listings$topic[listings$key == k]
+  if (!length(t)) return(NA_character_)
+  n <- table(factor(t, levels = names(rm_msg_topics)))
+  names(n)[which.max(n)]
+}
+grp <- data.frame(key = all_keys, code = sub("^[^ ]+ ", "", all_keys), stringsAsFactors = FALSE)
+grp$nfam <- vapply(grp$key, function(k) length(fam_of(k)), 0L)
+grp$family <- vapply(grp$key, function(k) { f <- fam_of(k); if (length(f) == 1) f else NA_character_ }, "")
+grp$topic <- vapply(grp$key, topic_of, "")
+grp <- grp[order(grp$code, grp$key), ]
+n_codes <- length(unique(grp$code))
+n_stop <- sum(vapply(grp$key, rm_msg_stops, NA))
+# Print a group's entries, under a heading or a bold label
+section_of <- function(keys) rm_messages_catalog(keys, listings)
+```
+
+This chapter lists every message raidermetrics can give: `r count(nrow(grp))` messages in all, `r count(n_stop)` of which stop the analysis, the others shown with the results as a Notice or a table's footnote. Each analysis chapter lists the messages of its own analysis, the shared ones included. This chapter brings them together, so that a message can be looked up wherever it appeared.
+
+**How to read an entry.** Each entry gives:
+
+- **the message as jamovi shows it,** in full, with a description in italics where the message names a variable, a value or a count (*the variable's name*, *n* rows);
+- **(Stops the analysis.)** for a message that ends the analysis without results, or **(Shown with the results.)** for a Notice or a footnote;
+- **what it means and what to do;**
+- **its code,** the internal name of the message. jamovi does not show it, but an analysis's estimator called from R returns its notes as codes, and stops with an error whose message is `raidermetrics:` followed by the code (@sec-syntax-estimators);
+- **the analysis chapters that list it,** each linked to the message's entry there.
+
+Messages that several kinds of analysis can give come first, by topic, then the messages of each analysis, or of a family of analyses that share them (Poisson and Negative Binomial Regression; Tobit, Truncated and Interval Regression). Within a group the messages are in the alphabetical order of their codes. A message with several wordings, such as a singular and a plural, or one worded for each analysis, is shown in the wording of the first analysis chapter that lists it; the explanation says how the others differ, and each analysis chapter shows its own.
+
+## Messages several kinds of analysis share {#sec-messages-shared}
+
+```{r}
+#| label: messages-shared
+#| results: asis
+sh_grp <- grp[grp$nfam >= 2, ]
+for (t in names(rm_msg_topics)) {
+  keys <- sh_grp$key[sh_grp$topic == t]
+  if (!length(keys)) next
+  cat("", sprintf("### %s {#sec-messages-shared-%s}", rm_msg_topics[[t]], t), "", sep = "\n")
+  section_of(keys)
+}
+```
+
+```{r}
+#| label: messages-own
+#| results: asis
+own_grp <- grp[grp$nfam == 1, ]
+for (f in unique(rm_msg_families)) {
+  fk <- own_grp[own_grp$family == f, ]
+  if (!nrow(fk)) next
+  cat("", sprintf("## %s {#sec-messages-%s}", rm_msg_family_names[[f]], f), "", sep = "\n")
+  for (t in names(rm_msg_topics)) {
+    keys <- fk$key[fk$topic == t]
+    if (!length(keys)) next
+    cat("", sprintf("**%s:**", rm_msg_topics[[t]]), "", sep = "\n")
+    section_of(keys)
+  }
+}
+```
+
+## Messages no analysis chapter lists {#sec-messages-other}
+
+These messages cannot arise from jamovi's options panel, or are turned by the analysis into another message, so no analysis chapter lists them. They can arise from a call written in R.
+
+```{r}
+#| label: messages-other
+#| results: asis
+section_of(grp$key[grp$nfam == 0])
+```
+
+```{r}
+#| label: messages-check
+# Every code of the catalog has an entry here exactly once, every code an
+# analysis chapter lists is among them, and no explanation is empty (the
+# helper stops on one); the groups partition the catalog
+listed <- unique(listings$key)
+stopifnot(
+  nrow(grp) == length(all_keys), length(all_keys) == 203,
+  all(listed %in% all_keys), sum(grp$nfam >= 2) + sum(grp$nfam == 1) + sum(grp$nfam == 0) == nrow(grp),
+  all(!is.na(grp$topic[grp$nfam >= 1])), !anyDuplicated(grp$key),
+  all(vapply(cat_m$expl[all_keys], function(x) nzchar(trimws(x$explanation)), TRUE))
+)
+```

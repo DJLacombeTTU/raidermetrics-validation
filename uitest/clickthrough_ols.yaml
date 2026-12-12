@@ -93,7 +93,7 @@ setups:
   weighted: &weighted
     - open_library: Simulated OLS data
     - analysis: Linear Regression (Robust SE)
-    - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (Robust and Clustered SEs only): [w]}
+    - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (HC1 or CR1 only): [w]}
 
 items:
   - id: "1"
@@ -421,7 +421,7 @@ items:
           - set_cells: {column: w, rows: [4, 6], value: "0"}
           - set_cells: {column: w, rows: [7, 9], value: "-1"}
           - analysis: Linear Regression (Robust SE)
-          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Cluster Variable (Clustered SEs only): [cluster_id], Probability Weights (HC1 or CR1 only): [w]}
           - radio: {seType: cluster}
         check:
           - notices:
@@ -460,7 +460,7 @@ items:
           - {number: {table: modelFit, col: F}, source: 'st("stata_ols_hc1", quantity = "F")'}
           - {number: {table: modelFit, col: "R²"}, source: 'st("stata_ols_hc1", quantity = "r2")'}
       - name: also w in Probability Weights
-        do: [{edit_analysis: Linear Regression (Robust SE)}, {assign: {Probability Weights (Robust and Clustered SEs only): [w]}}]
+        do: [{edit_analysis: Linear Regression (Robust SE)}, {assign: {Probability Weights (HC1 or CR1 only): [w]}}]
         check:
           - notices:
               - {type: strong-warning, text: "The data is weighted, however this analysis does not support weights. This analysis used the data unweighted."}
@@ -501,13 +501,13 @@ items:
       - name: reopened
         do: [{reopen: ols_item22.omv}, {edit_analysis: Linear Regression (Robust SE)}]
         check:
-          - {box: Probability Weights (Robust and Clustered SEs only), equals: [w]}
+          - {box: Probability Weights (HC1 or CR1 only), equals: [w]}
           - numbers: {table: coefs, fit: pw_cluster, from: coefs, rows: [x1, x2, Intercept], cols: {Estimate: estimate, SE: se}}
           - {number: {table: modelFit, col: Clusters}, source: pw_cluster$fit$n_clusters}
       - name: file saved under 0.1.0
         do: [{open_legacy: ols_0.1.0}, {edit_analysis: Linear Regression (Robust SE)}]
         check:
-          - {box: Probability Weights (Robust and Clustered SEs only), equals: []}
+          - {box: Probability Weights (HC1 or CR1 only), equals: []}
           - numbers: {table: coefs, fit: legacy_010, from: coefs, rows: ["Ålder ü", x2, Intercept], cols: {Estimate: estimate, SE: se}}
           - {number: {table: modelFit, col: Clusters}, source: legacy_010$fit$n_clusters}
 
@@ -862,8 +862,8 @@ items:
           - {number: {table: epTable, row: 1, col: x2}, source: 'st("stata_diag_grids", family = "linear", model = "ols", case = "hc1", spec = "bundled", block = "grid", eq = "", term = "g01", col = "x2", quantity = "x")'}
           - {number: {table: epTable, row: 1, col: Effect}, source: 'stg("ep", 1)'}
           - {number: {table: epTable, row: 50, col: SE}, source: 'stg("ep", 50, "se")'}
-          - {notice: "The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for the curve as a whole."}
-          - {note: epTable, equals: "The band is pointwise: where it excludes zero, the effect at that value of x2 differs from zero. It is not a band for the curve as a whole."}
+          - {notice: "The band is pointwise: where it excludes zero, a test at that value of x2 rejects a zero effect at the band's level. It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence."}
+          - {note: epTable, equals: "The band is pointwise: where it excludes zero, a test at that value of x2 rejects a zero effect at the band's level. It is not a band for the curve as a whole, and points found by scanning the curve overstate the evidence."}
       - name: the moderator's custom range -1 to 1, no band
         do: [{select: {"Range#2": Custom}}, {text: {"From#2": -1, "To#2": 1}}, {checkbox: {"Confidence band#2": false}}]
         check:
@@ -972,7 +972,7 @@ items:
           - set_cells: {column: w, rows: [3, 3], value: "0"}
           - filter: x2 <= 2
           - analysis: Linear Regression (Robust SE)
-          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (Robust and Clustered SEs only): [w]}
+          - assign: {Dependent Variable: [y], Covariates: [x1, x2], Factors: [f1], Probability Weights (HC1 or CR1 only): [w]}
           - expand: Save
           - checkbox: {Predicted values: true, Residuals: true}
         check:
@@ -1056,3 +1056,18 @@ items:
           - {image_changed: qqPlot}
           - {number: {table: modelFit, col: N}, source: u_dr$fit$n}
           - {number: {table: normTable, row: "Shapiro–Wilk", col: z}, source: u_nr$sw$z}
+
+  - id: "D5"
+    title: 1.5.0, the References section lists the Quick Start Guide and the Reference Manual with their links, the guide first (MANUAL_SPEC.md, Sections 3.7 and 7; MD-8, MD-24)
+    steps:
+      - name: the model on the bundled data; the References section at the end of the results
+        do: *model
+        check:
+          - {no_error: true}
+          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/
+            follow: true
+            before: raidermetrics Reference Manual (edition 1.5.0)
+          - references: raidermetrics Reference Manual (edition 1.5.0)
+            link: https://djlacombettu.github.io/raidermetrics/reference/
+            follow: true

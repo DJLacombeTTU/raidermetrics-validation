@@ -891,6 +891,8 @@ Every new user-facing string. **All thirty were approved by the owner at Stop 1 
 | W29 | `vary_term_main` (D-6) | rejection | "{x} is a main effect: put it in Vary across thresholds, not in Vary across thresholds (terms)." |
 | W30 | `inflation_ignored`, Negative Binomial Regression (D-9) | INFO | "The inflation covariates and factors ({}) are used only when Zero-inflated model or Score test for zero inflation is checked, so they were ignored." |
 
+*Note (D5a, 2026-12-07):* 1.5.0 changes the wording quoted here; the new text is in MODULE_1_5_0_SPEC.md Section 2, W2, W5.
+
 *Y1's proposals for the three the owner edited* (kept as the record): W4 "With several predictors, some are flagged by chance: at the 5% level, about 1 in 20 predictors unrelated to the zeros."; W9 "The score test for zero inflation is not shown with probability weights: it needs a true likelihood."; W10 "The score test for zero inflation is not shown with robust or clustered standard errors: it assumes that the model holds exactly." (W9 and W10 were S0-d's sentences.)
 
 **Texts added in Y4 (P1 to P7), approved by the owner on 2026-11-28.** The table above had no text for these; Y4 proposed them (its report, DECISION NEEDED 2). The owner approved P1, P4, P5, P6 and P7 as proposed, and P2 and P3 with the edits shown; the texts below are the approved ones.
