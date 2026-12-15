@@ -63,7 +63,7 @@ sh <- rm_shared_for(list(
   link_eta = "$x_i^{\\top}\\hat\\beta$ plus the log of the exposure or the offset",
   link_refit = ", without the exposure or offset, which the linear predictor already holds, and with $\\alpha$ estimated again",
   link_unavailable = "With a zero-inflated model the test is not available, since the model has two equations, and a Notice says so in place of the table.",
-  count_integer = "It must be a whole number: a value that is not stops the analysis with a message, which points to Poisson Regression for such an outcome.",
+  count_integer = "It must be a whole number: a value that is not stops the analysis with a message, which points to Poisson Regression for such an outcome. A value within 1e-9 of a whole number, relative to its size, such as a count rebuilt from a rate as 29.000000000000004, is treated as that whole number.",
   count_model = "negative binomial model",
   count_check = "the test of $\\alpha = 0$ checks the variance given the predictors (with a zero-inflated model, the Zero Inflation table checks the zeros)",
   zi_ignored = ", unless **Score test for zero inflation** is ticked, which uses them",

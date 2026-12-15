@@ -20,8 +20,19 @@ limreg_limits <- function(lower, upper) {
   c(lower = if (is.null(lower)) -Inf else lower, upper = if (is.null(upper)) Inf else upper)
 }
 
+# The outcome among the rows used (Tobit and truncated), each value within
+# the boundary tolerance of a limit replaced by the limit (1.5.1,
+# R/tolerance.R, tier 2): in Tobit it is censored there, not beyond it; in
+# Truncated Regression it is at the truncation point, and so
+# dep_beyond_truncation. limreg_fit() and limreg_diag_design() use it,
+# before limreg_outcome().
+limreg_limit_y <- function(y, lim) {
+  for (L in lim) if (is.finite(L)) y <- rm_snap_boundary(y, L)
+  y
+}
+
 # The outcome against the limits, among the rows used
-#   dep_beyond_limit       Tobit: n_below values below the lower limit (the
+#   dep_beyond_limit      Tobit: n_below values below the lower limit (the
 #                          smallest, min) and n_above above the upper (the
 #                          largest, max)
 #   dep_beyond_truncation  truncated: n values at or beyond a limit, n_lower
@@ -463,6 +474,9 @@ limreg_bracket_bounds <- function(code, cuts, low_open = FALSE, high_open = TRUE
     codes <- levels(f)
     idx <- match(code, codes)
   } else if (is.numeric(code)) {
+    # a code within the tolerance of a whole number is that whole number
+    # (1.5.1, R/tolerance.R)
+    code <- rm_snap_whole(as.numeric(code))
     codes <- sort(unique(code[!is.na(code)]))
     idx <- match(code, codes)
   } else {
@@ -569,6 +583,12 @@ limreg_interval_bounds <- function(data, lowerBound, upperBound, bracketCode = N
     }
     b[[length(b) + 1]] <- x
   }
+  # two finite bounds within the tolerance of each other, in either order,
+  # are one point at the lower bound (1.5.1, R/tolerance.R): bounds computed
+  # separately, or inverted by no more than the tolerance, are not
+  # bounds_order
+  near <- rm_near(b[[2]], b[[1]], scale = pmax(1, abs(b[[1]]), abs(b[[2]])))
+  b[[2]][near] <- b[[1]][near]
   list(lo = b[[1]], hi = b[[2]], missing = is.na(b[[1]]) & is.na(b[[2]]), names = c(lowerBound, upperBound), row_var = row_var,
        bracket = NULL, brackets = NULL, notes = notes)
 }

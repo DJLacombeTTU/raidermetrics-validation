@@ -1,6 +1,6 @@
 # MANUAL_SPEC.md: the raidermetrics Quick Start Guide and Reference Manual, and the release that ships them
 
-**Status: released on 2026-12-12 as version 1.5.0 (`release-1.5.0`).** The gate (D7) passed in one run on 2026-12-11 and 12 (Section 32), and release step 3 followed (Section 33). Publishing (D8: the Release with both documents' PDFs, the site, the two public repositories and Zenodo) and then R10 come next, on the owner's word.
+**Status: released on 2026-12-15 as version 1.5.1 (`release-1.5.1`),** a patch release on `patch-1.5` (Section 35): its gate passed on the second run, on 2026-12-14 and 15 (Section 35.12), and release step 3 followed (Section 35.13). Publishing 1.5.1 (the two public repositories, the site with edition 1.5.1, and the Release with both documents' PDFs and both `.jmo` files, with Zenodo switched on by the owner first) and then R10 come next, on the owner's word. Version 1.5.0 was released on 2026-12-12 (`release-1.5.0`): its gate (D7) passed in one run on 2026-12-11 and 12 (Section 32), release step 3 followed (Section 33), and it was published (D8) on 2026-12-12, as recorded on `dev-1.5`.
 
 The phases:
 
@@ -2718,3 +2718,313 @@ Against the projected 12.5 to 13.5 h of the gate's prompt (Section 30.10: 12.5 t
 - *Note for the next release (release step 3 of 1.5.0, 2026-12-12):* Appendix D prints a release date only when `CITATION.cff`'s `version` equals the edition. So **whatever change sets `CITATION.cff`'s `version` to the next edition also removes its `date-released`**: left in place, 1.5.0's 2026-12-12 would print as the new version's date. Until release step 3, then, the current edition's entry reads "Module version <v>." with no date, in the gate's render too. Release step 3 sets `date-released` to the tag's date, as here, and Publishing renders from the tag, so the published documents print it.
 - **The full suite,** once, on the step's final content (the Markdown, `CITATION.cff` and `d-changes.qmd`, none of which a test reads), 10:14:47 to 10:40:05 AM (25.3 min), pinned (`Rterm.exe` at High, affinity 65535; each of the 16 workers read back High / 65535), `TESTTHAT_CPUS=16`: **1,840 tests, 116,868 expectations, 0 failed, 0 errors, 0 warnings, exactly the 8 known skips** (4 in `test-binreg-parity-stata.R`, 4 in `test-ordreg-parity-stata.R`); stderr held only "Starting 16 test processes."; the working tree's status the same before and after. Only this paragraph was written after the run.
 - **After the commit:** `main` is fast-forwarded to `dev-1.5` and tagged `release-1.5.0` (annotated), and `main`'s 2.7.41 build is built and installed (hard rules 2 and 7), its listing compared with the gate's. The hashes, the build record and the pushes are in the release step's report (`jamovi_dev\reports\`).
+
+## 35. 1.5.1 (patch)
+
+A patch release under standing rule 7, on `patch-1.5` from `release-1.5.0` (`e12aa7a`), phase P1 (2026-12-12 and 13). It fixes how the module treats a value computed in floating point that lands a unit or so in the last place away from the whole number, the equal value or the boundary it stands for. Numbered 35 because Section 34 (D8) is on `dev-1.5` only; the merge into the next development branch keeps both. The report is `jamovi_dev\reports\2026-12-13_*_P1.md`.
+
+### 35.1 Where it comes from
+
+- **R10a** (`jamovi_dev\reports\2026-12-12_2020_R10a.md`) found every check READY for the jamovi library submission except F5: on macOS, Panel Regression's fixed-effects manual example differed by Inf after a CSV round trip.
+- **R10b** (`jamovi_dev\reports\2026-12-12_2119_R10b.md`) found F5 to be a test artifact: `syntax_table_diff()` compared text cells that read as numbers (an estimate column that also holds "omitted") as strings, so a changed 15th digit read as Inf. It also found that *computed* data can flip exact decisions in several analyses, two of them into uncoded R errors, and prototyped five fixes (R10b's Part 3.1 table, rows 1 to 20).
+
+### 35.2 The owner's decisions (2026-12-12)
+
+1. **Fix before the submission:** 1.5.1, a patch release; the library submission follows its release and publishing.
+2. **The tolerance,** as first set: within 1e-9 × max(1, |value|), the snapped value used from there on. *Revised in P1 (the owner, after P1's first stop, 2026-12-12):* two tiers (below), because the first rule snapped a genuine share of 1.667e-10 (`sim_fractional`, row 1801) to 0 and changed all five Fractional examples.
+3. **The scope:** R10b's rows 4, 5, 6, 7 and 8 and four more, 16, 17, 10 and 11; Truncated Regression's truncation points added to row 11 in the revision; row 18 if `unique()` there acts on computed doubles (it does: a numeric code column, a jamovi Decimal variable or a computed one, so it is in). Not in scope: row 15 (a niche) and the knife-edge decisions of row 20, known and accepted. The bundled data's output must stay byte-identical.
+4. **F5's test helper** compares text cells that read as numbers numerically.
+5. **The documents are edition 1.5.1:** `rm-edition`, `00refs.yaml`'s two entries, Appendix D (the 1.5.0 entry gets its version, and a new current entry), `CITATION.cff` at 1.5.1 with `date-released` removed (Section 33's note; release step 3 sets it).
+6. **The Reference Manual states each rule where its decision is described;** the guide only where it already states the rule (it states none of these: no affected code has a guide `fix`).
+7. **The versions:** the module 1.5.1 (`DESCRIPTION`, `jamovi/0000.yaml`, dated 2026-12-12); every analysis stays 1.5.0.
+8. **NEWS:** a 1.5.1 entry for users, drafted for the owner's approval.
+
+### 35.3 The rule (`R/tolerance.R`)
+
+| Tier | Rule | Where | Why |
+|---|---|---|---|
+| 1, whole and equal | within `rm_tol` × max(1, \|value\|), `rm_tol` = 1e-9 | counts (row 6); a numeric ordered or multinomial outcome (row 8); the panel time (row 4, on the scale 1, its existing check); the panel weights within a unit (row 16); interval point bounds (row 7); a numeric bracket code (row 18) | these values are whole or equal by their meaning, so a tolerance far above rounding noise and far below any real difference fits |
+| 2, boundaries | within `rm_tol_boundary` × max(1, \|boundary\|, max \|x\| over the analysis sample), `rm_tol_boundary` = 64 × `.Machine$double.eps` (about 1.4e-14) | Fractional's 0 and 1 (row 10); Tobit's limits (row 11); Truncated Regression's truncation points (row 11, the revision); the log's domain at 0, for the variable being logged (row 17) | a value near a boundary can be genuine data (a share of 1.667e-10; a positive 1e-10 under a log), so only rounding noise is snapped |
+
+A value within its tier's tolerance is snapped and used as snapped everywhere after: the fit and every rebuild of its sample (the panel diagnostics and plot context, Tobit's and Truncated Regression's diagnostics). Any other value is used as given. No message is new or reworded; the existing ones fire in fewer cases.
+
+### 35.4 The decision table
+
+| R10b row | Decision | 1.5.1 |
+|---|---|---|
+| 4 | panel time: duplicates, time effects, balance | tier 1 (scale 1) after the existing check, in `panelreg_fit()`, `panelreg_diag_design()` and the panel plot context |
+| 5 | Wooldridge's test: which differenced columns enter | FD's rule for an unchanging column (`max |ΔX| > 1e-10 × max(1, max |X|)`) |
+| 6 | count outcome | tier 1 in `countreg_outcome()`, before the negative check; every caller uses its `y` |
+| 7 | interval point bounds, `bounds_order` | tier 1 in `limreg_interval_bounds()` (two-variable mode): bounds within the tolerance, either order, are a point at the lower bound |
+| 8 | numeric ordered and multinomial outcome | tier 1 in `ordreg_outcome()`, `mnreg_outcome()` and `outcome_labels_present()` |
+| 10 | Fractional's range and boundary groups | tier 2 in `fracreg_outcome()` |
+| 11 | Tobit's limits; Truncated Regression's truncation points | tier 2 in `limreg_limit_y()`, used by `limreg_fit()` and `limreg_diag_design()` |
+| 16 | panel weights within a unit | tier 1 in `panelreg_unit_weights()`, used by `panelreg_fit()` and the plot context |
+| 17 | log domain | tier 2 in `terms_design()` and `te_dep_apply()` |
+| 18 | numeric bracket codes | tier 1 in `limreg_bracket_bounds()` |
+| 15 | `te_identified` at a computed mean | known and accepted (a niche: a non-identified product column and a centered covariate) |
+| 20 | knife-edge decisions (eigenvalue signs, separation and boundary searches, convergence, exact-fit rules, HC3 leverage, `vcov_rank`) | known and accepted: tolerances well above rounding noise, or a continuous quantity's sign; R10b's perturbation study saw none flip |
+| 1 to 3, 9, 12 to 14, 19 | safe, no visible effect or not observed (R10b) | unchanged. Row 9 (multinomial) does flip in 1.5.0: R10b's run stopped on a missing `baseLevel` in both builds; with `baseLevel = NULL` the computed case stops with an empty-cell rejection (P1's cases) |
+
+### 35.5 The invariance (decision 3)
+
+- **First rule (one tier, 1e-9):** the 81 examples' numbers hashed `0821CFDD…`, not `5B43AF7B…`: 782 cells of the five Fractional examples differed (row 1801 counted at 0, 296 → 297), every other example byte-identical; the structure identical. P1 stopped (`jamovi_dev\reports\2026-12-12_2210_P1.md`).
+- **Two tiers:** R10a's `xplat_numbers.R` on the patched package: 81 examples, 16,543 cells, 0 errors, SHA-256 `5b43af7b7ed5848290c1d02dd6e2d6e19efb1670118e3460ccd9515382a6ab43`, equal to the release build's; R10b's structure (`perturb.R`, one replicate): 8,964 lines, `identical()` to the release build's. `test-examples-pinned.R` pins both: the numbers' hash and the structure lines' SHA-256 `54caca56a48475eca40eaa3490aca9f381109e8e50c57edfdb98e930d960a62b`, computed with the test's own helpers on the release build and on the patched build, equal.
+
+### 35.6 The cases, before and after
+
+P1's `cases.R` (`jamovi_dev\p1_work\cases.R`; outputs `p1_work\cases\`) builds each row's computed data and the exact data and runs both on the release build (before) and the patched build (after). After: 27 of 27 comparisons agree with the exact data (structure line for line, every number equal: largest difference 0), and the genuine values are used as given (a 1e-10 under a log runs; row 1801's 1.667e-10 stays).
+
+| Row | Case | 1.5.0 | 1.5.1 |
+|---|---|---|---|
+| 4 | time computed in half the units, FE with time effects | R error "Lapack routine dgesv: system is exactly singular" | the integer times' results |
+| 4 | the same, FD | Panel Summary "Unbalanced" | as exact |
+| 4 | a duplicate unit-time pair, one copy an ulp off | the same R error | the coded duplicate message, as exact |
+| 5 | computed time-invariant covariate, serial test | the test's cells differ (largest difference 0.0068 on max(1, \|value\|)) | as exact |
+| 6 | count rebuilt from a rate: Poisson / ZIP / NB | Notice and PPML / stop / stop | as exact |
+| 6 | a count of 0 computed as −5.6e-17 | `dep_negative` | as exact |
+| 7 | point bounds 0.1 + 0.2 against 0.3 | R error "missing value where TRUE/FALSE needed" | as exact |
+| 7 | upper bound an ulp below the lower | `bounds_order` "lo = 0.3, hi = 0.3" | as exact |
+| 8 | one 3 an ulp off: ordered / multinomial | a sixth category / an empty-cell rejection | as exact |
+| 10 | share 1 + 1 ulp; 0 as −5.6e-17 | `dep_out_of_range` | as exact |
+| 10 | share 1 − 1 ulp; 0 as +5.6e-17 | counted between 0 and 1 (largest cell difference 0.0095 and 0.0034 on max(1, \|value\|)) | as exact |
+| 11 | Tobit 0 as −5.6e-17; 15 + 1 ulp | `dep_beyond_limit` | as exact |
+| 11 | Tobit 0 as +5.6e-17; 15 − 1 ulp | uncensored (largest cell difference 0.0040 and 0.0059 on max(1, \|value\|)) | as exact |
+| 11 | truncated 250 + 1 ulp; +5.6e-17 above 0 | fitted | `dep_beyond_truncation`, as exact |
+| 16 | weights unequal in their last bits within units | `weights_vary_within_unit` (45 units) | as exact |
+| 17 | a 0 computed as +5.6e-17 under a log (covariate, outcome) | fitted with ln = −37.4 | `log_domain` / `log_domain_outcome`, as exact |
+| 18 | bracket code computed as (code × 0.1) × 10 in half the rows | `brackets_mismatch` "8 levels (1, 2, 3, 3, 4, 5, 6, 6)" | as exact |
+
+### 35.7 The tests
+
+- **New:** `helper-computed-data.R` (R10b's comparison, the 81-example enumeration, the cells writer); `test-computed-data.R`, 14 tests, 165 expectations (each tier's rule, one test per row: 4, 5, 6, 7, 8, 10, 11, 11 truncated, 16, 17, 18, and decision 4's helper check); `test-examples-pinned.R`, 1 test, 86 expectations. Each new file ran alone with `test-ascii.R`, 0 warnings (rule 11 from 1.1.0).
+  *Note (P1's sixth commit, 2026-12-13, the owner's change to choice 11):* `test-examples-pinned.R` compares the two SHA-256 values on Windows only. On other platforms it compares every numeric cell with `tests/testthat/fixtures/examples_pinned_cells.csv` (its position and kind exactly, its number within a relative 1e-10 with an absolute floor of 1e-10) and the structure lines exactly with `fixtures/examples_pinned_struct.txt` (written as ASCII: a backslash doubled, a character above 0x7F as `\u{<hex>}`; `pinned_escape()` and `pinned_unescape()` in `helper-computed-data.R`). Both fixtures were written from this machine's run with the test's own helpers; on Windows the test also checks them against the two hashes, runs the other platforms' comparison, and checks its tolerance (a cell 5e-11 away passes, one 2e-10 away does not). The file now has 1 test and 94 expectations on Windows (+8); it ran alone with `test-ascii.R`, 101 expectations, 0 failed, 0 warnings (9:14:56 to 9:15:33 AM).
+- **Changed:** `helper-syntax-roundtrip.R`'s `syntax_table_diff()` (decision 4); its readers (`test-syntax-roundtrip.R`, `test-manual-examples.R`, `test-legacy-1-1.R` to `-1-3.R`) ran alone and passed.
+- **The targeted run** (every test file of the analyses touched, with the new files and `test-ascii.R`): 1,486 tests, 88,298 expectations, 0 failed, 0 errors, 0 warnings, the 4 known skips of `test-ordreg-parity-stata.R`, 21.5 min.
+- **The full suite,** once (rule 12), pinned, 16 workers: **1,855 tests, 117,119 expectations, 0 failed, 0 errors, 0 warnings, exactly the 8 known skips**, 25.8 min (11:11 to 11:37 PM). Against 1.5.0's 1,840 and 116,868: the 15 tests and 251 expectations of the two new files. It ran on the code and tests of the phase's final commit; only screenshots and records were committed after it, which no test reads. *Note (P1's sixth commit, 2026-12-13):* that commit changes `test-examples-pinned.R` (above), so the suite now has 1,855 tests and 117,127 expectations on Windows, 8 more; by the owner's instruction the file ran alone, not in a second full suite.
+
+### 35.8 The documents
+
+- **Edition 1.5.1:** `rm-edition`; `00refs.yaml` and its generated `R/00jmv.R`; the D5 items of the eleven UI item files; `CITATION.cff`; Appendix D; `shots.yaml`'s version and `install-installed`'s alt text ("version 1.5.1").
+- **Decision 6's sentences:** Chapters 6 to 15 and `options/shared.yaml`'s log-outcome slot; `limits.yaml`'s `fracreg-range` no longer says "checked exactly". The wording is in the report's table.
+- **The shots:** the render stops unless `shots.yaml`'s version is the edition (MD-11), and the driver unless the installed module's is, so all 135 were retaken in clean mode with the 1.5.1 build in 2.7.41 (12:00 to 1:03 AM): 132 taken, 0 privacy hits, 0 duplicates. Three (`install-menu`, `plotted-values-window`, `formula-transform`) failed the welcome-view guard twice each: jamovi left a `jmv-welcome-panel` unhidden, drawn over the empty pane at x 661.8 to 851.5 but showing nothing; inside each crop the failed takes are pixel-identical to the committed 1.5.0 images, which are kept. Of the 135 raw images, 86 are pixel-identical to 1.5.0's and 49 differ: the References entries' edition, D6b's weights labels in parts of the window outside the crops (shots D6b did not retake), the Installed tab's version, and glyph and icon anti-aliasing (`ols-diagnostics`, 43,699 pixels, visibly identical). Every changed region was opened, old beside new.
+- **The renders and checks:** see 35.9.
+
+### 35.9 The builds, the console and the renders
+
+- **Builds** (`jamovi_dev\p1_work\tools\build_install.ps1`): 28.14, 56 entries; 2.7.41, 55 entries; each listing equal as a set and in order to the 1.5.0 gate's; NEWS.md (and in 28.14 README.md) byte-identical to the tree's; only `raidermetrics` under `R/`; no development file; no `temp/`.
+- **The console** (session 1, Console, Active, `Default`, LogonUI False from 11:57:39 PM to 1:42:35 AM; `tscon` refused to the session, error 5, and run by the owner): the retake; the References on screen (Linear Regression, the four entries whole, edition 1.5.1; 0 privacy hits); item D5 in all eleven files in 2.7.41 and in 28.14, 3 of 3 checks each; then `release-1.5.0` reinstalled in 2.7.41 from a clone (55 entries, its listing the gate's), `%APPDATA%\jamovi` restored `identical: true` over 1,579 files (`modulesChanged` the six build-stamp files), the settings check passed.
+- **Renders:** the preflight's on `dev-1.5` (Part 0, 7.1 min; the 1.5.0 figures); a first P1 render stopped at `rm_shot()`, by design, on `shots.yaml`'s 1.5.0 (above); the final render on P1's content (1:45 to 1:52 AM, 7.0 min): "Output created" four times, veraPDF PDF/UA-1 PASSED for both PDFs, stderr empty; `check_build.mjs` BUILD CHECKS PASSED: 167 images with alt text, 135 shots; 3,858 internal links (1.5.0: 3,857; most likely Appendix D's second entry in its table of contents), 0 broken; 149 site links and 131 guide links; 0 unresolved cross-references; 13 external addresses, 11 below 400 and the 2 waiting for publishing (the validation repository at `release-1.5.1`, 404 until the tag is pushed); 0 axe violations; 203 codes; the word scan 0 hits; CITATION.cff 1.5.1 equal to DESCRIPTION. **The guide 62 pages (unchanged), the Reference Manual 624** (1.5.0: 622; the rules' sentences and Appendix D's new entry). Every "1.5.0" left in the pages and PDFs is historical ("from version 1.5.0 on", Appendix D's 1.5.0 entry); Appendix D reads "Edition 1.5.1. Module version 1.5.1.", with no date until release step 3. *Note (P1's sixth commit, 2026-12-13):* Appendix D's second sentence now reads "Every number is recomputed, and every screenshot retaken or confirmed, with module version 1.5.1." (the owner's correction: three screenshots are 1.5.0's, confirmed). Rendered again with it (9:16 to 9:23 AM, 6.8 min): "Output created" four times, veraPDF PASSED for both PDFs, stderr empty, `check_build.mjs` BUILD CHECKS PASSED, 3,858 internal links, the guide 62 pages and the Reference Manual 624, as before. *Note (release step 3 of 1.5.1, 2026-12-15):* release step 3 set `CITATION.cff`'s `date-released`, so Appendix D now reads "Module version 1.5.1, released 2026-12-15." (Section 35.13).
+
+### 35.10 The gate's instructions (1.5.1)
+
+CLAUDE.md, "Releasing a version", step 2, applies throughout, with standing items (a) to (f), K3, L5, M2, M3, N3 and G3, the standing console handoff (CLAUDE.md, "Standing rules from 1.5.1", rule 1), and PATCH_1_4_1_SPEC.md Section 12 for every step not changed here.
+
+- **The form:** 1.4.1's: 1.2.1's form (the setup, `test_local()` inside the stall check, the full UI suite in 2.7.41 and 28.14), **plus the pipelines whose scripts call the changed estimators,** rerun into the scratch folder and compared byte for byte with the committed outputs (CONVENTIONS 7's classes where a script already has one; 74c as D-5 of IMPROVEMENTS_SPEC.md settles), **plus the manual's render and build checks** (Section 30.10). No Stata, so no serial-number scan.
+- **The pipelines** (U3's 21, IMPROVEMENTS_SPEC.md Section 10.2, since `R/terms_engine.R`'s log domain is shared by every estimator; plus 100b; plus 43, which sources 42 with design B, since P1c: Section 35.11): 04, 11, 18, 25, 26, 27, 34, 35, 35b, 42, 43, 49, 54, 55, 61, 67, 73, 74c, 86, 94, 98, 99 and 100b, in three lanes bounded by script 54, 43 after 42 in the lane that runs 42 (U3: 7.43 h of wall time; P1c's census: 7.83 h). Expected: every output byte-identical to the committed outputs, which since P1c's commit 8 hold 42's and 43's regenerated fits, indicators and size files (Section 35.11). *Note (P1c, 2026-12-14):* this line first read "Expected: every output byte-identical (the bundled and validation data hold no value within either tier's tolerance that the release did not already treat alike: Section 35.5)". That held for the bundled and validation data, but not for the outcomes that scripts 42 and 43 simulate inside their replications: the gate's first run stopped at 42 (`jamovi_dev\reports\2026-12-13_1553_gate_1_5_1.md`), and P1c's census found 43 changed the same way (Section 35.11).
+- **The commit:** the head of `origin/patch-1.5` after P1c's push, whose full hash the gate's prompt gives. The chat checks that `origin/patch-1.5` points to it and that HEAD equals it. That head is P1c's ninth commit, records only (this file and CLAUDE.md), which cannot name its own hash; its parent is P1c's eighth commit, the regenerated outputs, `56aac34b62e5ebd758e0d9876f8bbaee65193002`, and the chat also checks that parent. *Note (P1c, 2026-12-14):* this line first named the head after P1's push: P1's six commits were pushed on 2026-12-13 with head `b582ff7cf314ca6f373ec8cd34050d7fdaa8948f` (`git ls-remote`), and the line was recorded in a seventh commit, records only, `016d706`, whose parent is `b582ff7`. The gate's first run cloned `016d706` (Section 35.11).
+- **The folders:** `gate_1_5_1` (created empty by the owner), `gate_1_5_1_scratch` (with the gate's `status.md`; `RAIDERMETRICS_REF_DIR`), `gate_1_5_1_lib` (`RM_VALIDATION_LIB`). *Note (release step 3 of 1.5.1, 2026-12-15; the owner's W3, item 1):* these are the first run's folders. The second run, which passed, used `gate_1_5_1b`, `gate_1_5_1b_scratch` and `gate_1_5_1b_lib`, with the status prefix `GATE151B` (Section 35.12).
+- **The legacy files:** the same 28 (PATCH_1_4_1_SPEC.md Section 12); 1.5.1 saves none. `node run.mjs --dry`: 508 items, 6,171 checks, 115 image checks.
+- **Expected:**
+  - `test_local()`: 1,855 tests, 117,127 expectations, 0 failed, 0 errors, 0 warnings, exactly the 8 known skips (P1's full suite, 117,119, plus the 8 of the sixth commit's `test-examples-pinned.R`, Section 35.7);
+  - the `.jmo`: 55 entries in 2.7.41 and 56 in 28.14, each listing equal to the 1.5.0 gate's (Section 32.3) as a set and in order;
+  - the UI suite: 508 items and 6,171 checks per series, every one passing, D5.1.2 now expecting edition 1.5.1; 0 "resize_image retry" and 0 "had lost the focus" lines; *note (release step 3 of 1.5.1, 2026-12-15; the owner's W3, item 2):* the new edition changes two checks in each of the eleven item files, D5.1.2 (the guide's entry, and its `before:`, the Reference Manual's) and D5.1.3 (the Reference Manual's entry), not D5.1.2 only, and both gate runs wrote both into their expected differences before any UI run (Section 35.12; CLAUDE.md, "UI suite", "A new edition of the documents");
+  - the manual: `render.ps1` with `RM_QUARTO`, `RM_JAVA_HOME` and `RM_MANUAL_LIB` set to `jamovi_dev\tools\`, "Output created" four times, veraPDF PASSED for both PDFs, `check_build.mjs` BUILD CHECKS PASSED, the page counts as P1's (35.9). *Note (release step 3 of 1.5.1, 2026-12-15; the owner's W3, item 3):* the three variables are set in the command that runs `check_build.mjs` as well as in the one that runs `render.ps1`. Outside a clone that sits in `jamovi_dev\`, its defaults (`..\tools`) find nothing: in the second gate run, `check_build.mjs` started without them stopped at its own setup check before any build check ran (Section 35.12, choice 1).
+- **Projected time:** about 12 h for 1.2.1's form with the manual (Section 32.5), plus the pipelines' lanes, about 7.5 to 8 h, before the stall check: **about 19.5 to 20.5 h**. *Note (release step 3 of 1.5.1, 2026-12-15; the owner's W4):* the second run took **19 h 44 min**, with the pipelines' lanes 459.4 min (bounded by 54) and the UI suite 301.2 and 303.5 min by `run.log`; about 20 h is the figure to project for a gate of this form (Section 35.12).
+
+### 35.11 The pipeline census (P1c)
+
+The gate's first run (2026-12-13, a fresh clone of `016d706`) stopped in its pipelines at script 42: 3 of its 6 files differed in 850 cells, while its coverage, size and `wald_agree` columns were byte-identical (`jamovi_dev\reports\2026-12-13_1553_gate_1_5_1.md`). The owner chose that report's option A (2026-12-13):
+1. keep the two-tier rule;
+2. find every committed pipeline output that `016d706` changes;
+3. regenerate those outputs on `patch-1.5`, provided every difference is of 42's kind;
+4. rerun the gate with no expected differences.
+
+P1c did this in the main clone on 2026-12-13 and 14. Its report is `jamovi_dev\reports\2026-12-14_*_P1c.md`.
+
+**The run.**
+- **Where:** the main clone at `016d706`, clean. Every script wrote into `jamovi_dev\p1c_work\` (`RAIDERMETRICS_REF_DIR`), with the main validation library in `RM_VALIDATION_LIB` (all 75 packages at their pins, jmvcore 2.7.35).
+- **The tools:** the gate's lane tools, copied outside the repository with only their paths changed. Each step's `Rterm.exe` ran pinned at High priority with affinity 65535, both read back.
+- **The comparison:** the gate's `compare.R` compared each output with `validation/output/` at `016d706`, exported with `git archive`. 74c was compared with U3's own CSVs (D-5).
+- **The lanes:**
+  - lanes 1 to 3 were U3's, from 4:25 PM on 2026-12-13 to 12:15 AM on 2026-12-14 (7.83 h, bounded by 54);
+  - lane 4 ran 43, and lane 5 ran `mc_parallel_check.R` (both below).
+
+  No difference stopped a lane.
+- **Every step ended ok:**
+  - exit status 0 and stderr empty (for 34 and 35b, R's warning summary only: CLAUDE.md, "Common commands");
+  - the validation library's namespace check passed, except in 04 and 11, which have none (CLAUDE.md, "Environment", the known gap);
+  - 35b's and 100b's inputs were seeded from the committed export, as in the gate;
+  - `git status` was clean after each step.
+
+**Rebuilding the list** (the owner, 2026-12-13). Every tracked R script and do-file in `validation/`, outside `output/`, `reference/` and `data/`, was searched by five routes:
+- **A:** it loads the package (`load_all`, `library` or `requireNamespace` of raidermetrics, or `raidermetrics::`).
+- **B:** it sources the package's `R/` files directly.
+- **C:** its code, not its comments, names one of these:
+  - a function P1 changed: `countreg_outcome`, `fracreg_outcome`, `limreg_limit_y`, `limreg_bracket_bounds`, `limreg_interval_bounds`, `limreg_diag_design`, `limreg_fit`, `mnreg_outcome`, `outcome_labels_present`, `ordreg_outcome`, `panelreg_diag_design`, `panelreg_diag_serial`, `panelreg_fit`, `panelreg_unit_weights`, `panelreg_plot_context`, `terms_design`, `te_dep_apply`, or `R/tolerance.R`'s helpers;
+  - an estimator that reaches one (every `*_fit()` calls `terms_design()`, which holds the log domain);
+  - an analysis function.
+- **D:** it sources a script with route A or B, directly or through another script.
+- **S:** it is a do-file that calls R.
+
+No script has route B, and no do-file calls R.
+
+| Script | Found by | Result |
+|---|---|---|
+| 04, 11, 18, 25, 26, 27, 34, 35, 35b, 42, 49, 54, 61, 67, 73, 74c, 86, 94, 98, 99, 100b | A and C | in Section 35.10's list; run |
+| 55 | A (it loads the package; its code names none of the functions) | in the list; run |
+| 43 | D (it sources 42 with design B) | **added to the list** (the owner); run |
+| `mc_parallel_check.R` | A | run (the owner); it has no committed output of its own, so it is not added to the list |
+| 74, 74b | A and C | they reach the package but have no committed outputs (they need the `RM_CAPTURE_*` variables), so they are outside the census and the gate; not run (the owner) |
+| exploration: `dbg293p.R`, `dbg293r.R`, `dbg293sep.R`, `dbg293stata.R`, `i0_r_existence.R`, `i0_r_mc.R` | A | the same as 74 and 74b |
+| exploration: `i0_r_intreg.R`, `i3_interval_existence.R`, `margins_table.R`, `t3_truncated_existence.R`, `t3b_truncated_exact.R` | A and C | the same as 74 and 74b |
+| 63, 64 (do-files) | C only: Stata's own `intreg` | do not reach the package |
+| 75b, 87b | C only: they define their own `ols_fit()` and `ols()` | do not reach the package |
+| exploration: `p0_r_names.R` | C only: a name in a string | does not reach the package |
+| exploration: `f0_r_part3.R`, `i0_lib.R` | the names appear in comments only | do not reach the package |
+
+**The census.** Conclusion-level cells are every coverage, size, power, rejection-rate or agreement column (the columns matching `cover|size|power|reject|rate|agree|failure`) and every summary, me_check or failures file.
+
+| Script | Lane | Minutes | Files | Result | Conclusion-level |
+|---|---|---|---|---|---|
+| 04 | 2 | 0.2 | 2 | byte-identical | indicators: `package_covers`, `reference_covers`; summary |
+| 11 | 2 | 0.1 | 2 | byte-identical | as 04 |
+| 18 | 3 | 6.6 | 3 | byte-identical | indicators: covers, `package_rejected`; summary |
+| 25 | 3 | 71.1 | 5 | byte-identical | indicators: covers, `package_rejected`; me_check; summary |
+| 26 | 3 | 60.0 | 5 | byte-identical | indicators: covers; tests: `statistic_agrees`; summary |
+| 27 | 2 | 0.2 | 1 | byte-identical | none |
+| 34 | 2 | 40.2 | 7 | byte-identical | indicators: covers, `package_rejected`; size and size_x4: `agree`; me_check; summary |
+| 35 | 2 | 331.6 | 5 | byte-identical | indicators: covers, `package_rejected`; tests: `agree`; summary |
+| 35b | 2 | 16.6 | 1 | byte-identical (its seed set aside) | tests: `agree` |
+| 42 | 3 | 3.9 | 6 | **3 byte-identical, 3 differ (850 cells)** | fits: `wald_agree`; indicators: covers, `package_rejected`, `agree`; size: `agree`; summary, me_check, failures: **none differs** |
+| 43 | 4 | 11.7 | 6 | **3 byte-identical, 3 differ (3,470 cells)** | as 42: **none differs** |
+| 49 | 3 | 5.7 | 4 | byte-identical | failures; summary |
+| 54 | 1 | 470.0 | 5 | byte-identical | indicators: `agree`; failures; summary |
+| 55 | 2 | 71.8 | 1 | byte-identical | `separated_pkg`, `separated_lpsolve`, `agree` |
+| 61 | 3 | 2.3 | 4 | byte-identical | failures; summary |
+| 67 | 3 | 1.1 | 5 | byte-identical | failures; summary |
+| 73 | 3 | 1.6 | 4 | byte-identical | failures; summary |
+| 74c | 3 | 1.3 | 3 | byte-identical (against U3's CSVs) | summary |
+| 86 | 3 | 1.4 | 3 | byte-identical | failures; summary |
+| 94 | 3 | 9.7 | 2 | byte-identical | summary |
+| 98 | 3 | 19.1 | 3 | byte-identical | columns: `rejections`, `rate`; guards: `rejections`, `size` |
+| 99 | 3 | 206.5 | 6 | byte-identical | failures and summary, ordered and zero-inflated |
+| 100b | 3 | 0.03 | 2 | byte-identical (its 3 seeds set aside) | none |
+| `mc_parallel_check.R` | 5 | 0.9 | 3 | its own check passed: the indicator files with 1, 3 and 8 workers are byte-identical to each other and to the committed `04_coverage_mc_indicators.csv`; no committed counterpart | indicators: covers |
+
+Of the 85 committed files compared, 79 are byte-identical and 6 differ. Each differing file's cells are below (columns from `compare.R`'s cell lists). "Largest" gives the largest relative and absolute differences among the non-count cells; `n_zero` is a whole-number count.
+
+| File | Cells | Columns (cells) | Largest | SHA-256 at `016d706` | SHA-256 regenerated |
+|---|---|---|---|---|---|
+| `42_coverage_mc_fractional_fits.csv` | 325 | `n_zero` 185 (+1 ×170, +2 ×10, +4 ×5); `kappa_max` 44; `package_wald` 43; `min_eigen` 40; `min_rel_info` 13 | 3.42e-15 relative; 9.09e-13 absolute | `c1be56b80d953c9813348e15f886168eccba60d8e70d7be9bff80e036a2f7c73` | `69f9d74c7c55d5cc23ac8986a168248140a7dc358cd1746d015103fcf24ba867` |
+| `42_coverage_mc_fractional_indicators.csv` | 425 | `package_lower` 234; `package_upper` 191 | 1.43e-14; 6.66e-16 | `80a7a495dbae0c7f0860d403a910e8ea3c1caa0c3a171fc76bf65ca19f05bb02` | `2b0e0064f01d72c91a7b8499b2c01249b21e201491d7b34b012bc1a93ecfc3b1` |
+| `42_coverage_mc_fractional_size.csv` | 100 | `package_wald` 100 | 6.51e-15; 7.11e-15 | `91f57b68543e290f04d37f267f335a99cef3050499f3b5c5b795fc5ad9bc71fc` | `d0f539554983a4b1215867624691ba62f37324a67643cd27de3c6b98494e609f` |
+| `43_mc_fractional_probit_fits.csv` | 1,118 | `n_zero` 555 (+1 ×470, +2 ×75, +3 ×5, +7 ×5); `package_wald` 175; `kappa_max` 166; `min_eigen` 150; `min_rel_info` 72 | 6.99e-15; 2.27e-12 | `ca7e7a84119bc0b27f4ad5d6f84b9fa4238e69e12894c8ab3f0ed79df3f2b551` | `f8e81c29bac69c68afa79358373c05c293ad3caf22fcd269990ba425271ea551` |
+| `43_mc_fractional_probit_indicators.csv` | 1,980 | `package_lower` 1005; `package_upper` 975 | 5.90e-14; 4.44e-16 | `e57a21573a884e39950b797b0dc1572c4054bd765f8e5989794944a2c5ed3cd1` | `b8ca39bee44a38e2f56932a6a4c491aa0db444c7263d2b1006b28720f50df9e0` |
+| `43_mc_fractional_probit_size.csv` | 372 | `package_wald` 372 | 4.48e-14; 1.42e-14 | `5217ee0194a683a2cdcd8e6fd2b0d011ff482e0012c0a3976b88a8e0d7a5f236` | `b7f16b44d171b2bcfc453895cdda40c1b665ea7552854e1e9f859629de65cf43` |
+
+- **The cause:** tier 2, R10b's row 10, in `fracreg_outcome()` (Section 35.4).
+  - Both scripts draw each share that is not a 0 or 1 from a beta distribution (`qbeta()`). From 1.5.1, a draw within `rm_tol_boundary` of 0 is counted at 0. Here that is 1.42e-14, since the largest |y| is 1 in every replication.
+  - In 42, 37 of 500 replications hold such draws, 42 values in all. In 43, 111 replications hold 134. The draws are between 8.1e-26 and 5.8e-15 (42) and between 1.3e-87 and 1.2e-14 (43). The smallest value kept is 1.86e-14 (42) and 1.54e-14 (43). None is near 1.
+  - Rebuilt with each script's own simulation code, the number snapped in each replication equals its change in `n_zero` in every replication, in all 5 fits. `n_one` is unchanged.
+  - The other cells move because the boundary group changes. In 42 and 43, the cell lists hold no conclusion-level cell and no `iterations`, `n_boundary` or `rank_interior` cell, and the failures files are byte-identical, so no fit failed or converged differently.
+- **The decision rule** (the owner): a boundary or whole-number count moved by the snap; numeric cells moving at most 1e-12 relative; no conclusion-level cell changing.
+  - **Met by both scripts.** The largest relative difference is 5.90e-14 (43, indicators, `package_lower`).
+  - The largest absolute difference is 2.27e-12 (43, fits, `package_wald`, a Wald statistic of 776.19 in both).
+- **A finding for the owner:** these draws are genuine values below the tier-2 threshold, not rounding noise. The rule treats them as it states. Section 35.3 says "only rounding noise is snapped", and the Reference Manual's Fractional chapter and `limits.yaml` say a value "that misses 0 or 1 only by rounding error" is treated as 0 or 1. Both describe the rule's purpose, and the chapter states the threshold exactly. Neither was changed in P1c.
+- **The readers** (rule 4 from 1.1.0): the six files are read by no script, test or hash list other than their writers. They are named only in historical records (INTERACTIONS_SPEC.md Section 10.13's table, RELEASE_1_0_PLAN.md), which keep their values.
+- **Reproducibility:** the census's three 42 files have the same SHA-256 as the gate's first-run rerun, and its cell list for 42 is byte-identical to the gate's.
+- **The regenerated files:** P1c's eighth commit, `56aac34b62e5ebd758e0d9876f8bbaee65193002`, holds the census outputs of 42 and 43 unchanged, and only those six files. Nothing under `validation/reference/` changed (hard rule 1). Each committed blob's SHA-256 is the "regenerated" value above. The ninth commit holds these records.
+
+### 35.12 Gate result (release step 2, 2026-12-14 to 2026-12-15)
+
+**PASSED on its second run** (the owner's W1, 2026-12-15), in Section 35.10's form, from a fresh clone of `0083828` (P1c's ninth commit; its parent `56aac34` checked) in `gate_1_5_1b`, with `gate_1_5_1b_scratch` and `gate_1_5_1b_lib` and the status prefix `GATE151B`. It ran from the clone at 9:17 AM on 2026-12-14 to GATE DONE at 5:01 AM on 2026-12-15: **19 h 44 min**. Stata was not used, so there was no serial-number scan. The report is `jamovi_dev\reports\2026-12-15_0504_gate_1_5_1b.md`. The first run (2026-12-13, a clone of `016d706`), which stopped at pipeline 42, and P1c are in Section 35.11. Every UI file passed on its first attempt, nothing stopped the chain, and no tool was edited after the lanes started.
+
+**The parts:**
+
+| Part | Result | Time |
+|---|---|---|
+| Setup and preflight | the clone, `hold_awake`, `.Rprofile`, `npm ci --no-update-notifier`, the validation library (76 s, 75 packages at their pins, jmvcore 2.7.35); only jamovi 2.7.41.0 and 28.14.0.0 installed; standing item (b): no Creative Cloud or Killer process, the seven services Manual, `\Launch Adobe CCXProcess` and `\Adobe Acrobat Update Task` Disabled, the Acrobat DC helpers recorded, no `AdobeARM.exe`; the settings check; the 28 legacy files equal to PATCH_1_4_1_SPEC.md Section 12's; `uitest/expected.R` alone, 0 source errors; `run.mjs --dry`, 508 items, 6,171 checks and 115 image checks | 16 min (`expected.R` and `--dry` 10.2 min of it) |
+| The 23 pipelines, three lanes bounded by 54 | lane 1: 54; lane 2: 35, 35b, 34, 55, 27, 04, 11; lane 3: 99, 25, 26, 98, 94, 49, 42, 43, 18, 61, 74c, 73, 86, 67, 100b. Every step pinned High / 65535 as read back, none of the forbidden variables set, at most two Monte Carlo slots with no wait, exit 0, stderr empty (34 and 35b: R's one-line warning summary only), `git status` clean. **All 85 output files byte-identical** with the committed files at `0083828`, the regenerated 42 and 43 included (74c against U3's CSVs, D-5); the expected differences, written before the run, were none | 459.4 min (lanes 459.4, 449.0 and 385.1 min) |
+| The manual | `render.ps1 -OutputDir` the scratch folder (8.1 min, Quarto 1.11.9, veraPDF 1.28.2): "Output created" four times, veraPDF PDF/UA-1 PASSED for both PDFs, stderr empty. `check_build.mjs`: BUILD CHECKS PASSED (167 images with alt text on 53 pages, 135 shots; 3,858 internal links, none broken; 149 site links and 131 guide links; 0 unresolved cross-references; 13 external addresses, 11 below 400 and 2 waiting for publishing; 0 axe violations; 203 codes; the word scan 0 hits; CITATION.cff 1.5.1 equal to DESCRIPTION). The guide **62** pages and the Reference Manual **624**; Appendix D "Edition 1.5.1", then "Module version 1.5.1." with no date | 10 min |
+| The console handoff | `tscon 1 /dest:console` refused (error 5), as in P1; the owner ran the line; the console confirmed at 5:37 PM | 14 min (the notice at 5:24 PM) |
+| The stall check, 1 h | `test_local()` pinned and parallel: **1,855 tests, 117,127 expectations, 0 failed, 0 errors, 0 warnings, exactly the 8 known skips**, stderr only "Starting 16 test processes."; `hold_awake`'s largest gap 6 s | 1 h; `test_local()` 24.8 min |
+| UI suite, 2.7.41 | passed whole on the first attempt: 508 items, 6,171 checks, 115 image checks; every file identical to the 1.5.0 gate's run but the edition at D5.1.2 and D5.1.3 (11 of 11) | 301.2 min by `run.log` (307.8 min of wall time) |
+| UI suite, 28.14 | passed whole on the first attempt: 508 items, 6,171 checks, 115 image checks; every file identical to the gate's own 2.7.41 run (11 of 11) | 303.5 min by `run.log` (310.7 min of wall time) |
+| Builds, reinstall, restore | the two builds below, each listing equal to the 1.5.0 gate's as a set and in order; `NEWS.md` (and in 28.14 `README.md`) byte-identical to the clone's; only `raidermetrics` under `R/`, no development file, no `temp/`; `release-1.5.0` reinstalled from a fresh clone (55 entries); the restore `identical: true` over 1,579 files, `modulesChanged` the six build-stamp files; six settings checks, no `format` key | about 3 min |
+
+**The UI suite, all 22 files:**
+- **No NOT RUN** and no rerun; 0 screenshot failures; the runner's restore identical after every file; Node's stderr empty.
+- **The References checks** (D5.1.1 to D5.1.3) passed in all 22, D5.1.2 and D5.1.3 expecting edition 1.5.1.
+- **Option changes:** 0 unrequested, 0 lost or unanswered; only the known two without a request in each series (ols item 9 step 4, fracreg item 10 step 7).
+- **`run.log`:** 0 "resize_image retry" lines, 0 "had lost the focus" lines and 0 page errors.
+- **Helper gaps over 2 s:** 4, of 2.63 to 2.68 s: in 2.7.41, truncatedreg's quit after item X3, poissonreg's quit after item X1, and fracreg item 15 after step 1 (the save); in 28.14, ordreg's quit before item V5.
+- **Holds over 15 s:** 18, of 33.8 to 54.2 s, every one at a file's end while the runner restored, none during an item. The longest, 54.2 s in 2.7.41 poissonreg, is longer than any in the 1.5.0 gate (38.4 s).
+- **The session:** every `monitor.csv` row state 0, Console, `Default`, not locked, LogonUI false. `foreground` named VS Code in every row of 21 files; in 28.14 nbreg it named `PickerHost` in 161 rows (choice 2, below). `hold_awake`: 14,132 rows over the whole gate, all session 1, state 0, `Default`, LogonUI False, the largest gap 6 s.
+
+**The builds and the reference listings (the owner's W3, item 7):**
+
+| Build | SHA-256 | Bytes | Entries | `Built` (UTC) |
+|---|---|---|---|---|
+| 2.7.41, `raidermetrics_1.5.1.jmo` | `EC127342…` | 4,183,943 | 55 | 2026-12-15 00:38:22 |
+| 28.14, `raidermetrics_1.5.1.jmo` | `01875566…` | 4,186,048 | 56 | 2026-12-15 05:47:43 |
+| 2.7.41 reinstall of `release-1.5.0` | `0A1AC758…` | 4,178,204 | 55 | 2026-12-15 11:00:14 |
+
+The gate's listings, kept outside the repository in `%USERPROFILE%\Desktop\jamovi_dev\gate_1_5_1b_scratch\ui\`, are byte-identical to the 1.5.0 gate's (Section 32.3), so **the reference listings are unchanged for 1.5.1**:
+- `jmo_2.7.41_listing.txt`: 55 lines, SHA-256 `f2a475d6c86a8599db56fe50a50d2751058a3cc39abe47a7037084042af3d282`;
+- `jmo_28.14_listing.txt`: 56 lines, SHA-256 `e46685b3ede52935481db7ac859d067c14f38b464ededd53d2018e01f71bcd46`.
+
+Nothing from the gate, its tooling included, is copied into the repository.
+
+**The owner's decisions on the gate (2026-12-15):**
+- **W1.** The gate is accepted as PASSED in Section 35.10's form.
+- **W2.** The gate's eleven choices are accepted. Three are recorded with their reasons:
+  - **Choice 1, `check_build.mjs`'s first start.** It stopped at its own setup check ("axe-core not found"), because `RM_QUARTO`, `RM_JAVA_HOME` and `RM_MANUAL_LIB` were set in the render's command but not in its own, and no build check ran. It was started again at once with the variables set, and passed. Accepted under the tooling-stop rule (M2; CLAUDE.md, "Releasing a version", step 2): no build check had run before the stop, so the second start was their first run; every check passed; the evidence was kept (`check_build_setup_stop.out`).
+  - **Choice 2, the foreground window.** A Windows `PickerHost` window held the foreground for 14 minutes, 2:45 to 2:59 AM, in 28.14 nbreg, from item 16 to item X3, before item 17's save dialog. Every check passed, there was no "had lost the focus" line, the session stayed on Console, and no `PickerHost` process was left. Recorded, not a stop.
+  - **Choice 10, WmiPrvSE.** It ran near one core through every UI file. This is not new: the 1.5.0 gate's `sampler.csv` (`jamovi_dev\gate_1_5_0_scratch\`) gives a mean of 0.83 core over its whole log and about 0.90 in each UI quarter, and this gate's gives 0.83, and 0.88 to 0.94. The cause is the suite's own monitoring. Recorded only.
+
+  The other eight: (3) the four helper gaps and 18 holds recorded, not stopped for; (4) 74c's base U3's own CSVs; (5) the edition class covering D5.1.2 and D5.1.3; (6) the pipelines' expected-differences file's heading time corrected after the lanes started, its content, "none expected", unchanged; (7) the tools the first run's, changed only in paths, the label and the commit, and 43 after 42 in lane 3; (8) the clone of `release-1.5.0` for the reinstall made in Part 1; (9) the sampler started at 5:23:48 PM, before the console notice; (11) the Acrobat updater left for the owner to re-enable.
+- **W3.** The documentation findings:
+  1. **The folders:** Section 35.10 names the first run's; the second run's are above (a dated note on 35.10).
+  2. **The edition in the UI suite:** a new edition changes D5.1.2 and D5.1.3 in each of the eleven item files, not D5.1.2 only (a dated note on 35.10; CLAUDE.md, "UI suite", "A new edition of the documents").
+  3. **`check_build.mjs` needs the render's variables:** `RM_QUARTO`, `RM_JAVA_HOME` and `RM_MANUAL_LIB` are set in the command that runs it as well as in the one that runs `render.ps1` (a dated note on 35.10; CLAUDE.md, "Releasing a version", step 2).
+  4. **The foreground window:** a window other than Code or jamovi in `foreground` is recorded and reported with its rows and times, not a stop by itself (CLAUDE.md, "UI suite").
+  5. **WmiPrvSE:** W2's comparison, recorded above. No action.
+  6. **`check_build.mjs`'s external-link list** still marks `https://github.com/DJLacombeTTU/raidermetrics/releases` as "expected until publishing", though it answers 200. The script is in `manual/`, so the change waits for the next development branch, where it is an open item (CLAUDE.md, "Version 1.5.1"). The script is unchanged.
+  7. **The reference listings,** unchanged for 1.5.1 (above).
+- **W4.** The times, below.
+- **W5.** `CITATION.cff`'s `date-released` is set to the tag's date (Section 35.13).
+- **W6.** `jamovi/0000.yaml`'s date stays `2026-12-12`. It is the module's date, set at release step 1 (P1), as at every release, and a change under `jamovi/` after the gate would need the gate again. **R10a's F1** ("`jamovi/0000.yaml` has `date: '2026-12-08'` … not the release date"; `jamovi_dev\reports\2026-12-12_2020_R10a.md`) **is closed:** accepted, as release step 3 of 1.5.0 accepted the same for 1.5.0 (its option (a), Section 33).
+- **W7.** Zenodo: no change in this step. The owner switches the package repository on in Zenodo before 1.5.1's Release is published, so that 1.5.1's Release gets the first DOI. The documents' DOI passage (`manual/fragments/cite-doi.qmd`) and `CITATION.cff`'s `message` then stay accurate (CLAUDE.md, "Version 1.5.1", the order of the work).
+
+**The times (W4),** beside Section 35.10's projection of 19.5 to 20.5 h:
+
+| Part | Time |
+|---|---|
+| Setup and preflight | 16 min (`expected.R` and `--dry` 10.2 min) |
+| Pipelines, three lanes | 459.4 min, bounded by 54 (lanes 459.4, 449.0 and 385.1 min) |
+| The documents | 10 min |
+| Console handoff | 14 min (the notice at 5:24 PM, confirmed at 5:37 PM) |
+| Stall check | 1 h, `test_local()` 24.8 min |
+| UI suite, 2.7.41 | 301.2 min by `run.log` (307.8 min of wall time) |
+| UI suite, 28.14 | 303.5 min by `run.log` (310.7 min of wall time) |
+| Builds, reinstall, restore | about 3 min |
+| **In all** | **19 h 44 min** |
+
+About 20 h is the figure to project for a gate of this form: 1.2.1's form, plus the U3 pipelines in three lanes and the documents.
+
+### 35.13 Release step 3 result (2026-12-15)
+
+- **The commit,** one on `patch-1.5`, "1.5.1: release step 3 (gate recorded, documentation, CITATION date)":
+  - this file: the status line; Section 35.12 and this section; dated notes in Sections 35.9 and 35.10 (the second run's folders, D5.1.2 and D5.1.3, `check_build.mjs`'s variables, the actual times);
+  - CLAUDE.md: the opening paragraph's 1.5.1 sentence; "Releasing a version", step 1 (the README's validation link), step 2 (the render's variables for `check_build.mjs`, `test_local()`'s gate time, the UI suite's counts and the edition, a dated note on the 1.5.1 gate) and step 4 (the 28.14 build after a shipped Markdown change); "Version 1.5.1" (released, the counts, the README's link, the open item, the order of the work after 1.5.1); "UI suite" (a new edition of the documents; the foreground window);
+  - REVIEWERS.md: its present-tense counts, 1,855 tests with 117,127 expectations (508 items with 6,171 checks unchanged);
+  - `CITATION.cff`: `date-released: "2026-12-15"` (W5), one line after `version: 1.5.1`, quoted as at 1.5.0; the CFF 1.2.0 schema check gives `valid`, and R's `yaml::read_yaml()` reads it as the string `"2026-12-15"`;
+  - **`README.md`:** its link to the validation repository changed from `tree/release-1.5.0` to `tree/release-1.5.1` (the owner's decision, 2026-12-15, after this step's first stop): D-6 (a) pins that link to the release's tag at release step 1, and P1 left it at 1.5.0. One byte differs. No test, render or check reads `README.md`.
+- **Unchanged:** NEWS.md; `manual/` and every plan file. Nothing in `R/`, `jamovi/`, `inst/`, `data/`, `tests/`, `uitest/`, `validation/` or `DESCRIPTION`, `jamovi/0000.yaml` included (W6), and no reference or output.
+- **The render,** of the whole site and both PDFs, from this step's working tree, with `RM_QUARTO`, `RM_JAVA_HOME` and `RM_MANUAL_LIB` set in the render's command and again in `check_build.mjs`'s (12:36 to 12:44 PM): "Output created" four times, veraPDF PDF/UA-1 PASSED for each PDF, stderr empty; `check_build.mjs` BUILD CHECKS PASSED with the gate's figures (167 images with alt text, 135 shots; 3,858 internal links, 0 broken; 149 site links and 131 guide links; 0 unresolved cross-references; 13 external addresses, 11 below 400 and the same 2 listed as waiting for publishing; 0 axe violations; 203 codes; 0 hits in the word scan; CITATION.cff 1.5.1 equal to DESCRIPTION). The guide **62** pages and the Reference Manual **624**, as at the gate.
+  - **Appendix D** reads "Edition 1.5.1", then **"Module version 1.5.1, released 2026-12-15."**, on the web (`reference/chapters/d-changes.html`) and in the PDF.
+  - **`2026-12-15`** is printed there only, in neither document's other pages or PDF text. The web pages' `dcterms.date` tags (Quarto's `date: last-modified`) read 2026-12-12 and 2026-12-13, the newest source file's dates, not a release date.
+- **Both of the Release's `.jmo` files come from this step** (the owner, 2026-12-15): because `README.md`, which the 28.14 build ships, changed after the gate, the 28.14 `.jmo` is built from `main` here as well as the 2.7.41 one, and the Release uses both in place of the gate's 28.14 build (CLAUDE.md, "Releasing a version", step 4's note). Each is checked against the gate's build of its series: the same entries in the same order, and bytes equal except the build-stamp classes and, in 28.14, `README.md`'s one word. Their copies for Publishing are `jamovi_dev\rs3_151_work\jmo\raidermetrics_1.5.1_jamovi-2.7.41_windows.jmo` and `raidermetrics_1.5.1_jamovi-28.14_windows.jmo`.
+- **The full suite,** once, on the step's final content (the Markdown and `CITATION.cff`, none of which a test reads), 12:46:11 to 1:12:01 PM (25.8 min), pinned (`Rterm.exe` at High, affinity 65535; each of the 16 workers read back High / 65535), `TESTTHAT_CPUS=16`: **1,855 tests, 117,127 expectations, 0 failed, 0 errors, 0 warnings, exactly the 8 known skips** (4 in `test-binreg-parity-stata.R`, 4 in `test-ordreg-parity-stata.R`); stderr held only "Starting 16 test processes."; the working tree's status the same before and after. Only this paragraph was written after the run.
+- **After the commit:** `main` is fast-forwarded to `patch-1.5` and tagged `release-1.5.1` (annotated). Both builds are built from `main` and installed, the 28.14 build first and `main`'s 2.7.41 build last, so that it is the installed one (step 3), with `%APPDATA%\jamovi` snapshotted before the first install and restored identical after the second. `main` is then merged into `dev-1.5` ("Merge 1.5.1 into dev-1.5"), the ordinary merge the owner approved (standing rule 7). The hashes, the build records, the merge and the pushes are in the release step's report (`jamovi_dev\reports\`).

@@ -15,7 +15,8 @@
 # Delta v_it = v_it - v_i,t-delta where both rows exist, OLS without an
 # intercept of Delta y on Delta X (X the identified non-intercept columns of
 # the pooled design, products differenced as products; a column whose
-# differences are all zero left out, as are collinear ones); its residuals
+# differences are all zero, by the first-difference estimator's rule, left
+# out, as are collinear ones); its residuals
 # e; OLS without an intercept of e_it on e_i,t-delta over the rows where both
 # exist (a unit needs three consecutive times), with the cluster-robust
 # variance by unit, G/(G - 1) (N - 1)/(N - k), k = 1; F = ((rho + 0.5) /
@@ -39,7 +40,8 @@ panelreg_diag_design <- function(fit, data, dep, unit, time, covs = character(0)
   d2 <- data
   d2[[tname]] <- tnum
   s <- prep_sample(d2, dep, c(covs, tname), factors, unit, TRUE, weights)
-  t_all <- s$xcov[[tname]]
+  # the times as panelreg_fit() uses them (1.5.1, R/tolerance.R)
+  t_all <- rm_snap_whole(s$xcov[[tname]], scale = 1)
   s$xcov[[tname]] <- NULL
   s$covs <- covs
   ord <- order(s$g, t_all)
@@ -84,7 +86,9 @@ panelreg_diag_serial <- function(dd, pairs = NULL) {
   if (length(i) > 0) {
     Dy <- dd$y[i] - dd$y[i - 1]
     DX <- dd$X[i, , drop = FALSE] - dd$X[i - 1, , drop = FALSE]
-    DX <- DX[, colSums(DX != 0) > 0, drop = FALSE]
+    # a column that does not change within units: the first-difference
+    # estimator's rule (panelreg_fit()), not exact inequality (1.5.1)
+    if (ncol(DX) > 0) DX <- DX[, apply(abs(DX), 2, max) > 1e-10 * pmax(1, apply(abs(dd$X), 2, max)), drop = FALSE]
     e <- rep(NA_real_, N)
     e[i] <- if (ncol(DX) > 0) qr.resid(qr(DX, tol = 1e-7), Dy) else Dy
     # an exact fit (edge row D03; N1's criterion, the panel estimators'

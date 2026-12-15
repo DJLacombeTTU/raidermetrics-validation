@@ -70,6 +70,8 @@ limreg_diag_design <- function(fit, data, dep = NULL, covs = character(0), facto
     data[[dep]] <- rn
   }
   s <- prep_sample(data, dep, covs, factors, cluster, clustered, weights)
+  # the outcome as limreg_fit() uses it (1.5.1)
+  if (!interval) s$y <- limreg_limit_y(s$y, lim)
   at_limit <- list()
   if (model == "tobit") {
     al <- limreg_levels_at_limit(s, lim)

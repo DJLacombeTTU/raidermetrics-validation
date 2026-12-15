@@ -203,6 +203,7 @@ limreg_fit <- function(data, dep, covs = character(0), factors = character(0), m
     s$notes <- c(pre_notes, s$notes)
   } else {
     s <- prep_sample(data, dep, covs, factors, cluster, clustered, weights)
+    s$y <- limreg_limit_y(s$y, lim)
     limreg_outcome(s$y, dep, model, lim)
     # A constant outcome has no truncated-normal fit (R3, F10)
     if (model == "truncated" && all(s$y == s$y[1])) rm_reject("dep_constant", variable = dep)

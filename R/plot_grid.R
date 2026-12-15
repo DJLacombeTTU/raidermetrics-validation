@@ -421,7 +421,8 @@ panelreg_plot_context <- function(fit, data, dep, unit, time, covs = character(0
   d2 <- data
   d2[[tname]] <- tnum
   s <- prep_sample(d2, dep, c(covs, tname), factors, unit, TRUE, weights)
-  t_all <- s$xcov[[tname]]
+  # the times as panelreg_fit() uses them (1.5.1, R/tolerance.R)
+  t_all <- rm_snap_whole(s$xcov[[tname]], scale = 1)
   s$xcov[[tname]] <- NULL
   s$covs <- covs
   ord <- order(s$g, t_all)
@@ -432,6 +433,7 @@ panelreg_plot_context <- function(fit, data, dep, unit, time, covs = character(0
   t <- t_all[ord]
   u <- match(s$g[ord], unique(s$g[ord]))
   s$g <- u
+  if (weighted) s$w <- panelreg_unit_weights(s$w, u)$w
   N <- s$n
   Ti <- tabulate(u, max(u))
   pd <- terms_design(s, data, list(), modelTerms, transforms)

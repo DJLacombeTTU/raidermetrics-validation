@@ -212,7 +212,7 @@ rm_shot("terms-transformations")
 rm_shot("terms-transformations-results")
 ```
 
-**The log needs every value above 0** among the rows used. In the bundled data `x1` has `r count(sum(d_t$x1 <= 0))` of its `r count(nrow(d_t))` values at or below 0, so choosing **Log** for it stops the analysis with the message
+**The log needs every value above 0** among the rows used. A value that misses 0 only by rounding error, by at most 64 times the machine precision (about 1.4e-14) times the larger of 1 and the largest absolute value of the variable among the rows used, counts as 0, so that a value computed as 0.1 + 0.2 − 0.3 instead of 0 stops the analysis as 0 does; a genuine small positive value, such as 0.0000000001, is used as given. In the bundled data `x1` has `r count(sum(d_t$x1 <= 0))` of its `r count(nrow(d_t))` values at or below 0, so choosing **Log** for it stops the analysis with the message
 
 > `r tr_log`
 

@@ -10,8 +10,8 @@ authors:
     given-names: Donald
     affiliation: Texas Tech University
     orcid: "https://orcid.org/0000-0003-0668-4047"
-version: 1.5.0
-date-released: "2026-12-12"
+version: 1.5.1
+date-released: "2026-12-15"
 license: GPL-2.0-or-later
 repository-code: "https://github.com/DJLacombeTTU/raidermetrics"
 url: "https://djlacombettu.github.io/raidermetrics/"

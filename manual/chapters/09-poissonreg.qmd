@@ -60,7 +60,7 @@ sh <- rm_shared_for(list(
   link_eta = "$x_i^{\\top}\\hat\\beta$ plus the log of the exposure or the offset",
   link_refit = ", without the exposure or offset, which the linear predictor already holds",
   link_unavailable = "With a zero-inflated model the test is not available, since the model has two equations, and a Notice says so in place of the table.",
-  count_integer = "It need not be a whole number: values that are not, such as amounts or rates, are fitted by Poisson pseudo-maximum likelihood, with a Notice that the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests then assume counts; the frequency table and the plot of counts are then not shown. The zero-inflated model needs whole numbers, and stops with a message otherwise.",
+  count_integer = "It need not be a whole number: values that are not, such as amounts or rates, are fitted by Poisson pseudo-maximum likelihood, with a Notice that the model-based standard errors, the likelihood-ratio tests, AIC, BIC and the goodness-of-fit tests then assume counts; the frequency table and the plot of counts are then not shown. The zero-inflated model needs whole numbers, and stops with a message otherwise. A value within 1e-9 of a whole number, relative to its size, such as a count rebuilt from a rate as 29.000000000000004, is treated as that whole number.",
   count_model = "Poisson model",
   count_check = "the Goodness of Fit table checks the variance given the predictors (with a zero-inflated model, the Zero Inflation table checks the zeros)",
   zi_ignored = "",

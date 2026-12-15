@@ -53,10 +53,11 @@ te_dep_transform_arg <- function(x) {
 }
 
 # The outcome on the rows used, transformed: a log needs every value above 0
-# (log_domain_outcome, Section 7.2)
+# (log_domain_outcome, Section 7.2); a value within 1.5.1's boundary
+# tolerance of 0 is 0 (R/tolerance.R, tier 2)
 te_dep_apply <- function(y, tr, dep) {
   if (tr == "log") {
-    bad <- sum(y <= 0)
+    bad <- sum(rm_snap_boundary(y, 0) <= 0)
     if (bad > 0) rm_reject("log_domain_outcome", variable = dep, n = bad)
     return(log(y))
   }

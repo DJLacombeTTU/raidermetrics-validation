@@ -182,8 +182,9 @@ limitations:
     analyses: [fracreg]
     short: 'The outcome must lie between 0 and 1.'
     text: >-
-      The outcome must lie between 0 and 1, checked exactly: a value outside
-      that range stops the analysis.
+      The outcome must lie between 0 and 1: a value outside that range stops
+      the analysis, except one that misses 0 or 1 only by rounding error,
+      which is treated as 0 or 1.
     codes: [rejection dep_out_of_range]
   - id: fracreg-se
     analyses: [fracreg]

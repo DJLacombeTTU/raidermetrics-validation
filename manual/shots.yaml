@@ -63,7 +63,7 @@
 #             are those of 1280 x 800, and the PNG is 1600 x 1075
 #   crop:     optional: x, y, width and height of the region shown, in the
 #             same CSS pixels
-version: "1.5.0"
+version: "1.5.1"
 jamovi: "2.7.41"
 clean: true
 shots:
@@ -118,7 +118,7 @@ shots:
     steps:
       - modules: {tab: Installed, show: raidermetrics - Applied Econometrics}
     caption: "raidermetrics listed on the Installed tab, with its version."
-    alt: "jamovi's module library dialog on its Installed tab, scrolled to the raidermetrics entry, Applied Econometrics, version 1.5.0, by Donald Lacombe, with its description."
+    alt: "jamovi's module library dialog on its Installed tab, scrolled to the raidermetrics entry, Applied Econometrics, version 1.5.1, by Donald Lacombe, with its description."
     markers:
       - {selector: "main-text:Installed", anchor: top, dy: -14, label: "The **Installed** tab."}
       - {selector: "main-has:raidermetrics - Applied Econometrics", anchor: right, dx: 26, label: "raidermetrics and its version number."}

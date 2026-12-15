@@ -6,8 +6,10 @@
 # fracreg_fit() applies them. Base R only.
 
 # The outcome among the rows used: numeric (a logical is taken as 0/1), every
-# value finite and in [0, 1], checked exactly (no tolerance), and not
-# constant. Returns y and whether it is binary (only the values 0 and 1).
+# value finite and in [0, 1], and not constant; a value within 1.5.1's
+# boundary tolerance of 0 or 1 (R/tolerance.R, tier 2) is 0 or 1, and is
+# checked as such.
+# Returns y and whether it is binary (only the values 0 and 1).
 #   dep_not_numeric   a factor or other non-numeric outcome; binary01 = TRUE
 #                     when its levels present are exactly 0 and 1
 #   non_finite        an infinite value
@@ -24,6 +26,10 @@ fracreg_outcome <- function(y, dep) {
   }
   y <- as.numeric(y)
   if (any(is.infinite(y))) rm_reject("non_finite", variable = dep)
+  # a value within the boundary tolerance of 0 or 1 is 0 or 1, for the range
+  # and the boundary groups, and every caller uses the y returned (1.5.1,
+  # R/tolerance.R, tier 2)
+  y <- rm_snap_boundary(rm_snap_boundary(y, 0), 1)
   out <- y < 0 | y > 1
   if (any(out)) {
     nonzero <- y[y != 0]

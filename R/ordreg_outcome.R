@@ -24,6 +24,9 @@ ordreg_outcome <- function(y, dep) {
     empty <- setdiff(all_levels, labels)
   } else if (is.numeric(y)) {
     if (any(!is.finite(y))) rm_reject("non_finite", variable = dep)
+    # a value within the tolerance of a whole number is that whole number,
+    # not a category of its own (1.5.1, R/tolerance.R)
+    y <- rm_snap_whole(as.numeric(y))
     values <- sort(unique(as.numeric(y)))
     labels <- as.character(values)
     idx <- match(as.numeric(y), values)

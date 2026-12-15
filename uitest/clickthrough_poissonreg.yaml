@@ -1511,10 +1511,10 @@ items:
         do: *model
         check:
           - {no_error: true}
-          - references: raidermetrics Quick Start Guide (edition 1.5.0)
+          - references: raidermetrics Quick Start Guide (edition 1.5.1)
             link: https://djlacombettu.github.io/raidermetrics/
             follow: true
-            before: raidermetrics Reference Manual (edition 1.5.0)
-          - references: raidermetrics Reference Manual (edition 1.5.0)
+            before: raidermetrics Reference Manual (edition 1.5.1)
+          - references: raidermetrics Reference Manual (edition 1.5.1)
             link: https://djlacombettu.github.io/raidermetrics/reference/
             follow: true

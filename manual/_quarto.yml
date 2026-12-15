@@ -29,7 +29,7 @@
 # package loaded from this checkout has exactly this version and jmvcore is
 # 2.7.35. Release step 1 changes it with DESCRIPTION's version.
 quarto-required: "1.11.9"
-rm-edition: "1.5.0"
+rm-edition: "1.5.1"
 
 profile:
   default: manual

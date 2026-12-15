@@ -16,7 +16,7 @@ Start with the raidermetrics Quick Start Guide, at <https://djlacombettu.github.
 
 ## How it was validated
 
-Every result was checked against Stata 19 and against an independent R implementation, under one decision rule fixed in advance. The scripts, the reference values, the test suite, the click-through suite and the design records are in [raidermetrics-validation](https://github.com/DJLacombeTTU/raidermetrics-validation/tree/release-1.5.0), at the tag of each release.
+Every result was checked against Stata 19 and against an independent R implementation, under one decision rule fixed in advance. The scripts, the reference values, the test suite, the click-through suite and the design records are in [raidermetrics-validation](https://github.com/DJLacombeTTU/raidermetrics-validation/tree/release-1.5.1), at the tag of each release.
 
 raidermetrics is implemented in R from the published econometric literature cited in its specifications. It contains no code copied or translated from Stata or from user-written Stata commands. Stata was used to compute reference results for validation; where a specification records that a Stata file was read, it was read to establish what Stata computes, and the module's code was written from the published method. Two diagnostic functions that had followed Stata's code, and the README's R examples that repeated them, were rewritten from the published methods in 1.4.1. Shapiro–Wilk above 5,000 observations follows R's own implementation (`swilk.c`, the R Core Team, GPL-2 or later), with attribution.
 

@@ -20,6 +20,16 @@ panelreg_time_numeric <- function(x) {
   NULL
 }
 
+# The weights of the rows sorted by unit (u coded 1..n), each within the
+# tolerance of its unit's first weight replaced by it (1.5.1,
+# R/tolerance.R), and the units whose weights still vary
+panelreg_unit_weights <- function(w, u) {
+  first <- w[match(u, u)]
+  near <- rm_near(w, first)
+  w[near] <- first[near]
+  list(w = w, varying = unique(u[w != first]))
+}
+
 # The greatest common divisor of two positive whole numbers held as doubles
 panelreg_gcd <- function(a, b) {
   while (b > 0.5) {

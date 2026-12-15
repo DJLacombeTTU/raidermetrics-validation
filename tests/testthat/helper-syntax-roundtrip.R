@@ -362,7 +362,12 @@ syntax_user_run <- function(refs, lib, workdir = tempfile("syntaxrun-")) {
 }
 
 # Largest relative difference between two tables; NA patterns, strings,
-# dimensions and names must agree (Inf otherwise)
+# dimensions and names must agree (Inf otherwise). In a text column, cells
+# that both read as finite numbers are compared as numbers, under the same
+# relative measure: a column that holds estimates and the text "omitted"
+# (an omitted term) reaches asDF as text, and its numbers must not be
+# compared to the 15th digit as strings (1.5.1, decision 4; R10b, F5). Every
+# other text cell is compared exactly.
 syntax_table_diff <- function(a, b) {
   if (!identical(dim(a), dim(b)) || !identical(names(a), names(b))) return(Inf)
   worst <- 0
@@ -377,8 +382,17 @@ syntax_table_diff <- function(a, b) {
       den <- pmax(abs(x[f]), abs(y[f]))
       rel <- ifelse(den == 0, 0, abs(x[f] - y[f]) / den)
       if (length(rel)) worst <- max(worst, rel)
-    } else if (!identical(as.character(x), as.character(y))) {
-      return(Inf)
+    } else {
+      xs <- as.character(x)
+      ys <- as.character(y)
+      if (!identical(is.na(xs), is.na(ys))) return(Inf)
+      xn <- suppressWarnings(as.numeric(xs))
+      yn <- suppressWarnings(as.numeric(ys))
+      num <- !is.na(xs) & is.finite(xn) & is.finite(yn)
+      if (!identical(xs[!num], ys[!num])) return(Inf)
+      den <- pmax(abs(xn[num]), abs(yn[num]))
+      rel <- ifelse(den == 0, 0, abs(xn[num] - yn[num]) / den)
+      if (length(rel)) worst <- max(worst, rel)
     }
   }
   worst

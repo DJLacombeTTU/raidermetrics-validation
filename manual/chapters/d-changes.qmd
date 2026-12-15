@@ -22,10 +22,13 @@ release_date <- local({
 # edition: the check below stops the render unless exactly the last entry is
 # NA and every earlier one is an older version.
 editions <- list(
-  list(edition = NA_character_,
+  list(edition = "1.5.0",
        changes = c("The first edition: installation, a first analysis and how every analysis works (Part I); a chapter for each of the eleven analyses, each with a quick start (Part II); the features every analysis shares, in more depth (Part III); jamovi's formula syntax, the catalog of every message and the quick reference (Part IV); and these appendices.",
                    "Every number in a worked example is computed by the module when the book is built, on the data sets bundled with it, and checked against the validation's references or, where none covers a model, an independent computation in R; the other numbers, such as the formula recipes' and the R tools' comparisons, are computed in R on the bundled data, and the appendices' counts are read from the validation files, at the same build. Every screenshot was taken in jamovi 2.7.41.",
-                   "Published with the first edition of the raidermetrics Quick Start Guide, the module's main document for users, written from the same sources, which links to this Reference Manual for the details."))
+                   "Published with the first edition of the raidermetrics Quick Start Guide, the module's main document for users, written from the same sources, which links to this Reference Manual for the details.")),
+  list(edition = NA_character_,
+       changes = c("Module version 1.5.1 treats a value computed in floating point that lands a hair away from what it stands for as that value. Two rules, stated where each analysis describes the decision: a value within 1e-9 of a whole number or of another value, relative to its size, is that whole number or value (counts, a numeric ordered or multinomial outcome, the panel time and weights, interval bounds and bracket codes); and a value that misses a boundary only by rounding error is at the boundary (Fractional Regression's 0 and 1, Tobit Regression's limits, Truncated Regression's truncation points and a log's 0).",
+                   "Every number is recomputed, and every screenshot retaken or confirmed, with module version 1.5.1. The worked examples' numbers are unchanged, since the bundled data sets hold no such values."))
 )
 eds <- vapply(editions, function(e) e$edition, "")
 cur <- length(editions)

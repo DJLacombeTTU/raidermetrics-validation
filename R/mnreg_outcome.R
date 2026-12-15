@@ -26,6 +26,8 @@ mnreg_outcome <- function(y, dep) {
     empty <- setdiff(all_levels, labels)
   } else if (is.numeric(y)) {
     if (any(!is.finite(y))) rm_reject("non_finite", variable = dep)
+    # as ordreg_outcome() (1.5.1, R/tolerance.R)
+    y <- rm_snap_whole(as.numeric(y))
     values <- sort(unique(as.numeric(y)))
     labels <- as.character(values)
     idx <- match(as.numeric(y), values)
@@ -43,7 +45,7 @@ mnreg_outcome <- function(y, dep) {
 # The labels of an outcome's categories present: a factor's levels with rows,
 # in their order; a numeric outcome's values, ascending
 outcome_labels_present <- function(y) {
-  if (is.factor(y)) levels(droplevels(y)) else as.character(sort(unique(as.numeric(y))))
+  if (is.factor(y)) levels(droplevels(y)) else as.character(sort(unique(rm_snap_whole(as.numeric(y)))))
 }
 
 # The base category's index: the first category present by default

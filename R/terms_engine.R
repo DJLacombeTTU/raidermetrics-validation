@@ -319,9 +319,10 @@ terms_design <- function(s, data, perfect = list(), model_terms = NULL, transfor
   notes <- s$notes
   factor_levels <- ols_factor_levels(data, spec$factors)
 
-  # The log's domain (Section 2.5): the rows used, after listwise deletion
+  # The log's domain (Section 2.5): the rows used, after listwise deletion; a
+  # value within 1.5.1's boundary tolerance of 0 is 0 (R/tolerance.R, tier 2)
   for (v in names(spec$transforms)[spec$transforms == "log"]) {
-    k <- sum(xcov[[v]] <= 0)
+    k <- sum(rm_snap_boundary(xcov[[v]], 0) <= 0)
     if (k > 0) rm_reject("log_domain", variable = v, n = k)
   }
 

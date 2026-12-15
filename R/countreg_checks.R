@@ -6,8 +6,9 @@
 # only.
 
 # The outcome among the rows used (CD8): numeric (a logical is taken as
-# 0/1), finite, never negative, not all zero. A value that is not a whole
-# number is rejected by NB2 and noted by Poisson.
+# 0/1), finite, never negative, not all zero. A value within 1.5.1's
+# tolerance of a whole number is that whole number (R/tolerance.R); a value
+# that is not a whole number is rejected by NB2 and noted by Poisson.
 #   dep_not_numeric  a factor or other non-numeric outcome
 #   non_finite       an infinite value
 #   dep_negative     n, the number of negative values, and min, the smallest
@@ -19,6 +20,9 @@ countreg_outcome <- function(y, dep, model) {
   if (!is.numeric(y)) rm_reject("dep_not_numeric", variable = dep)
   y <- as.numeric(y)
   if (any(is.infinite(y))) rm_reject("non_finite", variable = dep)
+  # a value within the tolerance of a whole number is that whole number, and
+  # every caller uses the y returned (1.5.1, R/tolerance.R)
+  y <- rm_snap_whole(y)
   if (any(y < 0)) rm_reject("dep_negative", variable = dep, n = sum(y < 0), min = min(y))
   if (all(y == 0)) rm_reject("dep_all_zero", variable = dep)
   frac <- y != floor(y)

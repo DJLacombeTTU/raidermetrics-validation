@@ -378,7 +378,7 @@ entries:
     text: |-
       **Outcome transformation** fits the model to a transformation of the dependent variable: **None** (the default), **Log** or **IHS**.
 
-      - **Log** fits $\ln(y)$. Every row used must have $y$ above 0. A zero or negative value stops the analysis with a message that gives the number of such rows. The coefficients are then differences in $\ln(y)$, and a **Percentage Effects** table expresses each effect as a percentage of $y$ (@{{transform_sec}}). The predictions and margins stay on the log scale, and a Notice says that effects on the mean of $y$ in its own units are not estimated.
+      - **Log** fits $\ln(y)$. Every row used must have $y$ above 0. A zero or negative value stops the analysis with a message that gives the number of such rows; a value that misses 0 only by rounding error, by at most 64 times the machine precision (about 1.4e-14) times the larger of 1 and the largest absolute value of $y$ among the rows used, counts as 0. The coefficients are then differences in $\ln(y)$, and a **Percentage Effects** table expresses each effect as a percentage of $y$ (@{{transform_sec}}). The predictions and margins stay on the log scale, and a Notice says that effects on the mean of $y$ in its own units are not estimated.
       - **IHS** fits the inverse hyperbolic sine, $\text{asinh}(y) = \ln\left(y + \sqrt{y^2 + 1}\right)$, which accepts any value, zero and negative ones included. An **Elasticities** table and a **Units Check** table go with it (@{{transform_sec}}), and a Notice says that its results depend on the units of $y$.
 
   tbl-transform:

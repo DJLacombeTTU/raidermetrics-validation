@@ -189,6 +189,10 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
   s$covs <- covs
   nonint <- which(abs(t_all - round(t_all)) > 1e-9)
   if (length(nonint) > 0) rm_reject("time_not_integer", variable = time, n = length(nonint), value = t_all[nonint[1]], row = rows[nonint[1]])
+  # each time accepted as whole is that whole number from here on, so that
+  # the duplicate check, the time effects and the balance use it (1.5.1,
+  # R/tolerance.R; the time keeps its scale of 1)
+  t_all <- rm_snap_whole(t_all, scale = 1)
 
   # Sort by unit and time; the units coded 1..n in that order
   ord <- order(s$g, t_all)
@@ -216,8 +220,10 @@ panelreg_fit <- function(data, dep, unit, time, covs = character(0), factors = c
     rm_reject("duplicate_unit_time", n_units = length(unique(u[dup])), unit = as.character(ulab[first]), time = t[first])
   }
   if (weighted) {
-    wfirst <- s$w[match(u, u)]
-    varying <- unique(u[abs(s$w - wfirst) > 0])
+    # weights within the tolerance of their unit's are equal (1.5.1)
+    uw <- panelreg_unit_weights(s$w, u)
+    s$w <- uw$w
+    varying <- uw$varying
     if (length(varying) > 0) {
       rm_reject("weights_vary_within_unit", n_units = length(varying), unit = as.character(ulab[match(varying[1], u)]))
     }

@@ -10,8 +10,8 @@
  },
  "scale": 1.25,
  "jamovi": "2.7.41",
- "raidermetrics": "1.5.0",
- "taken": "2026-12-09T05:51:00Z",
+ "raidermetrics": "1.5.1",
+ "taken": "2026-12-13T06:16:14Z",
  "boxes": {
   "control:Brant test (logit, model-based SEs only)": {
    "x": 30.8,

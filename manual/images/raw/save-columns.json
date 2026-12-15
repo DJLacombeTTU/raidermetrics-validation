@@ -10,8 +10,8 @@
  },
  "scale": 1.25,
  "jamovi": "2.7.41",
- "raidermetrics": "1.5.0",
- "taken": "2026-12-09T06:32:49Z",
+ "raidermetrics": "1.5.1",
+ "taken": "2026-12-13T06:58:34Z",
  "boxes": {
   "main:.jmv-column-header:has-text(\"Predicted values (y)\")": {
    "x": 365.6,

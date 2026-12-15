@@ -6,13 +6,13 @@
         `type`="software", 
         `author`="Lacombe, D.", 
         `year`=2026, 
-        `title`="raidermetrics Quick Start Guide (edition 1.5.0)", 
+        `title`="raidermetrics Quick Start Guide (edition 1.5.1)", 
         `publisher`="[Online guide]. Retrieved from https://djlacombettu.github.io/raidermetrics/", 
         `url`="https://djlacombettu.github.io/raidermetrics/"), 
     `rmmanual`=list(
         `type`="software", 
         `author`="Lacombe, D.", 
         `year`=2026, 
-        `title`="raidermetrics Reference Manual (edition 1.5.0)", 
+        `title`="raidermetrics Reference Manual (edition 1.5.1)", 
         `publisher`="[Online manual]. Retrieved from https://djlacombettu.github.io/raidermetrics/reference/", 
         `url`="https://djlacombettu.github.io/raidermetrics/reference/"))
